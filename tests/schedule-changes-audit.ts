@@ -10,6 +10,11 @@ import fs from "fs";
 import path from "path";
 import { DIFF_FIELD_LABEL, daysText, diffSchedules, fieldValue, summarizeDiff } from "../src/utils/scheduleDiff";
 import { readServerSource } from "./helpers/serverSource.mjs";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import PrintComprehensiveHead from "../src/components/PrintComprehensiveHead";
+import { chooseSinceBaseline, historyMissesSince, kuwaitMomentLabel, kuwaitStartOfDay, parseSinceChoice, sinceIsoFor, sincePrintLine } from "../src/utils/changesBaseline";
+import { sinceAuthorityRows, sinceSheetProps } from "../src/utils/changesSincePrint";
 
 let passed = 0, failed = 0;
 function check(condition: boolean, name: string) {
@@ -400,6 +405,125 @@ check(changes.includes('document.getElementById(`schedule-row-${id}`)')
   && changes.includes('scrollIntoView({ behavior: "smooth", block: "center" })')
   && changes.includes('changes-row-focus'),
   "والانتقال يفتح الجدول الكامل ويقف على السطر نفسه مع إبراز مؤقت");
+
+/* ── ١٢) «منذ متى؟»: التغييراتُ منذ لحظةٍ يختارها القارئ ───────────────────
+   اللقطةُ تحفظ الحالَ قبل التعديل وتُنشأ لحظتَه: فالأساسُ أقدمُ لقطةٍ بعد اللحظة. */
+{
+  const history = [
+    { id: "s4", createdAt: "2026-11-29T09:40:00.000Z" },
+    { id: "s3", createdAt: "2026-11-29T08:10:00.000Z" },
+    { id: "s2", createdAt: "2026-11-29T07:05:00.000Z" },
+    { id: "s1", createdAt: "2026-11-28T12:00:00.000Z" },
+  ];
+  const fromTen = chooseSinceBaseline("2026-11-29T07:00:00.000Z", history, 100);
+  check(fromTen.kind === "capture" && fromTen.versionId === "s2" && !fromTen.truncated,
+    "«منذ متى؟»: الأساسُ أقدمُ لقطةٍ بعد اللحظة — الحالُ قبل أوّل تعديلٍ بعدها");
+  const quiet = chooseSinceBaseline("2026-11-29T10:00:00.000Z", history, 100);
+  check(quiet.kind === "live" && !quiet.truncated,
+    "ولا لقطةَ بعد اللحظة: لم يتغيّر شيءٌ منذئذ (الجدول الحيّ أساساً)، لا «كلُّه مضاف»");
+  const capped = chooseSinceBaseline("2026-11-20T00:00:00.000Z", history.slice(0, 3), 3);
+  check(capped.kind === "capture" && capped.versionId === "s2" && capped.truncated && capped.capturedAt === "2026-11-29T07:05:00.000Z",
+    "والسجلُّ المقصوص الذي لا يصل إلى اللحظة يُعلَن (truncated) مع أقدم نقطةٍ متاحة، لا يُعرض نصفُ الحصيلة كأنها كلُّها");
+  check(!chooseSinceBaseline("2026-11-29T07:30:00.000Z", history.slice(0, 3), 3).truncated,
+    "وسجلٌّ ممتلئٌ أقدمُ ما فيه قبل اللحظة يصل إليها: لا إنذارَ زائف");
+  check(historyMissesSince("2026-11-20T00:00:00.000Z", history.slice(0, 3), 3) && !historyMissesSince("2026-11-20T00:00:00.000Z", history, 100),
+    "وقاعدةُ القصّ واحدةٌ مع «ماذا غيّرنا؟»");
+
+  /* «اليوم» يبدأ عند منتصف ليل الكويت (UTC+3)، لا منتصف ليل UTC. */
+  check(kuwaitStartOfDay(new Date("2026-11-28T22:30:00Z")).toISOString() === "2026-11-28T21:00:00.000Z",
+    "«اليوم» بعد منتصف ليل الكويت وقبل منتصف ليل UTC: اليومُ الجديد في الكويت");
+  check(kuwaitStartOfDay(new Date("2026-11-29T20:30:00Z")).toISOString() === "2026-11-28T21:00:00.000Z",
+    "و«اليوم» في آخر ساعات الكويت لا يقفز إلى الغد بحساب UTC");
+  check(sinceIsoFor({ mode: "today" }, new Date("2026-11-29T05:00:00Z")) === "2026-11-28T21:00:00.000Z"
+    && sinceIsoFor({ mode: "hour" }, new Date("2026-11-29T05:00:00Z")) === "2026-11-29T04:00:00.000Z"
+    && sinceIsoFor({ mode: "custom", day: "2026-11-29", time: "10:00" }) === "2026-11-29T07:00:00.000Z"
+    && sinceIsoFor({ mode: "round" }) === null && sinceIsoFor({ mode: "authority" }) === null,
+    "أوضاعُ الشريط: اليوم، منذ ساعة، وتاريخٌ آخر بتوقيت الكويت؛ والأساسان القديمان بلا لحظة");
+  check(kuwaitMomentLabel("2026-11-29T07:00:00.000Z") === "الأحد 29 نوفمبر · 10:00",
+    "واللحظةُ تُكتب بتوقيت الكويت بأسماءٍ عربية وأرقامٍ لاتينية");
+  check(parseSinceChoice('{"mode":"hour"}').mode === "hour" && parseSinceChoice("not json").mode === "auto"
+    && parseSinceChoice('{"mode":"custom","day":"bad","time":"10:00"}').mode === "auto" && parseSinceChoice(null).mode === "auto",
+    "والمحفوظُ على الجهاز يُتحقّق منه: التالفُ يعود «منذ آخر مراجعة»");
+
+  /* الورقةُ الرسمية: سطرُ الفترة في الترويسة في وضع «منذ متى؟» وحده. */
+  check(sincePrintLine(null) === null && sincePrintLine("2026-11-29T07:00:00.000Z") === "التغييرات منذ: الأحد 29 نوفمبر · 10:00",
+    "سطرُ «التغييرات منذ: …» يُكتب للفترة وحدها");
+  const headArgs = { title: "تقرير تغييرات الجدول", sectionCode: "11", sectionName: "الرياضيات", college: "التربية", termName: "خريف", issueDate: "29/11/2026" };
+  const plainHead = renderToStaticMarkup(React.createElement(PrintComprehensiveHead, headArgs));
+  const sinceHead = renderToStaticMarkup(React.createElement(PrintComprehensiveHead, { ...headArgs, periodLine: sincePrintLine("2026-11-29T07:00:00.000Z") }));
+  check(!plainHead.includes("print-period-line") && !plainHead.includes("التغييرات منذ"),
+    "والترويسةُ بلا فترة كما كانت حرفاً بحرف (التقرير الشامل وتقرير الهيئة لا يتغيّران)");
+  check(sinceHead.includes('class="print-period-line"') && sinceHead.includes("التغييرات منذ: الأحد 29 نوفمبر · 10:00")
+    && sinceHead.replace(/<p class="print-period-line">[^<]*<\/p>/, "") === plainHead,
+    "وفي وضع «منذ متى؟» سطرٌ واحدٌ زائد في الترويسة ولا شيء غيره");
+
+  /* الحصيلةُ الصافية بشكل الورقة: كان ← صار، والرقمُ المرجعي، بلا رقمٍ مدني. */
+  const before = [row({ id: 1, referenceNumber: "10234" }), row({ id: 2, AdCourseId: 200, SCode: "02", referenceNumber: "10240" }), row({ id: 3, SCode: "03", referenceNumber: "10250" })];
+  const after = [row({ id: 1, referenceNumber: "10234", AdRoomHall: "205", fstarttime: "10:00", fendtime: "11:30" }), row({ id: 3, SCode: "03", referenceNumber: "10250" }), row({ id: 9, AdCourseId: 200, SCode: "05" })];
+  const sinceDiff = diffSchedules(before, after, names);
+  const sheet = sinceAuthorityRows(sinceDiff.entries, {
+    courses: [{ AdCourseId: 100, CourseCode: "101", CourseName: "تفاضل وتكامل", AdSectionId: 5 }, { AdCourseId: 999, CourseName: "لا علاقة" }],
+    instructors: [{ AdInstructorId: 7, AdInstructorName: "د. سارة", AdInstructorCivil: "280000000000" }],
+    visitingIds: [7, 55], sectionCode: "11", departmentKeyOf: id => `k${id}`, unchanged: sinceDiff.counts.unchanged,
+  });
+  const moved = sheet.rows.find(entry => entry.status === "changed" && Number(entry.current?.id) === 1);
+  check(Boolean(moved) && moved!.referenceNumber === "10234" && (moved!.source as any).AdRoomHall === "101" && (moved!.current as any).AdRoomHall === "205"
+    && moved!.changedFields.includes("AdRoomHall") && !moved!.changedFields.includes("AdRoomCode") && moved!.changedFields.includes("fstarttime"),
+    "المعدَّل يحمل «كان» و«صار» ورقمَه المرجعي، وتُلوَّن الخانةُ التي تحرّكت وحدها");
+  check(sheet.counts.changed + sheet.counts.added + sheet.counts.deleted === sinceDiff.entries.length && sheet.counts.unchanged === 1,
+    "وأعدادُ الورقة هي أعدادُ الفرق نفسه");
+  check(!JSON.stringify(sheet).includes("280000000000") && !JSON.stringify(sheet).includes("AdInstructorCivil"),
+    "ولا يخرج رقمٌ مدني في ورقة «منذ متى؟»");
+  check(sheet.courses.every(course => course.AdCourseId !== 999) && sheet.visitingIds.join() === "7" && sheet.departmentKeys["5"] === "k5",
+    "ولا يُرسل إلا ما يلزم الورقة من مقرراتٍ وأساتذة");
+  const reverted = diffSchedules([row({ id: 1 })], [row({ id: 1 })], names);
+  check(sinceAuthorityRows(reverted.entries, { courses: [], instructors: [], visitingIds: [], sectionCode: "", departmentKeyOf: () => "" }).rows.length === 0,
+    "وما أُعيد إلى حاله يختفي من الحصيلة");
+
+  /* الخادم: الوضعُ الجديد خلف البوابات نفسها، قراءةٌ بلا كتابة. */
+  const route = server.slice(server.indexOf('app.get("/api/reports/schedule-changes", rateLimitHeavyReport'), server.indexOf('app.get("/api/reports/authority-pdf-diff"'));
+  check(route.includes('String(req.query.since || "")') && route.includes('baselineSource = "since"') && route.includes("chooseSinceBaseline(sinceIso, history as any, SINCE_HISTORY_CAP)"),
+    "المسار يقبل since ويختار أساسه بالقاعدة المشتركة");
+  check(route.indexOf("isScopeAllowed(req, collegeId, sectionId)") < route.indexOf("req.query.since")
+    && route.indexOf("readsFinalSchedulesOnly(req) && approval.status") < route.indexOf("req.query.since"),
+    "و«منذ متى؟» يُقرأ بعد بوابتَي النطاق والنهائيّ نفسيهما — لا توسيع");
+  const sinceBlock = route.slice(route.indexOf("if (sinceIso) {"), route.indexOf("if (!authorityDraft && !baselineVersion)"));
+  check(!/\b(save|create|update|delete|write|set)[A-Z]\w*\(/.test(sinceBlock),
+    "ووضعُ «منذ متى؟» قراءةٌ محضة: لا كتابة");
+  const sinceBar = fs.readFileSync(path.join(process.cwd(), "src/components/ChangesSinceBar.tsx"), "utf8");
+  const truncSheet = sinceAuthorityRows(sinceDiff.entries, { courses: [], instructors: [], visitingIds: [], sectionCode: "11", departmentKeyOf: () => "" });
+  check(sinceSheetProps(truncSheet, { from: "2026-11-01T06:00:00.000Z", truncated: true, oldestAt: "2026-11-25T06:30:00.000Z" }).periodLine === "التغييرات منذ: الأربعاء 25 نوفمبر · 09:30"
+    && sinceSheetProps(truncSheet, { from: "2026-11-29T07:00:00.000Z", truncated: false, oldestAt: null }).periodLine === "التغييرات منذ: الأحد 29 نوفمبر · 10:00",
+    "وسطرُ الورقة يقول من أين تبدأ الحصيلة فعلاً حين لا يصل السجلّ");
+  check(sinceBar.includes("const sheet = since && sincePrint ? sinceSheetProps(sincePrint, since) : null;")
+    && sinceBar.includes("periodLine={sheet.periodLine}") && sinceBar.includes("{sheet ? ("),
+    "والورقةُ تُبنى في وضع «منذ متى؟» وحده، من المحوّل المشترك");
+  check(sinceBar.includes("سجلّ التعديلات المحفوظ لا يصل إلى هذا الوقت؛ أقدم نقطة متاحة:") && !sinceBar.includes("<Notice"),
+    "وإنذارُ السجلّ المقصوص يبقى ظاهراً لا يختفي وحده");
+  check(changes.includes("<ChangesSinceBar") && !changes.includes('aria-label="أساس المقارنة"'),
+    "والشريطُ في رأس التقرير يحلّ محلّ زرَّي الأساس القديمين");
+}
+
+/* ── ١٣) «منذ متى؟» في «الاستعلامات والتقارير» ← «تقرير تغييرات الجدول» ─────
+   الورقةُ نفسها، والبياناتُ من المسار نفسه بالمحوّل نفسه، والختمُ معها. */
+{
+  const reports = fs.readFileSync(path.join(process.cwd(), "src/components/Reports.tsx"), "utf8");
+  check(reports.includes("authorityChoicesWithSince(reportChoiceContext)") && reports.includes('case "since": void printSinceReport(); break;'),
+    "الاستعلامات: ورقةُ «منذ متى؟» خيارٌ تحت «تقرير تغييرات الجدول» يطبع بأمرها");
+  const printer = reports.slice(reports.indexOf("const printSinceReport = async"), reports.indexOf("const printAuthorityReport = async"));
+  check(printer.includes("/api/reports/schedule-changes?${query}") && printer.includes("sinceIsoFor(sinceChoice)")
+    && printer.includes("sinceSheetProps(data.sincePrint, data.since)") && printer.includes('invokePrint("authority-pdf"'),
+    "وتقرأ /api/reports/schedule-changes?since= وتحوّل بالمحوّل المشترك وتطبع من المسار الواحد (authority-pdf)");
+  check(reports.includes("<SinceChips choice={sinceChoice}") && reports.includes('activeChoice(authorityList, authorityChoiceId).id === "since"'),
+    "والرقاقاتُ نفسها (اليوم · منذ ساعة · تاريخ آخر…) تظهر حين تُختار الورقة");
+  check(/sinceSheet \? \([\s\S]{0,200}<AuthorityPdfReport[\s\S]{0,900}stampCode=\{authorityStamp\?\.code\}[\s\S]{0,120}periodLine=\{sinceSheet\.periodLine\}/.test(reports),
+    "والورقةُ AuthorityPdfReport نفسها بختمها وسطر فترتها");
+  check(reports.includes("if (!authorityReport && sinceSheet && filters.collegeId && filters.sectionId) {") && reports.includes("wholeScope: false,"),
+    "وختمُها لا يدّعي النطاق كلّه: صفوفُها ما تحرّك وحده");
+  const sinceBar = fs.readFileSync(path.join(process.cwd(), "src/components/ChangesSinceBar.tsx"), "utf8");
+  check(sinceBar.includes("export function SinceChips(") && sinceBar.includes("<SinceChips choice={choice} onChoose={onChoose} isActive={isActive} baselines={{ authorityAvailable }} />"),
+    "ورقاقاتُ الشاشة والاستعلامات مكوّنٌ واحد");
+}
 
 console.log(`\n${passed} نجحت · ${failed} أخفقت`);
 if (failed > 0) process.exit(1);

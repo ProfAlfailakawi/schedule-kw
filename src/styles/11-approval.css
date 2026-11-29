@@ -935,6 +935,34 @@
 .changes-view-toggle>button>svg{inline-size:15px;block-size:15px}
 .changes-view-toggle>button[data-active]{background:var(--accent);color:var(--accent-contrast,#fff)}
 
+/* ── «منذ متى؟»: شريطُ أساس المقارنة في رأس التقرير ──────────────────────────
+ * رقاقاتٌ صغيرة تلتفّ ولا تمتدّ أفقياً، وبطاقةُ يومٍ ووقت تحتها حين تُطلب. */
+.changes-since{display:grid;gap:10px;margin:12px 0 10px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-lg,14px);background:var(--surface);min-width:0}
+.changes-since-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;min-width:0}
+.changes-since-title{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:.9rem;color:var(--ink)}
+.changes-since-title>svg{inline-size:17px;block-size:17px;color:var(--accent-ink)}
+.changes-since-chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.changes-since-chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 13px;border-radius:var(--r-full);border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);font-size:.83rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.changes-since-chip>svg{inline-size:15px;block-size:15px}
+.changes-since-chip:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.changes-since-chip[data-active]{background:var(--accent);border-color:var(--accent);color:var(--accent-contrast,#fff)}
+.changes-since-card{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 12px;padding:12px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:var(--r-md);background:var(--surface-2);max-width:100%}
+.changes-since-field{display:grid;gap:4px;font-size:.8rem;font-weight:700;color:var(--ink-2);min-width:0}
+.changes-since-field>input{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;max-width:100%}
+.changes-since-show,.changes-since-print{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 16px;border-radius:var(--r-md);border:1px solid var(--accent);background:var(--accent);color:var(--accent-contrast,#fff);font-size:.84rem;font-weight:800;cursor:pointer}
+.changes-since-print{background:transparent;color:var(--accent-ink)}
+.changes-since-print>svg{inline-size:15px;block-size:15px}
+.changes-since-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 12px;border-radius:var(--r-md);background:var(--accent-softer,var(--surface-2));min-width:0}
+.changes-since-line>p{margin:0;font-size:.9rem;line-height:1.6;color:var(--ink);overflow-wrap:anywhere;min-width:0}
+.changes-since-line>p>span{color:var(--ink-2);font-weight:700}
+.changes-since-counts>b{white-space:nowrap;font-weight:800}
+/* «منذ متى؟» داخل قائمة «تقرير تغييرات الجدول» في الاستعلامات: الرقاقاتُ نفسها بلا إطارٍ ثانٍ. */
+.report-choice-since{margin:8px 0 10px;padding:10px;gap:8px;background:var(--surface-2)}
+.report-choice-since .changes-since-head{gap:8px 10px}
+.report-choice-since-line{margin:0;font-size:.84rem;font-weight:800;color:var(--ink);overflow-wrap:anywhere}
+.changes-since-warning{display:flex;align-items:flex-start;gap:8px;margin:0;padding:10px 12px;border-radius:var(--r-md);border:1px solid color-mix(in srgb,var(--warn,#b7791f) 45%,var(--line));background:color-mix(in srgb,var(--warn,#b7791f) 10%,var(--surface));color:var(--ink);font-size:.86rem;font-weight:700;line-height:1.6;overflow-wrap:anywhere}
+.changes-since-warning>svg{flex:none;inline-size:17px;block-size:17px;margin-top:3px;color:var(--warn,#b7791f)}
+
 /* زرُّ تعليقٍ واحدٍ لكل موعد — بدل صفٍّ من ستّة أزرارٍ كان يزاحم كل بطاقة. */
 .changes-note-add{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 12px;border-radius:var(--r-full);border:1px dashed color-mix(in srgb,var(--accent) 40%,var(--line));background:transparent;color:var(--accent-ink);font-size:.82rem;font-weight:700;cursor:pointer}
 .changes-note-add:hover{background:var(--accent-softer);border-style:solid}

@@ -15,6 +15,7 @@ import { readOnlyRefusal } from "../roleGuard";
 import { type AuthenticatedRequest, requirePermission } from "../core/auth";
 import { isScopeAllowed } from "../core/scope";
 import { hydrateVersionRows } from "../core/versions";
+import { historyMissesSince, kuwaitStartOfDay } from "../../utils/changesBaseline";
 
 /** أقصى ما يُقرأ من قائمة النُّسخ، وأقصى ما تُحمَّل لقطاتُه للخطوات. */
 export const WHAT_CHANGED_LIST_CAP = 100;
@@ -47,7 +48,7 @@ export function registerWhatChangedRoutes(app: Express) {
       fromIso = new Date(round.submittedAt).toISOString();
       sendVersionId = String(round.reviewedVersionId || "");
     } else {
-      const parsed = fromParam ? new Date(fromParam) : startOfToday();
+      const parsed = fromParam ? new Date(fromParam) : kuwaitStartOfDay();
       if (Number.isNaN(parsed.getTime())) { res.status(400).json({ error: "وقتٌ غير صالح" }); return; }
       fromIso = parsed.toISOString();
     }
@@ -64,9 +65,8 @@ export function registerWhatChangedRoutes(app: Express) {
       }
     }
     const inPeriod = listed.filter(version => String(version.createdAt) >= fromIso).reverse();
-    const oldestListed = listed[listed.length - 1];
     /* القائمة مقصوصة وكلُّها داخل الفترة: بدايةُ الفترة أقدم مما بين أيدينا. */
-    const truncated = !sendVersion && listed.length >= WHAT_CHANGED_LIST_CAP && Boolean(oldestListed) && String(oldestListed.createdAt) >= fromIso;
+    const truncated = !sendVersion && historyMissesSince(fromIso, listed as any, WHAT_CHANGED_LIST_CAP);
     const stepVersions = inPeriod.slice(-WHAT_CHANGED_STEP_CAP);
     const hydrated = await hydrateVersionRows(stepVersions as any[]);
     let baselineRows: any[] | undefined;
@@ -105,10 +105,4 @@ export function registerWhatChangedRoutes(app: Express) {
 
 function emptyCounts() {
   return { moved: 0, room: 0, instructor: 0, added: 0, removed: 0, course: 0, total: 0 };
-}
-
-/** بدايةُ اليوم بتوقيت الكويت (UTC+3، بلا توقيتٍ صيفي). */
-function startOfToday(): Date {
-  const kuwait = new Date(Date.now() + 3 * 3600_000);
-  return new Date(Date.UTC(kuwait.getUTCFullYear(), kuwait.getUTCMonth(), kuwait.getUTCDate()) - 3 * 3600_000);
 }

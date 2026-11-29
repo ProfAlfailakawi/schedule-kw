@@ -47,6 +47,9 @@ import { singleDepartmentOf, type ScopeAssignmentLike } from "../utils/scopeCont
 import { inboxAudience, multiSiteHeadline, type InboxAudience } from "../utils/inboxAudience";
 import { readSharedScope, resolveSharedScope, useSharedScope } from "../utils/sharedScope";
 import ApprovalDossier from "./ApprovalDossier";
+import ChangesSinceBar, { type SinceInfo } from "./ChangesSinceBar";
+import { parseSinceChoice, sinceIsoFor, type ChangesSinceChoice } from "../utils/changesBaseline";
+import type { SincePrint } from "../utils/changesSincePrint";
 import RegistrarFollowUp from "./RegistrarFollowUp";
 import TermFrozenRibbon, { useTermFrozen } from "./TermFrozenRibbon";
 import { approvalScopeKey, authorityBaselineLabel, AUTHORITY_BASELINE_LABEL, createScopeGuard } from "../utils/approvalScope";
@@ -130,7 +133,11 @@ interface ChangeReport {
   deadline: InboxRow["deadline"];
   diff: { entries: DiffEntry[]; counts: { added: number; removed: number; changed: number; unchanged: number }; firstReview: boolean };
   /** من أين تبدأ المقارنة: النسخة المعتمدة، أو نسخة جولة، أو لقطة محفوظة، أو لا شيء. */
-  baselineSource?: "authority" | "round" | "capture" | "reviewed" | "none";
+  baselineSource?: "authority" | "round" | "capture" | "reviewed" | "none" | "since";
+  /** «منذ متى؟»: الفترة، وهل يصل إليها سجلُّ التعديلات المحفوظ. */
+  since?: SinceInfo;
+  /** صفوفُ الفترة بشكل الورقة الرسمية («تقرير تغييرات الجدول») للطباعة. */
+  sincePrint?: SincePrint;
   authoritySource?: { draftId: string; name: string; sourceFileName: string; importedAt?: string; publishedAt?: string | null };
   fullSchedule?: FullRow[];
   summary: string;
@@ -164,7 +171,20 @@ interface Props {
   onSigned?: () => void;
   /** صاحبُ الجدول (النموذج 7): يرى طلبات التعديل المحفوظة ويحذفها. */
   canEditRequests?: boolean;
+  /** مفتاحُ المستخدم: «منذ متى؟» يُحفظ لكلٍّ على هذا الجهاز. */
+  userKey?: string;
 }
+
+/* ── «منذ متى؟» يُحفظ لكل مستخدمٍ على هذا الجهاز — تفضيلٌ لا أكثر ── */
+const sinceStorageKey = (userKey: string) => `changes-since:${userKey || "anon"}`;
+function readSinceChoice(userKey: string): ChangesSinceChoice {
+  try { return parseSinceChoice(localStorage.getItem(sinceStorageKey(userKey))); } catch { return { mode: "auto" }; }
+}
+function writeSinceChoice(userKey: string, choice: ChangesSinceChoice) {
+  try { localStorage.setItem(sinceStorageKey(userKey), JSON.stringify(choice)); } catch { /* تفضيلٌ لا أكثر */ }
+}
+const baseOfChoice = (choice: ChangesSinceChoice): "auto" | "round" | "authority" =>
+  choice.mode === "round" || choice.mode === "authority" ? choice.mode : "auto";
 
 const request = async (url: string, init?: RequestInit) => {
   const response = await fetch(url, init);
@@ -688,8 +708,9 @@ const CROSS_KIND_LABEL: Record<string, string> = {
   doorway: "زمنُ الانتقال", cohort: "دفعةُ الطلبة",
 };
 
-function Report({ termId, termName, scope, role, onBack, onSigned, archive = false, frozen = false, canEditRequests = false, openRequest = false }: {
+function Report({ termId, termName, scope, role, onBack, onSigned, archive = false, frozen = false, canEditRequests = false, openRequest = false, userKey = "" }: {
   key?: React.Key;
+  userKey?: string;
   /** صاحبُ الجدول (النموذج 7): يرى طلبات التعديل للتسجيل ويحذفها. */
   canEditRequests?: boolean;
   /** فُتح من بطاقة طلبٍ في الوارد: يُفتح أحدثُ طلب. */
@@ -728,6 +749,12 @@ function Report({ termId, termName, scope, role, onBack, onSigned, archive = fal
      الخادم يختار: الجولةُ متى طُلبت جولة، والوثيقةُ متى لم تُطلب. */
   const [baseline, setBaseline] = useState<"auto" | "round" | "authority">("auto");
   const [viewRound, setViewRound] = useState<number | undefined>(undefined);
+  /* «منذ متى؟»: آخرُ ما اختاره هذا المستخدم على هذا الجهاز، و«منذ آخر مراجعة» إن لم يختر. */
+  const [sinceChoice, setSinceChoice] = useState<ChangesSinceChoice>(() => readSinceChoice(userKey));
+  const sinceChoiceRef = useRef(sinceChoice);
+  sinceChoiceRef.current = sinceChoice;
+  /* اللحظةُ التي قُرئ بها التقرير الآن: تبقى ثابتةً عند إعادة القراءة بعد ملاحظةٍ أو قرار. */
+  const sinceRef = useRef<string | null>(null);
   const sortedDiffEntries = useMemo(() => {
     const kindOrder: Record<DiffEntry["kind"], number> = { added: 0, changed: 1, removed: 2 };
     return [...(report?.diff.entries || [])].sort((a, b) =>
@@ -752,14 +779,15 @@ function Report({ termId, termName, scope, role, onBack, onSigned, archive = fal
   const inFlight = useRef<AbortController | null>(null);
   if (guardRef.current.scope !== scopeKey) guardRef.current.setScope(scopeKey);
   useEffect(() => () => inFlight.current?.abort(), []);
-  const load = useCallback(async (round?: number, base: "auto" | "round" | "authority" = "auto") => {
+  const load = useCallback(async (round?: number, base: "auto" | "round" | "authority" = "auto", since: string | null = null) => {
     setError(null);
+    sinceRef.current = since;
     inFlight.current?.abort();
     const controller = new AbortController();
     inFlight.current = controller;
     const token = guardRef.current.begin(scopeKey);
     try {
-      const query = `collegeId=${scope.collegeId}&sectionId=${scope.sectionId}&termId=${termId}${round ? `&round=${round}` : ""}${base !== "auto" ? `&baseline=${base}` : ""}`;
+      const query = `collegeId=${scope.collegeId}&sectionId=${scope.sectionId}&termId=${termId}${round ? `&round=${round}` : ""}${base !== "auto" ? `&baseline=${base}` : ""}${since ? `&since=${encodeURIComponent(since)}` : ""}`;
       const next = await request(`/api/reports/schedule-changes?${query}`, { signal: controller.signal });
       if (guardRef.current.accepts(token)) setReport(next);
     } catch (e: any) {
@@ -792,7 +820,18 @@ function Report({ termId, termName, scope, role, onBack, onSigned, archive = fal
     setViewRound(undefined);
   }, [scope.collegeId, scope.sectionId, termId]);
 
-  useEffect(() => { void load(); }, [load]);
+  /** يقرأ التقرير بوضع «منذ متى؟» المختار: لحظةٌ تُحسب الآن، أو أحدُ الأساسين. */
+  const loadChoice = useCallback((choice: ChangesSinceChoice) => {
+    setBaseline(baseOfChoice(choice));
+    return load(undefined, baseOfChoice(choice), sinceIsoFor(choice));
+  }, [load]);
+  const chooseSince = (choice: ChangesSinceChoice) => {
+    setSinceChoice(choice);
+    writeSinceChoice(userKey, choice);
+    setViewRound(undefined);
+    void loadChoice(choice);
+  };
+  useEffect(() => { void loadChoice(sinceChoiceRef.current); }, [loadChoice]);
 
   const act = async (url: string, body?: unknown, done?: string) => {
     if (frozen) return;
@@ -810,7 +849,7 @@ function Report({ termId, termName, scope, role, onBack, onSigned, archive = fal
         body: JSON.stringify({ collegeId: scope.collegeId, sectionId: scope.sectionId, termId, ...seen, ...(body as object || {}) }),
       });
       if (done) setMessage(done);
-      await load(viewRound, baseline);
+      await load(viewRound, baseline, sinceRef.current);
     } catch (e: any) { setError(e.message); }
     finally { setBusy(false); }
   };
@@ -834,7 +873,7 @@ function Report({ termId, termName, scope, role, onBack, onSigned, archive = fal
         body: JSON.stringify({ scheduleId: noteDraft.scheduleId, field: noteDraft.field, text: noteText }),
       });
       setNoteDraft(null); setNoteText("");
-      await load(viewRound, baseline);
+      await load(viewRound, baseline, sinceRef.current);
     } catch (e: any) { setError(e.message); }
     finally { setBusy(false); }
   };
@@ -849,7 +888,7 @@ function Report({ termId, termName, scope, role, onBack, onSigned, archive = fal
         body: JSON.stringify({ text: rebutText }),
       });
       setRebutting(null); setRebutText("");
-      await load(viewRound, baseline);
+      await load(viewRound, baseline, sinceRef.current);
     } catch (e: any) { setError(e.message); }
     finally { setBusy(false); }
   };
@@ -994,7 +1033,7 @@ function Report({ termId, termName, scope, role, onBack, onSigned, archive = fal
           termId={termId}
           signatureStage={role.signatureStage}
           refreshSignal={approvalSignal}
-          onChanged={() => { setApprovalSignal(value => value + 1); void load(); }}
+          onChanged={() => { setApprovalSignal(value => value + 1); void loadChoice(sinceChoiceRef.current); }}
           onSigned={onSigned}
         />
       ) : null}
@@ -1009,6 +1048,21 @@ function Report({ termId, termName, scope, role, onBack, onSigned, archive = fal
 
       {/* ملاحظاتنا على ملف التسجيل: للقسم وحده؛ تتحدّث من الفحص التالي (التسجيلُ لا يرى فحوصنا). */}
       {!isRegistrar ? <RegistrarFollowUp collegeId={scope.collegeId} sectionId={scope.sectionId} termId={termId} /> : null}
+
+      {/* «منذ متى؟» في رأس التقرير: أساسا المقارنة القديمان وأوقاتٌ يختارها القارئ. */}
+      {!report.viewingPastRound ? (
+        <ChangesSinceBar
+          choice={sinceChoice}
+          activeSource={report.baselineSource}
+          authorityAvailable={Boolean(report.authorityAvailable)}
+          since={report.since}
+          sincePrint={report.sincePrint}
+          termName={termName || ""}
+          collegeName={scope.collegeName || ""}
+          sectionName={scope.sectionName || ""}
+          onChoose={chooseSince}
+        />
+      ) : null}
 
       <TermStory
         scopeLine={[termName, scope.collegeName, scope.sectionName].filter(Boolean).join(" · ") || `قسم ${scope.sectionId}`}
@@ -1060,6 +1114,8 @@ function Report({ termId, termName, scope, role, onBack, onSigned, archive = fal
             <small className="changes-baseline-note">لم يتحرّك شيءٌ منذ آخر مراجعةٍ للتسجيل — الجدول كما رآه.</small>
           ) : report.baselineSource === "round" ? (
             <small className="changes-baseline-note" data-baseline-source="round">منذ آخر مراجعة: المقارنة مع نسخة الجدول المحفوظة التي رآها التسجيل قبل هذه الجولة.</small>
+          ) : report.baselineSource === "since" ? (
+            <small className="changes-baseline-note" data-baseline-source="since">الحصيلةُ الصافية منذ الوقت المختار: ما أُعيد إلى حاله لا يظهر، وما نُقل مرّتين يُرى من أوّل مكانه إلى آخره.</small>
           ) : report.baselineSource === "capture" ? (
             <small className="changes-baseline-note">لم تحمل الجولاتُ السابقة نسخةً محفوظة، فالمقارنةُ من آخر لقطةٍ للجدول قبل هذه الجولة.</small>
           ) : null}
@@ -1067,23 +1123,12 @@ function Report({ termId, termName, scope, role, onBack, onSigned, archive = fal
           {report.viewingPastRound ? (
             <small className="changes-baseline-note">
               تعرض الجولة {report.round} كما انتهت، لا الجدول الآن.{" "}
-              <button type="button" className="changes-inline-link" data-guide-ignore="العودة إلى الجولة الجارية — قراءةٌ لا فعل" onClick={() => { setViewRound(undefined); setBaseline("auto"); void load(undefined, "auto"); }}>
+              <button type="button" className="changes-inline-link" data-guide-ignore="العودة إلى الجولة الجارية — قراءةٌ لا فعل" onClick={() => { setViewRound(undefined); void loadChoice(sinceChoiceRef.current); }}>
                 عُد إلى الجولة الجارية
               </button>
             </small>
           ) : null}
         </div>
-        {/* وثيقةُ الهيئة أساسٌ يُختار، لا يُفرض: من يراجع جولةً يريد ما تغيّر منذ رآها. */}
-        {report.authorityAvailable && !report.viewingPastRound ? (
-          <div className="changes-view-toggle" role="group" aria-label="أساس المقارنة">
-            <button type="button" data-active={report.baselineSource !== "authority" || undefined} aria-pressed={report.baselineSource !== "authority"} data-guide-ignore="المقارنة بما رآه التسجيل آخر مرّة — عرضٌ لا فعل" onClick={() => { setBaseline("round"); void load(viewRound, "round"); }}>
-              منذ آخر مراجعة
-            </button>
-            <button type="button" data-active={report.baselineSource === "authority" || undefined} aria-pressed={report.baselineSource === "authority"} data-guide-ignore="المقارنة بوثيقة الهيئة المعتمدة — عرضٌ لا فعل" onClick={() => { setBaseline("authority"); void load(viewRound, "authority"); }}>
-              {AUTHORITY_BASELINE_LABEL}
-            </button>
-          </div>
-        ) : null}
         {/* تبديلٌ بين ما تحرّك والجدول كامل — القسم يريد رؤية جدوله كله والملاحظات فيه. */}
         <div className="changes-view-toggle" role="group" aria-label="طريقة العرض">
           <button type="button" data-active={view === "changes" || undefined} aria-pressed={view === "changes"} data-guide-ignore="تبديل العرض إلى ما تحرّك — عرضٌ لا فعل" onClick={() => setView("changes")}>
@@ -1277,7 +1322,7 @@ function Report({ termId, termName, scope, role, onBack, onSigned, archive = fal
 
 /* ── الشاشة ─────────────────────────────────────────────────────────────── */
 
-export default function ScheduleChanges({ role, scope, scopes = [], powerAdmin = false, onOpenDepartmentSchedule, onSigned, canEditRequests = false }: Props) {
+export default function ScheduleChanges({ role, scope, scopes = [], powerAdmin = false, onOpenDepartmentSchedule, onSigned, canEditRequests = false, userKey = "" }: Props) {
   const [terms, setTerms] = useState<AdTerm[] | null>(null);
   const [termId, setTermId] = useState(0);
   const [opened, setOpened] = useState<{ collegeId: number; sectionId: number; collegeName?: string; sectionName?: string; openRequest?: boolean } | null>(null);
@@ -1399,7 +1444,7 @@ export default function ScheduleChanges({ role, scope, scopes = [], powerAdmin =
       {!termId ? (
         <EmptyState title="اختر الفصل" detail="تُعرض تغييرات الجداول لفصلٍ واحد في كل مرّة." />
       ) : active ? (
-        <Report key={reloadKey} termId={termId} termName={term?.AdTermName || ""} scope={active} role={role} archive={termIsArchive(term, terms || []) || frozenTerm} frozen={frozenTerm} onBack={opened ? () => setOpened(null) : undefined} onSigned={onSigned} canEditRequests={canEditRequests} openRequest={Boolean(opened?.openRequest)} />
+        <Report key={reloadKey} termId={termId} termName={term?.AdTermName || ""} scope={active} role={role} archive={termIsArchive(term, terms || []) || frozenTerm} frozen={frozenTerm} onBack={opened ? () => setOpened(null) : undefined} onSigned={onSigned} canEditRequests={canEditRequests} openRequest={Boolean(opened?.openRequest)} userKey={userKey} />
       ) : (
         <Surface>
           <Inbox_

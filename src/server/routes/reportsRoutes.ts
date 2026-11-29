@@ -24,7 +24,8 @@ import { coversWholeCollege } from "../readScope";
 import { APPROVAL_STATUS_LABEL, roundBaselineVersionId, roundEndVersionId } from "../../utils/approvalWorkflow";
 import { diffSchedules, fieldValue as diffFieldValue, summarizeDiff } from "../../utils/scheduleDiff";
 import { blockingConflictDetails, blockingConflicts } from "../../utils/scheduleBlockers";
-import { chooseCaptureBaseline } from "../../utils/changesBaseline";
+import { chooseCaptureBaseline, chooseSinceBaseline } from "../../utils/changesBaseline";
+import { sinceAuthorityRows } from "../../utils/changesSincePrint";
 import { reviewSchedule } from "../../utils/scheduleRegulations";
 import { roleDefinition } from "../../utils/academicRoles";
 import { sanitizeReportState, type SharedReportState } from "../../utils/reportShareCore";
@@ -198,6 +199,9 @@ function balanceScopeLabel(req: AuthenticatedRequest): "الجامعة" | "ال�
   return "النطاق";
 }
 
+/** أقصى ما يُقرأ من سجلّ النُّسخ لـ«منذ متى؟» — السقفُ نفسه في «ماذا غيّرنا؟». */
+const SINCE_HISTORY_CAP = 100;
+
 export function registerReportsRoutes(app: Express): void {
 
 app.get("/api/reports/visiting-roster", requireAnyPermission([7, 8, 9, 10, 14, 16, 17]), async (req: AuthenticatedRequest, res: Response) => {
@@ -339,7 +343,13 @@ app.get("/api/reports/schedule-changes", rateLimitHeavyReport, requireAuth, asyn
   /* الجولة المطلوبة تُقرأ من الطلب ليُفتح الشريط الزمني، وتُقصر على ما وقع
      فعلاً: رقمٌ خارج المدى يعيد الجولة الجارية بدل أن يردّ خطأً عن شيءٍ لا
      يملك الناظر أن يصلحه. */
-  const requestedRound = Number(req.query.round || 0);
+  /* ── «منذ متى؟» (`since=<ISO>`): الأساسُ هو الجدولُ كما كان في تلك اللحظة ──
+     يُقرأ وحده: لا جولةَ ولا وثيقةَ هيئة، والمقارنةُ بالجدول الحيّ الآن. */
+  const sinceParam = String(req.query.since || "").trim();
+  const sinceDate = sinceParam ? new Date(sinceParam) : null;
+  if (sinceDate && Number.isNaN(sinceDate.getTime())) { res.status(400).json({ error: "وقتٌ غير صالح" }); return; }
+  const sinceIso = sinceDate ? sinceDate.toISOString() : "";
+  const requestedRound = sinceIso ? 0 : Number(req.query.round || 0);
   const round = requestedRound > 0 && requestedRound <= approval.currentRound ? requestedRound : approval.currentRound;
   /* ── أساسُ المقارنة يُختار ولا يُفرض (R9) ─────────────────────────────────
    * كان وجودُ وثيقة الهيئة يجعل المقارنة بها دائماً، أيّاً كانت الجولة
@@ -347,7 +357,7 @@ app.get("/api/reports/schedule-changes", rateLimitHeavyReport, requireAuth, asyn
    * فالأساس `round` متى طُلبت جولةٌ بعينها، و`authority` حين يُطلب صراحةً أو
    * لا تُطلب جولة. */
   const baselineParam = String(req.query.baseline || "");
-  const wantsAuthority = baselineParam === "authority" || (baselineParam !== "round" && !requestedRound);
+  const wantsAuthority = !sinceIso && (baselineParam === "authority" || (baselineParam !== "round" && !requestedRound));
   /* جولةٌ مضت تُقرأ بين أساسها ونهايتها، لا بين أساسها والجدول الحيّ. */
   const roundEndId = roundEndVersionId(approval, round);
 
@@ -366,7 +376,8 @@ app.get("/api/reports/schedule-changes", rateLimitHeavyReport, requireAuth, asyn
   const roundBaselineId = roundBaselineVersionId(approval, round);
 
   const [roundBaseline, liveRows, roundEnd, instructors, courses, notesRaw, suggestions, authorityFound] = await Promise.all([
-    roundBaselineId ? Repository.getScheduleVersionById(roundBaselineId) : Promise.resolve(undefined),
+    /* «منذ متى؟» لا يقرأ أساسَ الجولة: أساسُه لقطةُ تلك اللحظة. */
+    roundBaselineId && !sinceIso ? Repository.getScheduleVersionById(roundBaselineId) : Promise.resolve(undefined),
     Repository.getSchedulesByScope({ collegeId, sectionId, termId }),
     roundEndId ? Repository.getScheduleVersionById(roundEndId) : Promise.resolve(undefined),
     Repository.getInstructors(),
@@ -424,7 +435,18 @@ app.get("/api/reports/schedule-changes", rateLimitHeavyReport, requireAuth, asyn
   const currentRound = approval.rounds.find(item => item.number === round);
   const currentRoundVersionId = currentRound?.reviewedVersionId;
   let baselineVersion = roundBaseline;
-  let baselineSource: "authority" | "round" | "capture" | "reviewed" | "none" = authorityDraft ? "authority" : (roundBaseline ? "round" : "none");
+  let baselineSource: "authority" | "round" | "capture" | "reviewed" | "none" | "since" = authorityDraft ? "authority" : (roundBaseline ? "round" : "none");
+  /* اللقطاتُ تحفظ الحالَ قبل التعديل وتُنشأ لحظتَه: فالأساسُ أقدمُ لقطةٍ بعد
+     `since`، وإن لم توجد فلم يتغيّر شيءٌ منذئذ (src/utils/changesBaseline.ts). */
+  let since: { from: string; truncated: boolean; oldestAt: string | null } | undefined;
+  if (sinceIso) {
+    const history = await Repository.getScheduleVersions(collegeId, sectionId, termId, SINCE_HISTORY_CAP);
+    const choice = chooseSinceBaseline(sinceIso, history as any, SINCE_HISTORY_CAP);
+    baselineSource = "since";
+    if (choice.kind === "capture") baselineVersion = await Repository.getScheduleVersionById(choice.versionId);
+    if (!baselineVersion || choice.kind === "live") baselineVersion = { id: "", rows: live } as any;
+    since = { from: sinceIso, truncated: choice.truncated, oldestAt: choice.kind === "capture" ? choice.capturedAt : null };
+  }
   if (!authorityDraft && !baselineVersion) {
     const history = await Repository.getScheduleVersions(collegeId, sectionId, termId, 100);
     const choice = chooseCaptureBaseline(approval.rounds as any, round, history as any);
@@ -537,7 +559,7 @@ app.get("/api/reports/schedule-changes", rateLimitHeavyReport, requireAuth, asyn
   const diffForClient = {
     ...diff,
     entries: diff.entries
-      .map(entry => ({ ...entry, display: { ...asDisplayRow(entry.row), referenceNumber: String((entry as any).referenceNumber || (entry.row as any)?.referenceNumber || "") } }))
+      .map(({ before: _before, ...entry }) => ({ ...entry, display: { ...asDisplayRow(entry.row), referenceNumber: String((entry as any).referenceNumber || (entry.row as any)?.referenceNumber || "") } }))
       .sort((a, b) =>
         (a.display.dayOrder ?? 99) - (b.display.dayOrder ?? 99)
         || (a.display.startMinutes ?? 99999) - (b.display.startMinutes ?? 99999)
@@ -591,7 +613,26 @@ app.get("/api/reports/schedule-changes", rateLimitHeavyReport, requireAuth, asyn
     authorityReviewCount,
     diff: diffForClient,
     fullSchedule,
-    summary: summarizeDiff(diff),
+    summary: since && !diff.entries.length ? "لم يتغيّر شيء منذ هذا الوقت" : summarizeDiff(diff),
+    /* «منذ متى؟»: الفترة، وهل يصل السجلُّ المحفوظ إليها. */
+    since,
+    /* والورقةُ الرسمية نفسها («تقرير تغييرات الجدول») بصفوف هذه الفترة: قراءةٌ
+       فقط، بلا رقمٍ مدني، وللناظر نفسه الذي يرى التقرير. */
+    sincePrint: since ? await (async () => {
+      const [colleges, sections] = await Promise.all([Repository.getColleges(), Repository.getSections()]);
+      const sectionById = new Map((sections as any[]).map(item => [Number(item.AdSectionId), item]));
+      const collegeById = new Map((colleges as any[]).map(item => [Number(item.AdCollegeId), item]));
+      const departmentKeyOf = (id: number) => {
+        const owner = sectionById.get(id);
+        return authorityDepartmentCode(collegeById.get(Number(owner?.AdCollegeId))?.AdCollegeCode, owner?.AdSectionCode);
+      };
+      return sinceAuthorityRows(diff.entries as any, {
+        courses: courses as any[], instructors: instructors as any[],
+        visitingIds: [...visitingIdsForReport], unchanged: diff.counts.unchanged,
+        sectionCode: String(sectionById.get(sectionId)?.AdSectionCode || ""),
+        departmentKeyOf,
+      });
+    })() : undefined,
     notes,
     /* السببُ الجاهز لا يحمل أي اسم أو تفاصيل من قسمٍ آخر. */
     suggestions,

@@ -51,3 +51,18 @@ export function authorityChoices({ collegeName, branchLabels }: ChoiceContext): 
 export function activeChoice<Id extends string>(choices: readonly ReportChoice<Id>[], savedId: Id | null): ReportChoice<Id> {
   return choices.find(choice => choice.id === savedId) || choices[0];
 }
+
+/**
+ * ── «منذ متى؟»: ورقةٌ زائدة تحت «تقرير تغييرات الجدول» ─────────────────────
+ * الورقةُ الرسمية نفسها، لكن بما تغيّر منذ لحظةٍ يختارها القارئ (اليوم، منذ ساعة،
+ * تاريخ آخر) لا بالمقارنة بوثيقة الهيئة. لقسمٍ واحد؛ وأوراقُ authorityChoices
+ * كما هي لا تتغيّر.
+ */
+export const SINCE_CHOICE: ReportChoice<"since"> = {
+  id: "since",
+  label: "منذ متى؟",
+  note: "ما حُذف وأُضيف وعُدّل منذ وقتٍ تختاره — الورقة نفسها وفي ترويستها سطر الفترة",
+};
+export function authorityChoicesWithSince(context: ChoiceContext): ReportChoice<AuthorityChoiceId | "since">[] {
+  return [...authorityChoices(context), SINCE_CHOICE];
+}

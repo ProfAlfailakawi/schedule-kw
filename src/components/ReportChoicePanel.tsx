@@ -14,6 +14,8 @@ interface Props<Id extends string> {
   onInk?: (on: boolean) => void;
   /** آخر اختيارٍ للحبر، يُؤشَّر على بلاطته. */
   ink?: boolean;
+  /** ما تحتاجه الورقة النشطة قبل طباعتها (رقاقات «منذ متى؟»)؛ بين الوصف وأزرار الطباعة. */
+  extra?: React.ReactNode;
 }
 
 /**
@@ -21,7 +23,7 @@ interface Props<Id extends string> {
  * الأسهم تتنقّل (في RTL اليسار هو التالي)، وEnter يطبع، وEscape يغلق ويعيد
  * التركيز إلى زر التقرير.
  */
-export default function ReportChoicePanel<Id extends string>({ title, choices, active, onChoose, onPrint, onInk, ink = false }: Props<Id>) {
+export default function ReportChoicePanel<Id extends string>({ title, choices, active, onChoose, onPrint, onInk, ink = false, extra = null }: Props<Id>) {
   const panelRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -76,6 +78,7 @@ export default function ReportChoicePanel<Id extends string>({ title, choices, a
         })}
       </div>
       <p className="report-choice-note">{active.note}</p>
+      {extra}
       <PrintTiles ink={ink} onPick={on => { onInk?.(on); onPrint(active.id); }} />
     </div>
   );

@@ -88,7 +88,10 @@ import { teachingHoursByInstructor } from "../utils/teachingLoad";
 import { effectiveCourseHours } from "../utils/scheduleRegulations";
 import { authorityCourseCode, authorityDepartmentCode } from "../utils/authorityAcademicCodes";
 import ReportChoicePanel from "./ReportChoicePanel";
-import { activeChoice, authorityChoices, comprehensiveChoices, type AuthorityChoiceId, type ComprehensiveChoiceId } from "../utils/reportChoices";
+import { activeChoice, authorityChoicesWithSince, comprehensiveChoices, type AuthorityChoiceId, type ComprehensiveChoiceId } from "../utils/reportChoices";
+import { SinceChips, SinceTruncatedWarning } from "./ChangesSinceBar";
+import { kuwaitMomentLabel, sinceIsoFor, type ChangesSinceChoice } from "../utils/changesBaseline";
+import { sinceSheetProps, type SinceSheet } from "../utils/changesSincePrint";
 import PrintComprehensiveHead, { printIssueDate } from "./PrintComprehensiveHead";
 import PrintStamp from "./PrintStamp";
 import { buildReportStamp, type ReportStampClaim } from "../utils/reportStamp";
@@ -634,7 +637,11 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
   /* تقرير التغييرات نفسه، بعمود الرقم المدني بعد اسم المدرس — يختاره زرّ البطاقة بجانب الزر الأصلي. */
   const [authorityCivil, setAuthorityCivil] = useState(false);
   const [comprehensiveChoiceId, setComprehensiveChoiceId] = useState<ComprehensiveChoiceId | null>(null);
-  const [authorityChoiceId, setAuthorityChoiceId] = useState<AuthorityChoiceId | null>(null);
+  const [authorityChoiceId, setAuthorityChoiceId] = useState<AuthorityChoiceId | "since" | null>(null);
+  /* «منذ متى؟» تحت «تقرير تغييرات الجدول»: الوقتُ المختار، وورقتُه حين تُطبع (FR-RPT-063). */
+  const [sinceChoice, setSinceChoice] = useState<ChangesSinceChoice>({ mode: "today" });
+  const [sinceSheet, setSinceSheet] = useState<SinceSheet | null>(null);
+  const [sinceTruncatedAt, setSinceTruncatedAt] = useState<string | null | undefined>(undefined);
   const [printRowsOverride, setPrintRowsOverride] = useState<FSchedule[] | null>(null);
   const [printCollegeOverride, setPrintCollegeOverride] = useState("");
   const [courses, setCourses] = useState<AdCourse[]>([]);
@@ -719,6 +726,8 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
   const [authorityBook, setAuthorityBook] = useState<Array<{ site: BranchScope; report: AuthorityReport }> | null>(null);
   const [authorityReportBusy, setAuthorityReportBusy] = useState(false);
   const [authorityReportAvailable, setAuthorityReportAvailable] = useState(false);
+  /* معرّفُ وثيقة الهيئة القائمة: يُحمل في ختم ورقة «منذ متى؟» كما يُحمل في ختم ورقتها. */
+  const [authorityDraftId, setAuthorityDraftId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [visibleLimit, setVisibleLimit] = useState(150);
@@ -1647,6 +1656,18 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
         courseById: bookCourseById,
       });
     }
+    /* ورقةُ «منذ متى؟»: صفوفُها ما تحرّك وحده، فلا تدّعي النطاقَ كلَّه (wholeScope). */
+    if (!authorityReport && sinceSheet && filters.collegeId && filters.sectionId) {
+      return buildReportStamp({
+        kind: "authority-pdf",
+        termId: filters.termId,
+        sites: [{ collegeId: filters.collegeId, sectionId: filters.sectionId }],
+        draftIds: authorityDraftId ? [authorityDraftId] : [],
+        wholeScope: false,
+        rows: printed(sinceSheet.report as unknown as AuthorityReport),
+        courseById,
+      });
+    }
     if (!authorityReport || !filters.collegeId || !filters.sectionId) return null;
     return buildReportStamp({
       kind: "authority-pdf",
@@ -1657,7 +1678,7 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
       rows: printed(authorityReport),
       courseById,
     });
-  }, [authorityBook, authorityReport, filters.termId, filters.collegeId, filters.sectionId, courseById, bookCourseById]);
+  }, [authorityBook, authorityReport, sinceSheet, authorityDraftId, filters.termId, filters.collegeId, filters.sectionId, courseById, bookCourseById]);
   /* الختمُ الذي رُسم آخرَ مرة؛ أوامرُ الطباعة تقرؤه بعد رسمها المتزامن. */
   const stampRef = useRef<{ comprehensive: ReportStampClaim | null; authority: ReportStampClaim | null }>({ comprehensive: null, authority: null });
   stampRef.current = { comprehensive: comprehensiveStamp, authority: authorityStamp };
@@ -2250,7 +2271,7 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
   /* أوراق التقريرين المركّبين: كل خيارٍ يصل إلى أمر الطباعة الذي كان يخرج به. */
   const reportChoiceContext = { collegeName, branchLabels: branchSites.map(site => site.siteLabel) };
   const comprehensiveList = comprehensiveChoices(reportChoiceContext);
-  const authorityList = authorityChoices(reportChoiceContext);
+  const authorityList = authorityChoicesWithSince(reportChoiceContext);
   const printComprehensiveChoice = (id: ComprehensiveChoiceId) => {
     setScopeMenu(null);
     switch (id) {
@@ -2259,9 +2280,10 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
       case "branches": void printBranchComprehensive(); break;
     }
   };
-  const printAuthorityChoice = (id: AuthorityChoiceId) => {
+  const printAuthorityChoice = (id: AuthorityChoiceId | "since") => {
     setScopeMenu(null);
     switch (id) {
+      case "since": void printSinceReport(); break;
       case "site": void printAuthorityReport(false); break;
       case "branches": void printBranchAuthorityReport(false); break;
       case "site-civil": void printAuthorityReport(true); break;
@@ -2324,7 +2346,7 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
          visible even when the current comparison happens to have zero changes;
          the report itself can then state that cleanly. Hiding it behind
          `hasChanges` made a valid report disappear from Query Center. */
-      .then(data => { if (!cancelled) setAuthorityReportAvailable(Boolean(data?.draftId)); })
+      .then(data => { if (!cancelled) { setAuthorityReportAvailable(Boolean(data?.draftId)); setAuthorityDraftId(String(data?.draftId || "")); } })
       .catch(() => { if (!cancelled) setAuthorityReportAvailable(false); });
     return () => { cancelled = true; };
   }, [filters.collegeId, filters.sectionId, filters.termId, all.length, authorityTick]);
@@ -2372,6 +2394,41 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
     } catch (e: any) {
       setError(e?.message || "تعذر إعداد تقرير تغييرات الجدول لكل الفروع");
     } finally { setAuthorityReportBusy(false); }
+  };
+
+  /* ── «منذ متى؟»: الورقةُ الرسمية نفسها بما تغيّر منذ الوقت المختار ─────────
+     البياناتُ من /api/reports/schedule-changes?since= كما تقرؤها شاشة «تغييرات
+     الجدول»، وبالمحوّل نفسه (sinceSheetProps)؛ وتُطبع من المسار الواحد بختمها. */
+  const printSinceReport = async () => {
+    if (showPwaPrintHelp()) return;
+    if (!filters.collegeId || !filters.sectionId || !filters.termId) {
+      setError("اختر الفصل والكلية والقسم أولاً لفتح تقرير تغييرات الجدول.");
+      return;
+    }
+    const since = sinceIsoFor(sinceChoice);
+    if (!since) { setError("اختر يوماً ووقتاً صالحين."); return; }
+    setAuthorityReportBusy(true);
+    setError(null);
+    try {
+      const query = new URLSearchParams({
+        collegeId: String(filters.collegeId),
+        sectionId: String(filters.sectionId),
+        termId: String(filters.termId),
+        since,
+      });
+      const response = await fetch(`/api/reports/schedule-changes?${query}`);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "تعذر إعداد تقرير تغييرات الجدول");
+      if (!data.since || !data.sincePrint) throw new Error("تعذر إعداد تقرير تغييرات الجدول");
+      setSinceTruncatedAt(data.since.truncated ? (data.since.oldestAt || null) : undefined);
+      closeReportEvents();
+      flushSync(() => { setAuthorityCivil(false); setAuthorityBook(null); setAuthorityReport(null); setSinceSheet(sinceSheetProps(data.sincePrint, data.since)); });
+      invokePrint("authority-pdf", `SCHEDULE · تقرير تغييرات الجدول — ${sectionName || "القسم"}`);
+    } catch (e: any) {
+      setError(e?.message || "تعذر إعداد تقرير تغييرات الجدول");
+    } finally {
+      setAuthorityReportBusy(false);
+    }
   };
 
   const printAuthorityReport = async (civil = false) => {
@@ -3160,7 +3217,22 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
                   <ClipboardList aria-hidden="true" />{authorityReportBusy ? "يجهّز التقرير…" : "تقرير تغييرات الجدول"}
                 </SecondaryButton>
                 {scopeMenu === "authority" ? (
-                  <ReportChoicePanel title="تقرير تغييرات الجدول" choices={authorityList} active={activeChoice(authorityList, authorityChoiceId)} onChoose={setAuthorityChoiceId} onPrint={printAuthorityChoice} onInk={chooseInk} ink={inkSave} />
+                  <ReportChoicePanel
+                    title="تقرير تغييرات الجدول"
+                    choices={authorityList}
+                    active={activeChoice(authorityList, authorityChoiceId)}
+                    onChoose={setAuthorityChoiceId}
+                    onPrint={printAuthorityChoice}
+                    onInk={chooseInk}
+                    ink={inkSave}
+                    extra={activeChoice(authorityList, authorityChoiceId).id === "since" ? (
+                      <div className="changes-since report-choice-since">
+                        <SinceChips choice={sinceChoice} onChoose={choice => { setSinceChoice(choice); setSinceTruncatedAt(undefined); }} submitLabel="اعتمد الوقت" />
+                        {sinceIsoFor(sinceChoice) ? <p className="report-choice-since-line">التغييرات منذ: {kuwaitMomentLabel(sinceIsoFor(sinceChoice) as string)}</p> : null}
+                        {sinceTruncatedAt !== undefined ? <SinceTruncatedWarning oldestAt={sinceTruncatedAt} /> : null}
+                      </div>
+                    ) : null}
+                  />
                 ) : null}
               </div>
             ) : null}
@@ -4318,6 +4390,23 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
             approval={printApproval ? { line: approvalScopeLine(printApproval), status: printApproval.status } : null}
             stampCode={authorityStamp?.code}
             stampOrigin={stampOrigin}
+          />
+        ) : sinceSheet ? (
+          /* «منذ متى؟»: الورقةُ نفسها بصفوف الفترة، وسطرُ «التغييرات منذ: …» في ترويستها وحده. */
+          <AuthorityPdfReport
+            report={sinceSheet.report as unknown as AuthorityReport}
+            termName={termName}
+            collegeName={collegeName}
+            sectionName={sectionName}
+            sectionCode={sectionCode || sinceSheet.sectionCode}
+            courseById={sinceSheet.courseById}
+            departmentKeyBySection={sinceSheet.departmentKeyBySection}
+            instructorById={sinceSheet.instructorById}
+            visitingIds={sinceSheet.visitingIds}
+            approval={printApproval ? { line: approvalScopeLine(printApproval), status: printApproval.status } : null}
+            stampCode={authorityStamp?.code}
+            stampOrigin={stampOrigin}
+            periodLine={sinceSheet.periodLine}
           />
         ) : null}
       </PrintPortal>

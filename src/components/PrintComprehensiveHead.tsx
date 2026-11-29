@@ -8,7 +8,7 @@ import React from "react";
  * وتقرير تغييرات الجدول يلبسها كما هي بعنوانه هو، فتخرج الوثيقتان من مكتبٍ
  * واحد. مكوّنٌ واحد لهما، لا نسختان تتباعدان مع الوقت.
  */
-export default function PrintComprehensiveHead({ title, sectionCode, sectionName, college, allSites = false, approval, termName, issueDate }: {
+export default function PrintComprehensiveHead({ title, sectionCode, sectionName, college, allSites = false, approval, termName, issueDate, periodLine = null }: {
   title: string;
   sectionCode: string;
   sectionName: string;
@@ -19,6 +19,8 @@ export default function PrintComprehensiveHead({ title, sectionCode, sectionName
   approval?: { line: string; status: string } | null;
   termName: string;
   issueDate: string;
+  /** سطرُ الفترة لورقةٍ تغطّي مدّةً بعينها («التغييرات منذ: …»)؛ غيابُه لا يغيّر شيئاً. */
+  periodLine?: string | null;
 }) {
   return (
     <header className="print-comprehensive-classic-head">
@@ -33,6 +35,7 @@ export default function PrintComprehensiveHead({ title, sectionCode, sectionName
           {approval ? (
             <p className="print-approval-line" data-status={approval.status}>{approval.line}</p>
           ) : null}
+          {periodLine ? <p className="print-period-line">{periodLine}</p> : null}
         </div>
         <div className="print-comprehensive-side print-comprehensive-side-left">
           <div><span>الفصل الدراسي</span><strong>{termName || "—"}</strong></div>

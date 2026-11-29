@@ -36,6 +36,8 @@ export interface DiffEntry {
   /** الصفّ كما هو الآن — وللمحذوف: كما كان قبل الحذف. */
   row: FSchedule;
   changes: DiffFieldChange[];
+  /** للمعدَّل وحده: الصفّ كما كان في الأساس («كان»)، و`row` ما صار إليه. */
+  before?: FSchedule;
 }
 
 export interface ScheduleDiff {
@@ -124,7 +126,7 @@ export function diffSchedules(before: FSchedule[] | undefined, after: FSchedule[
       const to = fieldValue(row, field, names);
       if (from !== to) changes.push({ field, label: DIFF_FIELD_LABEL[field], before: from, after: to });
     }
-    if (changes.length) entries.push({ kind: "changed", scheduleId: id, row, changes });
+    if (changes.length) entries.push({ kind: "changed", scheduleId: id, row, changes, before: previous });
     else unchanged += 1;
   }
 
@@ -160,7 +162,7 @@ export function diffSchedules(before: FSchedule[] | undefined, after: FSchedule[
       }
       entries.splice(entries.indexOf(gone[0]), 1);
       entries.splice(entries.indexOf(born[0]), 1);
-      if (changes.length) entries.push({ kind: "changed", scheduleId: Number((after as any).id), row: after, changes });
+      if (changes.length) entries.push({ kind: "changed", scheduleId: Number((after as any).id), row: after, changes, before });
       else unchanged += 1;
     }
   };
