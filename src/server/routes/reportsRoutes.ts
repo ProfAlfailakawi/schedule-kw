@@ -373,10 +373,11 @@ app.get("/api/reports/schedule-changes", rateLimitHeavyReport, requireAuth, asyn
    * يجد جدولاً كاملاً مطلوباً منه أن يقرأه من أوّله. فيُمسح إلى الوراء حتى
    * تُوجد نسخة.
    */
-  const roundBaselineId = sinceIso ? undefined : roundBaselineVersionId(approval, round);
+  const roundBaselineId = roundBaselineVersionId(approval, round);
 
   const [roundBaseline, liveRows, roundEnd, instructors, courses, notesRaw, suggestions, authorityFound] = await Promise.all([
-    roundBaselineId ? Repository.getScheduleVersionById(roundBaselineId) : Promise.resolve(undefined),
+    /* «منذ متى؟» لا يقرأ أساسَ الجولة: أساسُه لقطةُ تلك اللحظة. */
+    roundBaselineId && !sinceIso ? Repository.getScheduleVersionById(roundBaselineId) : Promise.resolve(undefined),
     Repository.getSchedulesByScope({ collegeId, sectionId, termId }),
     roundEndId ? Repository.getScheduleVersionById(roundEndId) : Promise.resolve(undefined),
     Repository.getInstructors(),
