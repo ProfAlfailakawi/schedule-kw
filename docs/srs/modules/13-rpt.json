@@ -74,7 +74,9 @@
     "src/components/query/QueryExcluded.tsx",
     "src/styles/59-print-ink.css",
     "src/components/query/QueryPrintMenu.tsx",
-    "src/components/query/PrintTiles.tsx"
+    "src/components/query/PrintTiles.tsx",
+    "src/components/ChangesSinceBar.tsx",
+    "src/utils/changesSincePrint.ts"
   ],
   "screens": [
     {
@@ -3313,6 +3315,65 @@
         ],
         "tests": [
           "tests/query-center-plus-audit.ts"
+        ]
+      }
+    },
+    {
+      "id": "FR-RPT-063",
+      "kind": "functional",
+      "title": {
+        "ar": "«منذ متى؟» في تغييرات الجدول وطباعتها بالورقة الرسمية",
+        "en": "«Since when?» in schedule changes and printing it on the official sheet"
+      },
+      "text": {
+        "ar": "يجب أن يتيح تقرير «تغييرات الجدول» اختيار لحظة البداية (اليوم، منذ ساعة، منذ آخر مراجعة، وثيقة الهيئة، أو يوم ووقت بتوقيت الكويت)، فيعرض الحصيلة الصافية لما حُذف وأُضيف وعُدّل منذ تلك اللحظة، ويطبعها بورقة «تقرير تغييرات الجدول» الرسمية نفسها مع سطر الفترة وحده في ترويستها.",
+        "en": "The schedule-changes report shall let the reader choose a starting moment (today, the last hour, since the last review, the Authority document, or a day and time in Kuwait time), show the net result of what was deleted, added and changed since that moment, and print it on the same official «schedule changes report» sheet with only the period line added to its header."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "registrarStaff",
+        "collegeRegistrar",
+        "departmentHead",
+        "committeeChair"
+      ],
+      "acceptance": [
+        {
+          "ar": "schedule-changes?since=<ISO> يتخذ أساساً أقدم لقطة أُنشئت بعد اللحظة (اللقطة تحفظ الحال قبل التعديل)، ويردّ baselineSource = since؛ وإن لم تُنشأ بعدها لقطة فالجدول الحي هو الأساس ولا يُعرض تغيير.",
+          "en": "schedule-changes?since=<ISO> takes as baseline the oldest snapshot created after the moment (a snapshot holds the state before an edit) and returns baselineSource = since; if no snapshot was created after it, the live schedule is the baseline and no change is shown."
+        },
+        {
+          "ar": "إن امتلأت نافذة السجل (100 لقطة) وكانت أقدم لقطة فيها بعد اللحظة ← since.truncated = true مع أقدم نقطة متاحة، وتقول الشاشة: «سجلّ التعديلات المحفوظ لا يصل إلى هذا الوقت؛ أقدم نقطة متاحة: …».",
+          "en": "If the history window (100 snapshots) is full and its oldest snapshot is after the moment ← since.truncated = true with the oldest available point, and the screen says the saved edit history does not reach that time and names the oldest available point."
+        },
+        {
+          "ar": "«اليوم» يبدأ عند منتصف ليل الكويت (UTC+3) لا منتصف ليل UTC، والأوقات تُكتب بأرقام لاتينية وأسماء أيام وشهور عربية: «التغييرات منذ الأحد 29 نوفمبر · 10:00 — محذوف N · مضاف N · معدّل N».",
+          "en": "«Today» starts at midnight Kuwait time (UTC+3), not UTC midnight, and times are written in Latin digits with Arabic day and month names, followed by the deleted, added and changed counts."
+        },
+        {
+          "ar": "ما أُعيد إلى حاله لا يظهر، والشعبة المنقولة مرّتين تظهر من أول مكانها إلى آخره، ويبقى لكل صف رقمه المرجعي وصيغة «كان ← صار».",
+          "en": "A reverted change does not appear, a section moved twice appears from its first place to its last, and every row keeps its reference number and «was ← now» wording."
+        },
+        {
+          "ar": "الطباعة بالورقة الرسمية «تقرير تغييرات الجدول» دون تغيير في تصميمها، وسطر «التغييرات منذ: …» في الترويسة في هذا الوضع وحده؛ والترويسة بلا فترة كما كانت حرفاً بحرف. لا رقم مدني في الورقة.",
+          "en": "Printing uses the official «schedule changes report» sheet with its design unchanged, and the «changes since: …» line appears in the header in this mode only; without a period the header is byte-for-byte as before. No civil ID appears on the sheet."
+        },
+        {
+          "ar": "الوضع المختار يُحفظ لكل مستخدم على الجهاز نفسه، والمحفوظ التالف يعود «منذ آخر مراجعة». والمسار بالبوابات نفسها (النطاق، والعميدان على المعتمد وحده) وقراءة بلا كتابة.",
+          "en": "The chosen mode is remembered per user on the same device, and a corrupt saved value falls back to «since the last review». The route keeps the same gates (scope, and deans on approved schedules only) and is read-only."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/utils/changesBaseline.ts#chooseSinceBaseline",
+          "src/utils/changesBaseline.ts#kuwaitStartOfDay",
+          "src/utils/changesSincePrint.ts#sinceAuthorityRows",
+          "src/components/ChangesSinceBar.tsx",
+          "src/server/routes/reportsRoutes.ts",
+          "src/components/PrintComprehensiveHead.tsx"
+        ],
+        "tests": [
+          "tests/schedule-changes-audit.ts"
         ]
       }
     }

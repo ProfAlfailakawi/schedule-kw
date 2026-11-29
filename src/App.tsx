@@ -1972,6 +1972,7 @@ export default function App() {
             onOpenDepartmentSchedule={sessionRole.id === "departmentHead" ? () => go("departmentSchedule") : undefined}
             onSigned={queryCentreView ? () => go(queryCentreView) : undefined}
             canEditRequests={hasPerm(7)}
+            userKey={String(user.SystemUserId || user.Name || "")}
             scope={(() => {
               /* القسم الواحد يفتح على تقريره مباشرةً — بالقاعدة الواحدة نفسها
                  التي تُخفي منتقي القسم في كل شاشة (singleDepartmentOf). */

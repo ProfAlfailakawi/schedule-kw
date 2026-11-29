@@ -65,6 +65,8 @@ interface Props {
   stampOrigin?: string;
   /** تاريخ الإصدار في الترويسة؛ اليوم إن لم يُمرَّر. */
   issueDate?: string;
+  /** سطرُ الفترة («التغييرات منذ: …») في الترويسة — من «منذ متى؟» وحده؛ وغيابُه يُبقي الورقة كما هي. */
+  periodLine?: string | null;
 }
 
 const pageItems = <T,>(items: T[], size: number): T[][] => {
@@ -92,6 +94,7 @@ export default function AuthorityPdfReport({
   stampCode = null,
   stampOrigin,
   issueDate = printIssueDate(),
+  periodLine = null,
 }: Props) {
   // Source PDF order is immutable; a renamed or recreated current row may
   // have an entirely different sourceOrder. True new courses print last.
@@ -132,6 +135,7 @@ export default function AuthorityPdfReport({
               approval={approval}
               termName={termName}
               issueDate={issueDate}
+              periodLine={periodLine}
             />
             <div className="print-comprehensive-grid authority-pdf-grid" role="table" aria-label="تقرير تغييرات الجدول">
               <div className="print-comprehensive-grid-row print-comprehensive-grid-head" role="row">
