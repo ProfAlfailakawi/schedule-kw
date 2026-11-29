@@ -14,7 +14,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import PrintComprehensiveHead from "../src/components/PrintComprehensiveHead";
 import { chooseSinceBaseline, historyMissesSince, kuwaitMomentLabel, kuwaitStartOfDay, parseSinceChoice, sinceIsoFor, sincePrintLine } from "../src/utils/changesBaseline";
-import { sinceAuthorityRows } from "../src/utils/changesSincePrint";
+import { sinceAuthorityRows, sinceSheetProps } from "../src/utils/changesSincePrint";
 
 let passed = 0, failed = 0;
 function check(condition: boolean, name: string) {
@@ -491,13 +491,38 @@ check(changes.includes('document.getElementById(`schedule-row-${id}`)')
   check(!/\b(save|create|update|delete|write|set)[A-Z]\w*\(/.test(sinceBlock),
     "ووضعُ «منذ متى؟» قراءةٌ محضة: لا كتابة");
   const sinceBar = fs.readFileSync(path.join(process.cwd(), "src/components/ChangesSinceBar.tsx"), "utf8");
-  check(sinceBar.includes("sincePrintLine(since.truncated && since.oldestAt ? since.oldestAt : since.from)")
-    && sinceBar.includes("periodLine={periodLine}") && sinceBar.includes("{since && sincePrint ? ("),
-    "والورقةُ تُبنى في وضع «منذ متى؟» وحده، وسطرُ فترتها يقول من أين تبدأ فعلاً حين لا يصل السجلّ");
+  const truncSheet = sinceAuthorityRows(sinceDiff.entries, { courses: [], instructors: [], visitingIds: [], sectionCode: "11", departmentKeyOf: () => "" });
+  check(sinceSheetProps(truncSheet, { from: "2026-11-01T06:00:00.000Z", truncated: true, oldestAt: "2026-11-25T06:30:00.000Z" }).periodLine === "التغييرات منذ: الأربعاء 25 نوفمبر · 09:30"
+    && sinceSheetProps(truncSheet, { from: "2026-11-29T07:00:00.000Z", truncated: false, oldestAt: null }).periodLine === "التغييرات منذ: الأحد 29 نوفمبر · 10:00",
+    "وسطرُ الورقة يقول من أين تبدأ الحصيلة فعلاً حين لا يصل السجلّ");
+  check(sinceBar.includes("const sheet = since && sincePrint ? sinceSheetProps(sincePrint, since) : null;")
+    && sinceBar.includes("periodLine={sheet.periodLine}") && sinceBar.includes("{sheet ? ("),
+    "والورقةُ تُبنى في وضع «منذ متى؟» وحده، من المحوّل المشترك");
   check(sinceBar.includes("سجلّ التعديلات المحفوظ لا يصل إلى هذا الوقت؛ أقدم نقطة متاحة:") && !sinceBar.includes("<Notice"),
     "وإنذارُ السجلّ المقصوص يبقى ظاهراً لا يختفي وحده");
   check(changes.includes("<ChangesSinceBar") && !changes.includes('aria-label="أساس المقارنة"'),
     "والشريطُ في رأس التقرير يحلّ محلّ زرَّي الأساس القديمين");
+}
+
+/* ── ١٣) «منذ متى؟» في «الاستعلامات والتقارير» ← «تقرير تغييرات الجدول» ─────
+   الورقةُ نفسها، والبياناتُ من المسار نفسه بالمحوّل نفسه، والختمُ معها. */
+{
+  const reports = fs.readFileSync(path.join(process.cwd(), "src/components/Reports.tsx"), "utf8");
+  check(reports.includes("authorityChoicesWithSince(reportChoiceContext)") && reports.includes('case "since": void printSinceReport(); break;'),
+    "الاستعلامات: ورقةُ «منذ متى؟» خيارٌ تحت «تقرير تغييرات الجدول» يطبع بأمرها");
+  const printer = reports.slice(reports.indexOf("const printSinceReport = async"), reports.indexOf("const printAuthorityReport = async"));
+  check(printer.includes("/api/reports/schedule-changes?${query}") && printer.includes("sinceIsoFor(sinceChoice)")
+    && printer.includes("sinceSheetProps(data.sincePrint, data.since)") && printer.includes('invokePrint("authority-pdf"'),
+    "وتقرأ /api/reports/schedule-changes?since= وتحوّل بالمحوّل المشترك وتطبع من المسار الواحد (authority-pdf)");
+  check(reports.includes("<SinceChips choice={sinceChoice}") && reports.includes('activeChoice(authorityList, authorityChoiceId).id === "since"'),
+    "والرقاقاتُ نفسها (اليوم · منذ ساعة · تاريخ آخر…) تظهر حين تُختار الورقة");
+  check(/sinceSheet \? \([\s\S]{0,200}<AuthorityPdfReport[\s\S]{0,900}stampCode=\{authorityStamp\?\.code\}[\s\S]{0,120}periodLine=\{sinceSheet\.periodLine\}/.test(reports),
+    "والورقةُ AuthorityPdfReport نفسها بختمها وسطر فترتها");
+  check(reports.includes("if (!authorityReport && sinceSheet && filters.collegeId && filters.sectionId) {") && reports.includes("wholeScope: false,"),
+    "وختمُها لا يدّعي النطاق كلّه: صفوفُها ما تحرّك وحده");
+  const sinceBar = fs.readFileSync(path.join(process.cwd(), "src/components/ChangesSinceBar.tsx"), "utf8");
+  check(sinceBar.includes("export function SinceChips(") && sinceBar.includes("<SinceChips choice={choice} onChoose={onChoose} isActive={isActive} baselines={{ authorityAvailable }} />"),
+    "ورقاقاتُ الشاشة والاستعلامات مكوّنٌ واحد");
 }
 
 console.log(`\n${passed} نجحت · ${failed} أخفقت`);

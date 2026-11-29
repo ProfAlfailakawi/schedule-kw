@@ -10,7 +10,7 @@
  */
 import fs from "fs";
 import path from "path";
-import { activeChoice, authorityChoices, comprehensiveChoices } from "../src/utils/reportChoices";
+import { activeChoice, authorityChoices, authorityChoicesWithSince, comprehensiveChoices, SINCE_CHOICE } from "../src/utils/reportChoices";
 import { branchReadingScopes, siblingBranchScopes } from "../src/utils/branchScope";
 import { departmentFamily } from "../src/utils/sectionLabel";
 import { predictiveNarrow } from "../src/utils/predictiveScope";
@@ -155,6 +155,20 @@ const ids = (list: Array<{ id: string }>) => list.map(item => item.id).sort().jo
   const reset = reports.match(/const resetFilters = \(\) => setFilters\(prev => \(\{ \.\.\.fresh\(\), collegeId: prev\.collegeId, sectionId: prev\.sectionId, termId: prev\.termId \}\)\);/);
   check(Boolean(reset), "التصفير يُبقي الكلية والقسم والفصل");
   check(reports.includes('safeStorage.set("schedule-print-ink"') && !/safeStorage\.remove\("schedule-print-ink"/.test(reports), "موفّر الحبر تفضيلٌ لا يُمحى");
+}
+
+/* ── «منذ متى؟» ورقةٌ زائدة لا تُسقط ورقة ─────────────────────────────── */
+{
+  const oneSite = { collegeName: "كلية التربية الأساسية", branchLabels: [] as string[] };
+  const twoSites = { collegeName: "كلية التربية الأساسية", branchLabels: ["الرئيسي", "الجهراء"] };
+  for (const context of [oneSite, twoSites]) {
+    const withSince = authorityChoicesWithSince(context);
+    check(JSON.stringify(withSince.slice(0, -1)) === JSON.stringify(authorityChoices(context)) && withSince[withSince.length - 1].id === "since",
+      `«منذ متى؟» تُلحق آخراً وأوراق التغييرات كما هي (${context.branchLabels.length || 1} موقع)`);
+  }
+  check(SINCE_CHOICE.label === "منذ متى؟" && !/[٠-٩]/.test(SINCE_CHOICE.note), "اسمُ الورقة «منذ متى؟» ووصفها بلا أرقامٍ مشرقية");
+  check(activeChoice(authorityChoicesWithSince(oneSite), "since").id === "since" && activeChoice(authorityChoicesWithSince(oneSite), null).id === "site",
+    "الخيارُ المحفوظ «منذ متى؟» يبقى، والافتراضي الأول كما كان");
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

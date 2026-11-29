@@ -956,6 +956,10 @@
 .changes-since-line>p{margin:0;font-size:.9rem;line-height:1.6;color:var(--ink);overflow-wrap:anywhere;min-width:0}
 .changes-since-line>p>span{color:var(--ink-2);font-weight:700}
 .changes-since-counts>b{white-space:nowrap;font-weight:800}
+/* «منذ متى؟» داخل قائمة «تقرير تغييرات الجدول» في الاستعلامات: الرقاقاتُ نفسها بلا إطارٍ ثانٍ. */
+.report-choice-since{margin:8px 0 10px;padding:10px;gap:8px;background:var(--surface-2)}
+.report-choice-since .changes-since-head{gap:8px 10px}
+.report-choice-since-line{margin:0;font-size:.84rem;font-weight:800;color:var(--ink);overflow-wrap:anywhere}
 .changes-since-warning{display:flex;align-items:flex-start;gap:8px;margin:0;padding:10px 12px;border-radius:var(--r-md);border:1px solid color-mix(in srgb,var(--warn,#b7791f) 45%,var(--line));background:color-mix(in srgb,var(--warn,#b7791f) 10%,var(--surface));color:var(--ink);font-size:.86rem;font-weight:700;line-height:1.6;overflow-wrap:anywhere}
 .changes-since-warning>svg{flex:none;inline-size:17px;block-size:17px;margin-top:3px;color:var(--warn,#b7791f)}
 

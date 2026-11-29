@@ -9,6 +9,7 @@
  * ولا يخرج من هنا رقمٌ مدني: الأساتذةُ يُرسلون باسمٍ ومعرّفٍ فقط.
  */
 import type { DiffEntry, DiffFieldKey } from "./scheduleDiff";
+import { sincePrintLine } from "./changesBaseline";
 
 export type SincePrintEntry = {
   status: "added" | "deleted" | "changed";
@@ -105,3 +106,21 @@ export function sinceAuthorityRows(entries: readonly DiffEntry[], context: {
     departmentKeys: Object.fromEntries([...sectionIds].map(id => [String(id), context.departmentKeyOf(id)])),
   };
 }
+
+/**
+ * ما تأخذه الورقة الرسمية (AuthorityPdfReport) من حصيلة «منذ متى؟» — مرّةً واحدة
+ * لموضعَي الطباعة: شاشة «تغييرات الجدول» و«الاستعلامات والتقارير».
+ * وسطرُ الفترة يقول من أين تبدأ الحصيلة فعلاً: أقدمُ نقطةٍ متاحة إن لم يصل السجلّ.
+ */
+export function sinceSheetProps(sincePrint: SincePrint, since: { from: string; truncated: boolean; oldestAt: string | null }) {
+  return {
+    report: { draftId: "", name: "", sourceFileName: "", counts: sincePrint.counts, rows: sincePrint.rows },
+    sectionCode: sincePrint.sectionCode,
+    courseById: new Map<number, any>(sincePrint.courses.map(course => [course.AdCourseId, course])),
+    departmentKeyBySection: new Map<number, string>(Object.entries(sincePrint.departmentKeys).map(([id, key]) => [Number(id), key])),
+    instructorById: new Map<number, any>(sincePrint.instructors.map(person => [person.AdInstructorId, person])),
+    visitingIds: new Set<number>(sincePrint.visitingIds),
+    periodLine: sincePrintLine(since.truncated && since.oldestAt ? since.oldestAt : since.from),
+  };
+}
+export type SinceSheet = ReturnType<typeof sinceSheetProps>;

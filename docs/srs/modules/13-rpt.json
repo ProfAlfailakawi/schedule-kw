@@ -3326,8 +3326,8 @@
         "en": "«Since when?» in schedule changes and printing it on the official sheet"
       },
       "text": {
-        "ar": "يجب أن يتيح تقرير «تغييرات الجدول» اختيار لحظة البداية (اليوم، منذ ساعة، منذ آخر مراجعة، وثيقة الهيئة، أو يوم ووقت بتوقيت الكويت)، فيعرض الحصيلة الصافية لما حُذف وأُضيف وعُدّل منذ تلك اللحظة، ويطبعها بورقة «تقرير تغييرات الجدول» الرسمية نفسها مع سطر الفترة وحده في ترويستها.",
-        "en": "The schedule-changes report shall let the reader choose a starting moment (today, the last hour, since the last review, the Authority document, or a day and time in Kuwait time), show the net result of what was deleted, added and changed since that moment, and print it on the same official «schedule changes report» sheet with only the period line added to its header."
+        "ar": "يجب أن يتيح تقرير «تغييرات الجدول» اختيار لحظة البداية (اليوم، منذ ساعة، منذ آخر مراجعة، وثيقة الهيئة، أو يوم ووقت بتوقيت الكويت)، فيعرض الحصيلة الصافية لما حُذف وأُضيف وعُدّل منذ تلك اللحظة، ويطبعها — من الشاشة ومن «الاستعلامات والتقارير» (ورقة «منذ متى؟» تحت «تقرير تغييرات الجدول» لقسمٍ واحد) — بورقة «تقرير تغييرات الجدول» الرسمية نفسها مع سطر الفترة وحده في ترويستها.",
+        "en": "The schedule-changes report shall let the reader choose a starting moment (today, the last hour, since the last review, the Authority document, or a day and time in Kuwait time), show the net result of what was deleted, added and changed since that moment, and print it — from the screen and from «Queries and reports» (a «Since when?» sheet under the schedule changes report, for one department) — on the same official «schedule changes report» sheet with only the period line added to its header."
       },
       "priority": "should",
       "status": "implemented",
@@ -3361,6 +3361,10 @@
         {
           "ar": "الوضع المختار يُحفظ لكل مستخدم على الجهاز نفسه، والمحفوظ التالف يعود «منذ آخر مراجعة». والمسار بالبوابات نفسها (النطاق، والعميدان على المعتمد وحده) وقراءة بلا كتابة.",
           "en": "The chosen mode is remembered per user on the same device, and a corrupt saved value falls back to «since the last review». The route keeps the same gates (scope, and deans on approved schedules only) and is read-only."
+        },
+        {
+          "ar": "في «الاستعلامات والتقارير»: ورقة «منذ متى؟» تُلحق آخر أوراق «تقرير تغييرات الجدول» وتبقى الأوراق الأخرى وطباعتها كما هي؛ تعرض رقاقات اليوم · منذ ساعة · تاريخ آخر…، وتقرأ schedule-changes?since= بالمحوّل نفسه، وتطبع الورقة نفسها بختم التحقق وسطر الفترة، وختمها لا يدّعي النطاق كله.",
+          "en": "In «Queries and reports»: a «Since when?» sheet is appended after the schedule changes report sheets and the other sheets and their prints stay as they are; it shows the today, last hour and other date chips, reads schedule-changes?since= through the same converter, and prints the same sheet with the verification stamp and the period line, and its stamp does not claim the whole scope."
         }
       ],
       "evidence": {
@@ -3370,10 +3374,13 @@
           "src/utils/changesSincePrint.ts#sinceAuthorityRows",
           "src/components/ChangesSinceBar.tsx",
           "src/server/routes/reportsRoutes.ts",
-          "src/components/PrintComprehensiveHead.tsx"
+          "src/components/PrintComprehensiveHead.tsx",
+          "src/components/Reports.tsx#printSinceReport",
+          "src/utils/reportChoices.ts#authorityChoicesWithSince"
         ],
         "tests": [
-          "tests/schedule-changes-audit.ts"
+          "tests/schedule-changes-audit.ts",
+          "tests/report-choices-audit.ts"
         ]
       }
     }

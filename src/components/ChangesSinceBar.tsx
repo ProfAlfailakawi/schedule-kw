@@ -13,8 +13,8 @@ import { AlertTriangle, CalendarClock, History, Printer } from "lucide-react";
 import { PrintPortal } from "./ui";
 import AuthorityPdfReport, { type AuthorityReport } from "./AuthorityPdfReport";
 import { AUTHORITY_BASELINE_LABEL } from "../utils/approvalScope";
-import { kuwaitDayInput, kuwaitMomentLabel, sincePrintLine, type ChangesSinceChoice } from "../utils/changesBaseline";
-import type { SincePrint } from "../utils/changesSincePrint";
+import { kuwaitDayInput, kuwaitMomentLabel, type ChangesSinceChoice, type ChangesSinceMode } from "../utils/changesBaseline";
+import { sinceSheetProps, type SincePrint } from "../utils/changesSincePrint";
 import { showPwaPrintHelp } from "../utils/pwaPrintHelp";
 import { canExecCommandPrint, stampPrintEngine } from "../utils/printEngine";
 import { clearPrintFit, fitPrintPages } from "../utils/printFit";
@@ -54,51 +54,43 @@ function printAuthoritySheet() {
   if (!invoked) { try { window.print(); } catch { done(); } }
 }
 
-export default function ChangesSinceBar({
-  choice, activeSource, authorityAvailable, since, sincePrint, termName, collegeName, sectionName, onChoose,
-}: {
+/**
+ * رقاقاتُ «منذ متى؟» وبطاقةُ اليوم والوقت — واحدةٌ للموضعين: شاشة «تغييرات الجدول»
+ * (مع أساسَي «منذ آخر مراجعة» و«وثيقة الهيئة») و«الاستعلامات والتقارير» (الأوقات وحدها).
+ */
+export function SinceChips({ choice, onChoose, isActive, baselines, submitLabel = "اعرض" }: {
   choice: ChangesSinceChoice;
-  /** مصدرُ الأساس كما ردّه الخادم: يحكم أيُّ الرقاقتين القديمتين نشطة. */
-  activeSource?: string;
-  authorityAvailable: boolean;
-  since?: SinceInfo;
-  sincePrint?: SincePrint;
-  termName: string;
-  collegeName: string;
-  sectionName: string;
   onChoose: (next: ChangesSinceChoice) => void;
+  /** أيُّ رقاقةٍ نشطة؛ الافتراضي: الوضعُ المختار نفسه. */
+  isActive?: (mode: ChangesSinceMode) => boolean;
+  /** رقاقتا الأساسين القديمين في شاشة التغييرات؛ تُحذفان في الاستعلامات. */
+  baselines?: { authorityAvailable: boolean };
+  submitLabel?: string;
 }) {
   const [cardOpen, setCardOpen] = useState(false);
   const today = kuwaitDayInput();
   const [day, setDay] = useState(choice.mode === "custom" && choice.day ? choice.day : today);
   const [time, setTime] = useState(choice.mode === "custom" && choice.time ? choice.time : "08:00");
-  const timed = choice.mode === "today" || choice.mode === "hour" || choice.mode === "custom";
-  const active = (mode: ChangesSinceChoice["mode"]) => {
-    if (mode === "today" || mode === "hour" || mode === "custom") return choice.mode === mode;
-    if (timed) return false;
-    return mode === "authority" ? activeSource === "authority" : activeSource !== "authority";
-  };
+  const active = isActive || ((mode: ChangesSinceMode) => choice.mode === mode);
   /* خصائصُ الرقاقة؛ وسببُ تجاهل المرشد يُكتب نصّاً عند كل رقاقة (scripts/guide-audit.mjs). */
-  const chipProps = (mode: ChangesSinceChoice["mode"], onClick?: () => void) => ({
+  const chipProps = (mode: ChangesSinceMode, onClick?: () => void) => ({
     type: "button" as const,
     className: "changes-since-chip",
     "data-active": active(mode) || undefined,
     "aria-pressed": active(mode),
     onClick: onClick || (() => { setCardOpen(false); onChoose({ mode }); }),
   });
-  const counts = sincePrint?.counts;
-  /* سجلٌّ لا يصل إلى اللحظة المطلوبة: الورقةُ تقول من أين تبدأ فعلاً، لا ما طُلب. */
-  const periodLine = since ? sincePrintLine(since.truncated && since.oldestAt ? since.oldestAt : since.from) : null;
-
   return (
-    <section className="changes-since" aria-label="منذ متى؟">
+    <>
       <div className="changes-since-head">
         <span className="changes-since-title"><History aria-hidden="true" /> منذ متى؟</span>
         <div className="changes-since-chips" role="group" aria-label="أساس المقارنة">
           <button {...chipProps("today")} data-guide-ignore="عرض التغييرات منذ بداية اليوم بتوقيت الكويت — عرضٌ لا فعل">اليوم</button>
           <button {...chipProps("hour")} data-guide-ignore="عرض التغييرات في الساعة الأخيرة — عرضٌ لا فعل">منذ ساعة</button>
-          <button {...chipProps("round")} data-guide-ignore="المقارنة بما رآه التسجيل آخر مرّة — عرضٌ لا فعل">منذ آخر مراجعة</button>
-          {authorityAvailable ? (
+          {baselines ? (
+            <button {...chipProps("round")} data-guide-ignore="المقارنة بما رآه التسجيل آخر مرّة — عرضٌ لا فعل">منذ آخر مراجعة</button>
+          ) : null}
+          {baselines?.authorityAvailable ? (
             <button {...chipProps("authority")} data-guide-ignore="المقارنة بوثيقة الهيئة المعتمدة — عرضٌ لا فعل">{AUTHORITY_BASELINE_LABEL}</button>
           ) : null}
           <button {...chipProps("custom", () => setCardOpen(open => !open))} aria-expanded={cardOpen} data-guide-ignore="يفتح بطاقة اختيار يومٍ ووقت — عرضٌ لا فعل">
@@ -120,9 +112,40 @@ export default function ChangesSinceBar({
             <span>الوقت (بتوقيت الكويت)</span>
             <input type="time" dir="ltr" value={time} required onChange={event => setTime(event.target.value)} />
           </label>
-          <button type="submit" className="changes-since-show" data-guide-ignore="يعرض التغييرات منذ اليوم والوقت المختارين — عرضٌ لا فعل">اعرض</button>
+          <button type="submit" className="changes-since-show" data-guide-ignore="يختار اليوم والوقت لعرض التغييرات منذهما — عرضٌ لا فعل">{submitLabel}</button>
         </form>
       ) : null}
+    </>
+  );
+}
+
+export default function ChangesSinceBar({
+  choice, activeSource, authorityAvailable, since, sincePrint, termName, collegeName, sectionName, onChoose,
+}: {
+  choice: ChangesSinceChoice;
+  /** مصدرُ الأساس كما ردّه الخادم: يحكم أيُّ الرقاقتين القديمتين نشطة. */
+  activeSource?: string;
+  authorityAvailable: boolean;
+  since?: SinceInfo;
+  sincePrint?: SincePrint;
+  termName: string;
+  collegeName: string;
+  sectionName: string;
+  onChoose: (next: ChangesSinceChoice) => void;
+}) {
+  const timed = choice.mode === "today" || choice.mode === "hour" || choice.mode === "custom";
+  const isActive = (mode: ChangesSinceMode) => {
+    if (mode === "today" || mode === "hour" || mode === "custom") return choice.mode === mode;
+    if (timed) return false;
+    return mode === "authority" ? activeSource === "authority" : activeSource !== "authority";
+  };
+  const counts = sincePrint?.counts;
+  /* الورقةُ وسطرُ فترتها من المحوّل المشترك (utils/changesSincePrint) — كما في الاستعلامات. */
+  const sheet = since && sincePrint ? sinceSheetProps(sincePrint, since) : null;
+
+  return (
+    <section className="changes-since" aria-label="منذ متى؟">
+      <SinceChips choice={choice} onChoose={onChoose} isActive={isActive} baselines={{ authorityAvailable }} />
 
       {since ? (
         <div className="changes-since-line" data-since-line>
@@ -142,29 +165,34 @@ export default function ChangesSinceBar({
         </div>
       ) : null}
       {/* إنذارٌ يبقى ما بقي الوضع، لا رسالةٌ تختفي وحدها (Notice): من يطبع يجب أن يراه. */}
-      {since?.truncated ? (
-        <p className="changes-since-warning" role="status">
-          <AlertTriangle aria-hidden="true" />
-          <span>سجلّ التعديلات المحفوظ لا يصل إلى هذا الوقت؛ أقدم نقطة متاحة: {since.oldestAt ? kuwaitMomentLabel(since.oldestAt) : "—"}. فالمعروض ما تغيّر منذ تلك النقطة.</span>
-        </p>
-      ) : null}
+      {since?.truncated ? <SinceTruncatedWarning oldestAt={since.oldestAt} /> : null}
 
-      {since && sincePrint ? (
+      {sheet ? (
         <PrintPortal className="authority-pdf-print-host">
           <AuthorityPdfReport
-            report={{ draftId: "", name: "", sourceFileName: "", counts: sincePrint.counts, rows: sincePrint.rows as unknown as AuthorityReport["rows"] }}
+            report={sheet.report as unknown as AuthorityReport}
             termName={termName}
             collegeName={collegeName}
             sectionName={sectionName}
-            sectionCode={sincePrint.sectionCode}
-            courseById={new Map(sincePrint.courses.map(course => [course.AdCourseId, course as any]))}
-            departmentKeyBySection={new Map(Object.entries(sincePrint.departmentKeys).map(([id, key]) => [Number(id), key]))}
-            instructorById={new Map(sincePrint.instructors.map(person => [person.AdInstructorId, person as any]))}
-            visitingIds={new Set(sincePrint.visitingIds)}
-            periodLine={periodLine}
+            sectionCode={sheet.sectionCode}
+            courseById={sheet.courseById}
+            departmentKeyBySection={sheet.departmentKeyBySection}
+            instructorById={sheet.instructorById}
+            visitingIds={sheet.visitingIds}
+            periodLine={sheet.periodLine}
           />
         </PrintPortal>
       ) : null}
     </section>
+  );
+}
+
+/** «سجلّ التعديلات المحفوظ لا يصل إلى هذا الوقت» — النصُّ نفسه في الموضعين. */
+export function SinceTruncatedWarning({ oldestAt }: { oldestAt: string | null }) {
+  return (
+    <p className="changes-since-warning" role="status">
+      <AlertTriangle aria-hidden="true" />
+      <span>سجلّ التعديلات المحفوظ لا يصل إلى هذا الوقت؛ أقدم نقطة متاحة: {oldestAt ? kuwaitMomentLabel(oldestAt) : "—"}. فالمعروض ما تغيّر منذ تلك النقطة.</span>
+    </p>
   );
 }
