@@ -551,6 +551,11 @@ let planSheetTemplate = "";
 for (const candidate of [path.join(process.cwd(), "public", "plans", "_template", "sheet.html"), path.join(process.cwd(), "dist", "plans", "_template", "sheet.html")]) {
   try { if (fs.existsSync(candidate)) { planSheetTemplate = fs.readFileSync(candidate, "utf8"); break; } } catch { /* التالي */ }
 }
+/* عرضُ «حسب الفصل» (اختياري): يُلحق بالصفحة فقط حين يجتاز توزيعُ الخطة المدقّق؛ غيابُه يترك الصفحة كما هي. */
+let planTermViewTemplate = "";
+for (const candidate of [path.join(process.cwd(), "public", "plans", "_template", "term-view.html"), path.join(process.cwd(), "dist", "plans", "_template", "term-view.html")]) {
+  try { if (fs.existsSync(candidate)) { planTermViewTemplate = fs.readFileSync(candidate, "utf8"); break; } } catch { /* التالي */ }
+}
 {
   registerPlanSheetRoutes(app, {
     requireAuth,
@@ -558,6 +563,7 @@ for (const candidate of [path.join(process.cwd(), "public", "plans", "_template"
     isPowerUser: req => isPowerUser(req),
     actorName: req => String(req.user?.Name || req.user?.SystemUserLogin || roleLabel(req.user?.Role) || ""),
     template: planSheetTemplate,
+    termView: planTermViewTemplate,
   });
 }
 
@@ -683,6 +689,7 @@ registerStudentDoorRoutes(app, {
   identityKey: studentIdentityKey,
   isProduction: () => process.env.NODE_ENV === "production",
   planSheetTemplate,
+  planTermViewTemplate,
   /* طلبُ الخريج في «مساري»: القواعدُ نفسُها التي يقرؤها الاستبيان القديم (واحدةٌ في الخادم). */
   graduate: {
     rule: async (sectionId: number, planId: string | undefined, termName: string) => {

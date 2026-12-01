@@ -1,0 +1,243 @@
+<style>
+/* عرض «حسب الفصل»: يُلحق بالصفحة فقط حين يجتاز توزيعُ القسم المدقّق. العرضُ الافتراضي «حسب المستوى» لا يتغيّر:
+   لا قاعدةَ هنا تمسّه إلا عبر html.term، والمفتاحُ عائمٌ فوق الصفحة فلا يزيح شيئاً. */
+#tvseg{position:fixed;bottom:calc(126px + env(safe-area-inset-bottom,0));left:14px;z-index:8;display:flex;gap:2px;background:#fff;border:1px solid #CBD5E1;border-radius:999px;padding:3px;box-shadow:0 6px 18px rgba(11,37,69,.18)}
+#tvseg button{border:0;background:none;font:inherit;font-size:13.5px;font-weight:700;color:#0B2545;padding:6px 13px;border-radius:999px;cursor:pointer;white-space:nowrap}
+#tvseg button[aria-pressed="true"]{background:#0B2545;color:#fff}
+#tvseg button:focus-visible{outline:2px solid #2563EB;outline-offset:1px}
+html.me #tvseg{bottom:calc(120px + env(safe-area-inset-bottom,0))}
+/* الهاتف الضيق: زرّا «وضع الطالب» و«PDF» في الأسفل يميناً، فيعلو المفتاحُ الشاشةَ يساراً. */
+@media (max-width:560px){#tvseg,html.me #tvseg{bottom:auto;top:calc(10px + env(safe-area-inset-top,0))}}
+html.sheet-open #tvseg{display:none!important}
+html.term .tvfade{opacity:0;transition:opacity .35s}
+html.term .tvfade.in{opacity:1}
+html.term.student #plan .card.ok{opacity:.45}
+html.term.student #plan .card.can>rect:first-of-type{animation:tvpulse 2.2s ease-in-out infinite}
+@keyframes tvpulse{50%{stroke-width:5;stroke-opacity:.55}}
+html.term:not(.student) .tvhere{display:none}
+html.term.tvpages .scroll{position:relative;scroll-snap-type:x mandatory}
+html.term.tvpages.sheet-open .scroll{scroll-snap-type:none}
+.tvsnap{position:absolute;top:0;height:1px;scroll-snap-align:center;pointer-events:none}
+/* الأسهمُ خافتةٌ افتراضياً وتكتمل عند المرور أو الاختيار. */
+html.term #plan .tvarrows .edge:not(.on):not(.dim){opacity:.3}
+html.term #plan .tvbadge{transition:opacity .2s}
+/* لا تلميحَ عائماً فوق الشبكة، ولا يغطي زرّا اليمين العمودَ الأيمن على الشاشة العريضة. */
+html.term #hint{display:none}
+html.term #sheet:not(.open){visibility:hidden}
+@media (min-width:1200px){html.term:not(.tvpages) .scroll{padding-right:150px}}
+@media (prefers-reduced-motion:reduce){html.term.student #plan .card.can>rect:first-of-type{animation:none}html.term .tvfade{transition:none}}
+@media print{#tvseg,.tvsnap,.tvhere{display:none!important}}
+</style>
+<script>
+(function(){
+ const data=document.getElementById('tvdata');if(!data||typeof D==='undefined'||typeof plan==='undefined')return;
+ const TV=JSON.parse(data.textContent),NS='http://www.w3.org/2000/svg',root=document.documentElement;
+ const reduce=matchMedia('(prefers-reduced-motion:reduce)'),narrow=matchMedia('(max-width:1199px)'),duo=matchMedia('(min-width:700px)');
+ const YEARS=['السنة الأولى','السنة الثانية','السنة الثالثة','السنة الرابعة'],TERMS=['الفصل الأول','الفصل الثاني'];
+ const PAL=[['#2563EB','#DBEAFE'],['#059669','#D1FAE5'],['#7C3AED','#EDE9FE'],['#EA580C','#FFEDD5']];
+ const GROUP=['#D97706','#0D9488','#DB2777','#4F46E5','#65A30D','#0891B2'];
+ const W=plan.viewBox.baseVal.width,M=42,GAP=60,COLW=(W-2*M-3*GAP)/4,ROW=76,HEAD=70,TOP=250;
+ const xr=y=>W-M-y*(COLW+GAP);
+ const count=n=>n===1?'مقرر واحد':n===2?'مقرران':n>=3&&n<=10?n+' مقررات':n+' مقرراً';
+ const unitsAr=n=>n===1?'وحدة واحدة':n===2?'وحدتان':n>=3&&n<=10?n+' وحدات':n+' وحدة';
+ const el=(tag,attrs,text)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e};
+ const groupOf=c=>TV.G[c]==null?-1:TV.G[c];
+ let on=false,saved=null,layers=[],timer=0;
+
+ /* ── الصورة: أعمدةُ السنوات وفصلاها، ثم مواضعُ البطاقات ─────────────────── */
+ function layout(){
+  const byTerm=Array.from({length:8},()=>[]);
+  plan.querySelectorAll('.card').forEach(g=>{const t=TV.T[g.dataset.c];if(t)byTerm[t-1].push(g)});
+  byTerm.forEach(list=>list.sort((a,b)=>groupOf(a.dataset.c)-groupOf(b.dataset.c)||(TV.K.includes(b.dataset.c)?1:0)-(TV.K.includes(a.dataset.c)?1:0)||String(a.dataset.c).localeCompare(String(b.dataset.c),'en',{numeric:true})));
+  const rows=s=>Math.max(1,...[0,1,2,3].map(y=>byTerm[y*2+s].length));
+  const yr=c=>(TV.T[c]-1)>>1,longSrc=new Set(D.E.filter(([a,b])=>TV.T[a]&&TV.T[b]&&yr(b)-yr(a)>1).map(([a])=>a));
+  const h1=HEAD+rows(0)*ROW,corridor=24+longSrc.size*6,y2=TOP+h1+corridor,h2=HEAD+rows(1)*ROW;
+  const pos=new Map();
+  byTerm.forEach((list,i)=>{const y=i>>1,top=(i&1?y2:TOP)+HEAD;list.forEach((g,k)=>{const w=+g.querySelector('rect').getAttribute('width');pos.set(g,[xr(y)-(COLW+w)/2,top+k*ROW+4])})});
+  return {byTerm,h1,y2,h2,H:y2+h2+110,pos,longSrc:[...longSrc]};
+ }
+ function back(L){
+  const g=el('g',{class:'tvl'});
+  for(let y=0;y<4;y++){
+   const [c,tint]=PAL[y],x=xr(y)-COLW;
+   g.appendChild(el('rect',{x,y:180,width:COLW,height:52,rx:20,fill:c}));
+   g.appendChild(el('text',{x:x+COLW/2,y:215,'text-anchor':'middle','font-size':24,'font-weight':900,fill:'#fff'},YEARS[y]));
+   for(let s=0;s<2;s++){
+    const i=y*2+s,top=s?L.y2:TOP,h=s?L.h2:L.h1,n=Math.round(TV.L[i][0]),u=Math.round(TV.L[i][1]);
+    g.appendChild(el('rect',{x,y:top,width:COLW,height:h,rx:24,fill:tint,'fill-opacity':.55,stroke:c,'stroke-opacity':.5,'stroke-width':1.5}));
+    g.appendChild(el('rect',{x:x+6,y:top+6,width:COLW-12,height:52,rx:18,fill:tint}));
+    g.appendChild(el('text',{x:x+COLW-18,y:top+28,'text-anchor':'start','font-size':18,'font-weight':900,fill:c},TERMS[s]));
+    g.appendChild(el('text',{x:x+18,y:top+28,'text-anchor':'end','font-size':14,'font-weight':800,fill:'#1E293B'},count(n)+' · '+unitsAr(u)));
+    /* شريطُ الحِمل: وحداتُ القسم بلونه، وحصةُ الأقسام الأخرى أفتح؛ الامتلاءُ = ١٨ وحدة. */
+    const bw=COLW-36,full=18,own=Math.min(bw,bw*TV.L[i][1]/full),other=Math.max(0,Math.min(bw-own,bw*TV.O/full));
+    g.appendChild(el('rect',{x:x+18,y:top+42,width:bw,height:8,rx:4,fill:'#fff',stroke:c,'stroke-opacity':.25}));
+    if(own>0)g.appendChild(el('rect',{x:x+18+bw-own,y:top+42,width:own,height:8,rx:4,fill:c}));
+    if(other>0)g.appendChild(el('rect',{x:x+18+bw-own-other,y:top+42,width:other,height:8,rx:4,fill:c,'fill-opacity':.3}));
+   }
+  }
+  const ly=L.y2+L.h2+40;
+  if(TV.K.length)g.appendChild(el('text',{x:W-M-8,y:ly,'text-anchor':'start','font-size':16,'font-weight':700,fill:'#334155'},'⚑ مسارٌ حرج: تأخيرُه فصلاً يؤخّر التخرج'));
+  g.appendChild(el('text',{x:W-M-8,y:ly+30,'text-anchor':'start','font-size':14,'font-weight':500,fill:'#64748B'},'الشريط: حِملُ الفصل التقديري (الفاتح حصةُ مقررات الأقسام الأخرى) · الاختياري يُحسب بحدّ مجموعته'));
+  if(TV.src==='auto')g.appendChild(el('text',{x:M+8,y:ly,'text-anchor':'end','font-size':13,'font-weight':500,fill:'#94A3B8'},'توزيع مقترح'));
+  return g;
+ }
+ const box=c=>{const n=plan.querySelector(`.card[data-c="${c}"]>rect`);return n&&{x:+n.getAttribute('x'),y:+n.getAttribute('y'),w:+n.getAttribute('width'),h:+n.getAttribute('height')}};
+ /* الأسهم في الممرّات وحدها: ممرٌّ رأسيٌّ بين كل عمودين (ويسارَ السنة الرابعة)، وممرٌّ أفقيٌّ بين صفّي الفصول.
+    لكل مقررٍ سابقٍ مسارٌ واحد (جذع) في كل ممرّ يتفرّع قرب أهدافه، فلا يعبر سهمٌ بطاقةً ولا رأسَ فصل. */
+ function rounded(pts,r){
+  pts=pts.filter((p,i)=>i===0||p[0]!==pts[i-1][0]||p[1]!==pts[i-1][1]);
+  let d=`M${pts[0][0]} ${pts[0][1]}`;
+  for(let i=1;i<pts.length-1;i++){const [px,py]=pts[i-1],[cx,cy]=pts[i],[nx,ny]=pts[i+1],l1=Math.hypot(cx-px,cy-py),l2=Math.hypot(nx-cx,ny-cy),k=Math.min(r,l1/2,l2/2);
+   d+=k<.5?` L${cx} ${cy}`:` L${cx+(px-cx)/l1*k} ${cy+(py-cy)/l1*k} Q${cx} ${cy} ${cx+(nx-cx)/l2*k} ${cy+(ny-cy)/l2*k}`}
+  const l=pts[pts.length-1];return d+` L${l[0]} ${l[1]}`;
+ }
+ function arrows(){
+  const g=el('g',{class:'tvl tvfade tvarrows'}),alt=new Set((D.OR||[]).flatMap(([t,a])=>a.map(s=>s+'>'+t)));
+  const yr=c=>(TV.T[c]-1)>>1,edges=D.E.filter(([s,t])=>box(s)&&box(t)&&TV.T[s]&&TV.T[t]);
+  /* الممرّ g(y): يسار عمود السنة y. */
+  const gutter=y=>y<3?[xr(y+1)+8,xr(y)-COLW-8]:[8,xr(3)-COLW-8];
+  const users=[[],[],[],[]];
+  edges.forEach(([s,t])=>{const a=yr(s),b=yr(t);const add=(y)=>{if(!users[y].includes(s))users[y].push(s)};add(a);if(b-a>1)add(b-1)});
+  const laneX=(y,s)=>{const [lo,hi]=gutter(y),n=users[y].length,p=Math.min(6,(hi-lo)/(n+1));return hi-(users[y].indexOf(s)+1)*p};
+  const cy0=TOP+L.h1+12,laneY=s=>cy0+L.longSrc.indexOf(s)*6;
+  const into=new Map();edges.forEach(([s,t])=>{const k=t+'|'+(yr(s)===yr(t)?'l':'r');into.set(k,[...(into.get(k)||[]),s])});
+  edges.forEach(([s,t])=>{
+   const a=box(s),b=box(t),ys=yr(s),yt=yr(t),same=ys===yt,list=into.get(t+'|'+(same?'l':'r'));
+   list.sort((p,q)=>box(p).y-box(q).y);
+   const step=Math.min(9,(b.h-24)/Math.max(1,list.length)),yb=b.y+12+list.indexOf(s)*step+step/2,ya=a.y+a.h/2;
+   const x1=laneX(ys,s);let pts;
+   if(same)pts=[[a.x,ya],[x1,ya],[x1,yb],[b.x,yb]];
+   else if(yt===ys+1)pts=[[a.x,ya],[x1,ya],[x1,yb],[b.x+b.w,yb]];
+   else{const x2=laneX(yt-1,s),cy=laneY(s);pts=[[a.x,ya],[x1,ya],[x1,cy],[x2,cy],[x2,yb],[b.x+b.w,yb]]}
+   const d=rounded(pts,7),e=el('g',{class:'edge','data-s':s,'data-t':t});
+   e.appendChild(el('path',{d,fill:'none',stroke:'#fff','stroke-width':5.5,'stroke-opacity':.9,'stroke-linecap':'round','stroke-linejoin':'round'}));
+   const p=el('path',{d,fill:'none',stroke:D.H[s]||'#64748B','stroke-width':2.2,'stroke-linecap':'round','stroke-linejoin':'round','marker-end':`url(#m${s})`});
+   if(alt.has(s+'>'+t))p.setAttribute('stroke-dasharray','6 4');
+   e.appendChild(p);g.appendChild(e);
+  });
+  return g;
+ }
+ function badges(){
+  const g=el('g',{class:'tvl tvfade','pointer-events':'none'});
+  plan.querySelectorAll('.card').forEach(card=>{
+   const c=card.dataset.c,b=box(c);if(!b||!TV.T[c])return;
+   const gi=groupOf(c),bg=el('g',{class:'tvbadge','data-c':c});g.appendChild(bg);const put=n=>bg.appendChild(n);
+   if(gi>=0){const col=GROUP[gi%GROUP.length],label='اختياري · مجموعة '+(gi+1),w=label.length*6.4+16;
+    put(el('rect',{x:b.x+14,y:b.y-9,width:w,height:18,rx:9,fill:'#fff',stroke:col,'stroke-width':1.2}));
+    put(el('text',{x:b.x+14+w/2,y:b.y+4.5,'text-anchor':'middle','font-size':11.5,'font-weight':800,fill:col},label))}
+   if(TV.K.includes(c)){put(el('rect',{x:b.x+b.w-68,y:b.y-9,width:54,height:18,rx:9,fill:'#B91C1C'}));put(el('text',{x:b.x+b.w-41,y:b.y+4.5,'text-anchor':'middle','font-size':11.5,'font-weight':800,fill:'#fff'},'⚑ حرج'))}
+  });
+  const here=el('g',{class:'tvhere'});g.appendChild(here);
+  return g;
+ }
+ /* «أنت هنا»: أولُ فصلٍ فيه مقررٌ لم يُجتز بعد (وضع الطالب). */
+ let L=null;
+ function here(){
+  const g=plan.querySelector('.tvhere');if(!g||!L)return;
+  while(g.firstChild)g.firstChild.remove();
+  if(!root.classList.contains('student'))return;
+  const i=L.byTerm.findIndex(list=>list.some(card=>!card.classList.contains('ok')));if(i<0)return;
+  const x=xr(i>>1)-COLW,y=(i&1?L.y2:TOP);
+  g.appendChild(el('rect',{x:x+COLW/2-44,y:y-14,width:88,height:28,rx:14,fill:'#059669'}));
+  g.appendChild(el('text',{x:x+COLW/2,y:y+5,'text-anchor':'middle','font-size':15,'font-weight':900,fill:'#fff'},'أنت هنا'));
+ }
+ function dimBadges(){plan.querySelectorAll('.tvbadge').forEach(b=>{const c=plan.querySelector(`.card[data-c="${b.dataset.c}"]`);b.classList.toggle('dim',!!c&&c.classList.contains('dim'))})}
+ new MutationObserver(()=>{if(on){cancelAnimationFrame(timer);timer=requestAnimationFrame(()=>{here();dimBadges()})}}).observe(plan,{subtree:true,attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>{if(on)here()}).observe(root,{attributes:true,attributeFilter:['class']});
+
+ /* ── البطاقاتُ تنتقل بإحداثياتها (فتبقى getBBox والطباعة وPDF صحيحة)، وتتحرّك بـ FLIP ── */
+ const ATTRS=['x','y','cx','cy'];
+ function shift(card,dx,dy){card.querySelectorAll('rect,circle,text').forEach(n=>{
+  if(!saved.attrs.has(n))saved.attrs.set(n,ATTRS.map(a=>n.getAttribute(a)).concat([n.getAttribute('stroke'),n.getAttribute('fill')]));
+  if(n.hasAttribute('x'))n.setAttribute('x',+n.getAttribute('x')+dx);if(n.hasAttribute('y'))n.setAttribute('y',+n.getAttribute('y')+dy);
+  if(n.hasAttribute('cx'))n.setAttribute('cx',+n.getAttribute('cx')+dx);if(n.hasAttribute('cy'))n.setAttribute('cy',+n.getAttribute('cy')+dy);
+ })}
+ function flip(moves,done){
+  if(reduce.matches||!moves.length){done();return}
+  moves.forEach(([g,dx,dy])=>{g.dataset.tvStyle=g.getAttribute('style')??'\u0000';g.style.transition='none';g.style.transform=`translate(${dx}px,${dy}px)`});
+  plan.getBoundingClientRect();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>moves.forEach(([g])=>{g.style.transition='transform .7s cubic-bezier(.2,.8,.2,1)';g.style.transform=''})));
+  setTimeout(()=>{moves.forEach(([g])=>{const s=g.dataset.tvStyle;delete g.dataset.tvStyle;g.style.removeProperty('transition');g.style.removeProperty('transform');if(s==='\u0000'&&!g.getAttribute('style'))g.removeAttribute('style')});done()},720);
+ }
+ function enter(anim){
+  if(on)return;on=true;
+  if(typeof sel!=='undefined'&&sel!=null)pick(null);
+  root.classList.add('term');
+  const kids=[...plan.children],bg=kids.find(n=>n.tagName==='rect');
+  saved={vb:plan.getAttribute('viewBox'),bg:bg.getAttribute('height'),hidden:[],attrs:new Map(),w:[plan.style.width,plan.style.minWidth,plan.style.maxWidth]};
+  kids.forEach(n=>{if(n===bg||n.tagName==='defs'||n.classList.contains('card'))return;
+   let y=0;try{y=n.getBBox().y}catch(e){}
+   if(n.classList.contains('edge')||y>=172){saved.hidden.push([n,n.getAttribute('display')]);n.setAttribute('display','none')}});
+  L=layout();
+  const moves=[];
+  plan.querySelectorAll('.card').forEach(card=>{
+   const r=card.querySelector('rect'),p=L.pos.get(card);
+   if(!p){saved.hidden.push([card,card.getAttribute('display')]);card.setAttribute('display','none');return}
+   const dx=p[0]-+r.getAttribute('x'),dy=p[1]-+r.getAttribute('y');shift(card,dx,dy);moves.push([card,-dx,-dy]);
+   const gi=groupOf(card.dataset.c);
+   if(gi>=0){const col=GROUP[gi%GROUP.length];r.setAttribute('stroke',col);const c=card.querySelector('circle');if(c)c.setAttribute('fill',col)}
+  });
+  plan.setAttribute('viewBox',`0 0 ${W} ${L.H}`);bg.setAttribute('height',L.H);
+  const b=back(L),a=arrows(),o=badges();
+  bg.after(b);b.after(a);plan.appendChild(o);layers=[b,a,o];
+  here();pages();
+  if(anim)flip(moves,()=>{a.classList.add('in');o.classList.add('in')});
+  else{a.classList.add('in');o.classList.add('in')}
+  sync();
+ }
+ function leave(anim){
+  if(!on)return;on=false;
+  if(typeof sel!=='undefined'&&sel!=null)pick(null);
+  layers.forEach(n=>n.remove());layers=[];
+  unpages();
+  const moves=[];
+  plan.querySelectorAll('.card').forEach(card=>{
+   const r=card.querySelector('rect'),o=saved.attrs.get(r);if(!o)return;
+   moves.push([card,+r.getAttribute('x')-+o[0],+r.getAttribute('y')-+o[1]]);
+  });
+  saved.attrs.forEach((o,n)=>{ATTRS.concat(['stroke','fill']).forEach((a,k)=>{o[k]==null?n.removeAttribute(a):n.setAttribute(a,o[k])})});
+  saved.hidden.forEach(([n,d])=>d==null?n.removeAttribute('display'):n.setAttribute('display',d));
+  plan.setAttribute('viewBox',saved.vb);plan.querySelector('rect').setAttribute('height',saved.bg);
+  root.classList.remove('term');L=null;saved=null;
+  if(anim)flip(moves,()=>{});
+  sync();
+ }
+ /* ── الجوال: السنواتُ صفحاتٌ أفقيةٌ تلتصق؛ وعلى الشاشة الواسعة المفتوحة (≥٧٠٠) سنتان معاً ── */
+ const scroller=document.querySelector('.scroll');let pageW=null;
+ function unpages(){
+  scroller.querySelectorAll('.tvsnap').forEach(n=>n.remove());
+  if(pageW!=null){plan.style.width=pageW[0];plan.style.minWidth=pageW[1];plan.style.maxWidth=pageW[2];pageW=null}
+  root.classList.remove('tvpages');
+ }
+ function pages(){
+  unpages();
+  if(!on||!narrow.matches)return;
+  const per=duo.matches?2:1,n=4/per,vw=scroller.clientWidth,unit=(W-2*M+GAP)/n,k=vw/unit;
+  pageW=[plan.style.width,plan.style.minWidth,plan.style.maxWidth];
+  root.classList.remove('fit');plan.style.width=W*k+'px';plan.style.minWidth='0';plan.style.maxWidth='none';
+  root.classList.add('tvpages');
+  const probe=document.createElement('div');probe.className='tvsnap';probe.style.left='0px';scroller.appendChild(probe);
+  const delta=probe.getBoundingClientRect().left-plan.getBoundingClientRect().left;probe.remove();
+  for(let p=0;p<n;p++){const cx=(W-M+GAP/2-(p+.5)*unit)*k,a=document.createElement('div');a.className='tvsnap';a.style.left=(cx-vw/2-delta)+'px';a.style.width=vw+'px';scroller.appendChild(a)}
+  scroller.scrollLeft=0;
+ }
+ let pw=innerWidth;addEventListener('resize',()=>{if(on&&Math.abs(innerWidth-pw)>40){pw=innerWidth;pages()}});
+ narrow.addEventListener&&narrow.addEventListener('change',()=>{if(on)pages()});
+ duo.addEventListener&&duo.addEventListener('change',()=>{if(on)pages()});
+
+ /* ── المفتاح: «حسب المستوى | حسب الفصل»، والحالةُ في الرابط (#term) ─────── */
+ const seg=document.createElement('div');seg.id='tvseg';seg.setAttribute('role','group');seg.setAttribute('aria-label','طريقة العرض');
+ seg.innerHTML='<button type="button" data-v="level">حسب المستوى</button><button type="button" data-v="term">حسب الفصل</button>';
+ document.body.appendChild(seg);
+ function sync(){seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='term')===on)))}
+ function show(term,anim){
+  term?enter(anim):leave(anim);
+  const url=location.pathname+location.search+(term?'#term':'');
+  if(location.href.slice(location.origin.length)!==url)history.replaceState(history.state,'',url);
+ }
+ seg.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v==='term',true)});
+ addEventListener('hashchange',()=>show(location.hash==='#term',true));
+ sync();
+ if(location.hash==='#term')enter(false);
+})();
+</script>
