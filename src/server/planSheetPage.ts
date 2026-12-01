@@ -14,10 +14,44 @@ import qrFactory from "../utils/qrcodeGenerator";
 import { REFERENCE_CARD_LABELS } from "./planSheetReferenceLayout";
 import { AR, countOf } from "../utils/arabicCount";
 import type { SheetCourse, SheetElective, SheetGroup, SheetModel } from "../types";
+import { scheduleTerms } from "../utils/planTermSchedule";
 
 export type { SheetCourse, SheetElective, SheetGroup, SheetModel };
 
-export interface SheetTemplateParts { template: string }
+export interface SheetTemplateParts {
+  template: string;
+  /** عرضُ «حسب الفصل» (public/plans/_template/term-view.html). بلا قيمة تبقى الصفحة كما هي حرفياً. */
+  termView?: string;
+}
+
+/* ما رفضه المدقّق يُسجَّل مرةً لكل صحيفة، لا مع كل طلب. */
+const termViewLogged = new Set<string>();
+
+/**
+ * بياناتُ عرض «حسب الفصل» بمعرّفات البطاقات، أو null إن خالف التوزيعُ قاعدةً (فلا يظهر المفتاح أبداً).
+ * لا تمسّ الصفحةَ الافتراضية: تُلحق كتلةً مستقلةً قبل </body> ولا تغيّر شيئاً قبلها.
+ */
+function termViewData(model: SheetModel, idOf: (code: string) => string): string | null {
+  const where = model.url.match(/\/plans\/s(\d+)\/([^/]+)\//);
+  const plan = scheduleTerms(model, where ? { section: Number(where[1]), planId: decodeURIComponent(where[2]) } : undefined);
+  if (plan.violations.length) {
+    const key = `${model.url}|${plan.violations.join("|")}`;
+    if (!termViewLogged.has(key)) {
+      termViewLogged.add(key);
+      console.warn(`[plan-term-view] ${model.url}: أُخفي عرض «حسب الفصل» — ${plan.violations.join("؛ ")}`);
+    }
+    return null;
+  }
+  const T: Record<string, number> = {}, G: Record<string, number> = {};
+  for (const [code, term] of plan.terms) T[idOf(code)] = term;
+  model.groups.forEach((group, i) => group.courses.forEach(c => { G[idOf(c.code)] = i; }));
+  const round = (x: number) => Math.round(x * 10) / 10;
+  const data = {
+    src: plan.source, T, G, K: [...plan.critical].map(idOf),
+    L: plan.load.map((units, i) => [round(plan.count[i]), round(units)]), O: round(plan.otherPerTerm),
+  };
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
 
 const W_MIN = 1754;
 const COL_W = 322, COL_GAP = 128, CARD_W = 262, CARD_H = 60, ROW = 72, PAD_L = 48;
@@ -410,11 +444,13 @@ export function buildPlanSheet(model: SheetModel, parts: SheetTemplateParts, emb
   const data = { C, EL, E: edges.map(([s, t]) => [idOf(s), idOf(t)]), H: H_, LV, OR, U, EL_LABEL: "اختياري", ...(ME ? { ME } : {}) };
   const json = JSON.stringify(data).replace(/</g, "\\u003c").replace(/[\u2028\u2029]/g, ch => (ch === "\u2028" ? "\\u2028" : "\\u2029"));
 
+  const termJson = parts.termView ? termViewData(model, idOf) : null;
   const back = embed ? `<a id="backlink" href="${esc(embed.back)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>خريطتي</a>` : "";
   return parts.template
     .replace("<section id=\"dview\">", () => `${back}<section id="dview">`)
     .replace("{{TITLE}}", () => esc(embed ? `خريطتي — ${title}` : `خطة ${title}`))
     .replace("{{DESC}}", () => esc(`الخطة الدراسية — ${title}: المقررات ومسبقاتها حسب الخطة المعتمدة.`))
     .replace("{{SVG}}", () => svg)
-    .replace("{{DATA}}", () => json);
+    .replace("{{DATA}}", () => json)
+    .replace(/<\/body>(?![\s\S]*<\/body>)/, end => (termJson ? `<script type="application/json" id="tvdata">${termJson}</script>\n${parts.termView}${end}` : end));
 }

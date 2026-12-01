@@ -74,6 +74,8 @@ export interface StudentDoorDeps {
   isProduction: () => boolean;
   /** قالبُ صفحة الصحيفة (public/plans/_template/sheet.html) لخريطة الطالب الكاملة بالأسهم. */
   planSheetTemplate?: string;
+  /** عرضُ «حسب الفصل» للصحيفة (public/plans/_template/term-view.html). */
+  planTermViewTemplate?: string;
   /** طلبُ الخريج: قواعدُ الاستبيان القديم وتحقّقُه من الصحيفة، تُحقن من الخادم فلا تُنسخ. */
   graduate?: {
     rule: (sectionId: number, planId: string | undefined, termName: string) => Promise<{ saved: boolean; summer: boolean; threshold?: number; minThreshold?: number; degreeUnits?: number }>;
@@ -701,7 +703,7 @@ export function registerStudentDoorRoutes(app: Express, deps: StudentDoorDeps): 
     if (!plan || !live) { message(404, "لم تُعتمد قواعد صحيفتك بعد."); return; }
     const { model } = await buildSheetModel(plan, live);
     const passedCodes = profile.passedCourseIds.map(id => catalog.courses.get(id)?.code || "").filter(Boolean);
-    res.type("text/html; charset=utf-8").send(buildPlanSheet(model, { template: deps.planSheetTemplate }, { passed: passedCodes, back: "/me#plan", qrUrl: "https://schedule-kw.com/me#plan" }));
+    res.type("text/html; charset=utf-8").send(buildPlanSheet(model, { template: deps.planSheetTemplate, termView: deps.planTermViewTemplate }, { passed: passedCodes, back: "/me#plan", qrUrl: "https://schedule-kw.com/me#plan" }));
   });
 
   /* ── ملفي: القراءة والحفظ ────────────────────────────────────────────────── */

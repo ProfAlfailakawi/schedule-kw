@@ -186,6 +186,7 @@
     "test:plan-review": "tsx tests/plan-review-audit.ts && tsx tests/department-course-catalog-audit.ts",
     "test:analytics-reports-review": "tsx tests/analytics-reports-review-audit.ts",
     "test:plan-sheet": "tsx tests/plan-sheet-audit.ts",
+    "test:plan-term-view": "tsx tests/plan-term-view-audit.ts",
     "test:program-provision": "tsx tests/program-provision-audit.ts",
     "test:student-map": "tsx tests/student-map-audit.ts",
     "test:student-showcase": "tsx tests/student-showcase-audit.ts",

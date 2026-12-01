@@ -158,6 +158,7 @@ test:inbox-heat
 test:plan-review
 test:analytics-reports-review
 test:plan-sheet
+test:plan-term-view
 test:program-provision
 test:student-map
 test:student-showcase

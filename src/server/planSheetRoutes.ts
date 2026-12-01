@@ -33,6 +33,8 @@ export interface PlanSheetDeps {
   actorName: (req: any) => string;
   /** قالبُ الصفحة (public/plans/_template/sheet.html) يُقرأ مرةً عند الإقلاع. */
   template: string;
+  /** عرضُ «حسب الفصل» (public/plans/_template/term-view.html)؛ بلا قيمة لا يظهر المفتاح. */
+  termView?: string;
 }
 
 /* الدومين الرسمي الثابت؛ لا متغيّرَ بيئةٍ يغيّره، فلا يحمل QR مطبوعٌ عنواناً آخر. */
@@ -89,6 +91,7 @@ export async function buildSheetModel(plan: { id: string; AdCollegeId: number; A
   const notes: string[] = [];
   const anyOf: Array<[string, string[]]> = [];
   const minUnits: Record<string, number> = {};
+  const coreq: Array<[string, string]> = [];
   const label = (id: number) => `${tail(codeOf(id))} «${nameOf(id)}»${ownSet.has(id) ? "" : (ownerName.get(Number(catalog.get(id)?.AdSectionId)) ? ` من ${ownerName.get(Number(catalog.get(id)?.AdSectionId))}` : "")}`;
   for (const rule of live.rules) {
     if (!visible.has(rule.courseId)) continue;
@@ -104,6 +107,7 @@ export async function buildSheetModel(plan: { id: string; AdCollegeId: number; A
     }
     const units = Number(rule.prereq?.minUnits) || 0;
     if (units > 0) { minUnits[codeOf(rule.courseId)] = units; notes.push(`المقرر ${mine} يتطلب اجتياز ${countOf(units, AR.unit)} على الأقل.`); }
+    for (const id of new Set(rule.coreq || [])) if (visible.has(id) && id !== rule.courseId) coreq.push([codeOf(rule.courseId), codeOf(id)]);
     for (const id of new Set(rule.coreq || [])) if (!visible.has(id)) notes.push(`المقرر ${mine} يُسجَّل معه المقرر ${label(id)} في الفصل نفسه (أو سبق اجتيازه).`);
   }
 
@@ -115,6 +119,7 @@ export async function buildSheetModel(plan: { id: string; AdCollegeId: number; A
     edges,
     anyOf,
     minUnits,
+    ...(coreq.length ? { coreq } : {}),
     otherUnits,
     notes,
     url: sheetUrl(sectionId, plan.id),
@@ -337,7 +342,7 @@ export function registerPlanSheetRoutes(app: Express, deps: PlanSheetDeps): void
       noStore(res);
       const sheet = await Repository.getPublishedSheet(String(req.params.plan || ""));
       if (!sheet || sheet.AdSectionId !== sectionId) return res.status(404).type("text/html; charset=utf-8").send(shell("غير منشورة", `<div class="e"><h1>الخطة غير منشورة</h1><p><a href="/plans/">الخطط الدراسية</a></p></div>`));
-      res.type("text/html; charset=utf-8").send(buildPlanSheet({ ...sheet.model, url: sheetUrl(sheet.AdSectionId, sheet.planId) }, { template: deps.template }));
+      res.type("text/html; charset=utf-8").send(buildPlanSheet({ ...sheet.model, url: sheetUrl(sheet.AdSectionId, sheet.planId) }, { template: deps.template, termView: deps.termView }));
     } catch (error) { next(error); }
   });
 }
