@@ -20,6 +20,7 @@
  */
 import type { SheetModel } from "../types";
 import { officialTermMap } from "../data/planTermMaps";
+import { AR, countOf } from "./arabicCount";
 
 export const TERMS = 8;
 const LOAD_MAX = 18;
@@ -102,9 +103,9 @@ export function validateTermSchedule(model: SheetModel, terms: Map<string, numbe
       if (tp && tp > t) violations.push(`${tail(n.code)} (فصل ${t}): متزامنُه ${tail(p)} بعده في الفصل ${tp}`);
     }
     const need = units(minUnits[n.code]);
-    if (need && before(t) + 1e-9 < need) violations.push(`${tail(n.code)} (فصل ${t}): يتطلب ${need} وحدة والمتراكم ${Math.round(before(t))}`);
+    if (need && before(t) + 1e-9 < need) violations.push(`${tail(n.code)} (فصل ${t}): يتطلب ${countOf(need, AR.unit)} والمتراكم ${Math.round(before(t))}`);
   }
-  load.forEach((x, i) => { if (x + otherPerTerm > LOAD_MAX + 3) warnings.push(`الفصل ${i + 1}: حِملٌ ${Math.round(x + otherPerTerm)} وحدة`); });
+  load.forEach((x, i) => { if (x + otherPerTerm > LOAD_MAX + 3) warnings.push(`الفصل ${i + 1}: حِملٌ ${countOf(Math.round(x + otherPerTerm), AR.unit)}`); });
   return { violations, warnings, load, count, otherPerTerm };
 }
 
