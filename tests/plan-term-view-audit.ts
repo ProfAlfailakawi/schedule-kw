@@ -3,7 +3,7 @@
  *
  *   T1  كلُّ صحيفةٍ منشورة (لقطةٌ من الصفحات العامة) توزَّع على ثمانية فصول بلا خرقٍ لمسبقٍ أو متزامنٍ أو حدّ وحدات.
  *   T2  المدقّقُ يرفض توزيعاً خاطئاً، والصفحةُ حينها لا تحمل المفتاح أبداً.
- *   T3  قسم دراسات المعلومات (26) يأخذ توزيعه الرسمي، و105 يوضع آلياً.
+ *   T3  قسم دراسات المعلومات (26) يأخذ توزيعنا الآلي كسائر الأقسام.
  *   T4  العرضُ الافتراضي «حسب المستوى» لم يتغيّر حرفاً: الكتلةُ الجديدة تُلحق قبل </body> فقط.
  */
 import fs from "fs";
@@ -50,12 +50,9 @@ for (const row of rows) {
 {
   const row = rows.find(r => r.section === 26 && /2026/.test(r.model.planLabel))!;
   const plan = scheduleTerms(row.model, { section: 26, planId: row.plan });
-  const term = (suffix: string) => [...plan.terms].find(([code]) => code.endsWith(suffix))?.[1];
-  check(plan.source === "official" && term("112") === 1 && term("344") === 4 && term("334") === 4 && term("452") === 7 && term("454") === 8, "T3 دراسات المعلومات: التوزيع الرسمي معتمد");
-  check(!!term("105") && plan.warnings.some(w => w.includes("105")), "T3 المقرر 105 الغائب عن خريطتهم يوضع آلياً ويُذكر");
-  check(plan.violations.length === 0, "T3 التوزيع الرسمي لا يخالف مسبقاً في بياناتنا", plan.violations);
+  check(plan.source === "auto" && plan.violations.length === 0, "T3 دراسات المعلومات (26): توزيعنا الآلي، لا خريطة القسم الخارجية");
   const html = buildPlanSheet(row.model, { template, termView });
-  check(html.includes('"src":"official"'), "T3 الصفحة تحمل مصدر التوزيع (فيُخفى «توزيع مقترح»)");
+  check(html.includes('"src":"auto"'), "T3 الصفحة تحمل مصدر التوزيع الآلي");
 }
 
 /* T4 */

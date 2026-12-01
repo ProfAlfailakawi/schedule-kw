@@ -18,6 +18,13 @@ html.term:not(.student) .tvhere{display:none}
 html.term.tvpages .scroll{position:relative;scroll-snap-type:x mandatory}
 html.term.tvpages.sheet-open .scroll{scroll-snap-type:none}
 .tvsnap{position:absolute;top:0;height:1px;scroll-snap-align:center;pointer-events:none}
+/* الأسهمُ خافتةٌ افتراضياً وتكتمل عند المرور أو الاختيار. */
+html.term #plan .tvarrows .edge:not(.on):not(.dim){opacity:.3}
+html.term #plan .tvbadge{transition:opacity .2s}
+/* لا تلميحَ عائماً فوق الشبكة، ولا يغطي زرّا اليمين العمودَ الأيمن على الشاشة العريضة. */
+html.term #hint{display:none}
+html.term #sheet:not(.open){visibility:hidden}
+@media (min-width:1200px){html.term:not(.tvpages) .scroll{padding-right:150px}}
 @media (prefers-reduced-motion:reduce){html.term.student #plan .card.can>rect:first-of-type{animation:none}html.term .tvfade{transition:none}}
 @media print{#tvseg,.tvsnap,.tvhere{display:none!important}}
 </style>
@@ -29,7 +36,7 @@ html.term.tvpages.sheet-open .scroll{scroll-snap-type:none}
  const YEARS=['السنة الأولى','السنة الثانية','السنة الثالثة','السنة الرابعة'],TERMS=['الفصل الأول','الفصل الثاني'];
  const PAL=[['#2563EB','#DBEAFE'],['#059669','#D1FAE5'],['#7C3AED','#EDE9FE'],['#EA580C','#FFEDD5']];
  const GROUP=['#D97706','#0D9488','#DB2777','#4F46E5','#65A30D','#0891B2'];
- const W=plan.viewBox.baseVal.width,M=42,GAP=36,COLW=(W-2*M-3*GAP)/4,ROW=76,HEAD=70,TOP=250;
+ const W=plan.viewBox.baseVal.width,M=42,GAP=60,COLW=(W-2*M-3*GAP)/4,ROW=76,HEAD=70,TOP=250;
  const xr=y=>W-M-y*(COLW+GAP);
  const count=n=>n===1?'مقرر واحد':n===2?'مقرران':n>=3&&n<=10?n+' مقررات':n+' مقرراً';
  const unitsAr=n=>n===1?'وحدة واحدة':n===2?'وحدتان':n>=3&&n<=10?n+' وحدات':n+' وحدة';
@@ -43,10 +50,11 @@ html.term.tvpages.sheet-open .scroll{scroll-snap-type:none}
   plan.querySelectorAll('.card').forEach(g=>{const t=TV.T[g.dataset.c];if(t)byTerm[t-1].push(g)});
   byTerm.forEach(list=>list.sort((a,b)=>groupOf(a.dataset.c)-groupOf(b.dataset.c)||(TV.K.includes(b.dataset.c)?1:0)-(TV.K.includes(a.dataset.c)?1:0)||String(a.dataset.c).localeCompare(String(b.dataset.c),'en',{numeric:true})));
   const rows=s=>Math.max(1,...[0,1,2,3].map(y=>byTerm[y*2+s].length));
-  const h1=HEAD+rows(0)*ROW,y2=TOP+h1+20,h2=HEAD+rows(1)*ROW;
+  const yr=c=>(TV.T[c]-1)>>1,longSrc=new Set(D.E.filter(([a,b])=>TV.T[a]&&TV.T[b]&&yr(b)-yr(a)>1).map(([a])=>a));
+  const h1=HEAD+rows(0)*ROW,corridor=24+longSrc.size*6,y2=TOP+h1+corridor,h2=HEAD+rows(1)*ROW;
   const pos=new Map();
   byTerm.forEach((list,i)=>{const y=i>>1,top=(i&1?y2:TOP)+HEAD;list.forEach((g,k)=>{const w=+g.querySelector('rect').getAttribute('width');pos.set(g,[xr(y)-(COLW+w)/2,top+k*ROW+4])})});
-  return {byTerm,h1,y2,h2,H:y2+h2+110,pos};
+  return {byTerm,h1,y2,h2,H:y2+h2+110,pos,longSrc:[...longSrc]};
  }
  function back(L){
   const g=el('g',{class:'tvl'});
@@ -57,6 +65,7 @@ html.term.tvpages.sheet-open .scroll{scroll-snap-type:none}
    for(let s=0;s<2;s++){
     const i=y*2+s,top=s?L.y2:TOP,h=s?L.h2:L.h1,n=Math.round(TV.L[i][0]),u=Math.round(TV.L[i][1]);
     g.appendChild(el('rect',{x,y:top,width:COLW,height:h,rx:24,fill:tint,'fill-opacity':.55,stroke:c,'stroke-opacity':.5,'stroke-width':1.5}));
+    g.appendChild(el('rect',{x:x+6,y:top+6,width:COLW-12,height:52,rx:18,fill:tint}));
     g.appendChild(el('text',{x:x+COLW-18,y:top+28,'text-anchor':'start','font-size':18,'font-weight':900,fill:c},TERMS[s]));
     g.appendChild(el('text',{x:x+18,y:top+28,'text-anchor':'end','font-size':14,'font-weight':800,fill:'#1E293B'},count(n)+' · '+unitsAr(u)));
     /* شريطُ الحِمل: وحداتُ القسم بلونه، وحصةُ الأقسام الأخرى أفتح؛ الامتلاءُ = ١٨ وحدة. */
@@ -69,21 +78,38 @@ html.term.tvpages.sheet-open .scroll{scroll-snap-type:none}
   const ly=L.y2+L.h2+40;
   if(TV.K.length)g.appendChild(el('text',{x:W-M-8,y:ly,'text-anchor':'start','font-size':16,'font-weight':700,fill:'#334155'},'⚑ مسارٌ حرج: تأخيرُه فصلاً يؤخّر التخرج'));
   g.appendChild(el('text',{x:W-M-8,y:ly+30,'text-anchor':'start','font-size':14,'font-weight':500,fill:'#64748B'},'الشريط: حِملُ الفصل التقديري (الفاتح حصةُ مقررات الأقسام الأخرى) · الاختياري يُحسب بحدّ مجموعته'));
-  if(TV.src==='auto')g.appendChild(el('text',{x:M+8,y:ly,'text-anchor':'end','font-size':15,'font-weight':700,fill:'#94A3B8'},'توزيع مقترح'));
+  if(TV.src==='auto')g.appendChild(el('text',{x:M+8,y:ly,'text-anchor':'end','font-size':13,'font-weight':500,fill:'#94A3B8'},'توزيع مقترح'));
   return g;
  }
  const box=c=>{const n=plan.querySelector(`.card[data-c="${c}"]>rect`);return n&&{x:+n.getAttribute('x'),y:+n.getAttribute('y'),w:+n.getAttribute('width'),h:+n.getAttribute('height')}};
+ /* الأسهم في الممرّات وحدها: ممرٌّ رأسيٌّ بين كل عمودين (ويسارَ السنة الرابعة)، وممرٌّ أفقيٌّ بين صفّي الفصول.
+    لكل مقررٍ سابقٍ مسارٌ واحد (جذع) في كل ممرّ يتفرّع قرب أهدافه، فلا يعبر سهمٌ بطاقةً ولا رأسَ فصل. */
+ function rounded(pts,r){
+  pts=pts.filter((p,i)=>i===0||p[0]!==pts[i-1][0]||p[1]!==pts[i-1][1]);
+  let d=`M${pts[0][0]} ${pts[0][1]}`;
+  for(let i=1;i<pts.length-1;i++){const [px,py]=pts[i-1],[cx,cy]=pts[i],[nx,ny]=pts[i+1],l1=Math.hypot(cx-px,cy-py),l2=Math.hypot(nx-cx,ny-cy),k=Math.min(r,l1/2,l2/2);
+   d+=k<.5?` L${cx} ${cy}`:` L${cx+(px-cx)/l1*k} ${cy+(py-cy)/l1*k} Q${cx} ${cy} ${cx+(nx-cx)/l2*k} ${cy+(ny-cy)/l2*k}`}
+  const l=pts[pts.length-1];return d+` L${l[0]} ${l[1]}`;
+ }
  function arrows(){
-  const g=el('g',{class:'tvl tvfade'}),alt=new Set((D.OR||[]).flatMap(([t,a])=>a.map(s=>s+'>'+t)));
-  const into=new Map(),from=new Map();
-  D.E.forEach(([s,t])=>{into.set(t,[...(into.get(t)||[]),s]);from.set(s,[...(from.get(s)||[]),t])});
-  const port=(list,c,b)=>{const k=list.indexOf(c),step=Math.min(10,(b.h-20)/Math.max(1,list.length));return b.y+10+k*step+step/2};
-  D.E.forEach(([s,t],i)=>{
-   const a=box(s),b=box(t),ts=TV.T[s],tt=TV.T[t];if(!a||!b||!ts||!tt)return;
-   const ya=port(from.get(s),t,a),yb=port(into.get(t),s,b);let d;
-   if((ts-1>>1)===(tt-1>>1)){const lx=Math.min(a.x,b.x)-10-(i%4)*4;d=`M${a.x} ${ya} H${lx} V${yb} H${b.x}`}
-   else{const k=Math.min(90,(a.x-b.x-b.w)/2);d=`M${a.x} ${ya} C${a.x-k} ${ya} ${b.x+b.w+k} ${yb} ${b.x+b.w} ${yb}`}
-   const e=el('g',{class:'edge','data-s':s,'data-t':t});
+  const g=el('g',{class:'tvl tvfade tvarrows'}),alt=new Set((D.OR||[]).flatMap(([t,a])=>a.map(s=>s+'>'+t)));
+  const yr=c=>(TV.T[c]-1)>>1,edges=D.E.filter(([s,t])=>box(s)&&box(t)&&TV.T[s]&&TV.T[t]);
+  /* الممرّ g(y): يسار عمود السنة y. */
+  const gutter=y=>y<3?[xr(y+1)+8,xr(y)-COLW-8]:[8,xr(3)-COLW-8];
+  const users=[[],[],[],[]];
+  edges.forEach(([s,t])=>{const a=yr(s),b=yr(t);const add=(y)=>{if(!users[y].includes(s))users[y].push(s)};add(a);if(b-a>1)add(b-1)});
+  const laneX=(y,s)=>{const [lo,hi]=gutter(y),n=users[y].length,p=Math.min(6,(hi-lo)/(n+1));return hi-(users[y].indexOf(s)+1)*p};
+  const cy0=TOP+L.h1+12,laneY=s=>cy0+L.longSrc.indexOf(s)*6;
+  const into=new Map();edges.forEach(([s,t])=>{const k=t+'|'+(yr(s)===yr(t)?'l':'r');into.set(k,[...(into.get(k)||[]),s])});
+  edges.forEach(([s,t])=>{
+   const a=box(s),b=box(t),ys=yr(s),yt=yr(t),same=ys===yt,list=into.get(t+'|'+(same?'l':'r'));
+   list.sort((p,q)=>box(p).y-box(q).y);
+   const step=Math.min(9,(b.h-24)/Math.max(1,list.length)),yb=b.y+12+list.indexOf(s)*step+step/2,ya=a.y+a.h/2;
+   const x1=laneX(ys,s);let pts;
+   if(same)pts=[[a.x,ya],[x1,ya],[x1,yb],[b.x,yb]];
+   else if(yt===ys+1)pts=[[a.x,ya],[x1,ya],[x1,yb],[b.x+b.w,yb]];
+   else{const x2=laneX(yt-1,s),cy=laneY(s);pts=[[a.x,ya],[x1,ya],[x1,cy],[x2,cy],[x2,yb],[b.x+b.w,yb]]}
+   const d=rounded(pts,7),e=el('g',{class:'edge','data-s':s,'data-t':t});
    e.appendChild(el('path',{d,fill:'none',stroke:'#fff','stroke-width':5.5,'stroke-opacity':.9,'stroke-linecap':'round','stroke-linejoin':'round'}));
    const p=el('path',{d,fill:'none',stroke:D.H[s]||'#64748B','stroke-width':2.2,'stroke-linecap':'round','stroke-linejoin':'round','marker-end':`url(#m${s})`});
    if(alt.has(s+'>'+t))p.setAttribute('stroke-dasharray','6 4');
@@ -95,11 +121,11 @@ html.term.tvpages.sheet-open .scroll{scroll-snap-type:none}
   const g=el('g',{class:'tvl tvfade','pointer-events':'none'});
   plan.querySelectorAll('.card').forEach(card=>{
    const c=card.dataset.c,b=box(c);if(!b||!TV.T[c])return;
-   const gi=groupOf(c);
+   const gi=groupOf(c),bg=el('g',{class:'tvbadge','data-c':c});g.appendChild(bg);const put=n=>bg.appendChild(n);
    if(gi>=0){const col=GROUP[gi%GROUP.length],label='اختياري · مجموعة '+(gi+1),w=label.length*6.4+16;
-    g.appendChild(el('rect',{x:b.x+14,y:b.y-9,width:w,height:18,rx:9,fill:'#fff',stroke:col,'stroke-width':1.2}));
-    g.appendChild(el('text',{x:b.x+14+w/2,y:b.y+4.5,'text-anchor':'middle','font-size':11.5,'font-weight':800,fill:col},label))}
-   if(TV.K.includes(c)){g.appendChild(el('circle',{cx:b.x+b.w-4,cy:b.y+4,r:11,fill:'#B91C1C'}));g.appendChild(el('text',{x:b.x+b.w-4,y:b.y+8.5,'text-anchor':'middle','font-size':12,'font-weight':900,fill:'#fff'},'⚑'))}
+    put(el('rect',{x:b.x+14,y:b.y-9,width:w,height:18,rx:9,fill:'#fff',stroke:col,'stroke-width':1.2}));
+    put(el('text',{x:b.x+14+w/2,y:b.y+4.5,'text-anchor':'middle','font-size':11.5,'font-weight':800,fill:col},label))}
+   if(TV.K.includes(c)){put(el('rect',{x:b.x+b.w-68,y:b.y-9,width:54,height:18,rx:9,fill:'#B91C1C'}));put(el('text',{x:b.x+b.w-41,y:b.y+4.5,'text-anchor':'middle','font-size':11.5,'font-weight':800,fill:'#fff'},'⚑ حرج'))}
   });
   const here=el('g',{class:'tvhere'});g.appendChild(here);
   return g;
@@ -115,7 +141,8 @@ html.term.tvpages.sheet-open .scroll{scroll-snap-type:none}
   g.appendChild(el('rect',{x:x+COLW/2-44,y:y-14,width:88,height:28,rx:14,fill:'#059669'}));
   g.appendChild(el('text',{x:x+COLW/2,y:y+5,'text-anchor':'middle','font-size':15,'font-weight':900,fill:'#fff'},'أنت هنا'));
  }
- new MutationObserver(()=>{if(on){cancelAnimationFrame(timer);timer=requestAnimationFrame(here)}}).observe(plan,{subtree:true,attributes:true,attributeFilter:['class']});
+ function dimBadges(){plan.querySelectorAll('.tvbadge').forEach(b=>{const c=plan.querySelector(`.card[data-c="${b.dataset.c}"]`);b.classList.toggle('dim',!!c&&c.classList.contains('dim'))})}
+ new MutationObserver(()=>{if(on){cancelAnimationFrame(timer);timer=requestAnimationFrame(()=>{here();dimBadges()})}}).observe(plan,{subtree:true,attributes:true,attributeFilter:['class']});
  new MutationObserver(()=>{if(on)here()}).observe(root,{attributes:true,attributeFilter:['class']});
 
  /* ── البطاقاتُ تنتقل بإحداثياتها (فتبقى getBBox والطباعة وPDF صحيحة)، وتتحرّك بـ FLIP ── */

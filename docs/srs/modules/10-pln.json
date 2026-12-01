@@ -3166,8 +3166,8 @@
         "en": "«By term» view of the public plan sheet"
       },
       "text": {
-        "ar": "يجب أن تتيح الصحيفة العامة التفاعلية مفتاحاً «حسب المستوى | حسب الفصل» (الحالة في #term والافتراضي «حسب المستوى» بلا أي تغيير) ينقل البطاقات نفسها بحركة FLIP إلى أربعة أعمدة سنوات لكلٍّ فصلان مع عدد المقررات والوحدات وشريط الحِمل؛ والاختياري بلون مجموعته وشارتها، و⚑ للمقرر بلا فسحة، ووضع الطالب يخفت المجتاز وينبض المتاح ويعلّم «أنت هنا»؛ والتوزيع رسميٌّ من src/data/planTermMaps.ts إن وُجد وإلا «توزيع مقترح» آلي، ويرفض المدقّق كل توزيعٍ يخالف المسبق أو المتزامن أو حدّ الوحدات فلا يظهر المفتاح.",
-        "en": "The interactive public plan sheet shall offer a «by level | by term» toggle (state in #term, default by-level unchanged) that FLIP-animates the same cards into four year columns of two terms each with course/unit counts and a load bar; electives in their group colour with a badge, ⚑ on zero-slack courses, student mode dims passed courses, pulses available ones and marks «you are here»; the schedule is the official map from src/data/planTermMaps.ts when present, otherwise an auto «suggested» one, and a validator rejects any schedule breaking a prerequisite, corequisite or unit threshold, in which case the toggle is not shown."
+        "ar": "يجب أن تتيح الصحيفة العامة التفاعلية مفتاحاً «حسب المستوى | حسب الفصل» (الحالة في #term والافتراضي «حسب المستوى» بلا أي تغيير) ينقل البطاقات نفسها بحركة FLIP إلى أربعة أعمدة سنوات لكلٍّ فصلان مع عدد المقررات والوحدات وشريط الحِمل؛ والاختياري بلون مجموعته وشارتها، و⚑ للمقرر بلا فسحة، ووضع الطالب يخفت المجتاز وينبض المتاح ويعلّم «أنت هنا»؛ والتوزيعُ آليٌّ لكل الأقسام يوسَم «توزيع مقترح» بخطٍّ خافت (src/data/planTermMaps.ts آليةُ تجاوزٍ فارغة)، ويرفض المدقّق كل توزيعٍ يخالف المسبق أو المتزامن أو حدّ الوحدات فلا يظهر المفتاح.",
+        "en": "The interactive public plan sheet shall offer a «by level | by term» toggle (state in #term, default by-level unchanged) that FLIP-animates the same cards into four year columns of two terms each with course/unit counts and a load bar; electives in their group colour with a badge, ⚑ on zero-slack courses, student mode dims passed courses, pulses available ones and marks «you are here»; the schedule is our automatic one for every department, discreetly labelled «suggested» (src/data/planTermMaps.ts is an empty override hook), and a validator rejects any schedule breaking a prerequisite, corequisite or unit threshold, in which case the toggle is not shown."
       },
       "priority": "should",
       "status": "implemented",
@@ -3181,8 +3181,8 @@
           "en": "The by-level page is byte-identical to before; the new block is only appended before </body>."
         },
         {
-          "ar": "قسم دراسات المعلومات (26) يأخذ توزيعه الرسمي بلا «توزيع مقترح».",
-          "en": "Information Studies (26) uses its official map without the «suggested» label."
+          "ar": "قسم دراسات المعلومات (26) يأخذ التوزيع الآلي كسائر الأقسام.",
+          "en": "Information Studies (26) uses the automatic schedule like every department."
         },
         {
           "ar": "الطباعة وPDF تطبعان العرض الحالي، وعلى الجوال السنوات صفحاتٌ أفقية تلتصق وسنتان معاً على الشاشة المفتوحة.",
