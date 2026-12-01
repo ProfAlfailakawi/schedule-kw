@@ -5,7 +5,7 @@
 @media screen and (max-width:768px),screen and (min-width:721px) and (max-width:1000px) and (min-height:520px) and (max-height:960px) and (orientation:landscape){
   html:not([data-device="duo"]) .mobile-bottom-dock{
     --glass:color-mix(in srgb,var(--surface) 66%,transparent);
-    inset-inline:max(12px,env(safe-area-inset-left));
+    left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));
     bottom:max(10px,calc(env(safe-area-inset-bottom) - 12px));
     padding:5px;gap:2px;
     border-radius:30px;
