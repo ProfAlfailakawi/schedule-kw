@@ -1,14 +1,11 @@
 <style>
 /* عرض «حسب الفصل»: يُلحق بالصفحة فقط حين يجتاز توزيعُ القسم المدقّق. العرضُ الافتراضي «حسب المستوى» لا يتغيّر:
-   لا قاعدةَ هنا تمسّه إلا عبر html.term، والمفتاحُ عائمٌ فوق الصفحة فلا يزيح شيئاً. */
-#tvseg{position:fixed;bottom:calc(126px + env(safe-area-inset-bottom,0));left:14px;z-index:8;display:flex;gap:2px;background:#fff;border:1px solid #CBD5E1;border-radius:999px;padding:3px;box-shadow:0 6px 18px rgba(11,37,69,.18)}
-#tvseg button{border:0;background:none;font:inherit;font-size:13.5px;font-weight:700;color:#0B2545;padding:6px 13px;border-radius:999px;cursor:pointer;white-space:nowrap}
-#tvseg button[aria-pressed="true"]{background:#0B2545;color:#fff}
+   لا قاعدةَ هنا تمسّه إلا عبر html.term، والمفتاحُ داخل شريط الأدوات المطويّ فلا يزيح شيئاً. */
+/* المفتاحُ أعلى شريط الأدوات المطويّ (#dockpanel)، فلا يطفو فوق الخطة. */
+#tvseg{display:flex;gap:2px;background:#EEF4FF;border-radius:999px;padding:3px;margin:0 0 6px}
+#tvseg button{flex:1;border:0;background:none;font:inherit;font-size:13.5px;font-weight:700;color:#0B2545;padding:7px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+#tvseg button[aria-pressed="true"]{background:#0B2545;color:#fff;box-shadow:0 2px 8px rgba(11,37,69,.25)}
 #tvseg button:focus-visible{outline:2px solid #2563EB;outline-offset:1px}
-html.me #tvseg{bottom:calc(120px + env(safe-area-inset-bottom,0))}
-/* الهاتف الضيق: زرّا «وضع الطالب» و«PDF» في الأسفل يميناً، فيعلو المفتاحُ الشاشةَ يساراً. */
-@media (max-width:560px){#tvseg,html.me #tvseg{bottom:auto;top:calc(10px + env(safe-area-inset-top,0))}}
-html.sheet-open #tvseg{display:none!important}
 html.term .tvfade{opacity:0;transition:opacity .35s}
 html.term .tvfade.in{opacity:1}
 html.term.student #plan .card.ok{opacity:.45}
@@ -21,10 +18,9 @@ html.term.tvpages.sheet-open .scroll{scroll-snap-type:none}
 /* الأسهمُ خافتةٌ افتراضياً وتكتمل عند المرور أو الاختيار. */
 html.term #plan .tvarrows .edge:not(.on):not(.dim){opacity:.3}
 html.term #plan .tvbadge{transition:opacity .2s}
-/* لا تلميحَ عائماً فوق الشبكة، ولا يغطي زرّا اليمين العمودَ الأيمن على الشاشة العريضة. */
+/* لا تلميحَ عائماً فوق الشبكة؛ والأدواتُ مطويّةٌ في #dock فلا حاجةَ لحشوةٍ جانبية. */
 html.term #hint{display:none}
 html.term #sheet:not(.open){visibility:hidden}
-@media (min-width:1200px){html.term:not(.tvpages) .scroll{padding-right:150px}}
 @media (prefers-reduced-motion:reduce){html.term.student #plan .card.can>rect:first-of-type{animation:none}html.term .tvfade{transition:none}}
 @media print{#tvseg,.tvsnap,.tvhere{display:none!important}}
 </style>
@@ -227,9 +223,10 @@ html.term #sheet:not(.open){visibility:hidden}
 
  /* ── المفتاح: «حسب المستوى | حسب الفصل»، والحالةُ في الرابط (#term) ─────── */
  const seg=document.createElement('div');seg.id='tvseg';seg.setAttribute('role','group');seg.setAttribute('aria-label','طريقة العرض');
- seg.innerHTML='<button type="button" data-v="level">حسب المستوى</button><button type="button" data-v="term">حسب الفصل</button>';
- document.body.appendChild(seg);
- function sync(){seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='term')===on)))}
+ seg.innerHTML='<button type="button" role="menuitemradio" data-v="level">حسب المستوى</button><button type="button" role="menuitemradio" data-v="term">حسب الفصل</button>';
+ const panel=document.getElementById('dockpanel');
+ if(panel)panel.insertBefore(seg,panel.querySelector('button'));else document.body.appendChild(seg);
+ function sync(){seg.querySelectorAll('button').forEach(b=>{const v=String((b.dataset.v==='term')===on);b.setAttribute('aria-pressed',v);b.setAttribute('aria-checked',v)})}
  function show(term,anim){
   term?enter(anim):leave(anim);
   const url=location.pathname+location.search+(term?'#term':'');

@@ -25,11 +25,51 @@ svg text{font-family:'Cairo','Tajawal',system-ui,sans-serif}
 .scroll{overflow:auto;-webkit-overflow-scrolling:touch;padding:0 0 160px;touch-action:pan-x pan-y}
 #plan{display:block;width:100%;min-width:1180px;max-width:1754px;height:auto;margin:0 auto}
 html.fit #plan{min-width:0}
-#fitbtn{position:fixed;bottom:calc(76px + env(safe-area-inset-bottom,0));left:14px;z-index:8;display:flex;align-items:center;gap:6px;border:0;background:#0B2545;color:#fff;font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(11,37,69,.28);cursor:pointer}
-#fitbtn svg{width:17px;height:17px}
-@media (min-width:1200px){#fitbtn{display:none}}
-#pdfbtn{position:fixed;bottom:calc(76px + env(safe-area-inset-bottom,0));right:14px;z-index:8;display:flex;align-items:center;gap:6px;border:0;background:#fff;color:#0B2545;font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(11,37,69,.18);cursor:pointer;border:1px solid #CBD5E1}
-#pdfbtn svg{width:17px;height:17px}
+/* شريطُ الأدوات المطويّ: زرٌّ دائريٌّ واحد أسفلَ اليسار (أو في رأس الصحيفة على الشاشة العريضة) يتفتّح عند اللمس، فلا يغطي شيءٌ منه الخطة. */
+#dock{position:fixed;left:calc(16px + env(safe-area-inset-left,0));bottom:calc(76px + env(safe-area-inset-bottom,0));z-index:10;-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:14px;transition:opacity .3s,transform .3s cubic-bezier(.2,.8,.2,1)}
+#dockbtn{position:relative;display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:50%;border:1px solid rgba(203,213,225,.9);background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);color:#0B2545;box-shadow:0 8px 22px rgba(11,37,69,.18),inset 0 1px 0 #fff;cursor:pointer;transition:transform .35s cubic-bezier(.3,1.5,.5,1),background .2s,box-shadow .2s}
+#dockbtn svg{width:21px;height:21px;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+#dockbtn:hover{box-shadow:0 10px 26px rgba(11,37,69,.24),inset 0 1px 0 #fff}
+#dockbtn:focus-visible,#dockpanel button:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
+#dockbtn[aria-expanded="true"]{background:#0B2545;color:#fff;border-color:#0B2545;transform:scale(.92)}
+#dockbtn[aria-expanded="true"] svg{transform:rotate(90deg)}
+#dockbtn .dkdot{position:absolute;top:1px;width:11px;height:11px;border-radius:50%;border:2px solid #fff;display:none}
+#dockbtn .dkdot.st{right:1px;background:#059669}#dockbtn .dkdot.tm{left:1px;background:#2563EB}
+html.student #dockbtn .dkdot.st,html.term #dockbtn .dkdot.tm{display:block}
+#dock.pulse #dockbtn::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid #2563EB;animation:dkpulse 1.8s ease-out 4;pointer-events:none}
+@keyframes dkpulse{0%{transform:scale(.85);opacity:.8}100%{transform:scale(1.5);opacity:0}}
+html.dk-moving #dock:not(.open){opacity:.35;transform:translate(-6px,6px)}
+#dockpanel{position:absolute;left:0;bottom:58px;width:250px;display:flex;flex-direction:column;gap:4px;padding:10px;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid #E2E8F0;border-radius:20px;box-shadow:0 18px 44px rgba(11,37,69,.24);transform-origin:0 100%;transform:scale(.4) translateY(10px);opacity:0;visibility:hidden;transition:transform .34s cubic-bezier(.3,1.35,.5,1),opacity .2s,visibility 0s .34s}
+#dock.open #dockpanel{transform:none;opacity:1;visibility:visible;transition:transform .34s cubic-bezier(.3,1.35,.5,1),opacity .2s}
+#dockpanel .dkhandle{display:none}
+#dockpanel>button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:#0B2545;font:inherit;font-size:14px;font-weight:700;line-height:1.4;text-align:right;padding:9px 10px;border-radius:12px;cursor:pointer;box-shadow:none;position:static}
+#dockpanel>button:hover{background:#EEF4FF}
+#dockpanel>button svg{flex:none;width:18px;height:18px;padding:7px;box-sizing:content-box;border-radius:10px;background:#EEF4FF}
+#dockpanel>button[disabled]{opacity:.6;cursor:progress}
+html.student #stbtn svg{background:#059669;color:#fff}
+html.student #stbtn::after{content:"مفعّل";margin-inline-start:auto;font-size:12px;color:#059669;background:#D1FAE5;padding:1px 8px;border-radius:999px}
+@media (min-width:1200px){#fitbtn{display:none!important}}
+/* يتنقّل الزرّ بين الزوايا الأربع إلى أولِ زاويةٍ لا بطاقةَ تحتها (اليسارُ السفلي أولاً). */
+#dock.at-top{bottom:auto;top:calc(16px + env(safe-area-inset-top,0))}
+#dock.at-right{left:auto;right:calc(16px + env(safe-area-inset-right,0))}
+#dock.at-top #dockpanel{bottom:auto;top:58px;transform-origin:0 0}
+#dock.at-right #dockpanel{left:auto;right:0;transform-origin:100% 100%}
+#dock.at-top.at-right #dockpanel{transform-origin:100% 0}
+#dockback{position:fixed;inset:0;z-index:9;background:rgba(11,37,69,.28);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+/* الهاتف: اللوحةُ صفحةٌ سفلية بمقبض، وخلفها ستارةٌ شفافة. */
+@media (max-width:640px){
+ #dockpanel,#dock.at-top #dockpanel,#dock.at-right #dockpanel{position:fixed;left:16px;right:16px;top:auto;bottom:0;width:auto;padding:8px 14px calc(14px + env(safe-area-inset-bottom,0));border-radius:22px 22px 0 0;transform-origin:50% 100%;transform:translateY(105%);opacity:1}
+ #dock.open #dockpanel{transform:translateY(var(--dkdrag,0px))}
+ #dockpanel .dkhandle{display:block;align-self:center;width:40px;height:5px;border-radius:3px;background:#CBD5E1;margin:2px 0 8px;touch-action:none}
+ #dock.open~#dockback,#dockback.on{opacity:1;visibility:visible;transition:opacity .25s}
+}
+/* الشاشة العريضة: الزرّ في رأس الصحيفة بجوار رمز QR، يمرّ مع الصفحة ولا يطفو فوق البطاقات. */
+@media (min-width:1200px){
+ #dock,#dock.at-top,#dock.at-right{position:absolute;bottom:auto;right:auto;top:calc(24px + env(safe-area-inset-top,0));left:calc(max(0px,(100% - 1754px) / 2) + min(100%,1754px) * .195)}
+ #dockpanel,#dock.at-right #dockpanel{bottom:auto;top:56px;left:0;right:auto;transform-origin:0 0;transform:scale(.4) translateY(-10px)}
+ html.dk-moving #dock:not(.open){opacity:1;transform:none}
+}
+@media (prefers-reduced-motion:reduce){#dock,#dockbtn,#dockbtn svg,#dockpanel,#dock.open #dockpanel,#dockback{transition:none}#dock.pulse #dockbtn::after{animation:none;display:none}}
 .card{cursor:pointer;transition:opacity .2s,transform .3s cubic-bezier(.2,.8,.2,1);transform-box:fill-box;transform-origin:center}
 /* The chosen course lifts out of the plan */
 #plan{--pop:1.08}
@@ -46,7 +86,7 @@ html.fit #plan{min-width:0}
 #tag.side-l::after{left:auto;right:-8px;transform:translateY(-50%) rotate(-45deg)}
 #tag.side-r::after{left:-8px;transform:translateY(-50%) rotate(135deg)}
 /* اللوحةُ المفتوحة تغطي أسفل الشاشة: لا أزرارَ ثابتة ولا شريطَ فوقها. */
-html.sheet-open #stbar,html.sheet-open #fitbtn,html.sheet-open #pdfbtn,html.sheet-open #stbtn,html.sheet-open #hint{display:none!important}
+html.sheet-open #stbar,html.sheet-open #dock,html.sheet-open #dockback,html.sheet-open #hint{display:none!important}
 @keyframes pop{0%{transform:scale(1)}60%{transform:scale(calc(var(--pop) * 1.08))}100%{transform:scale(var(--pop))}}
 .edge{transition:opacity .2s}
 .dim{opacity:.12}
@@ -82,9 +122,6 @@ html.sheet-open #stbar,html.sheet-open #fitbtn,html.sheet-open #pdfbtn,html.shee
 @media (prefers-reduced-motion:reduce){.edge.on path[marker-end]{animation:none;stroke-dasharray:none}#sheet{transition:none}.card,.card.pick{transition:none;animation:none}}
 @media (max-width:1199px){#sheet{max-height:46vh}}
 @media (max-width:640px){#sheet{margin:0;border-radius:24px 24px 0 0}#sheet .cols{grid-template-columns:1fr}#hint{font-size:13px}}
-#stbtn{position:fixed;bottom:calc(126px + env(safe-area-inset-bottom,0));right:14px;z-index:8;display:flex;align-items:center;gap:6px;border:1px solid #CBD5E1;background:#fff;color:#0B2545;font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(11,37,69,.18);cursor:pointer}
-#stbtn svg{width:17px;height:17px}
-html.student #stbtn{background:#059669;color:#fff;border-color:#059669}
 #stbar{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0));left:50%;transform:translateX(-50%);z-index:9;display:none;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px);background:#fff;border:1px solid #A7F3D0;border-radius:18px;padding:8px 16px;box-shadow:0 10px 28px rgba(11,37,69,.16);font-size:14px;font-weight:700;color:#0B2545}
 html.student #stbar{display:flex}
 #stbar b{color:#059669;font-size:17px}#stbar small{color:#64748B;font-weight:500}
@@ -96,7 +133,6 @@ html.student #plan .card.no{opacity:.42}
 html.student #plan .edge{opacity:.25}
 /* Match the original curriculum map's vivid moving prerequisite arrows on selection, including student view. */
 html.student #plan .edge.on{opacity:1}
-@media (min-width:1200px){#stbtn{bottom:calc(126px + env(safe-area-inset-bottom,0))}}
 #backlink{position:fixed;top:12px;right:12px;z-index:9;display:flex;align-items:center;gap:6px;background:#0B2545;color:#fff;text-decoration:none;font-weight:800;font-size:14.5px;padding:8px 16px 8px 12px;border-radius:999px;box-shadow:0 8px 22px rgba(11,37,69,.3)}
 #backlink svg{width:16px;height:16px}
 html.me #stbtn{display:none}
@@ -106,14 +142,15 @@ html.me #hint{display:none}
 html.me body{padding-top:calc(58px + env(safe-area-inset-top,0))}
 html.me #stbar{bottom:calc(14px + env(safe-area-inset-bottom,0));flex-wrap:nowrap;gap:12px;padding:7px 16px;font-size:13px;white-space:nowrap}
 html.me #stbar b{font-size:15px}
-html.me #fitbtn,html.me #pdfbtn{bottom:calc(70px + env(safe-area-inset-bottom,0));padding:8px 12px;font-size:13px}
+html.me #dock{bottom:calc(70px + env(safe-area-inset-bottom,0))}
+@media (min-width:1200px){html.me #dock{bottom:auto;top:calc(82px + env(safe-area-inset-top,0))}}
 /* The PDF button produces the one-page document directly. These rules also keep
    the browser's own Print command within one A4 sheet. */
 @page{size:A4 landscape;margin:0}
 @media print{
  html,body{background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;margin:0!important;padding:0!important;width:297mm!important;height:210mm!important;overflow:hidden!important}
  html.me body{padding:0!important}
- #sheet,#hint,#fitbtn,#pdfbtn,#stbtn,#stbar,#backlink,#tag{display:none!important}
+ #sheet,#hint,#dock,#dockback,#fitbtn,#pdfbtn,#stbtn,#stbar,#backlink,#tag{display:none!important}
  #dview,.scroll{display:block!important;position:static!important;width:297mm!important;height:210mm!important;min-height:0!important;max-height:210mm!important;margin:0!important;padding:0!important;overflow:hidden!important;box-shadow:none!important}
  #plan{display:block!important;width:var(--print-plan-width,289mm)!important;height:var(--print-plan-height,202mm)!important;min-width:0!important;max-width:none!important;max-height:none!important;margin:var(--print-plan-top,4mm) auto 0!important;break-inside:avoid!important;page-break-inside:avoid!important}
  #plan [filter]{filter:none!important}
@@ -143,9 +180,16 @@ html.me #fitbtn,html.me #pdfbtn{bottom:calc(70px + env(safe-area-inset-bottom,0)
 <body>
 <section id="dview"><div class="scroll">{{SVG}}</div></section>
 <div id="sheet" role="dialog" aria-live="polite"></div>
-<button id="fitbtn" type="button"></button>
-<button id="pdfbtn" type="button" onclick="void downloadPlanPdf()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>تحميل PDF</button>
-<button id="stbtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>وضع الطالب</button>
+<div id="dock">
+<div id="dockpanel" role="menu" aria-label="أدوات الصحيفة" aria-orientation="vertical">
+<span class="dkhandle" aria-hidden="true"></span>
+<button id="fitbtn" type="button" role="menuitem"></button>
+<button id="stbtn" type="button" role="menuitemcheckbox" aria-checked="false" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>وضع الطالب</button>
+<button id="pdfbtn" type="button" role="menuitem" onclick="void downloadPlanPdf()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>تحميل PDF</button>
+</div>
+<button id="dockbtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="dockpanel" aria-label="أدوات الصحيفة: طريقة العرض والتكبير ووضع الطالب وPDF" title="أدوات الصحيفة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><i class="dkdot st"></i><i class="dkdot tm"></i></button>
+</div>
+<div id="dockback" aria-hidden="true"></div>
 <div id="stbar" role="status" aria-live="polite"></div>
 <div id="hint">اضغط على أي مقرر لترى ما يتطلبه وما يفتحه</div>
 <script>
@@ -440,7 +484,7 @@ if(/[?&]pdf=1(&|$)/.test(location.search))addEventListener('load',()=>{
    g.classList.toggle('ok',on&&ok);g.classList.toggle('can',on&&av);g.classList.toggle('no',on&&!ok&&!av);
   });
   bar.innerHTML=ME?`<span>مجتازة <b>${units}</b> وحدة</span><span>متاح الآن <b>${can}</b></span>`:`<span>الوحدات المجتازة: <b>${units}</b></span><span>المتاح لك الآن: <b>${can}</b></span><small>اضغط المقرر الذي اجتزته</small>${passed.size?'<button type="button" id="streset">ابدأ من جديد</button>':''}`;
-  btn.setAttribute('aria-pressed',on?'true':'false');
+  btn.setAttribute('aria-pressed',on?'true':'false');btn.setAttribute('aria-checked',on?'true':'false');
  }
  btn.addEventListener('click',()=>{document.documentElement.classList.toggle('student');pick(null);hov=null;paint(null);hint.classList.add('gone');draw()});
  bar.addEventListener('click',e=>{if(e.target.id==='streset'){passed.clear();save();draw()}});
@@ -456,6 +500,62 @@ if(/[?&]pdf=1(&|$)/.test(location.search))addEventListener('load',()=>{
  draw();
 })();
 
+// شريطُ الأدوات المطويّ: يُفتح باللمس، ويُغلق بالضغط خارجه أو Esc أو اختيار أداة؛ التركيزُ محصورٌ فيه ثم يعود إلى زرّه.
+(function(){
+ const dock=document.getElementById('dock'),btn=document.getElementById('dockbtn'),panel=document.getElementById('dockpanel'),back=document.getElementById('dockback'),root=document.documentElement;
+ const items=()=>[...panel.querySelectorAll('button')].filter(b=>b.offsetParent!==null&&!b.disabled);
+ let seen=false;try{seen=localStorage.getItem('planDockSeen')==='1'}catch(e){}
+ if(!seen)dock.classList.add('pulse');
+ function set(open,focus){
+  if(open===dock.classList.contains('open'))return;
+  dock.classList.toggle('open',open);back.classList.toggle('on',open);btn.setAttribute('aria-expanded',String(open));panel.style.removeProperty('--dkdrag');
+  if(open){dock.classList.remove('pulse');try{localStorage.setItem('planDockSeen','1')}catch(e){}const first=panel.querySelector('[aria-pressed="true"],[aria-checked="true"]')||items()[0];first&&first.focus({preventScroll:true})}
+  else if(focus!==false)btn.focus({preventScroll:true});
+ }
+ window.closeDock=()=>set(false,false);
+ btn.addEventListener('click',()=>set(!dock.classList.contains('open')));
+ back.addEventListener('click',()=>set(false));
+ document.addEventListener('pointerdown',e=>{if(dock.classList.contains('open')&&!dock.contains(e.target))set(false,false)},true);
+ /* اختيارُ أداةٍ يغلق اللوحة بعد تنفيذها (يُنفَّذ الحدث أولاً لأن هذا المستمع على اللوحة). */
+ panel.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>set(false),0)});
+ dock.addEventListener('keydown',e=>{
+  if(!dock.classList.contains('open'))return;
+  if(e.key==='Escape'){e.preventDefault();set(false);return}
+  const list=items();if(!list.length)return;const i=list.indexOf(document.activeElement);
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();list[(i+(e.key==='ArrowDown'?1:-1)+list.length)%list.length].focus()}
+  else if(e.key==='Home'||e.key==='End'){e.preventDefault();list[e.key==='Home'?0:list.length-1].focus()}
+  else if(e.key==='Tab'){e.preventDefault();list[(i+(e.shiftKey?-1:1)+list.length)%list.length].focus()}
+ });
+ /* المقبض: سحبُ الصفحة السفلية إلى الأسفل يغلقها. */
+ const handle=panel.querySelector('.dkhandle');let y0=null;
+ panel.addEventListener('touchstart',e=>{if(e.target===handle||e.touches[0].clientY-panel.getBoundingClientRect().top<28)y0=e.touches[0].clientY},{passive:true});
+ panel.addEventListener('touchmove',e=>{if(y0==null)return;panel.style.setProperty('--dkdrag',Math.max(0,e.touches[0].clientY-y0)+'px')},{passive:true});
+ panel.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;y0=null;if(dy>60)set(false);else panel.style.removeProperty('--dkdrag')});
+ /* أثناء التمرير أو التحريك يخفت الزرّ وينزاح قليلاً، ثم يعود عند التوقف. */
+ let t=0;const moving=()=>{if(dock.classList.contains('open'))return;root.classList.add('dk-moving');clearTimeout(t);t=setTimeout(()=>root.classList.remove('dk-moving'),450)};
+ addEventListener('scroll',moving,{passive:true});document.querySelector('.scroll').addEventListener('scroll',moving,{passive:true});
+ document.querySelector('.scroll').addEventListener('touchmove',moving,{passive:true});
+ /* الزاويةُ الحرّة: بعد التوقف أو تغيّر العرض يختار الزرّ أولَ زاويةٍ لا تتقاطع مع بطاقةٍ ظاهرة. */
+ const wide=matchMedia('(min-width:1200px)'),SPOTS=[[0,0],[1,0],[0,1],[1,1]];
+ function dodge(){
+  if(wide.matches||dock.classList.contains('open')||root.classList.contains('sheet-open'))return;
+  const obst=[...document.querySelectorAll('#plan .card,#stbar,#backlink')].filter(n=>!n.closest('[display="none"]')).map(n=>n.getBoundingClientRect()).filter(r=>r.width&&r.height);
+  const cls=dock.className,size=btn.offsetWidth+12;let best=null;
+  for(const [top,right] of SPOTS){
+   dock.classList.toggle('at-top',!!top);dock.classList.toggle('at-right',!!right);
+   const b=btn.getBoundingClientRect(),x0=b.left-6,y0=b.top-6,x1=x0+size,y1=y0+size;
+   const hit=obst.filter(r=>r.left<x1&&x0<r.right&&r.top<y1&&y0<r.bottom).length;
+   if(!best||hit<best[2])best=[top,right,hit];if(!hit)break;
+  }
+  dock.className=cls;dock.classList.toggle('at-top',!!best[0]);dock.classList.toggle('at-right',!!best[1]);
+ }
+ let dt=0;const later=(ms)=>{clearTimeout(dt);dt=setTimeout(dodge,ms)};
+ addEventListener('scroll',()=>later(480),{passive:true});document.querySelector('.scroll').addEventListener('scroll',()=>later(480),{passive:true});
+ addEventListener('resize',()=>later(250));
+ const key=()=>root.className.replace(/\bdk-moving\b/,'').trim();let k0=key();
+ new MutationObserver(()=>{const k=key();if(k!==k0){k0=k;later(800)}}).observe(root,{attributes:true,attributeFilter:['class']});
+ addEventListener('load',()=>later(120));later(300);document.fonts&&document.fonts.ready.then(()=>later(60));
+})();
 </script>
 </body>
 </html>

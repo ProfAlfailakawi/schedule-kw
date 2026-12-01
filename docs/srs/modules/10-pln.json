@@ -3201,6 +3201,49 @@
         ]
       },
       "inferred": false
+    },
+    {
+      "id": "FR-PLN-053",
+      "kind": "functional",
+      "title": {
+        "ar": "شريط أدوات الصحيفة المطويّ",
+        "en": "Collapsed control dock of the plan sheet"
+      },
+      "text": {
+        "ar": "يجب أن تُجمع أدوات الصحيفة العامة (مفتاح «حسب المستوى | حسب الفصل»، والتكبير/العرض الكامل، ووضع الطالب، وتحميل PDF) في زرٍّ دائريٍّ واحد مطويّ افتراضياً لا يغطي أيَّ بطاقة: أسفلَ اليسار على الجوال واللوحي وينتقل إلى أول زاويةٍ حرّة إن وقعت تحته بطاقة، ويخفت أثناء التمرير، وفي رأس الصحيفة بجوار رمز QR على الشاشة العريضة (≥1200 بكسل)؛ يتفتّح باللمس قائمةً (وعلى الهاتف صفحةً سفلية بمقبض وستارة)، وتُغلق بالضغط خارجها أو Esc أو اختيار أداة، مع aria-expanded وحصر التركيز وإعادته، ونقطةٍ على الزرّ حين يكون وضع الطالب أو عرض الفصل مفعّلاً.",
+        "en": "The public plan sheet's controls (by level | by term toggle, zoom/fit, student mode, PDF download) shall live in one round dock button, collapsed by default and never covering a card: bottom-left on phones and tablets, moving to the first free corner if a card lies beneath it and fading while scrolling, and in the sheet header beside the QR code on wide screens (>=1200px); tapping opens a menu (a bottom sheet with handle and backdrop on phones) closed by an outside tap, Esc or choosing an action, with aria-expanded, a focus trap and focus return, and a dot on the button while student mode or the term view is on."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "visitor",
+        "student"
+      ],
+      "acceptance": [
+        {
+          "ar": "لا يتقاطع مستطيلُ الزرّ المطويّ مع مستطيل أي بطاقة على الهاتف واللوحي والشاشة المفتوحة والعريضة في العرضين، أعلى الصفحة وأسفلها.",
+          "en": "The collapsed dock never intersects a card rect on phone, tablet, open foldable and wide screens in both views, at the top and bottom of the page."
+        },
+        {
+          "ar": "رسمُ الخطة وطباعتها وملف PDF مطابقةٌ لما قبل، ولا يظهر الشريط في الطباعة.",
+          "en": "The plan drawing, its print and the PDF are identical to before, and the dock is hidden in print."
+        },
+        {
+          "ar": "#term وخريطة الطالب (/api/public/me/map-page) تعملان عبر الشريط نفسه.",
+          "en": "#term and the student map (/api/public/me/map-page) keep working through the same dock."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "public/plans/_template/sheet.html",
+          "public/plans/_template/term-view.html"
+        ],
+        "tests": [
+          "tests/plan-sheet-audit.ts",
+          "tests/plan-term-view-audit.ts"
+        ]
+      },
+      "inferred": false
     }
   ],
   "edgeCases": [
