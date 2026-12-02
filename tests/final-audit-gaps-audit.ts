@@ -157,6 +157,12 @@ const flags = (on: readonly string[]) => Object.fromEntries(DAYS.map(day => [day
     "٧-د نداءُ تسخينٍ قبل مرور دقيقةٍ على سابقه يُتجاهل، وبعدها يمضي");
   const system = read("src/server/routes/systemRoutes.ts");
   check(/req\.query\.warm === "1" && !state\.databaseDown && beginWarmup\(\)/.test(system) && /setTimeout\(resolve, 8000\)/.test(system), "٧-هـ المسارُ يسأل الختمَ قبل أيّ تجديد، وحدُّ الثماني ثوانٍ باقٍ");
+  /* ٧-ز خادمٌ لا يزوره أحد لا يقرأ في التسخين (كان ~150 ألف قراءة/ساعة، 2026-12-02). */
+  const idle = Date.now() + 3 * 3_600_000;
+  check(cache.warmupWanted(idle) === false, "٧-ز خادمٌ دافئ بلا زائرٍ منذ نصف ساعة: التسخينُ لا يقرأ شيئاً");
+  cache.noteActivity(idle);
+  check(cache.warmupWanted(idle + 60_000) === true && cache.warmupWanted(idle + cache.ACTIVE_WINDOW_MS + 1) === false, "٧-ح طلبٌ حقيقي يُبقي التسخين نصفَ ساعةٍ ثم يكفّ");
+  check(/beginWarmup\(\) && warmupWanted\(\)/.test(system) && /noteActivity\(\)/.test(read("server.ts")), "٧-ط المسارُ يسأل warmupWanted، والخادمُ يسجّل الطلبات الحقيقية");
   cache.invalidateReference("final-gaps-warm");
 }
 

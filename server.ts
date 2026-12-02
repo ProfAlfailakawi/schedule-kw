@@ -101,6 +101,7 @@ import { registerSmartImportRoutes } from "./src/server/routes/smartImportRoutes
 import { registerStudentRegistrationRoutes } from "./src/server/routes/studentRegistrationRoutes";
 import { registerSurveyRoutes } from "./src/server/routes/surveyRoutes";
 import { registerSystemRoutes } from "./src/server/routes/systemRoutes";
+import { noteActivity } from "./src/db/referenceCache";
 import { registerUsersRoutes } from "./src/server/routes/usersRoutes";
 import { registerSeatsRoutes, seatMemberGuard } from "./src/server/seatsRoutes";
 import { registerAppHandoffRoutes } from "./src/server/appHandoff";
@@ -238,6 +239,8 @@ app.use("/api/public/request/:token", requestLinkLimit);
 /* نبضُ الزوار والإعلانُ يُحقنان في الصفحات العامة وحدها (انظر server/adsRoutes). */
 app.use(adInjection());
 registerSystemRoutes(app);
+/* طلبٌ حقيقي (بعد /api/health و/api/version) يُبقي التسخين المجدول حيّاً — انظر warmupWanted. */
+app.use("/api", (_req, _res, next) => { noteActivity(); next(); });
 
 app.use("/api", (req, res, next) => {
   /* طلبُ الاستعراض لا يُستثنى: ما لا يُحفظ يُجاب بخطأ، لا بـ«تم». */
