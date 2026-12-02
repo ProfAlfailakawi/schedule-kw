@@ -11,7 +11,7 @@ import { Request, Response } from "express";
 import { BUILD_STAMP } from "../../generated/buildStamp";
 import { state } from "../core/state";
 import { Repository } from "../../db/repository";
-import { beginWarmup, expireForWarmup } from "../../db/referenceCache";
+import { beginWarmup, expireForWarmup, warmupWanted } from "../../db/referenceCache";
 import { SCHEDULE_DAY_END_TIME, SCHEDULE_DAY_START_TIME } from "../../utils/scheduleTime";
 
 export function registerSystemRoutes(app: Express): void {
@@ -56,8 +56,9 @@ app.get("/api/health", async (req, res) => {
      يملأ الذاكرة القصيرة بالمراجع وجداول آخر فصلين قبل أن يصل أوّل أستاذ، فلا
      يدفع هو ثمن القراءة الباردة. قراءةٌ فقط، ومحدودة بثماني ثوانٍ، وفشلها لا يُفشل الفحص.
      والنداءُ بلا دخول، فلا يُفرغ المخبأ: يُجدَّد ما اقترب أجلُه وحده (expireForWarmup)، ونداءٌ قبل مرور دقيقةٍ
-     على سابقه يُتجاهل (beginWarmup) — الفحصُ نفسه يجيب كما هو. */
-  if (req.query.warm === "1" && !state.databaseDown && beginWarmup()) {
+     على سابقه يُتجاهل (beginWarmup) — الفحصُ نفسه يجيب كما هو.
+     ولا يقرأ شيئاً إن لم يزر أحدٌ الخادمَ في آخر نصف ساعة (warmupWanted) إلا والذاكرة فارغة. */
+  if (req.query.warm === "1" && !state.databaseDown && beginWarmup() && warmupWanted()) {
     const warm = (async () => {
       /* تجديدٌ لا مجرد قراءة: مدخلٌ ينتهي بعد ثوانٍ من هذا النداء يُعاد الآن بعمرٍ كامل. */
       expireForWarmup();

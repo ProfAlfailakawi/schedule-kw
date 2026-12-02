@@ -174,6 +174,27 @@ export function beginWarmup(now = Date.now()): boolean {
   return true;
 }
 
+/* ── التسخين لا يعمل لخادمٍ لا يزوره أحد ───────────────────────────────────────
+   Measured 2026-12-02: Cloud Scheduler calls /api/health?warm=1 every five
+   minutes around the clock and the TTL is five minutes, so every call re-read
+   the whole catalogue plus the two latest terms (~13k documents) — ~150k
+   Firestore reads an hour while nobody used the site. The warmup now only runs
+   when it can help a person: on a cold instance (nothing cached yet), or when a
+   real /api request arrived within the last ACTIVE_WINDOW_MS. Correctness is
+   unchanged: it never decided freshness (writes and the beacon do that). */
+export const ACTIVE_WINDOW_MS = 30 * 60_000;
+let lastActivityAt = 0;
+
+/** Called for every real /api request (not /api/health or /api/version). */
+export function noteActivity(now = Date.now()): void { lastActivityAt = now; }
+
+/** Should a scheduled warmup touch Firestore at all? */
+export function warmupWanted(now = Date.now()): boolean {
+  if (!enabled) return false;
+  if (store.size === 0 && scheduleStore.size === 0) return true;
+  return now - lastActivityAt < ACTIVE_WINDOW_MS;
+}
+
 /** يُنهي ما اقترب أجلُه وحده فيعيد التسخينُ قراءته بعمرٍ جديد كامل. يعيد عددَ ما أُنهي. */
 export function expireForWarmup(now = Date.now()): number {
   let expired = 0;
