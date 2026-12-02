@@ -161,7 +161,8 @@ check(server.includes("function countBlockingConflicts("), "وعدُّ المو�
 check(repository.includes('.orderBy("createdAt", "desc")'),
   "والملاحظات تُرتَّب عند قاعدة البيانات: القصُّ قبل الترتيب يجعل عدّ ما يمنع الإرسال عشوائياً");
 
-const commentIndexes = (indexes.indexes || []).filter((entry: any) => entry.collectionGroup === "scheduleComments");
+const commentIndexes = (indexes.indexes || []).filter((entry: any) => entry.collectionGroup === "scheduleComments"
+  && (entry.fields || []).some((field: any) => field.fieldPath === "createdAt"));
 check(commentIndexes.length === 2, "والفهرسان اللذان يحتاجهما الترتيب معرَّفان");
 check(commentIndexes.some((entry: any) => entry.fields.length === 4), "فهرسُ القسم في فصل");
 check(commentIndexes.some((entry: any) => entry.fields.length === 2), "وفهرسُ الفصل كله");
