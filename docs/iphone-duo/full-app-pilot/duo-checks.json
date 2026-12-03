@@ -1,0 +1,332 @@
+[
+ {
+  "view": "dashboard",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "terms",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "colleges",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "sections",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 1,
+  "errors": []
+ },
+ {
+  "view": "instructors",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 1,
+  "errors": []
+ },
+ {
+  "view": "courses",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 1,
+  "errors": []
+ },
+ {
+  "view": "schedules",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "departmentSchedule",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "termFilm",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "deptFingerprint",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "scheduleCopy",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "intelligence",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 1,
+  "errors": []
+ },
+ {
+  "view": "searchInstructor",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "searchRoom",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "searchTime",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 1,
+  "errors": []
+ },
+ {
+  "view": "searchRoomTime",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 1,
+  "errors": []
+ },
+ {
+  "view": "searchAdvanced",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 1,
+  "errors": []
+ },
+ {
+  "view": "reportDepartment",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 1,
+  "errors": []
+ },
+ {
+  "view": "reportInstructor",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "reportRoom",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "reportTime",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 1,
+  "errors": []
+ },
+ {
+  "view": "reportRoomTime",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 1,
+  "errors": []
+ },
+ {
+  "view": "users",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "seats",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "permissions",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "scopes",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "audit",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "roomSetup",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "sectionHours",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "teachingLoad",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "backup",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "health",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "scheduleChanges",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "instructorRequests",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "studentRegistration",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "planReview",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "simulation",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": [
+   "Failed to load resource: the server responded with a status of 409 (Conflict)"
+  ]
+ },
+ {
+  "view": "timeMachine",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "audience",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "ads",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ },
+ {
+  "view": "about",
+  "size": "duo",
+  "sw": 951,
+  "iw": 951,
+  "hinge": 0,
+  "errors": []
+ }
+]
