@@ -1,0 +1,55 @@
+/* ==========================================================================
+   VISUAL REFRESH 2026 — the door
+   Glass cards, a calligraphic headline, large tabular numerals and one jade
+   accent. Presentation only: no field, handler or route changes. The brand
+   mark is untouched (BrandMark renders as before).
+   ========================================================================== */
+:root{--vr-accent:var(--accent);--vr-bg:#eef0eb;--vr-ink:#15211c;--vr-muted:#6b756f;--vr-line:#e3e6df}
+:root:not([data-theme="dark"]) .apex-login{background:var(--vr-bg);color:var(--vr-ink);font-feature-settings:"tnum"}
+:root:not([data-theme="dark"]) .apex-login::before{display:none}
+:root:not([data-theme="dark"]) .apex-login::after{
+  background-image:linear-gradient(rgba(21,33,28,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(21,33,28,.045) 1px,transparent 1px);
+  background-size:48px 48px;mask-image:none;
+}
+.apex-login .apex-login-kicker{font-size:14px;letter-spacing:0}
+.apex-login .apex-login-kicker i{width:30px;height:1.5px}
+.apex-login .apex-login-story h1{font-family:"Amiri","Plex Arabic",serif;font-weight:700;letter-spacing:0;line-height:1.18}
+/* glass access card with the single accent rule on top */
+:root:not([data-theme="dark"]) .apex-login-access{
+  background:rgba(255,255,255,.72);
+  -webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+  border:1px solid rgba(255,255,255,.8);border-top:3px solid var(--vr-accent);
+  border-radius:30px;
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 30px 60px -36px rgba(21,33,28,.45);
+}
+:root:not([data-theme="dark"]) .apex-login-form .field input{
+  min-height:54px;border-radius:16px;background:#f4f5f1;border-color:var(--vr-line);font-size:15px;
+}
+.apex-login .apex-login-form .btn-primary{min-height:56px;border-radius:16px;font-size:17px;font-weight:600;background:var(--vr-accent);border-color:var(--vr-accent)}
+:root:not([data-theme="dark"]) .apex-login-principles>span{border-top:1.5px solid color-mix(in srgb,var(--vr-accent) 30%,var(--vr-line))}
+
+/* Decorative week preview (aria-hidden, illustrative — no user data). */
+.vr-week{display:none}
+@media (min-width:1101px) and (min-height:760px){
+  .vr-week{
+    display:block;position:relative;overflow:hidden;margin-top:28px;max-width:560px;padding:18px;border-radius:26px;
+    background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border:1px solid rgba(255,255,255,.75);
+    box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 24px 60px -28px rgba(20,30,50,.35);
+  }
+  .vr-week-head{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--vr-muted)}
+  .vr-week-head b{font-size:15px;color:var(--vr-ink)}
+  .vr-week-head em{margin-inline-start:auto;font-style:normal;font-size:11px;padding:4px 10px;border-radius:999px;background:var(--accent-softer);color:var(--vr-accent);font-weight:600}
+  .vr-week-grid{display:grid;grid-template-columns:28px repeat(5,1fr);grid-template-rows:22px;grid-auto-rows:46px;gap:5px;margin-top:12px;font-size:11px}
+  .vr-week-grid .d{height:20px;text-align:center;color:var(--vr-muted);font-weight:600}
+  .vr-week-grid .t{color:#97a09a;text-align:center;padding-top:4px;font-variant-numeric:tabular-nums}
+  .vr-week-grid .e{border-radius:11px;background:rgba(255,255,255,.55);border:1px dashed #dfe3dc}
+  .vr-week-grid .ev{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;border-radius:11px;padding:5px 8px;font-weight:600;line-height:1.35;background:#e3efe9;color:var(--vr-accent);border-inline-start:3px solid var(--vr-accent)}
+  .vr-week-grid .ev.soft{background:#eef3f0;color:#3f6b5d;border-inline-start-color:#8fb3a5}
+  .vr-week-bars{display:flex;gap:6px;margin-top:14px}
+  .vr-week-bars i{flex:1;height:3px;border-radius:3px;background:#e3e6df;overflow:hidden;position:relative}
+  .vr-week-bars i::after{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:var(--w);background:var(--vr-accent);border-radius:3px}
+}
+@media (min-width:1101px) and (min-height:760px){
+  .apex-login .apex-login-principles{display:none}
+}
