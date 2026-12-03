@@ -1,0 +1,78 @@
+/* ==========================================================================
+   97 — REFRESH SYSTEM (visual refresh 2026, full-app pilot)
+   One shared layer over the primitives: glass surfaces, a calmer canvas with a
+   hairline grid, rounder controls (>=44px touch), pill badges, tabular
+   numerals and Amiri display headings. Screen only — print (08/59) and the
+   Duo hinge geometry (80–91) are untouched: no layout, size-of-pane or
+   position rules live here. The brand mark is never targeted.
+   ========================================================================== */
+@media screen{
+  :root:not([data-theme="dark"]){
+    --canvas:#eef0eb;
+    --canvas-2:#e6e9e3;
+    --rf-glass:rgba(255,255,255,.72);
+    --rf-glass-line:rgba(255,255,255,.82);
+    --rf-glass-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 24px 60px -30px rgba(20,30,40,.32);
+    --rf-field:#f4f5f1;
+    --rf-grid:rgba(21,33,28,.04);
+  }
+  :root[data-theme="dark"]{
+    --rf-glass:rgba(255,255,255,.06);
+    --rf-glass-line:rgba(255,255,255,.12);
+    --rf-glass-shadow:0 30px 70px -30px rgba(0,0,0,.6);
+    --rf-field:rgba(255,255,255,.05);
+    --rf-grid:rgba(255,255,255,.035);
+  }
+
+  /* Canvas: hairline 48px grid behind the work area */
+  .app-main{
+    background-image:linear-gradient(var(--rf-grid) 1px,transparent 1px),linear-gradient(90deg,var(--rf-grid) 1px,transparent 1px);
+    background-size:48px 48px;
+  }
+
+  /* Typography: Amiri display for page titles, tabular numerals everywhere data lives */
+  .page-heading h1{font-family:var(--font-display);font-weight:700;letter-spacing:0;line-height:1.2}
+  .app-main,.stat-card,table,.badge,.side-nav-badge{font-variant-numeric:tabular-nums}
+  .page-heading{border-bottom-color:color-mix(in srgb,var(--accent) 18%,var(--line))}
+
+  /* Cards and panels: glass */
+  .surface,.form-card,.smart-form,.record-card,.stat-card{
+    background:var(--rf-glass);
+    -webkit-backdrop-filter:blur(20px) saturate(1.35);backdrop-filter:blur(20px) saturate(1.35);
+    border-color:var(--rf-glass-line);
+    box-shadow:var(--rf-glass-shadow);
+  }
+  .surface,.form-card,.smart-form{border-radius:28px}
+  .stat-card strong,.stat-card b{font-weight:300;letter-spacing:-.02em}
+
+  /* Buttons: 44px floor, rounder */
+  .btn{min-height:44px;border-radius:14px}
+  .btn-secondary{background:var(--rf-glass);border-color:var(--line)}
+
+  /* Inputs and selects */
+  .field input,.field select,.field textarea{border-radius:14px;background:var(--rf-field)}
+  .field input:not([type="checkbox"]):not([type="radio"]),.field select{min-height:44px}
+  .field input:focus,.field select:focus,.field textarea:focus{background:var(--surface)}
+
+  /* Segmented controls */
+  .segmented{border-radius:16px}
+  .segmented button{border-radius:12px}
+
+  /* Tables and schedule grid */
+  .app-main table th{font-weight:600;color:var(--muted)}
+  .app-main table td,.app-main table th{border-color:color-mix(in srgb,var(--line) 80%,transparent)}
+
+  /* Badges and chips */
+  .badge{border-radius:999px;border-color:color-mix(in srgb,var(--line) 70%,transparent)}
+
+  /* Modals and sheets */
+  .schedule-confirm-inline,.spotlight,dialog{border-radius:28px}
+  .schedule-confirm-backdrop,.spotlight-backdrop,.sidebar-backdrop{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+
+  /* Empty states */
+  .empty-state{border:1px dashed var(--line-strong);border-radius:24px;background:color-mix(in srgb,var(--rf-glass) 60%,transparent)}
+  .empty-state-icon{border-radius:16px;background:var(--accent-softer);color:var(--accent);border-color:transparent}
+
+  /* Shell: phone dock as glass (keeps 95 geometry; colours only) */
+  .mobile-bottom-dock{border-color:var(--rf-glass-line)}
+}

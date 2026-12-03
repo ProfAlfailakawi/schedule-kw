@@ -234,6 +234,17 @@ export default function Login({ onLoginSuccess }: LoginProps) {
               <b>وصول مباشر</b>
             </span>
           </div>
+          {/* Decorative preview only: illustrative course names, no counts and no user data. */}
+          <div className="vr-week" aria-hidden="true">
+            <div className="vr-week-head"><b>أسبوع القسم</b><span>شكل الجدول</span><em>معاينة توضيحية</em></div>
+            <div className="vr-week-grid">
+              <span /><span className="d">الأحد</span><span className="d">الاثنين</span><span className="d">الثلاثاء</span><span className="d">الأربعاء</span><span className="d">الخميس</span>
+              <span className="t">8</span><span className="ev">مناهج</span><span className="e" /><span className="ev soft">تصميم</span><span className="e" /><span className="ev">تقويم</span>
+              <span className="t">9</span><span className="e" /><span className="ev">تدريس</span><span className="e" /><span className="ev soft">قياس</span><span className="e" />
+              <span className="t">10</span><span className="ev soft">إحصاء</span><span className="e" /><span className="ev">تقنيات</span><span className="e" /><span className="ev soft">بحث</span>
+            </div>
+            <div className="vr-week-bars"><i style={{ ["--w" as any]: "72%" }} /><i style={{ ["--w" as any]: "48%" }} /><i style={{ ["--w" as any]: "86%" }} /><i style={{ ["--w" as any]: "34%" }} /><i style={{ ["--w" as any]: "60%" }} /></div>
+          </div>
         </div>
         <div className="apex-login-access">
           <div className="apex-access-head">

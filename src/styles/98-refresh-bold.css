@@ -1,0 +1,101 @@
+/* ==========================================================================
+   98 — REFRESH, BOLD PASS (visual refresh 2026, full-app pilot)
+   Brings the approved mockup's visible traits to the main working screens:
+   a light quiet rail, the canvas grid, 28px cards with one coloured top line,
+   big light numerals, Amiri display titles, pastel schedule blocks with a
+   coloured inline-end edge, dashed empty slots and pill badges.
+   Screen only: print CSS, Duo hinge geometry (80–91) and touch sizes are not
+   touched — no width/position/grid-template rules here. The brand mark draws
+   its own tile and is never targeted.
+   ========================================================================== */
+@media screen{
+:root:not([data-theme="dark"]){
+  --rb-jade:#1f6b52;--rb-jade-bg:#e3efe9;
+  --rb-violet:#5b4bb0;--rb-violet-bg:#ece9f6;
+  --rb-amber:#a05a14;--rb-amber-edge:#d08a3a;--rb-amber-bg:#fdf0e1;
+  --rb-red:#b8402f;--rb-red-bg:#fde8e4;
+  --rb-card:rgba(255,255,255,.78);
+  --rb-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 30px 60px -36px rgba(21,33,28,.40);
+  /* Quieter, light side rail (colours only — rail geometry untouched) */
+  --nav:#f7f8f4;--nav-2:#eff1ec;--nav-3:#e7eae4;
+  --nav-ink:#15211c;--nav-muted:#5f6964;--nav-line:#e1e5de;
+  --shadow-nav:0 0 0 1px #e1e5de,0 30px 60px -40px rgba(21,33,28,.35);
+}
+
+/* ---- Canvas: stronger grid like the mockup ---- */
+:root:not([data-theme="dark"]) .app-main{
+  background-color:#eef0eb;
+  background-image:linear-gradient(rgba(21,33,28,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(21,33,28,.055) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+
+/* ---- Rail: light, hairline, jade active ---- */
+:root:not([data-theme="dark"]) .side-nav{background:var(--nav);color:var(--nav-ink);border-inline-start:1px solid var(--nav-line)}
+:root:not([data-theme="dark"]) .side-nav :is(a,button,span,strong,small,b,label){color:inherit}
+:root:not([data-theme="dark"]) .side-nav [aria-current="page"],
+:root:not([data-theme="dark"]) .side-nav .active{background:var(--rb-jade-bg)!important;color:var(--rb-jade)!important}
+
+/* ---- Shared card language ---- */
+:root:not([data-theme="dark"]) :is(.deck-bar,.deck-signals,.deck-today,.cl-card,.tf-card,.dfp-card,.dashboard-insights,
+  .catalog-master,.academic-inspector,.schedule-control,.approval-bar,.living-command-deck,.console-head){
+  border-radius:28px!important;
+  background:var(--rb-card)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.35);backdrop-filter:blur(20px) saturate(1.35);
+  border:1px solid rgba(255,255,255,.85)!important;
+  border-top:3px solid var(--rb-jade)!important;
+  box-shadow:var(--rb-shadow)!important;
+}
+:root:not([data-theme="dark"]) .approval-bar{border-top-color:var(--rb-amber-edge)!important}
+.dashboard-page.content-stack,.academic-console.content-stack,.schedule-page.content-stack{gap:22px}
+
+/* ---- Display type: Amiri, two-tone ---- */
+.deck-identity strong{font-family:var(--font-display);font-size:clamp(28px,3vw,40px)!important;font-weight:700;color:#15211c;line-height:1.2}
+.deck-identity small,.deck-identity span{color:var(--rb-jade)}
+.page-heading h1{font-size:clamp(44px,5.6vw,84px)!important;color:#15211c}
+.page-heading .page-eyebrow{color:var(--rb-jade);font-size:14px;display:flex;align-items:center;gap:10px}
+.page-heading .page-eyebrow::before{content:"";width:30px;height:1.5px;background:currentColor}
+/* course/instructor consoles carry a real (visually hidden) h1 — show it as the display title */
+.academic-console>h1.sr-only{
+  position:static!important;width:auto!important;height:auto!important;margin:4px 0 0!important;padding:0!important;
+  clip:auto!important;clip-path:none!important;overflow:visible!important;white-space:normal!important;
+  font-family:var(--font-display);font-weight:700;font-size:clamp(40px,5vw,72px);line-height:1.15;color:var(--rb-jade);
+}
+
+/* ---- KPI tiles: big light numerals, conflicts in red ---- */
+.deck-signals article:not(:has(.signal-ring-row)) b{font-size:clamp(34px,3.6vw,54px)!important;white-space:nowrap;font-weight:300!important;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+.deck-signals .signal-danger b{color:var(--rb-red)!important}
+.deck-signals article{padding-block:22px!important}
+.console-tab b,.console-tab strong,.console-tab .console-tab-label b{font-weight:300!important;font-size:34px!important;font-variant-numeric:tabular-nums}
+.schedule-mini-stats .dna-count b,.schedule-mini-stats .dna-count strong{font-weight:300;font-size:24px}
+
+/* ---- Pastel blocks with coloured inline-end edge ---- */
+:root:not([data-theme="dark"]) .record-card{
+  border-radius:18px!important;border:1px solid transparent!important;box-shadow:none!important;
+  background:var(--rb-jade-bg)!important;border-inline-end:3px solid var(--rb-jade)!important;
+}
+:root:not([data-theme="dark"]) .record-card:nth-child(4n+2){background:var(--rb-violet-bg)!important;border-inline-end-color:var(--rb-violet)!important}
+:root:not([data-theme="dark"]) .record-card:nth-child(4n+3){background:var(--rb-amber-bg)!important;border-inline-end-color:var(--rb-amber-edge)!important}
+:root:not([data-theme="dark"]) .record-card:nth-child(4n){background:#fff!important;border:1px dashed #dfe3dc!important;border-inline-end:3px solid #9fb8ae!important}
+:root:not([data-theme="dark"]) .record-card.selected{box-shadow:0 0 0 2px var(--rb-jade),0 0 0 6px rgba(31,107,82,.12)!important}
+.record-deck{gap:10px!important}
+
+:root:not([data-theme="dark"]) .week-event{border-radius:14px!important;background:var(--rb-jade-bg)!important;color:var(--rb-jade)!important;border:0!important;border-inline-end:3px solid var(--rb-jade)!important}
+:root:not([data-theme="dark"]) .week-event:nth-child(3n+2){background:var(--rb-violet-bg)!important;color:var(--rb-violet)!important;border-inline-end-color:var(--rb-violet)!important}
+:root:not([data-theme="dark"]) .week-event:nth-child(3n){background:var(--rb-amber-bg)!important;color:var(--rb-amber)!important;border-inline-end-color:var(--rb-amber-edge)!important}
+:root:not([data-theme="dark"]) :is(.week-event.conflict,.week-event.has-conflict,.week-event[data-conflict="true"]){background:var(--rb-red-bg)!important;color:var(--rb-red)!important;border:1.5px solid #e46a55!important;box-shadow:0 0 0 5px rgba(228,106,85,.12)!important}
+:root:not([data-theme="dark"]) .week-slot{border:1px dashed #dfe3dc!important;border-radius:14px;background:rgba(255,255,255,.55)}
+
+/* rail details that assumed a dark ground */
+:root:not([data-theme="dark"]) .side-nav-badge{color:#fff!important;background:var(--rb-jade)!important}
+:root:not([data-theme="dark"]) :is(.demo-role-switch,.demo-rail-chip) :is(button,select,a,span,label){color:#6a4b12!important}
+:root:not([data-theme="dark"]) .demo-rail-chip :is(.demo-student-link,select){background:#fff!important}
+
+/* dashboard day bars as tinted blocks */
+:root:not([data-theme="dark"]) .daybar-hour:not(.empty)>*:first-child{border-radius:10px 10px 4px 4px}
+
+/* ---- Pill badges (mockup «⚠ تعارض واحد») ---- */
+:root:not([data-theme="dark"]) :is(.apb-badge,.deck-chip,.badge){border-radius:999px!important}
+:root:not([data-theme="dark"]) .apb-badge.apb-blocked{background:var(--rb-red-bg)!important;color:var(--rb-red)!important;border-color:transparent!important;font-weight:600}
+:root:not([data-theme="dark"]) .deck-decision{border-radius:28px!important;box-shadow:var(--rb-shadow)!important}
+.apb-headline{font-family:var(--font-display);font-size:24px!important;font-weight:700}
+}
