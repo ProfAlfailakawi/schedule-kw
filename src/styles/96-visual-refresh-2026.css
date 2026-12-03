@@ -13,7 +13,7 @@
 }
 .apex-login .apex-login-kicker{font-size:14px;letter-spacing:0}
 .apex-login .apex-login-kicker i{width:30px;height:1.5px}
-.apex-login .apex-login-story h1{font-family:"Amiri","Plex Arabic",serif;font-weight:700;letter-spacing:0;line-height:1.18}
+.apex-login .apex-login-story h1{font-family:var(--font-display);font-weight:700;letter-spacing:0;line-height:1.18}
 /* glass access card with the single accent rule on top */
 :root:not([data-theme="dark"]) .apex-login-access{
   background:rgba(255,255,255,.72);
