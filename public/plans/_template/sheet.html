@@ -451,7 +451,9 @@ box.addEventListener('touchmove',e=>{
 },{passive:false});
 box.addEventListener('touchend',e=>{if(pz&&e.touches.length<2){pz=null;autoFit=null}});
 document.addEventListener('gesturestart',e=>{if(e.target.closest&&e.target.closest('.scroll'))e.preventDefault()});
-setTimeout(()=>hint.classList.add('gone'),7000);
+/* The dark hint covers the last row's cards, so it leaves after ~4s and never comes back in this session. */
+(()=>{let seen=false;try{seen=sessionStorage.getItem('plan-hint-seen')==='1';sessionStorage.setItem('plan-hint-seen','1')}catch(e){}
+ if(seen){hint.classList.add('gone');hint.style.display='none'}else setTimeout(()=>hint.classList.add('gone'),4000)})();
 window.addEventListener('beforeprint',()=>{sel=null;hov=null;render()});
 // When exporting a PDF, wait until Arabic web fonts have settled; 700ms was insufficient
 // on slow phones and could cause a scrambled page. A timeout prevents hanging indefinitely.

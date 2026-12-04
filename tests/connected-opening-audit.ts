@@ -155,4 +155,30 @@ const flight = pulseUi.slice(pulseUi.indexOf("if (!flyKey || !sceneReady) return
 assert.ok(flight.includes("flown.current = flyKey;\n      setFlyKey(null);\n    }, reduced"), "مسح الطيران داخل المؤقّت بعد الاقتراب");
 assert.ok(!/\}, reduced \? 0 : 520\);\n\s*setFlyKey\(null\)/.test(flight), "ولا مسح قبله");
 
+/* ── FR-DSH-038: «شاهدها»، «ملخص اليوم»، «وضع الشاشة» ── */
+{
+  const { openingReplayMode } = await import("../src/utils/dayOpening");
+  const { openingAfterHours, openingLastEnd } = await import("../src/utils/dayOpeningScene");
+  const { kuwaitNow, kuwaitSun, kuwaitWeekend, screenSky, burnInDrift } = await import("../src/utils/dayScreen");
+  assert.equal(openingReplayMode({ allowed: true, lectures: 3 }), "full", "الإعادة لا يمنعها «رأيتها اليوم» ولا الإيقاف");
+  assert.equal(openingReplayMode({ allowed: true, lectures: 3, reducedMotion: true }), "still");
+  assert.equal(openingReplayMode({ allowed: false, lectures: 3 }), "none");
+  assert.equal(openingReplayMode({ allowed: true, lectures: 3, weekend: true }), "none");
+  assert.equal(openingLastEnd(today), Math.max(...today.map(r => { const [h, m] = r.endTime.split(":").map(Number); return h * 60 + m; })));
+  assert.equal(openingAfterHours(today, 9 * 60), false);
+  assert.equal(openingAfterHours(today, 23 * 60), true, "بعد آخر محاضرة: ملخص اليوم لا «0 قاعات مشغولة الآن»");
+  assert.equal(openingAfterHours([], 10 * 60), true);
+  const kw = kuwaitNow(new Date("2026-12-03T21:10:00Z"));
+  assert.equal(kw.day, "2026-12-04"); assert.equal(kw.minute, 10); assert.equal(kuwaitWeekend(kw), true, "الجمعة عطلة");
+  const sun = kuwaitSun("2026-12-03");
+  assert.ok(sun.sunrise > 6 * 60 + 15 && sun.sunrise < 6 * 60 + 45 && sun.sunset > 16 * 60 + 35 && sun.sunset < 17 * 60, "شروق الكويت وغروبها في ديسمبر");
+  assert.equal(screenSky(22 * 60, sun).phase, "night"); assert.equal(screenSky(12 * 60, sun).sun !== null, true);
+  const d = burnInDrift(17, 30); assert.ok(Math.abs(d.x) <= 6 && Math.abs(d.y) <= 6, "إزاحةٌ صغيرة");
+  const screen = source("src/components/DayScreen.tsx");
+  assert.doesNotMatch(screen, /instructor|teacherName|roomHall\}|courseName/i, "وضع الشاشة: أرقامٌ بلا أسماء");
+  assert.match(screen, /wakeLock/); assert.match(screen, /requestFullscreen/);
+  assert.match(app, /case "dayScreen":[\s\S]{0,400}openingAllowed\(\{ roleId: sessionRole\.id, canManageSchedule: hasPerm\(7\) \}\)/, "وضع الشاشة لمن تظهر له الافتتاحية وحده");
+  assert.match(dash, /<DayOpeningReplay /, "«شاهدها» في الرئيسية");
+}
+
 console.log("connected-opening audit: passed");

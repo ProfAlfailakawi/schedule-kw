@@ -50,6 +50,16 @@ export function openingMode(input: {
   return input.reducedMotion ? "still" : "full";
 }
 
+/**
+ * «شاهدها» (FR-DSH-038): إعادةٌ يطلبها صاحبها، فلا يمنعها أنه رآها اليوم ولا أنه
+ * أوقفها (الإيقاف يمنع العرض التلقائي وحده). يبقى ما لا معنى لرسمه: لا يوم بلا
+ * محاضرات، ولا عطلة الأسبوع، ولا من لا يرى النبض.
+ */
+export function openingReplayMode(input: { allowed: boolean; lectures: number; weekend?: boolean; reducedMotion?: boolean }): OpeningMode {
+  if (!input.allowed || input.weekend || input.lectures <= 0) return "none";
+  return input.reducedMotion ? "still" : "full";
+}
+
 /* ── التفضيل والذاكرة: على هذا الجهاز وحده، والتخزين الممنوع لا يُسقط شيئاً ── */
 
 const store = (): Storage | null => { try { return typeof window !== "undefined" ? window.localStorage : null; } catch { return null; } };
