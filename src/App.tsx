@@ -148,6 +148,7 @@ const Onboarding = safeLazy(() => import("./components/Onboarding"));
 const ScheduleChanges = safeLazy(() => import("./components/ScheduleChanges"));
 const DepartmentSchedule = safeLazy(() => import("./components/DepartmentSchedule"));
 const TermFilmPage = safeLazy(() => import("./components/TermFilm"));
+const DayScreenPage = safeLazy(() => import("./components/DayScreen"));
 const DeptFingerprintPage = safeLazy(() => import("./components/DeptFingerprint"));
 const InstructorInbox = safeLazy(() => import("./components/InstructorInbox"));
 const StudentRegistration = safeLazy(() => import("./components/StudentRegistration"));
@@ -174,6 +175,7 @@ type View =
   | "schedules"
   | "departmentSchedule"
   | "termFilm"
+  | "dayScreen"
   | "deptFingerprint"
   | "scheduleCopy"
   | "intelligence"
@@ -318,6 +320,7 @@ const pathByView: Record<View, string> = {
   schedules: "/FSchedule/Index",
   departmentSchedule: "/FSchedule/DepartmentSchedule",
   termFilm: "/FSchedule/TermFilm",
+  dayScreen: "/FSchedule/Screen",
   deptFingerprint: "/FSchedule/Fingerprint",
   scheduleCopy: "/FSchedule/CopySchedule",
   /* The rail's own name for the same screen — translated before it is ever
@@ -1923,6 +1926,12 @@ export default function App() {
            الحارسُ الحقيقي في الخادم (src/server/routes/termFilmRoutes.ts). */
         return isPowerAdmin || ["committeeChair", "departmentHead", "dean", "viceDean"].includes(sessionRole.id) || (sessionRole.id === "standard" && hasPerm(7))
           ? <TermFilmPage fingerprint={isPowerAdmin || ["committeeChair", "departmentHead"].includes(sessionRole.id) || (sessionRole.id === "standard" && hasPerm(7))} />
+          : unauthorized();
+      case "dayScreen":
+        /* «وضع الشاشة» (FR-DSH-038): افتتاحية اليوم حيّة لشاشة بهو القسم، لمن تظهر له الافتتاحية وحده.
+           أرقامٌ بلا أسماء، من /api/dashboard نفسها التي يقرؤها صاحب الحساب في رئيسيته. */
+        return openingAllowed({ roleId: sessionRole.id, canManageSchedule: hasPerm(7) })
+          ? <DayScreenPage onExit={() => go("dashboard")} />
           : unauthorized();
       case "deptFingerprint":
         /* بصمة القسم فيها قاعاته: لأصحاب جدوله فقط، والأستاذ لا يراها.

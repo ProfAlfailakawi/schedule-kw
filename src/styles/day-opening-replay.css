@@ -1,0 +1,24 @@
+/* ── «شاهدها» و«وضع الشاشة» فوق بطاقة «نبض القاعات» (FR-DSH-038) ──
+   شريطٌ صغير بلون الافتتاحية نفسها: أخضرُ الغسق وذهبُ نوافذها، في المظهرين. */
+.dor{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin:0 0 -4px;min-width:0}
+.dor-label{display:inline-flex;align-items:center;gap:7px;margin-inline-end:auto;font-size:12.5px;font-weight:600;color:var(--muted,#5b6f68)}
+.dor-sun{width:9px;height:9px;border-radius:50%;background:radial-gradient(circle,#fff4d6 0 30%,#f2c56b 60%,rgb(242 197 107 / 0) 100%);
+  box-shadow:0 0 0 3px rgb(242 197 107 / .16)}
+.dor-btn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;cursor:pointer;
+  font:inherit;font-size:12.5px;font-weight:600;color:#dbe7e2;
+  border:1px solid rgb(163 189 179 / .3);background:linear-gradient(180deg,#1d3a33,#0f231f);
+  box-shadow:0 1px 0 rgb(255 255 255 / .05) inset,0 4px 14px -8px rgb(6 18 15 / .6);
+  transition:border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+.dor-btn svg{width:14px;height:14px;flex:none}
+.dor-btn.is-main{color:#fff4d6;border-color:rgb(226 189 118 / .55)}
+.dor-btn.is-main svg{color:#f2c56b;fill:#f2c56b}
+.dor-btn:hover{border-color:#e2bd76;box-shadow:0 1px 0 rgb(255 255 255 / .05) inset,0 6px 18px -8px rgb(226 189 118 / .55)}
+.dor-btn:active{transform:translateY(1px)}
+.dor-btn:focus-visible{outline:2px solid #e2bd76;outline-offset:2px}
+/* الهاتف: الزرّ الثاني أيقونةٌ وحدها ليبقى الشريط سطراً واحداً. */
+@media (max-width:420px){
+  .dor-btn-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .dor-btn:not(.is-main){width:34px;padding:0;justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){.dor-btn{transition:none}}
+@media print{.dor{display:none!important}}

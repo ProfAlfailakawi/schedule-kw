@@ -3245,6 +3245,40 @@
       },
       "inferred": false
     }
+,
+    {
+      "id": "FR-PLN-054",
+      "kind": "functional",
+      "title": {
+        "ar": "تلميح الصحيفة لا يغطي الصف الأخير",
+        "en": "The plan sheet hint never covers the last row"
+      },
+      "text": {
+        "ar": "يجب أن يتلاشى تلميح «اضغط على أي مقرر لترى ما يتطلبه وما يفتحه» في الصحيفة العامة بعد نحو أربع ثوانٍ ولا يعود في الجلسة نفسها، دون أي تغييرٍ آخر في التخطيط.",
+        "en": "The public plan sheet's hint «tap any course to see what it needs and what it opens» shall fade out after about four seconds and never reappear in the same session, with no other layout change."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "visitor",
+        "student"
+      ],
+      "acceptance": [
+        {
+          "ar": "رسمُ الخطة في عرض المستوى وطباعتها وملف PDF مطابقةٌ لما قبل؛ التغيير في توقيت التلميح وحده.",
+          "en": "The level-view drawing, its print and the PDF are identical to before; only the hint's timing changes."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "public/plans/_template/sheet.html"
+        ],
+        "tests": [
+          "tests/plan-sheet-audit.ts"
+        ]
+      },
+      "inferred": false
+    }
   ],
   "edgeCases": [
     {
