@@ -1,0 +1,102 @@
+/* ==========================================================================
+   99 — BOLD, ALL SCREENS (visual refresh 2026)
+   Carries the 98 language (quiet rail, grid, 28px cards with one coloured top
+   line, big light numerals, Amiri titles, pastel blocks, pills) to every
+   remaining screen family, plus light CSS-only motion.
+   Screen only. No width/position/grid-template rules, so the Duo hinge files
+   (80–91) and print CSS are untouched; no control is made smaller than 44px.
+   The brand mark is never targeted.
+   ========================================================================== */
+@media screen{
+
+/* ---- Page families ---- */
+:root:not([data-theme="dark"]) :is(.query-page,.admin-page,.changes-screen,.pr-page,.tf-page,.dfp-page,.copy-page,
+  .intelligence-page,.location-quick-setup,.seats-admin,.teaching-load,.section-schedule-hours,.system-vault-page,.sh-page)
+  > :is(section,details,.master-detail-shell,.admin-quiet-summary,.sh-banner,.pr-state,.pr-map):not(.page-heading):not(.no-card){
+  border-radius:28px!important;
+  background:var(--rb-card)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.35);backdrop-filter:blur(20px) saturate(1.35);
+  border:1px solid rgba(255,255,255,.85)!important;
+  border-top:3px solid var(--rb-jade)!important;
+  box-shadow:var(--rb-shadow)!important;
+}
+/* one coloured line per card, cycling jade → violet → amber like the mockup's blocks */
+:root:not([data-theme="dark"]) :is(.query-page,.admin-page,.changes-screen,.pr-page,.intelligence-page,.copy-page,.location-quick-setup)
+  > :is(section,details):nth-of-type(3n+2){border-top-color:var(--rb-violet)!important}
+:root:not([data-theme="dark"]) :is(.query-page,.admin-page,.changes-screen,.pr-page,.intelligence-page,.copy-page,.location-quick-setup)
+  > :is(section,details):nth-of-type(3n){border-top-color:var(--rb-amber-edge)!important}
+:is(.query-page,.admin-page,.changes-screen,.pr-page,.intelligence-page,.copy-page,.location-quick-setup,.tf-page,.dfp-page).content-stack,
+.changes-screen,.pr-page{gap:24px}
+
+/* ---- Display titles: screens whose real h1 is visually hidden ---- */
+.admin-page:not(:has(.page-heading h1))>h1.sr-only,
+.about-editorial>h1.sr-only{
+  position:static!important;width:auto!important;height:auto!important;margin:4px 0 0!important;padding:0!important;
+  clip:auto!important;clip-path:none!important;overflow:visible!important;white-space:normal!important;
+  font-family:var(--font-display);font-weight:700;font-size:clamp(40px,5vw,72px);line-height:1.15;color:var(--rb-jade);
+}
+.page-heading h1{text-wrap:balance}
+.page-heading h1::after{content:"";display:block;width:64px;height:3px;margin-top:14px;border-radius:3px;background:var(--rb-jade)}
+
+/* ---- KPI numerals: large and light ---- */
+.query-count>:is(b,strong),.query-count>span:first-child{font-size:clamp(48px,5vw,76px)!important;font-weight:300!important;letter-spacing:-.02em;line-height:1}
+.admin-quiet-summary :is(b,strong),.sh-grid :is(b,strong),.morning-brief-tiles :is(b,strong),
+.sd-progress-head strong,.tl-card :is(b,strong){font-weight:300!important;font-size:clamp(30px,3vw,46px)!important;line-height:1.1;font-variant-numeric:tabular-nums}
+
+/* ---- Pastel rows/blocks with a coloured inline-end edge ---- */
+:root:not([data-theme="dark"]) :is(.master-list>button,.lens-groups>article,.sh-grid>li,.pr-groups>*,.inbox-studio article){
+  border-radius:18px!important;margin-block:4px;
+  background:var(--rb-jade-bg)!important;border:0!important;border-inline-end:3px solid var(--rb-jade)!important;
+}
+:root:not([data-theme="dark"]) :is(.master-list>button,.lens-groups>article,.sh-grid>li,.pr-groups>*,.inbox-studio article):nth-child(4n+2){background:var(--rb-violet-bg)!important;border-inline-end-color:var(--rb-violet)!important}
+:root:not([data-theme="dark"]) :is(.master-list>button,.lens-groups>article,.sh-grid>li,.pr-groups>*,.inbox-studio article):nth-child(4n+3){background:var(--rb-amber-bg)!important;border-inline-end-color:var(--rb-amber-edge)!important}
+:root:not([data-theme="dark"]) :is(.master-list>button,.lens-groups>article,.sh-grid>li,.pr-groups>*,.inbox-studio article):nth-child(4n){background:rgba(255,255,255,.7)!important;border:1px dashed #dfe3dc!important;border-inline-end:3px solid #9fb8ae!important}
+:root:not([data-theme="dark"]) .master-list>button.active{box-shadow:0 0 0 2px var(--rb-jade),0 0 0 6px rgba(31,107,82,.12)!important}
+
+/* tables (registration, reports): tinted rows, edge on the row's end cell */
+:root:not([data-theme="dark"]) .app-main table tbody tr:nth-child(3n+1) td{background:rgba(227,239,233,.6)}
+:root:not([data-theme="dark"]) .app-main table tbody tr:nth-child(3n+2) td{background:rgba(236,233,246,.55)}
+:root:not([data-theme="dark"]) .app-main table tbody tr:nth-child(3n) td{background:rgba(253,240,225,.6)}
+:root:not([data-theme="dark"]) .app-main table tbody tr td:last-child{box-shadow:inset 3px 0 0 var(--rb-jade)}
+:root:not([data-theme="dark"]) .app-main table thead th{background:transparent;color:var(--muted);font-weight:600;border-bottom:1.5px solid color-mix(in srgb,var(--rb-jade) 30%,var(--line))}
+
+/* schedule week: real clash cells are .week-event.live-clash */
+:root:not([data-theme="dark"]) .week-event.live-clash{background:var(--rb-red-bg)!important;color:var(--rb-red)!important;border:1.5px solid #e46a55!important;box-shadow:0 0 0 5px rgba(228,106,85,.12)!important}
+:root:not([data-theme="dark"]) .week-strip-slot{border-radius:12px}
+
+/* ---- Dashed empty states ---- */
+:root:not([data-theme="dark"]) .empty-state{border:1.5px dashed #cfd6cd!important;border-radius:28px!important;background:rgba(255,255,255,.5)!important}
+.empty-state-icon{width:64px!important;height:64px!important;border-radius:20px!important;background:var(--rb-jade-bg)!important;color:var(--rb-jade)!important}
+
+/* ---- Pills ---- */
+:root:not([data-theme="dark"]) :is(.morning-brief-pill,.ctag,.visiting-badge,.course-service-badge,.query-count,.lens-strip button,.console-tab){border-radius:999px!important}
+
+/* ---- Primary actions: soft jade glow ---- */
+:root:not([data-theme="dark"]) .btn-primary{box-shadow:0 0 0 4px rgba(31,107,82,.08),0 14px 30px -12px rgba(31,107,82,.6)!important}
+:root:not([data-theme="dark"]) .btn-primary:hover:not(:disabled){box-shadow:0 0 0 6px rgba(31,107,82,.12),0 18px 36px -12px rgba(31,107,82,.7)!important}
+
+/* dashboard «1س 28د»: keep on one line */
+.deck-signals article b{white-space:nowrap}
+}
+
+/* ---- Motion: only with a fine pointer and no reduced-motion request ---- */
+@media screen and (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
+  @keyframes rb-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .content-frame>.content-stack>:is(section,details,article,header,.page-heading,.console-head,.approval-bar,.master-detail-shell){
+    animation:rb-rise .45s cubic-bezier(.2,.7,.2,1) both;
+  }
+  .content-frame>.content-stack>:nth-child(2){animation-delay:.05s}
+  .content-frame>.content-stack>:nth-child(3){animation-delay:.1s}
+  .content-frame>.content-stack>:nth-child(4){animation-delay:.15s}
+  .content-frame>.content-stack>:nth-child(5){animation-delay:.2s}
+  .content-frame>.content-stack>:nth-child(n+6){animation-delay:.25s}
+  :is(.record-card,.master-list>button,.lens-groups>article,.sh-grid>li,.tf-card,.dfp-card){transition:transform .18s ease,box-shadow .18s ease}
+  :is(.record-card,.master-list>button,.lens-groups>article,.sh-grid>li,.tf-card,.dfp-card):hover{transform:translateY(-2px);box-shadow:0 18px 36px -22px rgba(21,33,28,.45)!important}
+}
+
+/* about page and remaining tiles */
+@media screen{
+  .about-editorial h1:not(.sr-only),.about-editorial h2:first-of-type{font-family:var(--font-display)!important;font-weight:700!important;font-size:clamp(36px,4.6vw,62px)!important;line-height:1.5!important;letter-spacing:0!important;color:var(--rb-jade)}
+  :root:not([data-theme="dark"]) .about-editorial>*{border-radius:28px!important;border-top:3px solid var(--rb-jade)!important}
+  .registration-tabs ~ * :is([class*="stat"],[class*="tile"],[class*="kpi"]) :is(b,strong):only-child{font-weight:300!important;font-size:clamp(30px,3vw,44px)!important}
+}
