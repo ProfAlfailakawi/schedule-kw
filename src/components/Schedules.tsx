@@ -89,6 +89,7 @@ import {
   Box,
 } from "lucide-react";
 import HallPulseLazy, { type HallPulseMove } from "./hallPulse/HallPulseLazy";
+import BuildingExplorerLazy, { type ExplorerFocus } from "./hallPulse/BuildingExplorerLazy";
 import { whatIfGuard } from "../utils/pulseWhatIf";
 import { fingerprintFocusHref, openInApp, takePulseFocus, type PulseFocus } from "../utils/pulseLink";
 import { DnaCount, DnaStatusHeader } from "./dna";
@@ -4707,6 +4708,12 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
      و«قبلها/بعدها» يقترح قاعة المحاضرة الملاصقة (أو مبناها) ما لم تُختر قاعة. الحكم يفحص كأي اختيار. */
   /* «الجدول الدراسي» من قائمة الموعد: الموعد الذي يُعرض أسبوع صاحبه كاملاً (عرضٌ فقط). */
   const [weekPeek, setWeekPeek] = useState<FSchedule | null>(null);
+  /* «مستكشف المباني» (FR-SCH-105): لمسُ مكان الشعبة يفتح مبناها على دورها وقاعتها — للقراءة، في الورشة وحدها. */
+  const [explorerAt, setExplorerAt] = useState<ExplorerFocus | null>(null);
+  const openExplorerAt = (row: FSchedule, event: React.SyntheticEvent) => {
+    event.stopPropagation();
+    setExplorerAt({ building: String(row.AdRoomCode || ""), hall: String(row.AdRoomHall || "") });
+  };
   const weekPeekOk = (row: FSchedule) => Number(row.AdInstructorId) > 0 && !isFacultyPlaceholderId(Number(row.AdInstructorId)) && !practiceMode;
   const miniWeekWindow = useMemo(() => ({ start: activeScheduleWindow.start, end: activeScheduleWindow.end }), [activeScheduleWindow.start, activeScheduleWindow.end]);
   const isFacultyPlaceholderId = (id: number) => isFacultyPlaceholder(instructorById.get(id) as any);
@@ -12170,7 +12177,10 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
                     </div>
                     <div className={`agenda-place${roomDisplay(s) || historicalLocationNeedsReview(s) ? "" : " is-empty"}`} title="المكان">
                       <MapPin aria-hidden="true" />
-                      <strong className={roomDisplay(s) ? undefined : "place-dash"}>{roomDisplay(s) || "—"}</strong>
+                      <strong className={roomDisplay(s) ? undefined : "place-dash"}>{roomDisplay(s) && mode === "schedule" && s.AdRoomHall
+                        ? <button type="button" className="agenda-place-open" data-guide-ignore="يفتح مستكشف المباني على قاعة الشعبة؛ قراءة فقط" title="افتح المبنى على هذه القاعة"
+                            onClick={event => openExplorerAt(s, event)} onDoubleClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>{roomDisplay(s)}</button>
+                        : roomDisplay(s) || "—"}</strong>
                       <CompanionFacilityBadge row={s} compact />
                       {historicalLocationNeedsReview(s)?<Badge tone="neutral">بيانات مكان تاريخية غير موثقة</Badge>:null}
                     </div>
@@ -13686,6 +13696,12 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
         <TeachingLoadNotice collegeId={filterCollege} sectionId={filterSection} termId={filterTerm} refreshSignal={liveFeedSerial + rows.length} />
       ) : null}
       <ScheduleExperienceLayer experience={experience} />
+      {explorerAt ? (
+        <BuildingExplorerLazy
+          collegeId={Number(filterCollege) || 0} sectionId={Number(filterSection) || 0} termId={Number(filterTerm) || 0}
+          rows={rows} courses={courses} focus={explorerAt} phone={phoneReadOnly || isPhoneDevice()} onClose={() => setExplorerAt(null)}
+        />
+      ) : null}
       {(rowsLoading && !rows.length) || rowsForeign ? (
         <Surface className="sched-skeleton-surface">
           <ScheduleSkeleton viewMode={viewMode} />
@@ -14996,7 +15012,9 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
                 </h2>
                 <div className="context-appointment-meta">
                   <span><UsersRound aria-hidden="true" /><span className="schedule-instructor-with-badge">{context.instructor?.AdInstructorName || "بدون أستاذ"}{visitingIds.has(context.selected.AdInstructorId) ? <VisitingBadge compact /> : null}</span></span>
-                  <span><MapPin aria-hidden="true" /><bdi>{roomDisplay(context.selected) || "—"}</bdi></span>
+                  <span><MapPin aria-hidden="true" />{roomDisplay(context.selected) && mode === "schedule" && context.selected.AdRoomHall
+                    ? <button type="button" className="agenda-place-open" data-guide-ignore="يفتح مستكشف المباني على قاعة الشعبة؛ قراءة فقط" title="افتح المبنى على هذه القاعة" onClick={event => openExplorerAt(context.selected!, event)}><bdi>{roomDisplay(context.selected)}</bdi></button>
+                    : <bdi>{roomDisplay(context.selected) || "—"}</bdi>}</span>
                   {historicalLocationNeedsReview(context.selected) ? <small>بيانات مكان تاريخية غير موثقة</small> : null}
                 </div>
                 <TrailStamp key={`stamp-${context.selected.id}`} rowId={Number(context.selected.id)} />

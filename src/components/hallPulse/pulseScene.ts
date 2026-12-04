@@ -249,7 +249,7 @@ export class PulseScene {
   /** «ضمّ المساء»: لافتة «يبقى مضاءً» على كل طابقٍ يبقى، ومزاج الطوابق مفعّل أم لا. */
   private floorTags = new Map<string, { el: HTMLDivElement; pos: THREE.Vector3 }>();
   private moodOn = false;
-  /** «وضع المجلس»: المستطيل الحرّ من اللوحة (بالبكسل) الذي يُؤطَّر فيه المشهد؛ null = اللوحة كلها. */
+  /** «وضع العرض»: المستطيل الحرّ من اللوحة (بالبكسل) الذي يُؤطَّر فيه المشهد؛ null = اللوحة كلها. */
   private frameT: FrameRect | null = null;
   private frameNow: FrameRect | null = null;
   /** «اليوم يمرّ أمامك»: الكاميرا تدور ببطء مع الشمس ما لم يمسك القارئ المشهد. */
@@ -550,7 +550,7 @@ export class PulseScene {
   }
 
   /**
-   * «وضع المجلس»: يُؤطَّر المشهد في المستطيل الحرّ من اللوحة (ما لا يغطّيه التعليق الكبير)، فتملؤه المباني
+   * «وضع العرض»: يُؤطَّر المشهد في المستطيل الحرّ من اللوحة (ما لا يغطّيه التعليق الكبير)، فتملؤه المباني
    * كبيرةً متوازنة بدل أن تصغر في ركن. إسقاطٌ خارج المحور (setViewOffset) فيبقى ما حول المستطيل مرسوماً،
    * والإطار الآلي والاقتراب من القاعة يُحسبان عليه. null يعيد اللوحة كلها.
    */
@@ -1157,7 +1157,7 @@ export class PulseScene {
     this.W = Math.max(1, Math.round(r.width)); this.H = Math.max(1, Math.round(r.height));
     this.renderer.setSize(this.W, this.H, false);
     this.camera.aspect = this.W / this.H;
-    /* «وضع المجلس»: الإطار الآلي يُحسب على المستطيل الحرّ (frameT)، والإسقاط ينزلق إليه في الحلقة. */
+    /* «وضع العرض»: الإطار الآلي يُحسب على المستطيل الحرّ (frameT)، والإسقاط ينزلق إليه في الحلقة. */
     if (this.frameT) { this.camera.aspect = this.frameT.w / this.frameT.h; if (!this.frameNow || this.opts.reduced) this.frameNow = { ...this.frameT }; }
     this.project();
     const L = this.opts.layout;

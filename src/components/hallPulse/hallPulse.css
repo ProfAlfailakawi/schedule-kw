@@ -534,11 +534,11 @@ ol.hp-reg-halls small{color:var(--hp-muted);font-size:12px}
   .hp-evening-card{animation:none}
 }
 
-/* ── «وضع المجلس»: المسرح وحده بملء الشاشة، وتعليقٌ كبير يُقرأ من آخر القاعة ── */
-.hp-council-btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:var(--r-md,14px);
+/* ── «وضع العرض»: المسرح وحده بملء الشاشة، وتعليقٌ كبير يُقرأ من آخر القاعة ── */
+.hp-explorer-btn,.hp-council-btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:var(--r-md,14px);
   background:var(--surface);color:var(--accent);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;transition:transform .25s cubic-bezier(.16,1,.3,1),box-shadow .25s,background-color .2s}
-.hp-council-btn svg{width:18px;height:18px}
-.hp-council-btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-sm);background:var(--accent-softer,var(--surface))}
+.hp-explorer-btn svg,.hp-council-btn svg{width:18px;height:18px}
+.hp-explorer-btn:hover,.hp-council-btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-sm);background:var(--accent-softer,var(--surface))}
 .hp-shell.is-council{position:fixed;inset:0;z-index:2147483000;gap:0;background:var(--hp-stage);color:var(--hp-ink)}
 .hp-shell.is-council>:not(.hp-stage){display:none!important}
 .hp-shell.is-council .hp-stage{flex:1;min-height:0;border-radius:0;box-shadow:none;grid-template-columns:minmax(0,1fr)}

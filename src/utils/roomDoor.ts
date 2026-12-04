@@ -17,6 +17,7 @@
  */
 import { compareLocationCodes, normalizeLocationToken } from "./locationRegistry";
 import { defaultTermDates, termEndDate } from "./termSequence";
+import { OTHER_FLOOR_LABEL, OTHER_FLOOR_RANK, parseRoomFloor } from "./roomFloor";
 
 /** محاضرةٌ تبدأ خلال هذه الدقائق تجعل القاعة «تبدأ بعد…» لا «فاضية». */
 export const DOOR_SOON_MINUTES = 15;
@@ -267,31 +268,12 @@ export function doorTermDates(term: { AdTermName?: string; AdTermStart?: string;
   return dates ? { start: dates.start, end: dates.end } : null;
 }
 
-/* ── الأدوار: رمزُ القاعة يحمل دورَها ────────────────────────────────────────
- *
- * في مباني هذه الجامعة: G أرضي، F أول، S ثانٍ (G09، F20، S04)، والقاعاتُ
- * المرقّمة بالمئات (101، 205) دورُها خانةُ المئات. وما لا يُقرأ منه دورٌ
- * («L01» مختبر، «SS03»، «ST1») يُجمع تحت «مرافق أخرى» بعد الأدوار — لا يُخمَّن له دور. */
-const FLOOR_BY_LETTER: Record<string, { rank: number; label: string }> = {
-  B: { rank: -1, label: "السرداب" },
-  G: { rank: 0, label: "الدور الأرضي" },
-  F: { rank: 1, label: "الدور الأول" },
-  S: { rank: 2, label: "الدور الثاني" },
-  T: { rank: 3, label: "الدور الثالث" },
-};
-const FLOOR_ORDINALS = ["الأرضي", "الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع"];
-export const OTHER_FLOOR = { rank: 99, label: "مرافق أخرى" } as const;
+/* ── الأدوار: رمزُ القاعة يحمل دورَها — القارئ المشترك في roomFloor.ts ── */
+export const OTHER_FLOOR = { rank: OTHER_FLOOR_RANK, label: OTHER_FLOOR_LABEL } as const;
 
 export function roomFloor(code: unknown): { rank: number; label: string } {
-  const token = normalizeLocationToken(code);
-  const lettered = /^([A-Z])\d{1,3}[A-Z]?$/.exec(token);
-  if (lettered && FLOOR_BY_LETTER[lettered[1]]) return FLOOR_BY_LETTER[lettered[1]];
-  const numbered = /^(\d)(\d{2})[A-Z]?$/.exec(token);
-  if (numbered) {
-    const floor = Number(numbered[1]);
-    return { rank: floor, label: `الدور ${FLOOR_ORDINALS[floor]}` };
-  }
-  return OTHER_FLOOR;
+  const floor = parseRoomFloor(code);
+  return { rank: floor.rank, label: floor.label };
 }
 
 /** ترتيبُ لوحة المبنى: الدورُ أولاً ثم رقمُ القاعة (F02 قبل F10). */

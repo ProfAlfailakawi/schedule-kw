@@ -18,6 +18,7 @@ import {
   type PulseRegistryInput, type PulseRowInput, type PulseSession,
 } from "../../utils/hallPulse";
 import { AR, countOf, type ArabicNoun } from "../../utils/arabicCount";
+import { FLOOR_ORDINALS, OTHER_FLOOR_LABEL, OTHER_FLOOR_RANK, roomPlaceCompact, roomPlaceLabel } from "../../utils/roomFloor";
 import type { FloorMood, HallVisual, InteriorData, PulseScene as PulseSceneType } from "./pulseScene";
 import {
   beforeAfter, cinemaLegs, cinemaMinute, cinemaSteps, peakMoment, playbackKind, pressureAt, pressureCurve, seatLayout, soundLevels, worstMoment,
@@ -35,7 +36,8 @@ import { copyText } from "../../utils/accessCardImage";
 import { busiestEveningMinute, eveningFootprint, eveningSummary, floorKeyOf, planEvening, EVENING_START } from "../../utils/hallPulseEvening";
 import { councilKey, councilNext, councilTour, type CouncilClosing } from "../../utils/hallPulseCouncil";
 import type { FingerprintShape } from "../../utils/deptFingerprint";
-import { Fingerprint, History, Presentation } from "lucide-react";
+import { Building2, Fingerprint, History, Presentation } from "lucide-react";
+import BuildingExplorerLazy from "./BuildingExplorerLazy";
 import { GrowthStrip, PressureList, TermScrubber, useTermScrub, useTimeline } from "../TermTimeline";
 import { repeatedPressure } from "../../utils/termTimeline";
 import { registryKeyOfPulseHall, resolvePulseHall, type PulseFocus } from "../../utils/pulseLink";
@@ -191,6 +193,8 @@ export default function HallPulse(props: HallPulseProps) {
   const viewTermId = tmNear && !tmNear.current ? tmNear.termId : 0;
   const past = viewTermId > 0;
   const canSave = canSaveRole && !past;
+  /* «مستكشف المباني» (FR-SCH-105): المكان مبنىً يُفتح أدواراً فقاعات — للقراءة، بالنموذج نفسه. */
+  const [explorerOpen, setExplorerOpen] = useState(false);
   const [registry, setRegistry] = useState<PulseRegistryInput | null>(null);
   const [roomLoad, setRoomLoad] = useState<any>(null);
   const [ownRows, setOwnRows] = useState<PulseRowInput[] | null>(null);
@@ -261,7 +265,7 @@ export default function HallPulse(props: HallPulseProps) {
   }), [rows, courses, registry, effLoad, props.instructorName, sectionId]);
   const original = useMemo(() => originalAssignment(model), [model]);
   const narrow = useNarrow();
-  /* الهاتف (ومنه iPhone Duo مفتوحاً): لا «وضع المجلس» — العرض لجهاز العرض في الاجتماع. */
+  /* الهاتف (ومنه iPhone Duo مفتوحاً): لا «وضع العرض» — العرض لجهاز العرض في الاجتماع. */
   const phoneDevice = useMemo(isPhoneDevice, []);
   /* المخطّط المكاني يتبع قاعات الفصل الجاري وحدها: نقلةٌ تُحفظ أو فصلٌ سابق في «آلة الزمن» يغيّر الألوان لا المباني،
      فلا يُعاد بناء المشهد ولا يضيع منظر المستخدم؛ قاعةٌ لم تعد في السجل (tx:) من فصلٍ سابق لا تُضاف إليه. */
@@ -299,7 +303,7 @@ export default function HallPulse(props: HallPulseProps) {
   React.useLayoutEffect(() => { placeChip(tipRef.current, tipAt.current.x, tipAt.current.y); if (reject) placeChip(rejectRef.current, reject.x, reject.y); });
   /* نقلاتٌ ذهبت إلى المراجعة: «رجوع إلى التعديل» أو تغيير اليوم يعيدها مكدّساً كما كانت. */
   const whatIfBackup = useRef<WhatIfMove[] | null>(null);
-  /* «وضع المجلس»: جولةٌ بملء الشاشة للقراءة وحدها؛ ما قبلها يُستعاد عند الخروج. */
+  /* «وضع العرض»: جولةٌ بملء الشاشة للقراءة وحدها؛ ما قبلها يُستعاد عند الخروج. */
   const [council, setCouncil] = useState<{ index: number; paused: boolean } | null>(null);
   const [councilFilm, setCouncilFilm] = useState<{ scope: string; closing: CouncilClosing | null; mark: FingerprintShape | null } | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -1346,7 +1350,7 @@ export default function HallPulse(props: HallPulseProps) {
     }
   };
 
-  /* ── «وضع المجلس»: دخولٌ بملء الشاشة، وخطواتٌ تلقائية، وخروجٌ يعيد ما كان ── */
+  /* ── «وضع العرض»: دخولٌ بملء الشاشة، وخطواتٌ تلقائية، وخروجٌ يعيد ما كان ── */
   const enterCouncil = () => {
     councilBack.current = { minute, day, selected };
     stopPlay(); setPending(null); setBorrow(null); setInsideKey(null); setRegOn(false); setMode("halls"); setPathId(null); setNearFor(null);
@@ -1391,7 +1395,7 @@ export default function HallPulse(props: HallPulseProps) {
     const timer = window.setTimeout(() => setCouncil(c => (c ? { ...c, index: Math.min(tour.steps.length - 1, c.index + 1) } : c)), councilStep.seconds * 1000);
     return () => window.clearTimeout(timer);
   }, [council, councilStep, tour]);
-  /* «وضع المجلس» على الشاشة العريضة: المشهد يُؤطَّر في أكبر مستطيلٍ حرّ لا يغطّيه التعليق (يساره أو فوقه)،
+  /* «وضع العرض» على الشاشة العريضة: المشهد يُؤطَّر في أكبر مستطيلٍ حرّ لا يغطّيه التعليق (يساره أو فوقه)،
      ويُعاد القياس مع كل خطوة (يتغيّر طول التعليق) ومع تغيّر حجم الشاشة. */
   useEffect(() => {
     const scene = sceneRef.current, view = viewRef.current;
@@ -1841,7 +1845,7 @@ export default function HallPulse(props: HallPulseProps) {
         <div className="hp-hall-head">
           <div>
             <h3>{hallTitle(selHall)}</h3>
-            <span>{selHall.buildingLabel}{selHall.type ? ` · ${selHall.type}` : ""}</span>
+            <span>{roomPlaceLabel(selHall.buildingLabel, selHall.code)}{selHall.type ? ` · ${selHall.type}` : ""}</span>
             {fingerprintKey ? <button type="button" className="hp-link hp-fp-link" onClick={() => props.onOpenFingerprint!(fingerprintKey)}
               title="افتح بصمة القسم وحلقة هذه القاعة مبرزة"
               data-guide-ignore="ينتقل إلى بصمة القسم وحلقة هذه القاعة مبرزة؛ عرضٌ لا يغيّر بيانات">
@@ -1987,7 +1991,7 @@ export default function HallPulse(props: HallPulseProps) {
       return (
         <div className="hp-info hp-reg">
           <div className="hp-hall-head">
-            <div><h3>{hallTitle(selHall)}</h3><span>{selHall.buildingLabel}</span></div>
+            <div><h3>{hallTitle(selHall)}</h3><span>{roomPlaceLabel(selHall.buildingLabel, selHall.code)}</span></div>
             <b className="hp-reg-count">{entries.length ? countOf(openCountOf(entries), DIFF, "لا فرق مفتوح") : "لا فرق"}</b>
           </div>
           {entries.length ? (
@@ -2017,7 +2021,7 @@ export default function HallPulse(props: HallPulseProps) {
               const h = model.hallByKey.get(x.key)!;
               return (
                 <li key={x.key}><button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" onClick={() => selectHall(x.key)}>
-                  <i aria-hidden="true">{n(x.open)}</i><span>{hallTitle(h)}</span><small>{h.buildingLabel}</small>
+                  <i aria-hidden="true">{n(x.open)}</i><span>{hallTitle(h)}</span><small>{roomPlaceCompact(h.buildingLabel, h.code)}</small>
                 </button></li>
               );
             })}
@@ -2112,10 +2116,14 @@ export default function HallPulse(props: HallPulseProps) {
             <History aria-hidden="true" />آلة الزمن
           </button>
         ) : null}
+        <button data-guide-ignore="يفتح مستكشف المباني: المبنى يُفتح أدواراً والدور قاعاتٍ مضاءة بما يُدرَّس الآن؛ قراءة فقط" type="button" className="hp-explorer-btn" onClick={() => setExplorerOpen(true)}
+          title="مستكشف المباني: المس المبنى ليُفتح أدواراً، والدور لترى قاعاته المضاءة الآن">
+          <Building2 aria-hidden="true" />المباني
+        </button>
         {(context === "workshop" || context === "dean") && !narrow && !phoneDevice ? (
           <button data-guide-ignore="يعرض جولة نبض القاعات بملء الشاشة لاجتماع القسم؛ قراءة فقط، لا يحفظ شيئاً" type="button" className="hp-council-btn" onClick={enterCouncil}
             title="جولةٌ تلقائية بملء الشاشة لاجتماع القسم: الضغط، والهدر، والحلول المقترحة — بلا تحضير، ولا يُحفظ شيء">
-            <Presentation aria-hidden="true" />وضع المجلس
+            <Presentation aria-hidden="true" />وضع العرض
           </button>
         ) : null}
         {regContext && regList && !past ? (
@@ -2361,6 +2369,7 @@ export default function HallPulse(props: HallPulseProps) {
         {planView}
       </div>
       {tmBelow}
+      {explorerOpen ? <BuildingExplorerLazy model={model} phone={Boolean(props.phone || phoneDevice)} onClose={() => setExplorerOpen(false)} /> : null}
     </div>
   );
 }
@@ -2518,6 +2527,9 @@ function WeekStrip({ hall, heat, onDay }: { hall: PulseHall; heat: ReturnType<ty
   );
 }
 
+/** عنوان الطابق في البديل المسطّح بالقارئ المشترك: «الأرضي»، «الثاني»، «السرداب»، «مرافق أخرى». */
+const floorShortOf = (rank: number) => rank === OTHER_FLOOR_RANK ? OTHER_FLOOR_LABEL : rank === -1 ? "السرداب" : FLOOR_ORDINALS[rank] || `ط ${n(rank)}`;
+
 /** البديل المسطّح: الطوابق صفوفاً من الأعلى إلى الأرض، والقاعة زرٌّ بمنسوبها. */
 function FlatBoard({ model, visuals, selected, onPick, day }: { model: PulseModel; visuals: Map<string, HallVisual>; selected: string | null; onPick: (key: string) => void; day: PulseDay | "week" }) {
   const groups = useMemo(() => {
@@ -2536,7 +2548,7 @@ function FlatBoard({ model, visuals, selected, onPick, day }: { model: PulseMode
           <h4>{g.label}</h4>
           {g.floors.map(fl => (
             <div key={fl.f} className="hp-flat-floor">
-              <span className="hp-flat-floor-no">{fl.f === 0 ? "أرضي" : `ط ${n(fl.f)}`}</span>
+              <span className="hp-flat-floor-no">{floorShortOf(fl.f)}</span>
               <div className="hp-flat-rooms">
                 {fl.halls.map(h => {
                   const v = visuals.get(h.key);

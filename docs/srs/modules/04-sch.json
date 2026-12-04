@@ -158,7 +158,12 @@
     "src/utils/termTimeline.ts",
     "src/components/TermTimeline.tsx",
     "src/styles/term-timeline.css",
-    "src/utils/studentRivers.ts"
+    "src/utils/studentRivers.ts",
+    "src/utils/roomFloor.ts",
+    "src/utils/buildingExplorer.ts",
+    "src/components/hallPulse/BuildingExplorer.tsx",
+    "src/components/hallPulse/BuildingExplorerLazy.tsx",
+    "src/components/hallPulse/explorerScene.ts"
   ],
   "screens": [
     {
@@ -5910,11 +5915,11 @@
       "id": "FR-SCH-099",
       "kind": "functional",
       "title": {
-        "ar": "نبض القاعات: «وضع المجلس» — جولةٌ تلقائية بملء الشاشة لاجتماع القسم على الضغط والهدر والحلول المقترحة، للقراءة وحدها",
+        "ar": "نبض القاعات: «وضع العرض» — جولةٌ تلقائية بملء الشاشة لاجتماع القسم على الضغط والهدر والحلول المقترحة، للقراءة وحدها",
         "en": "Hall pulse: «Council mode» — an automatic full-screen tour for the department meeting through pressure, waste and proposed solutions, read-only"
       },
       "text": {
-        "ar": "يجب على النظام أن يضيف إلى نبض القاعات (في ورشة القسم وبطاقة العميد، لا في عدسة التقارير ولا على الهاتف) زرّ «وضع المجلس» يحوّل المجسّم إلى عرضٍ بملء الشاشة بلا تحضير: (1) جولةٌ من خطواتٍ محسوبة من الجدول الأصلي لليوم المعروض: اليوم في لقطة (الشعب والقاعات وذروة الحضور ونسبة التناسب)، ثم الضغط (أشدّ لحظة من hallPulseDay وقاعتها تُبرَز وتقترب منها الكاميرا)، ثم الهدر (أوضح قاعةٍ واسعة على شعبتها ومقاعدها الفارغة، وتبعثر المساء على الطوابق)، ثم الحلول المقترحة (خطة «رتّب قاعاتي» بأرقام المضغوطة والتناسب قبل وبعد مع فاصل «قبل وبعد»، و«ضمّ المساء» بملخّصه والطوابق تنطفئ)، ثم الختام باسم القسم أو الكلية وأعداده وشعار بصمته من مسار فيلم الفصل الموجود وببوابته (ورفضه = ختامٌ بلا شعار)؛ والخطوة التي لا رقم لها تسقط، ولا يُخترع ضغطٌ ولا هدر. (2) كل خطوة تعليقٌ مكتوب كبير يُقرأ على جهاز العرض (عنوانٌ وسطران وأرقامٌ كبيرة بأرقامٍ لاتينية والعدد والمعدود)، بلا اسم مقررٍ ولا أستاذ، والمباني تنزاح عن التعليق. (3) تتقدّم وحدها خطوةً كل بضع ثوانٍ بشريط تقدّمٍ صغير، والأسهم والمسافة للتنقّل وP للإيقاف المؤقت وEscape (أو الخروج من ملء الشاشة) للخروج؛ ومع طلب تقليل الحركة لا تتقدّم وحدها ولا حركة كاميرا ولا شريطٌ يجري. (4) للقراءة وحدها: الخطط تُعاين فوق الجدول الأصلي ولا تُحفظ، ولا زرّ حفظ في أي خطوة، وكل خطوة حلٍّ موسومة «اقتراحٌ للنقاش · لم يُحفظ شيء»؛ وخطة رئيس اللجنة المفتوحة قبل الدخول ولحظة اليوم والقاعة المختارة تعود كما كانت بعد الخروج. لا مسار خادمٍ جديد ولا كتابة، ولا يتّسع من يرى النبض أو الفيلم.",
+        "ar": "يجب على النظام أن يضيف إلى نبض القاعات (في ورشة القسم وبطاقة العميد، لا في عدسة التقارير ولا على الهاتف) زرّ «وضع العرض» يحوّل المجسّم إلى عرضٍ بملء الشاشة بلا تحضير: (1) جولةٌ من خطواتٍ محسوبة من الجدول الأصلي لليوم المعروض: اليوم في لقطة (الشعب والقاعات وذروة الحضور ونسبة التناسب)، ثم الضغط (أشدّ لحظة من hallPulseDay وقاعتها تُبرَز وتقترب منها الكاميرا)، ثم الهدر (أوضح قاعةٍ واسعة على شعبتها ومقاعدها الفارغة، وتبعثر المساء على الطوابق)، ثم الحلول المقترحة (خطة «رتّب قاعاتي» بأرقام المضغوطة والتناسب قبل وبعد مع فاصل «قبل وبعد»، و«ضمّ المساء» بملخّصه والطوابق تنطفئ)، ثم الختام باسم القسم أو الكلية وأعداده وشعار بصمته من مسار فيلم الفصل الموجود وببوابته (ورفضه = ختامٌ بلا شعار)؛ والخطوة التي لا رقم لها تسقط، ولا يُخترع ضغطٌ ولا هدر. (2) كل خطوة تعليقٌ مكتوب كبير يُقرأ على جهاز العرض (عنوانٌ وسطران وأرقامٌ كبيرة بأرقامٍ لاتينية والعدد والمعدود)، بلا اسم مقررٍ ولا أستاذ، والمباني تنزاح عن التعليق. (3) تتقدّم وحدها خطوةً كل بضع ثوانٍ بشريط تقدّمٍ صغير، والأسهم والمسافة للتنقّل وP للإيقاف المؤقت وEscape (أو الخروج من ملء الشاشة) للخروج؛ ومع طلب تقليل الحركة لا تتقدّم وحدها ولا حركة كاميرا ولا شريطٌ يجري. (4) للقراءة وحدها: الخطط تُعاين فوق الجدول الأصلي ولا تُحفظ، ولا زرّ حفظ في أي خطوة، وكل خطوة حلٍّ موسومة «اقتراحٌ للنقاش · لم يُحفظ شيء»؛ وخطة رئيس اللجنة المفتوحة قبل الدخول ولحظة اليوم والقاعة المختارة تعود كما كانت بعد الخروج. لا مسار خادمٍ جديد ولا كتابة، ولا يتّسع من يرى النبض أو الفيلم.",
         "en": "The system shall add to the hall pulse (in the department workshop and the dean's card, not in the reports lens nor on the phone) a «Council mode» button that turns the scene into a full-screen presentation with no preparation: (1) a tour of steps computed from the original timetable for the shown day: the day at a glance (sections, halls, peak attendance and fit ratio), then pressure (the worst moment from hallPulseDay with its hall highlighted and the camera drawing near), then waste (the clearest oversized hall and its empty seats, and the evening scattered over floors), then proposed solutions (the «Arrange my halls» plan with pressed and fit numbers before and after under the before/after divider, and «Gather the evening» with its summary and floors switching off), then a closing with the department's or college's name, counts and fingerprint mark from the existing term film route behind its own gate (a refusal gives a closing without the mark); a step with no figure drops, and no pressure or waste is invented. (2) Each step is a large written caption legible on a projector (a title, two lines and big figures in Latin digits with correct counted nouns), naming no course or instructor, with the buildings shifted clear of the caption. (3) It advances on its own every few seconds with a small progress bar; arrows and Space step, P pauses, and Escape (or leaving full screen) exits; with reduced motion requested it does not advance on its own, the camera does not move and no bar runs. (4) Read-only: plans are previewed over the original timetable and never saved, no step has a save button, every solution step is marked «A proposal for discussion · nothing saved»; the chair's open plan, the clock and the selected hall return as they were on exit. No new server route and no write, and nobody new sees the pulse or the film."
       },
       "rationale": {
@@ -6207,6 +6212,104 @@
         ]
       },
       "inferred": false
+    },
+    {
+      "id": "FR-SCH-104",
+      "kind": "functional",
+      "title": {
+        "ar": "قارئٌ واحد لدور القاعة من رمزها: G أرضي، وF بخانة الدور (F16 الأول، F26 الثاني)، وS القديم للثاني، والسرداب والمئات والشرطة، وما عداها «مرافق أخرى»",
+        "en": "One shared reader for a room's floor from its code: G ground, F with the floor digit (F16 first, F26 second), legacy S for second, basement, hundreds and dashed codes, everything else «other facilities»"
+      },
+      "text": {
+        "ar": "يجب على النظام أن يقرأ دور القاعة من رمزها بقارئٍ واحد (src/utils/roomFloor.ts) تستعمله صفحة القاعة ولوحة المبنى ونبض القاعات ومستكشف المباني: (1) G + رقم الدور الأرضي؛ (2) F + خانة الدور + رقم القاعة: F16 الدور الأول قاعة 6، وF26 الدور الثاني، وF3x الثالث، وF0x أو F بخانةٍ واحدة الدور الأول؛ (3) S + رقم الدور الثاني (اصطلاحٌ قديم قائم في سجل المواقع)، ولا يُخمَّن دورٌ لـT غير الموجود في السجل؛ (4) B + رقم السرداب؛ (5) ثلاث خانات: خانة المئات (101 الأول، 205 الثاني)؛ (6) بشرطة: ما قبلها (2-14 الثاني)؛ (7) ما عدا ذلك (L01، SS03، 12، الفارغ) «مرافق أخرى» بعد الأدوار. وتُكتب القاعة «مبنى 8 · الدور الثاني · F26»، ومختصرةً «م8 · F26» حين يضيق المكان.",
+        "en": "The system shall read a room's floor from its code with one shared reader (src/utils/roomFloor.ts) used by the room page, the building board, the hall pulse and the building explorer: (1) G + number is the ground floor; (2) F + floor digit + room number: F16 is first floor room 6, F26 second floor, F3x third, F0x or a single-digit F is first floor; (3) S + number is second floor (a legacy convention present in the location registry), and no floor is guessed for T, which the registry does not use; (4) B + number is the basement; (5) three digits: the hundreds digit (101 first, 205 second); (6) dashed: the part before the dash (2-14 second); (7) anything else (L01, SS03, 12, empty) is «other facilities», after the floors. A room is written «Building 8 · second floor · F26», and compactly «B8 · F26» where space is tight."
+      },
+      "rationale": {
+        "ar": "كان قارئان يختلفان: صفحة القاعة تقرأ F26 دوراً أول، ونبض القاعات يقرأ F16 وF26 أرضياً، فيرى الواقف عند الباب دوراً غير الذي في المجسّم. والاصطلاح الذي أكّده المالك أن خانة F الأولى هي الدور.",
+        "en": "Two readers disagreed: the room page read F26 as first floor and the hall pulse read F16 and F26 as ground, so the person at the door saw a different floor from the model. The owner-confirmed convention is that the first digit after F is the floor."
+      },
+      "priority": "must",
+      "status": "implemented",
+      "actors": [
+        "committeeChair",
+        "departmentHead",
+        "dean"
+      ],
+      "acceptance": [
+        {
+          "ar": "F16 ← الأول، F26 ← الثاني، F31 ← الثالث، G09 ← الأرضي، S04 ← الثاني، B14 ← السرداب، 205 ← الثاني، 2-14 ← الثاني، L01 وT04 ← «مرافق أخرى»، والقارئان القديمان يعطيان الجواب نفسه.",
+          "en": "F16 → first, F26 → second, F31 → third, G09 → ground, S04 → second, B14 → basement, 205 → second, 2-14 → second, L01 and T04 → «other facilities», and both former readers give the same answer."
+        },
+        {
+          "ar": "صفحة القاعة F26 في مبنى 8 تكتب «مبنى 8 · الدور الثاني · F26».",
+          "en": "The room page for F26 in building 8 shows «Building 8 · second floor · F26»."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/utils/roomFloor.ts#parseRoomFloor",
+          "src/utils/roomFloor.ts#roomPlaceLabel",
+          "src/utils/roomDoor.ts#roomFloor",
+          "src/utils/hallPulse.ts#floorOf",
+          "src/server/roomDoorPage.ts"
+        ],
+        "tests": [
+          "tests/room-floor-audit.ts",
+          "tests/room-door-audit.ts",
+          "tests/hall-pulse-audit.ts"
+        ]
+      }
+    },
+    {
+      "id": "FR-SCH-105",
+      "kind": "functional",
+      "title": {
+        "ar": "«مستكشف المباني» في نبض القاعات: المبنى مجسّمٌ يُفتح أدواراً، والدور قاعاتٌ مضاءة بما يُدرَّس الآن، والقاعة بطاقةٌ بجدول يومها — ويُفتح من مكان الشعبة في الجدول",
+        "en": "«Building explorer» in the hall pulse: a 3D building that opens into floors, a floor of rooms lit by what is taught now, and a room card with its day — opened from a section's location in the schedule"
+      },
+      "text": {
+        "ar": "يجب على النظام أن يضع في «نبض القاعات» زرّاً «المباني» يفتح مستكشفاً بملء الشاشة، ويفتحه أيضاً لمسُ مكان الشعبة في قائمة الجدول ولوحة سياقها (ورشة الجدول وحدها) مركّزاً على مبناها ودورها وقاعتها: (1) المباني مجسّماتٌ صغيرة بلغة أفق افتتاحية اليوم: جدرانٌ خضراء داكنة عند الغسق، وحافّةٌ ذهبية، ونوافذ تضيء بالقاعات المشغولة؛ (2) لمسُ المبنى يفصل أدواره رأسياً بنابضٍ ناعم، الأرضي في الأسفل ثم الأول والثاني، ولكلٍّ عنوانه «الأرضي / الأول / الثاني» بالقارئ المشترك (FR-SCH-104)؛ (3) لمسُ الدور يقرّب الكاميرا ويرفع ما فوقه ويُظهر قاعاته بلاطات: ذهبيٌّ دافئ لمحاضرةٍ الآن، وخافتٌ للفارغة مع «تفرغ/تبدأ …»، ونبضٌ خفيف لما يبدأ خلال 15 دقيقة، وإشغال جهةٍ أخرى يُضيء بلا اسم مقرر؛ (4) لمسُ القاعة بطاقةٌ: المقرر الجاري وحتى متى، والسعة، وخطّ يوم القاعة؛ (5) يومٌ وساعة يُختاران، و«الآن» بتوقيت الكويت؛ (6) للقراءة وحدها بلا أي كتابة، ويعيش حيث يعيش النبض فلا يرى الأستاذ ولا الطالب أسماء القاعات؛ (7) يُحمَّل كسولاً، خفيفٌ على الهاتف (iPhone Duo مفتوحاً ومطويّاً، وتطبيقا Apple وGoogle بالتطبيق نفسه)، ومع تقليل الحركة أو بلا WebGL مخطّطٌ مسطّح للأدوار بالألوان نفسها، ويُفرغ موارد الـGPU عند الإغلاق. ويُسمّى زرّ الجولة بملء الشاشة «وضع العرض» بدل «وضع المجلس».",
+        "en": "The system shall add a «Buildings» button to the hall pulse that opens a full-screen explorer, also opened by tapping a section's location in the schedule list and its context panel (schedule workshop only), focused on that building, floor and room: (1) buildings are small 3D models in the art direction of the day-opening skyline: dark green dusk walls, a gold edge and windows that light with occupied rooms; (2) tapping a building separates its floors vertically with a smooth spring, ground at the bottom then first and second, each labelled «ground / first / second» by the shared reader (FR-SCH-104); (3) tapping a floor eases the camera in, lifts the floors above and shows its rooms as tiles: warm gold for a lecture now, dim for free with «frees/starts at …», a soft pulse for one starting within 15 minutes, and another party's booking lit without a course name; (4) tapping a room opens a card: the current course and until when, capacity and the room's timeline for the day; (5) a day and time can be chosen, «now» in Kuwait time; (6) read-only with no writes, and it lives where the hall pulse lives so teachers and students never see hall names; (7) lazy-loaded, light on phones (iPhone Duo open and closed, and the Apple and Google apps with the same web app), a flat 2D floor plan with the same colours under reduced motion or without WebGL, and GPU resources disposed on close. The full-screen tour button is renamed «Presentation mode» instead of «Council mode»."
+      },
+      "rationale": {
+        "ar": "رؤية المالك: المكان مبنى، لا رمزٌ في جدول. حين يُرى المبنى بأدواره وقاعاته المضاءة الآن يُفهم الإشغال من نظرة، ويُعرف أين القاعة قبل الذهاب إليها.",
+        "en": "The owner's vision: a location is a building, not a code in a table. Seeing the building with its floors and rooms lit right now makes occupancy readable at a glance and shows where a room is before walking there."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "committeeChair",
+        "departmentHead",
+        "dean"
+      ],
+      "acceptance": [
+        {
+          "ar": "مبنى 8 بقاعات G09 وF16 وF26: يُفتح ثلاثة أدوار من الأرض «الأرضي، الأول، الثاني»؛ وعند 10:55 الأحد F26 مضاءة «تفرغ 11:40» (محاضرتان متلاصقتان)، وF16 تنبض «تبدأ 11:05»، وG09 خافتة «تبدأ 13:00».",
+          "en": "Building 8 with rooms G09, F16 and F26 opens into three floors from the ground «ground, first, second»; at 10:55 on Sunday F26 is lit «frees 11:40» (two back-to-back lectures), F16 pulses «starts 11:05» and G09 is dim «starts 13:00»."
+        },
+        {
+          "ar": "لمسُ «012B08/F26» في قائمة الجدول يفتح المستكشف على مبنى 8، الدور الثاني، والقاعة F26 مبرزة.",
+          "en": "Tapping «012B08/F26» in the schedule list opens the explorer on building 8, second floor, with F26 highlighted."
+        },
+        {
+          "ar": "لا يستورد المستكشفَ إلا نبضُ القاعات وورشة الجدول، ولا طلب كتابة فيه.",
+          "en": "Only the hall pulse and the schedule workshop import the explorer, and it makes no write requests."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/utils/buildingExplorer.ts#buildExplorer",
+          "src/utils/buildingExplorer.ts#explorerRoom",
+          "src/utils/buildingExplorer.ts#locateRoom",
+          "src/components/hallPulse/BuildingExplorer.tsx",
+          "src/components/hallPulse/explorerScene.ts",
+          "src/components/hallPulse/HallPulse.tsx",
+          "src/components/Schedules.tsx"
+        ],
+        "tests": [
+          "tests/building-explorer-audit.ts"
+        ]
+      }
     }
   ],
   "edgeCases": [

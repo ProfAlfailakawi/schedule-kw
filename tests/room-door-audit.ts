@@ -165,7 +165,7 @@ const viewAt = (iso: string) => { const d = roomAt(iso); return { d, v: door.doo
     "R1 الحدود: 09:15 انتهت الأولى، 09:30 بدأت الثانية");
   check(door.doorStatusAt([{ s: 480, e: 555, x: 1 }], 500, 15).kind === "free", "R1 الملغاةُ لا تشغل القاعة");
   check(door.doorClockAt(at("2026-11-01T21:30:00Z")).date === "2026-11-02" && door.doorClockAt(at("2026-11-01T21:30:00Z")).weekday === 1, "R1 بعد منتصف الليل في الكويت يومٌ جديد ولو كان العالميُّ أمسِ");
-  check(door.roomFloor("G09").label === "الدور الأرضي" && door.roomFloor("F20").rank === 1 && door.roomFloor("205").label === "الدور الثاني" && door.roomFloor("L01").label === "مرافق أخرى",
+  check(door.roomFloor("G09").label === "الدور الأرضي" && door.roomFloor("F20").rank === 2 && door.roomFloor("F16").rank === 1 && door.roomFloor("205").label === "الدور الثاني" && door.roomFloor("L01").label === "مرافق أخرى",
     "R1 الدورُ من رمز القاعة، وما لا يُقرأ «مرافق أخرى»");
 }
 

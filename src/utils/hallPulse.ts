@@ -15,6 +15,7 @@
  * لا يكتب هذا الملف شيئاً: الحفظ عند الشاشة عبر مسار النقل المعتاد
  * (/api/schedules/move-batch) الذي يعيد فحص التعارض على الخادم.
  */
+import { parseRoomFloor } from "./roomFloor";
 
 export const PULSE_DAYS = [
   { key: "fsunday", label: "الأحد", short: "أحد" },
@@ -130,19 +131,10 @@ export function buildingLabelOf(code: unknown): string {
 
 export const isLabType = (type: unknown) => /lab|مختبر|معمل|ورشة|استوديو/i.test(String(type ?? ""));
 
-/**
- * الطابق من رمز القاعة متى دلّ عليه: «G20» أرضي، و«101»/«F13 2xx» بالمئات،
- * و«2-14» بما قبل الشرطة. وما لا يدلّ على طابق يبقى في الطابق الأرضي.
- */
+/** الطابق من رمز القاعة بالقارئ المشترك (roomFloor.ts): G أرضي، F16 الأول، F26 الثاني، S الثاني، والمئات والشرطة؛
+ *  و«مرافق أخرى» (99) لما لا يدلّ على طابق — تُرسم فوق الأدوار طابقاً مستقلاً. */
 export function floorOf(code: unknown): number {
-  const raw = DIGITS(String(code ?? "").normalize("NFKC")).trim().toUpperCase();
-  if (!raw) return 0;
-  if (/^(G|GF|B)\b|^G\d/.test(raw)) return 0;
-  const dashed = raw.match(/^(\d{1,2})\s*[-–]\s*\d+/);
-  if (dashed) return Math.min(9, Number(dashed[1]));
-  const digits = raw.match(/(\d{3,4})(?!.*\d)/);
-  if (digits) return Math.min(9, Math.floor(Number(digits[1]) / (digits[1].length === 4 ? 1000 : 100)));
-  return 0;
+  return parseRoomFloor(code).rank;
 }
 
 const minutesOf = (value: unknown) => {
