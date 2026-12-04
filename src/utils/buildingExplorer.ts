@@ -13,6 +13,7 @@
  */
 import { PULSE_DAYS, clockText, type PulseDay, type PulseHall, type PulseModel } from "./hallPulse";
 import { compactBuildingLabel, parseRoomFloor, roomPlaceCompact, roomPlaceLabel } from "./roomFloor";
+import { OPENING_DAWN, OPENING_DUSK, openingNightSky, openingSky } from "./dayOpeningScene";
 
 export const EXPLORER_SOON_MINUTES = 15;
 
@@ -121,4 +122,48 @@ export function locateRoom(buildings: readonly ExplorerBuilding[], model: PulseM
     return b ? { building: b.code, floor: Number.NaN, room: "" } : null;
   }
   return { building: match.buildingCode || "—", floor: parseRoomFloor(match.code).rank, room: match.key };
+}
+
+/* ── سماء المستكشف: لوحة افتتاحية اليوم نفسها، تتبع ساعة العرض ─────────────── */
+
+export type Rgb = [number, number, number];
+export interface ExplorerSky {
+  /** أعلى السماء ووسطها من لوحة الافتتاحية (فجرٌ ← نهار ← غسقٌ برقوقيّ ← ليل). */
+  top: Rgb; mid: Rgb;
+  /** ضباب الأفق: نعناعيٌّ نهاراً، دافئٌ عند الفجر والغسق، أزرق عميق ليلاً. */
+  horizon: Rgb;
+  /** 0 نهار … 1 ليل (نجومٌ وهلال). */
+  night: number;
+  /** دفء الأفق عند الشروق والغروب 0…1. */
+  warm: number;
+  /** موضع الشمس في قوسها 0 (شروق) … 1 (غروب). */
+  arc: number;
+}
+
+const DAY_HAZE: Rgb = [0x4a, 0x8f, 0x86], WARM_HAZE: Rgb = [0xea, 0x92, 0x5c], NIGHT_HAZE: Rgb = [0x1c, 0x34, 0x4a];
+const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const parseRgb = (rgb: string): Rgb => { const [r, g, b] = rgb.slice(4, -1).split(" ").map(Number); return [r, g, b]; };
+const mixRgb = (a: Rgb, b: Rgb, k: number): Rgb => [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * k)) as Rgb;
+
+/** سماء دقيقةٍ من اليوم: الغسق البرقوقيّ يكتمل قرابة 17:30 ثم يحلّ الليل. */
+export function explorerSky(minute: number): ExplorerSky {
+  const night = Math.max(smooth(17 * 60 + 15, 18 * 60 + 45, minute), 1 - smooth(5 * 60, 6 * 60 + 15, minute));
+  /* لوحة الافتتاحية تمتدّ إلى 21:00 وتمرّ بين أخضر الظهيرة وبرقوق الغسق برماديّ؛ هنا يكتمل الغسق
+     قبل الليل، ويمرّ العصر بأزرق الفجر نفسه فلا تبهت السماء. */
+  const noon = 13 * 60, late = 15 * 60 + 30, dusk = 17 * 60 + 15;
+  const at = (m: number) => { const o = openingSky(m); return { top: parseRgb(o.top), mid: parseRgb(o.mid) }; };
+  const blue = at(OPENING_DAWN), plum = at(OPENING_DUSK);
+  let top: Rgb, mid: Rgb;
+  if (night > 0) { const o = openingNightSky(night); top = parseRgb(o.top); mid = parseRgb(o.mid); }
+  else if (minute <= noon) ({ top, mid } = at(minute));
+  else if (minute <= late) { const k = smooth(noon, late, minute), from = at(noon); top = mixRgb(from.top, blue.top, k); mid = mixRgb(from.mid, blue.mid, k); }
+  else { const k = smooth(late, dusk, minute); top = mixRgb(blue.top, plum.top, k); mid = mixRgb(blue.mid, plum.mid, k); }
+  const warm = Math.max(smooth(14 * 60 + 30, 17 * 60 + 15, minute), (1 - smooth(7 * 60, 10 * 60, minute)) * 0.7) * (1 - night);
+  const afterglow = smooth(16 * 60 + 30, 17 * 60 + 30, minute) * (1 - smooth(18 * 60 + 10, 19 * 60, minute)) * 0.85;
+  return {
+    top, mid,
+    /* وهجُ ما بعد الغروب يبقى على الأفق قليلاً بعد أن تزرقّ السماء. */
+    horizon: mixRgb(mixRgb(DAY_HAZE, WARM_HAZE, Math.max(warm, afterglow)), NIGHT_HAZE, night * night),
+    night, warm, arc: Math.max(0, Math.min(1, (minute - 6 * 60) / (12 * 60))),
+  };
 }

@@ -5,12 +5,13 @@
  *  X2  الحال: محاضرةٌ الآن ومتى تفرغ، وتبدأ خلال 15 دقيقة، وفارغة ومتى تبدأ، وجهةٌ أخرى بلا اسم.
  *  X3  الفتح من الجدول يجد المبنى والدور والقاعة.
  *  X4  للقراءة وحدها، كسول، يُفرغ الـGPU، وله بديلٌ مسطّح مع تقليل الحركة؛ ويعيش حيث يعيش النبض لا عند الأستاذ.
+ *  X6  السماء تتبع الساعة بلوحة الافتتاحية؛ والتوهّج للأجهزة القادرة وحدها، وللهاتف هالاتٌ رخيصة.
  *  X5  «وضع العرض» بدل «وضع المجلس» في كل نصٍّ يُرى.
  */
 import fs from "fs";
 import path from "path";
 import { buildPulseModel } from "../src/utils/hallPulse";
-import { buildExplorer, explorerNow, locateRoom, EXPLORER_SOON_MINUTES } from "../src/utils/buildingExplorer";
+import { buildExplorer, explorerNow, explorerSky, locateRoom, EXPLORER_SOON_MINUTES } from "../src/utils/buildingExplorer";
 
 let passed = 0, failed = 0;
 const check = (ok: boolean, label: string, extra?: unknown) => {
@@ -75,6 +76,12 @@ check(importers.sort().join(",") === "src/components/Schedules.tsx,src/component
 const srs = JSON.parse(read("docs/srs/modules/04-sch.json")).requirements.find((r: { id: string }) => r.id === "FR-SCH-099");
 const visible = [pulse, read("src/components/hallPulse/PulseCouncil.tsx"), JSON.stringify(srs)].join("\n");
 check(!/وضع المجلس/.test(visible) && /وضع العرض/.test(pulse), "X5 «وضع العرض» بدل «وضع المجلس»");
+
+const noon = explorerSky(10 * 60), dusk = explorerSky(17 * 60 + 15), late = explorerSky(19 * 60);
+check(noon.night === 0 && late.night === 1 && dusk.warm > 0.9 && dusk.top[0] > dusk.top[1] && late.top[2] > late.top[0], "X6 السماء: نهارٌ بلا نجوم، غسقٌ برقوقيّ دافئ، وليلٌ أزرق", { noon, dusk, late });
+check(/explorerSky\(minute\)/.test(scene) && /setTime\(minute\)/.test(ui), "X6 المشهد يتبع ساعة العرض");
+check(/UnrealBloomPass/.test(scene) && /lowPower/.test(scene) && /hardwareConcurrency/.test(scene) && /Math\.min\(window\.devicePixelRatio \|\| 1, this\.lowPower \? 1\.5 : 2\)/.test(scene), "X6 التوهّج للأجهزة القادرة، والدقّة مسقوفة");
+check(/OTHER_FLOOR_RANK/.test(ui) && /bx-note/.test(ui), "X6 «مرافق أخرى»: سطرٌ يشرح الجناح");
 
 console.log(`\n${passed} ✓  ${failed} ✗`);
 if (failed) process.exit(1);
