@@ -100,6 +100,19 @@ jobs:
             --image="$IMAGE" \
             --quiet
 
+      # A deploy keeps whatever traffic split the service already has. On
+      # 2026-12-02 traffic was pinned to one revision (tagged idle), so every
+      # later release was built, then retired, while the domain kept the old
+      # build and the check below still passed. Always send all traffic to the
+      # newest revision; tags stay as they are.
+      - name: Route all traffic to the new release
+        run: |
+          gcloud run services update-traffic schedule \
+            --project=gen-lang-client-0379571946 \
+            --region=europe-west1 \
+            --to-latest \
+            --quiet
+
       # «Deploy: success» is not proof the site changed (2026-10-16). The release
       # counts only when schedule-kw.com serves the same build as the
       # official service it is mapped to.
