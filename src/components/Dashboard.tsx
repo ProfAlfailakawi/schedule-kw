@@ -15,7 +15,8 @@ import { readSharedScope, useSharedScope } from "../utils/sharedScope";
 import { singleDepartmentOf } from "../utils/scopeContext";
 import type { TermFilmScope } from "./TermFilm";
 import { openInApp, pulseFocusHref, type PulseFocus } from "../utils/pulseLink";
-import { openingAllowed, openingDay, openingMode, readOpeningOff, readOpeningSeen, writeOpeningSeen, type OpeningMode } from "../utils/dayOpening";
+import { openingAllowed, openingDay, openingMode, openingReplayMode, readOpeningOff, readOpeningSeen, writeOpeningSeen, type OpeningMode } from "../utils/dayOpening";
+import DayOpeningReplay from "./DayOpeningReplay";
 import { homeMoment, markSealSeen, readSealSeen, sealMomentDue, sealMomentKey, sealMomentMode, type ApprovalSeal, type SealMomentMode } from "../utils/approvalSeal";
 import type { DeptFingerprintBrief } from "./DeptFingerprint";
 
@@ -285,7 +286,16 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
  const[sealMoment,setSealMoment]=useState<{seal:ApprovalSeal;mode:Exclude<SealMomentMode,"none">}|null>(null);
  /* افتتاحية اليوم (FR-DSH-036): أول دخولٍ كل يوم لكل حسابٍ على هذا الجهاز، لمن يرى نبض القاعات وحده.
     تُقرَّر مرةً حين تصل اللوحة، ولا تؤخّر شيئاً: رسمُها يُحمَّل كسولاً بعد أن تُرسم اللوحة. */
- const[opening,setOpening]=useState<OpeningMode>("none");
+ const[opening,setOpening]=useState<OpeningMode>("none"),[openingReplay,setOpeningReplay]=useState(false);
+ /* «شاهدها» و«وضع الشاشة» (FR-DSH-038): لمن تظهر له الافتتاحية وحده، ولو رآها اليوم أو أوقفها. */
+ const openingFor=openingAllowed({roleId:roleId||String(user?.Role||""),canManageSchedule})&&Boolean(Number(user?.SystemUserId||0));
+ const replayOpening=()=>{
+  let reduced=false;try{reduced=Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);}catch{/* لا شيء */}
+  const mode=openingReplayMode({allowed:openingFor,lectures:data?.home?.empty?0:(data?.today||[]).length,weekend:Boolean(data?.weekend),reducedMotion:reduced});
+  if(mode!=="none"){setOpeningReplay(true);setOpening(mode);}
+ };
+ const canReplayOpening=openingFor&&Boolean(data)&&!data?.weekend&&!data?.home?.empty&&(data?.today||[]).length>0;
+ const openingControl=openingFor?<DayOpeningReplay onReplay={canReplayOpening?replayOpening:undefined} onScreen={onNavigate?()=>onNavigate("dayScreen"):undefined}/>:null;
  const openingAsked=useRef(false),openingHeld=useRef(false),openingShown=useRef(false);
  useEffect(()=>{
   if(openingHold)openingHeld.current=true;
@@ -351,7 +361,7 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
    <InstallApp />
    <GetAppSheet />
   </header>
-  {opening!=="none"&&data?<Suspense fallback={null}><DayOpening mode={opening} today={today} dayLabel={dateLabel} onDone={()=>setOpening("none")}/></Suspense>:null}
+  {opening!=="none"&&data?<Suspense fallback={null}><DayOpening mode={opening} today={today} dayLabel={dateLabel} replay={openingReplay} onDone={()=>{setOpening("none");setOpeningReplay(false);}}/></Suspense>:null}
   {sealMoment?<Suspense fallback={null}><ApprovalSealMoment seal={sealMoment.seal} mode={sealMoment.mode} onDone={()=>setSealMoment(null)}/></Suspense>:null}
   {user?.IsRootAdmin&&onNavigate?<HealthGlance onOpen={()=>onNavigate("health")}/>:null}
 
@@ -467,6 +477,7 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
    </section>}
 
    {/* الحرم الحي: مباني محاضرات اليوم، والضغط على مبنى يفتح الجدول بالبحث السريع على رمزه. */}
+   {termEmpty||roleId==="dean"||roleId==="viceDean"||power?null:openingControl}
    {termEmpty?null:<CampusLiveCard today={today} weekend={data?.weekend} canOpenSchedule={canManageSchedule} onNavigate={onNavigate}/>}
 
    {/* الإنذار المبكر مستقلٌّ عن فراغ الجدول: فصلُ تخطيطٍ استُورد طلبُه ولم تُبنَ شعبُه
@@ -536,9 +547,9 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
    </section>:null}
 
    {/* نبض القاعات للعميدين: بطاقةٌ تُفتح عند الطلب، للقراءة فقط. */}
-   {(roleId==="dean"||roleId==="viceDean")&&!termEmpty?<DeanHallPulseCard scopes={scopes} termId={home?.termId||data.latestTermId||0}/>
+   {(roleId==="dean"||roleId==="viceDean")&&!termEmpty?<>{openingControl}<DeanHallPulseCard scopes={scopes} termId={home?.termId||data.latestTermId||0}/></>
     /* «الحرم كله» لمسؤول النظام أيضاً (FR-SCH-100)، لا لرئيس القسم ولا للأستاذ. */
-    :power&&!termEmpty?<DeanHallPulseCard admin scopes={scopes} termId={home?.termId||data.latestTermId||0}/>:null}
+    :power&&!termEmpty?<>{openingControl}<DeanHallPulseCard admin scopes={scopes} termId={home?.termId||data.latestTermId||0}/></>:null}
    {power&&ws&&!termEmpty?<section className={`dashboard-insights ${detailsOpen?"open":""}`}>
     <button className="dashboard-insights-toggle" type="button" onClick={()=>setDetailsOpen(v=>!v)} aria-expanded={detailsOpen}>
      <span><Sparkles aria-hidden="true"/><strong>تفاصيل</strong></span>

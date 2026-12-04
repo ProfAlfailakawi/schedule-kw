@@ -53,6 +53,48 @@
 .dop-off:focus-visible{outline:2px solid #e2bd76;outline-offset:2px}
 @keyframes dop-foot-in{from{opacity:0}}
 
+/* ── الليل (FR-DSH-038): «ملخص اليوم» ووضع الشاشة بعد الغروب ──
+   نجومٌ ثابتة تومض ببطء، وهلالٌ هادئ؛ كلاهما بقدر --dop-night، والشمس تغيب معهما. */
+.dop{--dop-night:0;--dop-sun-on:1}
+.dop-stars{position:absolute;inset:0;opacity:var(--dop-night);transition:opacity 1.2s ease}
+.dop-stars i{position:absolute;border-radius:50%;background:#fff6e0;box-shadow:0 0 6px rgb(255 240 200 / .55);opacity:.7;
+  animation:dop-twinkle 5.6s ease-in-out infinite}
+@keyframes dop-twinkle{50%{opacity:.25}}
+.dop-moon{position:absolute;left:16%;top:15%;width:clamp(34px,4.4vw,58px);aspect-ratio:1;border-radius:50%;
+  box-shadow:inset clamp(-9px,-1.1vw,-6px) clamp(-5px,-.6vw,-3px) 0 0 #f4e2b4;filter:drop-shadow(0 0 14px rgb(244 226 180 / .35));
+  opacity:var(--dop-night);transform:rotate(-18deg);transition:opacity 1.2s ease}
+.dop-sun{opacity:calc(.92 * (1 - var(--dop-night)) * var(--dop-sun-on));transition:opacity .8s ease}
+.dop-haze{opacity:calc(1 - var(--dop-night) * .75)}
+.is-summary .dop-win,.is-screen .dop-win{transition:fill .7s ease,stroke .7s ease}
+.is-summary .dop-halo{transition:opacity .7s ease}
+.dop-kicker-sep{color:rgb(226 189 118 / .55);margin-inline:.2em}
+.dop-ended dd{color:#e2bd76;opacity:.35;transition:opacity .5s ease;font-size:clamp(24px,3.6vw,40px)}
+.dop-ended.is-on dd{opacity:1}
+.dop-numbers > .dop-ended:last-child dd{opacity:.35}
+.dop-numbers > .dop-ended.is-on:last-child dd{opacity:1}
+
+/* ── وضع الشاشة: شاشة بهو القسم، مفتوحةٌ طوال اليوم ── */
+.dop.is-screen{pointer-events:auto;z-index:9500;transition:none}
+.dop.is-screen .dop-stage{transition:transform 1s linear;width:min(1400px,calc(100% - 48px))}
+.dop.is-screen .dop-clock{font-size:clamp(56px,9.4vw,150px)}
+.dop.is-screen .dop-kicker{display:inline-flex;align-items:center;gap:.55em;font-size:clamp(14px,1.6vw,22px)}
+.dop.is-screen .dop-skyline{max-height:min(42vh,560px)}
+.dop.is-screen .dop-numbers{width:min(1000px,100%)}
+.dop.is-screen .dop-numbers dd{font-size:clamp(32px,5vw,78px)}
+.dop.is-screen .dop-numbers dt{font-size:clamp(12px,1.5vw,20px)}
+.dop.is-screen .dop-numbers > div:last-child dd{opacity:1}
+.dop-live-dot{width:.55em;height:.55em;border-radius:50%;background:#e2bd76;box-shadow:0 0 0 0 rgb(226 189 118 / .6);animation:dop-live 2.4s ease-out infinite}
+@keyframes dop-live{70%{box-shadow:0 0 0 .55em rgb(226 189 118 / 0)}100%{box-shadow:0 0 0 0 rgb(226 189 118 / 0)}}
+.dop-screen-note{margin:clamp(12px,3vh,30px) 0 0;padding-top:clamp(10px,2vh,18px);border-top:1px solid rgb(226 189 118 / .28);
+  width:min(720px,100%);text-align:center;font-size:clamp(16px,2vw,26px);color:#a3bdb3}
+.dop-screen-bar{position:absolute;inset:auto 0 0 0;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:0 16px max(16px,env(safe-area-inset-bottom));transition:opacity .5s ease}
+.dop-screen-btn{display:inline-flex;align-items:center;gap:6px}
+.dop-screen-btn svg{width:15px;height:15px}
+.dop-screen-stale{font-size:12.5px;color:#e2bd76;background:rgb(9 26 22 / .55);border-radius:999px;padding:6px 12px}
+.dop.is-screen.is-idle{cursor:none}
+.dop.is-screen.is-idle .dop-screen-bar{opacity:0;pointer-events:none}
+
 @media (max-width:560px){
   .dop-stage{padding-top:max(28px,env(safe-area-inset-top))}
   .dop-skyline{max-height:34vh}
@@ -70,5 +112,13 @@
 @media (prefers-reduced-motion:reduce){
   .dop,.dop-win,.dop-numbers dd{transition:none}
   .dop-foot{animation:none}
+  .dop-stars i,.dop-live-dot{animation:none}
+  .dop-stars,.dop-moon,.dop-sun,.is-summary .dop-win,.is-screen .dop-win,.dop.is-screen .dop-stage{transition:none}
 }
 @media print{.dop{display:none!important}}
+/* الملخص: الأضواء المطفأة أثرٌ خافت في الليل، وأرقام الساعات بحجمٍ واحد. */
+.is-summary .is-used .dop-win{fill:rgb(226 189 118 / .1);stroke:rgb(226 189 118 / .2)}
+.is-summary .dop-numbers > div:not(:first-child) dd,.is-screen .dop-numbers > div:not(:first-child) dd{font-size:clamp(24px,3.6vw,40px)}
+.dop.is-screen .dop-numbers > div:not(:first-child) dd{font-size:clamp(28px,4.2vw,64px)}
+.dop-numbers dd{white-space:nowrap}
+@media (max-width:560px){.dop-numbers > div:not(:first-child) dd{font-size:22px}.dop-numbers > div:first-child dd{font-size:28px}}

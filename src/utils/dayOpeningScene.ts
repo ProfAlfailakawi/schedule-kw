@@ -112,3 +112,73 @@ export function openingSky(minute: number): { top: string; mid: string } {
   const mix = (a: number[], b: number[]) => `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(" ")})`;
   return { top: mix(a0, a1), mid: mix(b0, b1) };
 }
+
+/* ── «ملخص اليوم»: بعد آخر محاضرة ────────────────────────────────────────── */
+
+/** نهاية آخر محاضرةٍ اليوم بالدقائق، أو null ليومٍ بلا مواعيد صالحة. */
+export function openingLastEnd(today: readonly OpeningLecture[]): number | null {
+  let last: number | null = null;
+  for (const row of today) {
+    const start = minutesOf(row.startTime), end = minutesOf(row.endTime);
+    if (end > start && (last === null || end > last)) last = end;
+  }
+  return last;
+}
+
+/**
+ * انتهى اليوم؟ لا محاضرة جارية ولا قادمة: الآن عند نهاية آخرها أو بعدها.
+ * عندها تُعرض «ملخص اليوم» بدل «قاعات مشغولة الآن» (التي ستكون صفراً ليلاً).
+ */
+export function openingAfterHours(today: readonly OpeningLecture[], nowMinute: number): boolean {
+  const last = openingLastEnd(today);
+  return last === null || nowMinute >= last;
+}
+
+/** لون السماء بعد المغرب: من آخر غسقٍ إلى ليلٍ أزرق عميق (k من 0 إلى 1). */
+export function openingNightSky(k: number): { top: string; mid: string } {
+  const t = Math.max(0, Math.min(1, k));
+  const dusk = openingSky(OPENING_DUSK);
+  const parse = (rgb: string) => rgb.slice(4, -1).split(" ").map(Number);
+  const night: [number[], number[]] = [[0x0e, 0x1c, 0x30], [0x07, 0x11, 0x17]];
+  const mix = (a: number[], b: number[]) => `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * t)).join(" ")})`;
+  return { top: mix(parse(dusk.top), night[0]), mid: mix(parse(dusk.mid), night[1]) };
+}
+
+/* ── رصف المباني على الأفق (للافتتاحية ووضع الشاشة معاً) ───────────────────── */
+
+export const SKY_WIN = { W: 10, H: 14, GAP_X: 6, GAP_Y: 8, PAD: 8, ROOF: 12, BASE: 14, BETWEEN: 16 } as const;
+export interface PlacedBuilding { building: OpeningBuilding; x: number; width: number; height: number; cols: number; rows: number }
+
+/** المباني على خطّ الأفق: كل مبنى شبكة نوافذ، والطوابق الدنيا في الأسفل. */
+export function placeSkyline(buildings: readonly OpeningBuilding[]): { placed: PlacedBuilding[]; width: number; height: number } {
+  const { W, H, GAP_X, GAP_Y, PAD, ROOF, BASE, BETWEEN } = SKY_WIN;
+  let x = 0, height = 0;
+  const placed = buildings.map(building => {
+    const n = building.halls.length;
+    /* أبراجٌ لا صناديق: أعمدةٌ قليلة وطوابق أكثر. */
+    const cols = Math.max(1, Math.min(5, Math.ceil(Math.sqrt(n / 2.2))));
+    const rows = Math.max(1, Math.ceil(n / cols));
+    const width = PAD * 2 + cols * W + (cols - 1) * GAP_X;
+    const h = ROOF + PAD + rows * H + (rows - 1) * GAP_Y + BASE;
+    const item = { building, x, width, height: h, cols, rows };
+    x += width + BETWEEN;
+    height = Math.max(height, h);
+    return item;
+  });
+  return { placed, width: Math.max(1, x - BETWEEN), height };
+}
+
+/** موضع النافذة i في مبنى مرصوف (من الأسفل إلى الأعلى: الطابق الأرضي أولاً). */
+export function windowAt(p: PlacedBuilding, i: number, x0: number, y0: number): { x: number; y: number } {
+  const { W, H, GAP_X, GAP_Y, PAD, ROOF } = SKY_WIN;
+  const row = p.rows - 1 - Math.floor(i / p.cols), col = i % p.cols;
+  return { x: x0 + PAD + col * (W + GAP_X), y: y0 + ROOF + PAD - 4 + row * (H + GAP_Y) };
+}
+
+/** مدينةٌ خافتة خلف مباني القسم: ثابتةٌ لكل عرض (لا عشوائية بين رسمةٍ وأخرى). */
+export function backdropCity(vbW: number, height: number): Array<{ x: number; w: number; h: number }> {
+  const out: Array<{ x: number; w: number; h: number }> = [];
+  let x = -6, k = 7;
+  while (x < vbW) { k = (k * 37 + 11) % 97; const w = 12 + (k % 5) * 5, h = (0.22 + ((k * 13) % 41) / 82) * Math.max(height, 90); out.push({ x, w, h }); x += w + 3 + (k % 3) * 2; }
+  return out;
+}
