@@ -12,8 +12,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./buildingExplorer.css";
 import { PULSE_DAYS, buildPulseModel, clockText, type PulseCourseInput, type PulseDay, type PulseModel, type PulseRegistryInput, type PulseRowInput } from "../../utils/hallPulse";
-import { buildExplorer, explorerNow, locateRoom, type ExplorerBuilding, type ExplorerFloor, type ExplorerRoom } from "../../utils/buildingExplorer";
+import { buildExplorer, explorerNow, explorerSky, locateRoom, type ExplorerBuilding, type ExplorerFloor, type ExplorerRoom } from "../../utils/buildingExplorer";
 import { AR, countOf } from "../../utils/arabicCount";
+import { OTHER_FLOOR_RANK } from "../../utils/roomFloor";
 import type { ExplorerPick, ExplorerScene as ExplorerSceneType, ExplorerView } from "./explorerScene";
 
 export interface ExplorerFocus { building: string; hall: string }
@@ -109,6 +110,7 @@ export default function BuildingExplorer(props: BuildingExplorerProps) {
 
   /* ── المشهد ── */
   const hostRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<ExplorerSceneType | null>(null);
   const onPick = useCallback((pick: ExplorerPick) => {
@@ -121,10 +123,10 @@ export default function BuildingExplorer(props: BuildingExplorerProps) {
     if (reduced) return;
     let cancelled = false;
     import("./explorerScene").then(mod => {
-      if (cancelled || !hostRef.current || !labelsRef.current) return;
+      if (cancelled || !hostRef.current || !labelsRef.current || !stageRef.current) return;
       if (!mod.explorerWebglAvailable()) { setWebgl(false); return; }
       try {
-        sceneRef.current = new mod.ExplorerScene({ host: hostRef.current, labels: labelsRef.current, onPick, phone: props.phone });
+        sceneRef.current = new mod.ExplorerScene({ host: hostRef.current, frame: stageRef.current, labels: labelsRef.current, onPick, phone: props.phone });
         setWebgl(true);
       } catch { setWebgl(false); }
     }).catch(() => setWebgl(false));
@@ -133,6 +135,12 @@ export default function BuildingExplorer(props: BuildingExplorerProps) {
   }, [reduced]);
   useEffect(() => { if (webgl) sceneRef.current?.setData(buildings); }, [webgl, buildings]);
   useEffect(() => { if (webgl) sceneRef.current?.setView(view); }, [webgl, view]);
+  useEffect(() => { if (webgl) sceneRef.current?.setTime(minute); }, [webgl, minute]);
+
+  /* السماء خلف كل شيء بلوحة الافتتاحية نفسها (وهي كل السماء في المخطّط المسطّح). */
+  const sky = useMemo(() => explorerSky(minute), [minute]);
+  const rgb = (c: readonly number[]) => `rgb(${c.join(" ")})`;
+  const skyStyle = { ["--bx-top" as any]: rgb(sky.top), ["--bx-mid" as any]: rgb(sky.mid), ["--bx-haze" as any]: rgb(sky.horizon), ["--bx-night" as any]: sky.night.toFixed(3), ["--bx-day" as any]: ((minute - dayStart) / Math.max(1, dayEnd - dayStart)).toFixed(3) } as React.CSSProperties;
 
   /* Escape: رجوعٌ درجة، ومن الحرم إغلاق. */
   const back = useCallback(() => {
@@ -148,13 +156,18 @@ export default function BuildingExplorer(props: BuildingExplorerProps) {
   useEffect(() => { closeRef.current?.focus(); }, []);
 
   const totalLive = buildings.reduce((s, b) => s + b.live, 0);
-  const hint = !buildings.length ? "" : !active ? "المس مبنىً ليُفتح أدواراً" : !floor ? "المس دوراً لترى قاعاته" : room ? "" : "المس قاعةً لبطاقتها";
+  const quiet = floor ? floor.live === 0 && floor.soon === 0 : false;
+  const hint = !buildings.length ? "" : !active ? "المس مبنىً ليُفتح أدواراً" : !floor ? "المس دوراً لترى قاعاته" : room ? "" : quiet ? "هادئٌ في هذه الساعة · المس قاعةً لتعرف متى تبدأ" : "المس قاعةً لبطاقتها";
+  const otherFloor = floor?.rank === OTHER_FLOOR_RANK ? floor : null;
   const pickDay = (d: PulseDay) => { setFollowing(false); setDay(d); };
   const goNow = () => { const now = explorerNow(Date.now(), dayStart, dayEnd); setDay(now.day); setMinute(now.minute); setFollowing(now.live); };
 
   return (
-    <div className={`bx${flat ? " is-flat" : ""}${props.phone ? " is-phone" : ""}`} role="dialog" aria-modal="true" aria-label="مستكشف المباني">
-      <div className="bx-sky" aria-hidden="true"><i className="bx-sun" /></div>
+    <div className={`bx${flat ? " is-flat" : ""}${props.phone ? " is-phone" : ""}${sky.night > 0.5 ? " is-night" : ""}`} style={skyStyle} role="dialog" aria-modal="true" aria-label="مستكشف المباني">
+      <div className="bx-sky" aria-hidden="true"><i className="bx-sun" /><i className="bx-moon" /></div>
+      <div ref={hostRef} className="bx-gl" aria-hidden={flat ? true : undefined} />
+      <div ref={labelsRef} className="bx-labels" aria-hidden="true" />
+      <div className="bx-vignette" aria-hidden="true" />
       <header className="bx-top">
         <nav className="bx-crumbs" aria-label="موضعك في المستكشف">
           <button type="button" data-guide-ignore="يعود إلى كل المباني؛ عرضٌ للقراءة" onClick={() => setView({ building: null, floor: null, room: null })} aria-current={!active ? "page" : undefined}>المباني</button>
@@ -171,18 +184,22 @@ export default function BuildingExplorer(props: BuildingExplorerProps) {
         </div>
         <label className="bx-time">
           <span className="bx-visually-hidden">الساعة</span>
-          <input type="range" min={dayStart} max={dayEnd - 5} step={5} value={minute} onChange={e => { setFollowing(false); setMinute(Number(e.target.value)); }} aria-valuetext={clockText(minute)} />
+          <input type="range" style={{ ["--bx-fill" as any]: `${(((minute - dayStart) / Math.max(1, dayEnd - 5 - dayStart)) * 100).toFixed(1)}%` }} min={dayStart} max={dayEnd - 5} step={5} value={minute} onChange={e => { setFollowing(false); setMinute(Number(e.target.value)); }} aria-valuetext={clockText(minute)} />
           <b dir="ltr">{clockText(minute)}</b>
         </label>
         <button type="button" className={`bx-now${following ? " is-on" : ""}`} data-guide-ignore="يعيد الساعة إلى الآن؛ قراءةٌ فقط" onClick={goNow}>الآن</button>
       </div>
 
-      <div className="bx-stage">
-        <div ref={hostRef} className="bx-gl" aria-hidden={flat ? true : undefined} />
-        <div ref={labelsRef} className="bx-labels" aria-hidden="true" />
+      <div ref={stageRef} className="bx-stage">
         {flat && model ? <FlatPlan buildings={buildings} view={view} setView={setView} /> : null}
         {loading || (!flat && webgl === null) ? <div className="bx-boot" role="status"><span className="bx-boot-dot" aria-hidden="true" />يجهّز المباني…</div> : null}
         {!loading && model && !buildings.length ? <p className="bx-empty" role="status">لا قاعات مسجّلة في هذا النطاق بعد.</p> : null}
+        {otherFloor && !room ? (
+          <p className="bx-note" role="note">
+            <b>مرافق أخرى</b>
+            <span>{countOf(otherFloor.rooms.length, AR.room)} لا يدلّ رمزها على دور (مختبراتٌ ومرافق)، فجُمعت في جناحٍ فوق المبنى{otherFloor.live ? "" : " — لا محاضرة فيها في هذه الساعة"}.</span>
+          </p>
+        ) : null}
         {hint && !flat ? <p className="bx-hint" aria-live="polite">{hint}</p> : null}
       </div>
 
@@ -207,7 +224,7 @@ export default function BuildingExplorer(props: BuildingExplorerProps) {
         <span><i className="is-live" aria-hidden="true" />محاضرة الآن</span>
         <span><i className="is-soon" aria-hidden="true" />تبدأ خلال ربع ساعة</span>
         <span><i className="is-free" aria-hidden="true" />فارغة</span>
-        <span className="bx-legend-count">{totalLive ? `مضاءٌ: ${countOf(totalLive, AR.room)}` : "لا محاضرة في هذه الساعة"}</span>
+        <span className={`bx-legend-count${totalLive ? " is-lit" : ""}`}><i aria-hidden="true" />{totalLive ? `مضاءٌ الآن: ${countOf(totalLive, AR.room)}` : "لا محاضرة في هذه الساعة"}</span>
       </footer>
 
       {room && active && floor ? <RoomCard room={room} floor={floor} dayStart={dayStart} dayEnd={dayEnd} minute={minute} onClose={() => setView(v => ({ ...v, room: null }))} /> : null}
@@ -234,6 +251,7 @@ function RoomCard({ room, minute, dayStart, dayEnd, onClose }: { room: ExplorerR
           <b>{cur.title}</b>
           <span>{cur.section ? <>شعبة <bdi>{cur.section}</bdi> · </> : null}<span dir="ltr">{clockText(cur.from)}–{clockText(cur.to)}</span></span>
           <small>{room.state === "live" ? `حتى ${clockText(cur.to)}` : `تبدأ ${clockText(cur.from)}`}</small>
+          {room.state === "live" ? <i className="bx-card-progress" aria-hidden="true"><i style={{ width: `${Math.max(3, Math.min(100, ((minute - cur.from) / Math.max(1, cur.to - cur.from)) * 100)).toFixed(0)}%` }} /></i> : null}
         </div>
       ) : null}
       <dl className="bx-card-facts">
