@@ -908,7 +908,10 @@ export class ExplorerScene {
     this.v.copy(world).project(this.camera);
     if (this.v.z > 1) { el.style.opacity = "0"; return; }
     el.style.opacity = "1";
-    el.style.transform = `translate(${anchor}) translate(${(((this.v.x + 1) / 2) * this.W).toFixed(1)}px, ${(((1 - this.v.y) / 2) * this.H).toFixed(1)}px)`;
+    let x = ((this.v.x + 1) / 2) * this.W;
+    /* عنوان الدور يُرسم يسار مرساه: لا يخرج من حافّة الشاشة الضيّقة. */
+    if (anchor.startsWith("-100%")) x = Math.max(x, (el.offsetWidth || 64) + 8);
+    el.style.transform = `translate(${anchor}) translate(${x.toFixed(1)}px, ${(((1 - this.v.y) / 2) * this.H).toFixed(1)}px)`;
   }
 
   private placeTags(now: number) {
