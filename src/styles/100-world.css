@@ -1,0 +1,96 @@
+/* ==========================================================================
+   100 — WORLD REDESIGN (visual language of the approved 45-screen mockups)
+   Calm canvas, soft layered depth instead of coloured top lines, one type
+   scale, gradient primary actions, quiet inputs and tables.
+   Screen + light theme only. No geometry of the Duo hinge (80–91) and no
+   print. Protected visuals are NOT targeted: term film (.tf-*), department
+   fingerprint (.dfp-*), campus model (.cl-*, campus-live), plan map lines.
+   The brand mark is never targeted.
+   ========================================================================== */
+@media screen{
+:root:not([data-theme="dark"]){
+  --canvas:#f4f5f1;
+  --accent:#1f6b52;--accent-strong:#175640;--accent-soft:#e3f1ea;--accent-softer:#f2f8f5;
+  --line:#e6e9e4;
+  --r-lg:20px;--r-xl:24px;
+  --w-sh:0 1px 2px rgba(20,32,27,.04),0 12px 32px -22px rgba(20,32,27,.28);
+  --w-sh-hi:0 2px 4px rgba(20,32,27,.05),0 24px 48px -26px rgba(20,32,27,.38);
+  --rb-shadow:var(--w-sh);
+  --rb-card:#fff;
+}
+
+/* ---- Canvas: soft light instead of the grid ---- */
+:root:not([data-theme="dark"]) .app-main{
+  background-color:#f4f5f1!important;
+  background-image:
+    radial-gradient(1200px 600px at 85% -10%,#e2efe8 0,transparent 60%),
+    radial-gradient(900px 500px at 0% 110%,#efe9dc 0,transparent 55%)!important;
+  background-size:auto!important;background-attachment:fixed;
+}
+
+/* ---- Cards: white, soft depth, no coloured top line ---- */
+:root:not([data-theme="dark"]) :is(.deck-bar,.deck-signals,.deck-today,.dashboard-insights,
+  .catalog-master,.academic-inspector,.schedule-control,.living-command-deck,.console-head,
+  .surface,.rooms-card,.pr-card,.decision-card,.agenda-card,.user-card,.request-card,.sd-panel,
+  .undo-log-panel,.tm-card,.import-review-card,.review-row-card,.notify-panel,.living-panel,
+  .changes-extend-card,.rpc-card,.plan-card,.command-intelligence-card,.room-suggest-card,
+  .degree-rule-card,.push-card,.sbg-card,.time-slot-card){
+  background:#fff!important;
+  border:1px solid rgba(20,32,27,.05)!important;
+  border-top:1px solid rgba(20,32,27,.05)!important;
+  border-radius:22px!important;
+  box-shadow:var(--w-sh)!important;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+:root:not([data-theme="dark"]) .approval-bar{border-radius:22px!important;box-shadow:var(--w-sh)!important;border-top:1px solid rgba(20,32,27,.05)!important}
+
+/* ---- Type: one calm display size ---- */
+.page-heading h1{font-size:clamp(32px,3.2vw,44px)!important;line-height:1.15;letter-spacing:0}
+.page-heading .page-eyebrow{font-size:13px;color:var(--muted)}
+.page-heading .page-eyebrow::before{display:none}
+.academic-console>h1.sr-only{font-size:clamp(30px,3vw,42px)!important;color:#14201b!important}
+.deck-identity strong{font-size:clamp(28px,2.6vw,36px)!important}
+.surface-kicker{font-size:12px;letter-spacing:0;color:var(--muted)}
+
+/* ---- Actions ---- */
+:root:not([data-theme="dark"]) .btn{border-radius:12px;min-height:38px;font-weight:600}
+:root:not([data-theme="dark"]) .btn-primary{
+  background:linear-gradient(135deg,#1f6b52,#2b8566)!important;border-color:transparent!important;color:#fff!important;
+  box-shadow:0 10px 22px -12px rgba(31,107,82,.8)!important;
+}
+:root:not([data-theme="dark"]) .btn-primary:hover:not(:disabled){filter:brightness(1.06)}
+:root:not([data-theme="dark"]) :is(.btn-secondary,.btn-ghost){background:#fff!important;border:1px solid var(--line)!important;color:#2c3833!important;box-shadow:none!important}
+:root:not([data-theme="dark"]) :is(.btn-secondary,.btn-ghost):hover:not(:disabled){background:#f6f8f5!important}
+
+/* ---- Inputs ---- */
+:root:not([data-theme="dark"]) .app-main :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){
+  border-radius:12px;border-color:var(--line);background-color:#fff;
+}
+:root:not([data-theme="dark"]) .app-main :is(input,select,textarea):focus-visible{
+  outline:none;border-color:#1f6b52!important;box-shadow:0 0 0 4px rgba(31,107,82,.12)!important;
+}
+
+/* ---- Segmented / tabs ---- */
+:root:not([data-theme="dark"]) .segmented{background:#eceee9!important;border-radius:12px!important;padding:3px!important;border:0!important}
+:root:not([data-theme="dark"]) .segmented :is(button,a)[aria-pressed="true"],
+:root:not([data-theme="dark"]) .segmented :is(button,a)[aria-selected="true"],
+:root:not([data-theme="dark"]) .segmented :is(button,a).active{background:#fff!important;color:#14201b!important;box-shadow:0 1px 3px rgba(0,0,0,.08)!important;border-radius:9px!important}
+
+/* ---- Tables: quiet header, airy rows ---- */
+:root:not([data-theme="dark"]) .app-main table:not(.week-grid) th{
+  font-size:12px;font-weight:500;color:var(--muted);background:transparent;border-bottom:1px solid var(--line);
+}
+:root:not([data-theme="dark"]) .app-main table:not(.week-grid) td{border-bottom:1px solid #f1f3ef}
+:root:not([data-theme="dark"]) .app-main table:not(.week-grid) tbody tr:hover td{background:#fafbf8}
+
+/* ---- Pills ---- */
+:root:not([data-theme="dark"]) :is(.badge,.deck-chip,.approval-chip,.wn-chip,.rp-chip,.pcs-chip,.ob-chip){border-radius:999px!important}
+
+/* ---- Rail: white, jade active pill ---- */
+:root:not([data-theme="dark"]) .side-nav{background:#fff!important;border-inline-start:1px solid var(--line)!important;box-shadow:none!important}
+:root:not([data-theme="dark"]) .side-nav [aria-current="page"],
+:root:not([data-theme="dark"]) .side-nav .active{background:#e3f1ea!important;color:#1f6b52!important;border-radius:12px!important}
+
+/* ---- Week blocks: softer depth ---- */
+:root:not([data-theme="dark"]) .week-event{box-shadow:0 8px 18px -14px rgba(20,32,27,.5)!important}
+}
