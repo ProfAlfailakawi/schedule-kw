@@ -13,6 +13,7 @@ test:hardening
 test:companion-rooms
 test:room-occupancy
 test:room-door
+test:room-floor
 test:doctor-journey
 test:calendar-ics
 test:review-audit-1028
@@ -74,6 +75,7 @@ test:print-attestation
 test:print-fit
 test:occupancy-heat
 test:hall-pulse
+test:building-explorer
 test:campus-city
 test:movement-paths
 test:student-rivers

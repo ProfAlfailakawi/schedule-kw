@@ -13,6 +13,7 @@
  * مائلة ولا ‎${‎ داخله، فالنصُّ قالبٌ في الخادم.
  */
 import { ARABIC_COUNT_SCRIPT, AR, countOf } from "../utils/arabicCount";
+import { roomPlaceLabel } from "../utils/roomFloor";
 import {
   DOOR_DAY_NAMES, DOOR_MONTH_NAMES, ROOM_DOOR_ENGINE_SCRIPT,
   doorClockAt, doorDateLabel, doorSentence, doorStatusAt, doorViewAt,
@@ -81,7 +82,7 @@ a{color:inherit}
 .where .bl{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font-weight:700;font-size:16px}
 .where .bl .i{width:18px;height:18px;color:var(--accent)}
 .where .code{font-size:13px;font-weight:600;color:var(--muted);direction:ltr;unicode-bidi:isolate}
-.where small{color:var(--muted);font-size:12.5px;line-height:1.5}
+.where small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5}.where .place{font-weight:600}
 /* ── الحال ── */
 .st-free{--st:var(--free);--st-s:var(--free-s);--st-i:var(--free-i)}
 .st-busy{--st:var(--busy);--st-s:var(--busy-s);--st-i:var(--busy-i)}
@@ -486,7 +487,9 @@ export function roomDoorPage(data: RoomDoorData, opts: DoorPageOptions): string 
   const buildingLine = building.number ? `مبنى ${esc(building.number)}` : esc(building.code);
   const ident = `<section class="ident"><div class="plate"><small>القاعة</small><b>${esc(data.room.code)}</b></div>`
     + `<div class="where"><span class="bl">${icon("building")}<span>${buildingLine}</span><span class="code">${esc(building.code)}</span></span>`
-    + `<small>${[building.name, data.room.floor, building.site].filter(Boolean).map(esc).join(" · ")}</small></div></section>`;
+    /* «مبنى 8 · الدور الثاني · F26» بالقارئ المشترك (roomFloor.ts) — السطرُ نفسه في نبض القاعات ومستكشف المباني. */
+    + `<small class="place">${esc(roomPlaceLabel(building.number ? `مبنى ${building.number}` : building.code, data.room.code))}</small>`
+    + (building.name || building.site ? `<small>${[building.name, building.site].filter(Boolean).map(esc).join(" · ")}</small>` : "") + `</div></section>`;
   const live = `<div class="foot"><span class="live" id="live"><i></i>تتحدّث كل دقيقة</span>`
     + (data.board ? `<a href="${esc(data.board)}">${icon("building")}القاعات في المبنى الآن</a>` : "")
     + `</div>`;

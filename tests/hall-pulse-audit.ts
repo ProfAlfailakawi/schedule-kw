@@ -42,7 +42,8 @@ check(fitClass(20, null) === "unknown" && fitClass(0, 30) === "unknown", "سعة
 
 /* ── الطابق ── */
 check(floorOf("101") === 1 && floorOf("205") === 2 && floorOf("3-14") === 3, "الطابق من المئات أو مما قبل الشرطة");
-check(floorOf("G20") === 0 && floorOf("F13") === 0 && floorOf("") === 0, "الأرضي، وما لا يدلّ على طابق يبقى في الأرضي");
+check(floorOf("G20") === 0 && floorOf("F13") === 1 && floorOf("F26") === 2, "G أرضي، وF16/F26 بخانة الدور (القارئ المشترك roomFloor.ts)");
+check(floorOf("") === 99 && floorOf("L01") === 99, "ما لا يدلّ على طابق: «مرافق أخرى» لا الأرضي");
 check(floorOf("١٠٤") === 1, "الأرقام العربية تُقرأ");
 
 /* ── نموذجٌ صغير: مبنى قاعات ومبنى مختبرات ── */
@@ -420,8 +421,8 @@ check(new Set(positions).size === positions.length, "لا قاعتان في ال
     { id: "e202", buildingId: "b1", canonicalCode: "202", capacity: 40 },
     { id: "e301", buildingId: "b1", canonicalCode: "301", capacity: 45 },
     { id: "e302", buildingId: "b1", canonicalCode: "302", capacity: 20 },
-    { id: "eL1", buildingId: "b2", canonicalCode: "L1", capacity: 30, roomType: "مختبر حاسوب" },
-    { id: "eL2", buildingId: "b2", canonicalCode: "L201", capacity: 30, roomType: "مختبر حاسوب" },
+    { id: "eL1", buildingId: "b2", canonicalCode: "G01", capacity: 30, roomType: "مختبر حاسوب" },
+    { id: "eL2", buildingId: "b2", canonicalCode: "F21", capacity: 30, roomType: "مختبر حاسوب" },
   ] };
   const cs = [
     { AdCourseId: 1, MaxStudent: 36 }, { AdCourseId: 2, MaxStudent: 18 }, { AdCourseId: 3, MaxStudent: 38 },
@@ -535,7 +536,7 @@ check(new Set(positions).size === positions.length, "لا قاعتان في ال
   check(bad === 0, "خطط المساء العشوائية: استبعاد أي نقلة لا يحجز قاعةً مرتين");
 }
 
-/* ── «وضع المجلس»: جولةٌ تلقائية للقراءة وحدها (FR-SCH-099) ── */
+/* ── «وضع العرض»: جولةٌ تلقائية للقراءة وحدها (FR-SCH-099) ── */
 {
   const tourSun = councilTour(model, base, "fsunday", { dayLabel: "الأحد" });
   const kinds = tourSun.steps.map(s => s.kind);

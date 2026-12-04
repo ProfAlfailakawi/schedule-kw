@@ -8672,3 +8672,10 @@ html[data-schedule-workspace="presentation"] .schedule-status{padding:0;border:0
 .undo-registrar-note>svg{inline-size:15px;block-size:15px;color:var(--brass);flex:none}
 .undo-registrar-note>button{min-height:26px;padding:0 var(--s3);border-radius:var(--r-full);border:1px solid color-mix(in srgb,var(--nav-ink) 35%,transparent);background:transparent;color:var(--nav-ink);font-size:var(--t-xs);font-weight:700}
 .undo-registrar-note>button:hover{background:color-mix(in srgb,var(--nav-ink) 12%,transparent)}
+
+/* مكان الشعبة بابٌ لمستكشف المباني (FR-SCH-105): يبقى نصاً هادئاً، وخطٌّ ذهبيٌّ رفيع يقول إنه يُلمس. */
+.agenda-place-open{all:unset;cursor:pointer;font:inherit;color:inherit;border-radius:6px;padding:1px 3px;margin:-1px -3px;
+  text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--accent,#b68a3a) 55%,transparent);text-decoration-thickness:1.5px;text-underline-offset:4px;
+  transition:background-color .2s ease}
+.agenda-place-open:hover{background:color-mix(in srgb,var(--accent,#b68a3a) 12%,transparent)}
+.agenda-place-open:focus-visible{outline:2px solid var(--accent,#b68a3a);outline-offset:2px}

@@ -1,0 +1,135 @@
+/* ── مستكشف المباني: مسرح الغسق بلغة افتتاحية اليوم ─────────────────────────── */
+.bx{position:fixed;inset:0;z-index:1300;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;
+  color:#efe6d0;font-family:inherit;direction:rtl;overflow:hidden;isolation:isolate;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  background:linear-gradient(180deg,#3d3340 0%,#22343a 30%,#10201d 64%,#06120f 100%)}
+.bx-sky{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.bx-sky::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 60% at 50% 105%,rgb(226 189 118 / .16),transparent 60%),radial-gradient(60% 40% at 80% 8%,rgb(120 150 190 / .18),transparent 70%)}
+.bx-sun{position:absolute;left:16%;top:22%;width:clamp(70px,9vw,120px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,#ffe2a6 0%,#f2c56b 38%,rgb(242 197 107 / 0) 70%);opacity:.55;filter:blur(1px)}
+.bx-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.bx-crumbs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;font-size:15px}
+.bx-crumbs>span{color:rgb(226 189 118 / .7)}
+.bx-crumbs button{all:unset;cursor:pointer;padding:6px 10px;border-radius:999px;color:rgb(239 230 208 / .78);min-height:32px;display:inline-flex;align-items:center}
+.bx-crumbs button[aria-current="page"]{color:#fff3d6;background:rgb(226 189 118 / .16);box-shadow:inset 0 0 0 1px rgb(226 189 118 / .45);font-weight:700}
+.bx-crumbs button:focus-visible,.bx button:focus-visible,.bx input:focus-visible{outline:2px solid #f2c56b;outline-offset:2px}
+.bx-close{all:unset;cursor:pointer;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;font-size:26px;line-height:1;
+  background:rgb(255 255 255 / .06);box-shadow:inset 0 0 0 1px rgb(226 189 118 / .35);color:#f6e7c4}
+.bx-close:hover{background:rgb(226 189 118 / .18)}
+.bx-clock{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.bx-days{display:flex;gap:4px;flex-wrap:wrap}
+.bx-days button,.bx-now{all:unset;cursor:pointer;padding:5px 11px;border-radius:999px;font-size:13px;color:rgb(239 230 208 / .75);
+  background:rgb(255 255 255 / .04);box-shadow:inset 0 0 0 1px rgb(163 189 179 / .2);min-height:28px;display:inline-flex;align-items:center}
+.bx-days button.is-on,.bx-now.is-on{color:#1b160c;background:#e2bd76;box-shadow:none;font-weight:700}
+.bx-time{display:flex;align-items:center;gap:8px;flex:1 1 180px;min-width:150px;max-width:420px}
+.bx-time input{flex:1;accent-color:#e2bd76;min-width:0}
+.bx-time b{font-variant-numeric:tabular-nums;color:#f6cf7a;font-size:15px;min-width:44px}
+.bx-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bx-stage{position:relative;min-height:0;margin-top:6px}
+.bx-gl{position:absolute;inset:0;touch-action:none}
+.bx-canvas{display:block;touch-action:none;cursor:pointer}
+.bx-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.bx-tag{position:absolute;left:0;top:0;white-space:nowrap;transition:opacity .25s ease;will-change:transform;text-align:center}
+.bx-tag-building{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 11px;border-radius:12px;
+  background:rgb(10 22 19 / .62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px rgb(226 189 118 / .4)}
+.bx-tag-building b{font-size:14px;color:#fff1cf}
+.bx-tag-building small{font-size:11px;color:rgb(246 207 122 / .9)}
+.bx-tag-floor{transform-origin:right center;padding:3px 10px;border-radius:999px;font-size:12.5px;color:#f6e7c4;
+  background:rgb(10 22 19 / .55);box-shadow:inset 0 0 0 1px rgb(226 189 118 / .3);margin-left:-8px}
+.bx-tag-floor.is-chosen{background:#e2bd76;color:#1b160c;font-weight:700}
+.bx-tag-room{font-size:11px;padding:2px 6px;border-radius:6px;color:rgb(239 230 208 / .8);background:rgb(10 22 19 / .55);font-variant-numeric:tabular-nums}
+.bx-tag-room.is-live{color:#1b160c;background:#f6cf7a;font-weight:700}
+.bx-tag-room.is-soon{color:#ffe3b5;box-shadow:inset 0 0 0 1px #e9a75a}
+.bx-tag-room.is-selected{outline:2px solid #fff1cf;outline-offset:1px}
+.bx-hint{position:absolute;bottom:8px;inset-inline:0;margin:0 auto;width:max-content;max-width:90%;text-align:center;font-size:13px;
+  padding:6px 14px;border-radius:999px;background:rgb(10 22 19 / .5);color:rgb(239 230 208 / .85);pointer-events:none}
+.bx-boot,.bx-empty{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:rgb(239 230 208 / .8);gap:8px;align-content:center}
+.bx-boot-dot{width:12px;height:12px;border-radius:50%;background:#f2c56b;box-shadow:0 0 18px #f2c56b;animation:bx-breathe 1.4s ease-in-out infinite}
+@keyframes bx-breathe{50%{opacity:.35;transform:scale(.8)}}
+.bx-strip{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 4px;scrollbar-width:thin;overscroll-behavior-x:contain}
+.bx-strip button{all:unset;cursor:pointer;flex:0 0 auto;display:flex;flex-direction:column;gap:2px;padding:7px 12px;border-radius:12px;min-width:64px;
+  background:rgb(255 255 255 / .05);box-shadow:inset 0 0 0 1px rgb(163 189 179 / .2)}
+.bx-strip button b{font-size:13.5px;color:#f6e7c4}
+.bx-strip button small{font-size:11px;color:rgb(239 230 208 / .65)}
+.bx-strip button.is-live{background:rgb(246 207 122 / .16);box-shadow:inset 0 0 0 1px rgb(246 207 122 / .7)}
+.bx-strip button.is-live b{color:#ffd98a}
+.bx-strip button.is-soon{box-shadow:inset 0 0 0 1px rgb(233 167 90 / .7);animation:bx-soon 2.2s ease-in-out infinite}
+.bx-strip button.is-on{background:#e2bd76}
+.bx-strip button.is-on b,.bx-strip button.is-on small{color:#1b160c}
+@keyframes bx-soon{50%{box-shadow:inset 0 0 0 1px rgb(233 167 90 / .25),0 0 14px rgb(233 167 90 / .35)}}
+.bx-legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12px;color:rgb(239 230 208 / .75);padding-top:6px}
+.bx-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+.bx-legend i.is-live{background:#f6cf7a;box-shadow:0 0 10px #f2c56b}
+.bx-legend i.is-soon{background:rgb(233 167 90 / .5);box-shadow:0 0 0 1px #e9a75a;animation:bx-soon 2.2s ease-in-out infinite}
+.bx-legend i.is-free{background:rgb(163 189 179 / .14);box-shadow:inset 0 0 0 1px rgb(163 189 179 / .35)}
+.bx-legend-count{margin-inline-start:auto;color:#f6cf7a}
+
+/* بطاقة القاعة */
+.bx-card{position:absolute;z-index:3;inset-inline-end:max(14px,env(safe-area-inset-left));top:118px;width:min(340px,calc(100% - 28px));max-height:calc(100% - 140px);overflow:auto;
+  padding:14px 16px 16px;border-radius:18px;color:#f2e9d4;
+  background:linear-gradient(180deg,rgb(24 42 38 / .92),rgb(10 22 19 / .94));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 18px 50px rgb(0 0 0 / .45),inset 0 0 0 1px rgb(226 189 118 / .35);animation:bx-card-in .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes bx-card-in{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.bx-card header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.bx-card header small{color:rgb(246 207 122 / .9);font-size:12px}
+.bx-card h3{margin:2px 0 0;font-size:26px;letter-spacing:.5px;color:#fff3d6;text-align:right}
+.bx-card header button{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;font-size:22px;background:rgb(255 255 255 / .06)}
+.bx-card-state{margin:8px 0 0;font-size:13px;color:rgb(239 230 208 / .85);display:flex;align-items:center;gap:7px}
+.bx-card-state i{width:9px;height:9px;border-radius:50%;background:rgb(163 189 179 / .5)}
+.bx-card.is-live .bx-card-state i{background:#f6cf7a;box-shadow:0 0 10px #f2c56b}
+.bx-card.is-soon .bx-card-state i{background:#e9a75a;animation:bx-breathe 1.6s ease-in-out infinite}
+.bx-card-now{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgb(246 207 122 / .1);box-shadow:inset 0 0 0 1px rgb(246 207 122 / .3);display:grid;gap:3px}
+.bx-card-now b{font-size:15px;color:#ffe3a3}
+.bx-card-now span,.bx-card-now small{font-size:12.5px;color:rgb(239 230 208 / .8)}
+.bx-card-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0}
+.bx-card-facts div{padding:8px 10px;border-radius:10px;background:rgb(255 255 255 / .04)}
+.bx-card-facts dt{font-size:11px;color:rgb(239 230 208 / .6)}
+.bx-card-facts dd{margin:2px 0 0;font-size:14px;font-weight:700}
+.bx-tl{margin-top:12px}
+.bx-tl-track{position:relative;height:14px;border-radius:7px;background:rgb(163 189 179 / .1);overflow:hidden}
+.bx-tl-track i{position:absolute;top:2px;bottom:2px;border-radius:5px;background:linear-gradient(90deg,#f6cf7a,#e2bd76)}
+.bx-tl-track i.is-other{background:repeating-linear-gradient(135deg,rgb(163 189 179 / .5) 0 4px,rgb(163 189 179 / .25) 4px 8px)}
+.bx-tl-now{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;box-shadow:0 0 8px #fff}
+.bx-tl-ticks{display:flex;justify-content:space-between;font-size:10.5px;color:rgb(239 230 208 / .55);margin-top:3px;font-variant-numeric:tabular-nums}
+.bx-card-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.bx-card-list li{display:grid;grid-template-columns:auto 1fr;column-gap:10px;font-size:12.5px;padding:5px 8px;border-radius:8px}
+.bx-card-list li span{font-variant-numeric:tabular-nums;color:rgb(239 230 208 / .7)}
+.bx-card-list li small{grid-column:2;color:rgb(239 230 208 / .55);font-size:11px}
+.bx-card-list li.is-now{background:rgb(246 207 122 / .14)}
+.bx-card-list li.is-now b{color:#ffe3a3}
+.bx-card-list li.is-past{opacity:.55}
+
+/* المخطط المسطّح (تقليل الحركة أو بلا WebGL) */
+.bx-flat{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:6px 2px 12px}
+.bx-flat-campus{flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:12px}
+.bx-flat-building{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 14px;border-radius:16px;min-width:110px;
+  background:rgb(255 255 255 / .04);box-shadow:inset 0 0 0 1px rgb(226 189 118 / .3)}
+.bx-flat-building b{font-size:14px}
+.bx-flat-building small{font-size:11.5px;color:#f6cf7a}
+.bx-flat-tower{display:flex;flex-direction:column;gap:3px;width:56px;padding:4px;border-top:3px solid #e2bd76;border-radius:4px;background:#1d3a33}
+.bx-flat-tower i{height:10px;border-radius:2px;background:linear-gradient(90deg,#f6cf7a calc(var(--lit) * 100%),rgb(163 189 179 / .14) 0)}
+.bx-flat-floor{border-radius:14px;background:rgb(29 58 51 / .55);box-shadow:inset 0 0 0 1px rgb(163 189 179 / .18);padding:6px 8px}
+.bx-flat-floor.is-on{box-shadow:inset 0 0 0 1px rgb(226 189 118 / .6)}
+.bx-flat-floor-head{all:unset;cursor:pointer;display:flex;justify-content:space-between;width:100%;padding:4px 4px 6px;font-size:14px}
+.bx-flat-floor-head small{color:rgb(246 207 122 / .9);font-size:12px}
+.bx-flat-rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.bx-flat-room{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:10px;background:rgb(163 189 179 / .1);box-shadow:inset 0 0 0 1px rgb(163 189 179 / .2)}
+.bx-flat-room b{font-size:13px}
+.bx-flat-room small{font-size:10.5px;color:rgb(239 230 208 / .65)}
+.bx-flat-room.is-live{background:#f6cf7a;color:#1b160c;box-shadow:0 0 14px rgb(242 197 107 / .5)}
+.bx-flat-room.is-live small{color:#3d2b0c}
+.bx-flat-room.is-soon{box-shadow:inset 0 0 0 2px #e9a75a}
+.bx-flat-room.is-on{outline:2px solid #fff1cf;outline-offset:1px}
+
+/* الهاتف و iPhone Duo مطويّاً: البطاقة لوحةٌ سفلية، والأزرار أعرض للمس. */
+@media (max-width:640px){
+  .bx-card{inset-inline:10px;width:auto;top:auto;bottom:max(10px,env(safe-area-inset-bottom));max-height:58%;border-radius:20px 20px 16px 16px}
+  .bx-time{flex-basis:100%;max-width:none}
+  .bx-legend{gap:10px;font-size:11px}
+  .bx-legend-count{flex-basis:100%;margin-inline-start:0}
+  .bx-crumbs{font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  .bx-card,.bx-strip button.is-soon,.bx-legend i.is-soon,.bx-boot-dot,.bx-card.is-soon .bx-card-state i{animation:none}
+  .bx-tag{transition:none}
+}
