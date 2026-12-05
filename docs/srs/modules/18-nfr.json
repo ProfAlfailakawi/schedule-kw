@@ -1755,8 +1755,8 @@
         "en": "Supported browsers"
       },
       "text": {
-        "ar": "يجب أن يعمل النظام على المتصفحات الحديثة على سطح المكتب والهاتف (Chromium وSafari على iOS) بمعيار ES2022 وعمال الخدمة، وأن يُعالَج ما يخص Safari خاصة (حقول التاريخ والساعة، تجاهل @page size) بقواعد مخصصة، وأن يبقى مسح تجاوز العرض قابلاً للتشغيل على WebKit، ويُقدَّم واجهة نهارية واحدة (السمة تُثبَّت نهارية).",
-        "en": "The system shall work on modern desktop and phone browsers (Chromium and Safari on iOS) at the ES2022 level with service workers, handle Safari-specific behaviour (date and time fields, ignoring @page size) with dedicated rules, keep the overflow sweep runnable on WebKit, and present a single light interface (the theme is pinned to light)."
+        "ar": "يجب أن يعمل النظام على المتصفحات الحديثة على سطح المكتب والهاتف (Chromium وSafari على iOS) بمعيار ES2022 وعمال الخدمة، وأن يُعالَج ما يخص Safari خاصة (حقول التاريخ والساعة، تجاهل @page size) بقواعد مخصصة، وأن يبقى مسح تجاوز العرض قابلاً للتشغيل على WebKit، وأن تتبع مساحة العمل وضع الجهاز نهاراً أو ليلاً، مع شريط تبويب سفلي بخمس وجهات على الهاتف (الرئيسية، الجدول، الاستعلامات، الذكاء، المزيد) وترويسة مضغوطة بعنوان الشاشة، وتفتح الجولة الترحيبية على الهاتف ورقةً من الأسفل، وأن تعرض الرئيسية في يوم الدوام سطر «التالية بعد…» بالمحاضرة الجارية أو التالية.",
+        "en": "The system shall work on modern desktop and phone browsers (Chromium and Safari on iOS) at the ES2022 level with service workers, handle Safari-specific behaviour (date and time fields, ignoring @page size) with dedicated rules, keep the overflow sweep runnable on WebKit, have the workspace follow the device's light or dark setting, with a five-tab bottom bar on phones (Home, Schedule, Queries, Insights, More), a compact header carrying the screen title, the welcome tour opening as a bottom sheet on phones, and on a teaching day a «next in…» line at the top of the home dashboard naming the current or next lecture."
       },
       "priority": "should",
       "status": "implemented",

@@ -1,0 +1,108 @@
+/* ==========================================================================
+   غلاف التطبيق الأصلي (المرحلة الأولى من التنظيف البصري) — بصريٌّ فقط.
+   · الهاتف: شريط تبويبٍ سفليٌّ ملتصقٌ بالحافة بخمس وجهات، معتمٌ بما يكفي ليُقرأ
+     فوق أي محتوى، ومساحةٌ آمنة تحته فلا يغطي آخر سطر.
+   · ترويسةٌ مضغوطة تحمل عنوان الشاشة بدل الشعار حين لا نكون في الرئيسية.
+   · الجولة الترحيبية على الهاتف ورقةٌ تصعد من الأسفل، لا نافذةٌ تطفو في الوسط.
+   · سطر «التالية بعد…» أعلى الرئيسية.
+   الدوو له شريطه وكبسولته الخاصة فلا يُمسّ هنا.
+   ========================================================================== */
+
+/* ── شريط التبويب السفلي ──────────────────────────────────────────────── */
+@media screen and (max-width:768px),screen and (min-width:721px) and (max-width:1000px) and (min-height:520px) and (max-height:960px) and (orientation:landscape){
+  html:not([data-device="duo"]) .mobile-bottom-dock{
+    --glass:color-mix(in srgb,var(--surface) 92%,transparent);
+    left:0;right:0;bottom:0;
+    padding:6px max(8px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+    gap:0;border-radius:0;
+    background:var(--glass);
+    -webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);
+    border:0;border-top:.5px solid color-mix(in srgb,var(--ink) 16%,transparent);
+    box-shadow:none;
+  }
+  html:not([data-device="duo"]) .mobile-bottom-dock .mobile-dock-link{
+    min-height:50px;gap:2px;padding:2px 0;border-radius:12px;
+    color:var(--muted);
+  }
+  html:not([data-device="duo"]) .mobile-bottom-dock .mobile-dock-icon svg{width:24px;height:24px;stroke-width:1.8}
+  html:not([data-device="duo"]) .mobile-bottom-dock .mobile-dock-label{font-size:11px;font-weight:600;letter-spacing:0}
+  /* الوجهة النشطة: لون الهوية على الأيقونة والاسم، ومؤشّرٌ هادئ خلف الأيقونة وحدها. */
+  html:not([data-device="duo"]) .mobile-bottom-dock .mobile-dock-link.active{color:var(--accent);background:transparent}
+  html:not([data-device="duo"]) .mobile-bottom-dock .mobile-dock-link.active .mobile-dock-label{font-weight:700}
+  html:not([data-device="duo"]) .mobile-bottom-dock[data-dm-ready]{
+    --dm-ind-bg:color-mix(in srgb,var(--accent) 12%,transparent);
+    --dm-ind-ring:transparent;--dm-ind-radius:14px;
+  }
+  html:not([data-device="duo"]) .mobile-bottom-dock .dm-ind{box-shadow:none}
+  html:not([data-device="duo"]) .mobile-bottom-dock:not([data-dm-ready]) .mobile-dock-link.active{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+
+  /* المحتوى ينتهي فوق الشريط لا تحته. */
+  html:not([data-device="duo"]) .app-main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+
+  /* ── الترويسة المضغوطة ─────────────────────────────────────────────── */
+  html:not([data-device="duo"]) .mobile-topbar{
+    background:color-mix(in srgb,var(--canvas) 94%,transparent);
+    -webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
+    border-bottom:.5px solid color-mix(in srgb,var(--ink) 12%,transparent);
+  }
+  .mobile-brand .mobile-screen-title{
+    display:block;max-width:58vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-family:inherit;font-size:17px;font-weight:700;letter-spacing:0;color:var(--ink);
+  }
+
+  /* ── الجولة: ورقةٌ تصعد من الأسفل ──────────────────────────────────── */
+  html:not([data-device="duo"]) .ob-root{place-items:end stretch;padding:0}
+  html:not([data-device="duo"]) .ob-card{
+    width:100%;max-height:92dvh;
+    border-radius:22px 22px 0 0;border-bottom:0;
+    animation:ob-sheet-up .34s cubic-bezier(.32,.72,0,1) both;
+  }
+  html:not([data-device="duo"]) .ob-card::before{
+    content:"";display:block;width:38px;height:5px;margin:8px auto -13px;border-radius:3px;
+    position:relative;z-index:3;background:rgb(255 255 255 / .38);
+  }
+  /* لا نصَّ مقصوصاً في الجولة: الأسطر تلتفّ ولا تُقطع بنقاط. */
+  .ob-card :is(.ob-say strong,.ob-say p,.ob-head p){overflow:visible;text-overflow:clip;white-space:normal;-webkit-line-clamp:unset;display:block}
+}
+@keyframes ob-sheet-up{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){
+  html:not([data-device="duo"]) .ob-card{animation:none}
+}
+@media (prefers-reduced-transparency:reduce){
+  html:not([data-device="duo"]) :is(.mobile-bottom-dock,.mobile-topbar){--glass:var(--surface);background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+
+/* ── «التالية بعد…» ─────────────────────────────────────────────────── */
+.deck-next-up{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:2px;
+  width:100%;margin:0 0 var(--s4);padding:14px 18px;
+  border:0;border-radius:var(--r-lg,18px);text-align:start;cursor:pointer;
+  background:var(--accent);color:var(--accent-contrast,#fff);
+  box-shadow:0 10px 24px -18px color-mix(in srgb,var(--accent) 80%,transparent);
+  transition:transform .18s cubic-bezier(.32,.72,0,1);
+}
+.deck-next-up:active{transform:scale(.985)}
+.deck-next-up:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.deck-next-up small{grid-column:1;font-size:12.5px;font-weight:600;opacity:.86}
+.deck-next-up strong{grid-column:1;font-size:16px;font-weight:700;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deck-next-up svg{grid-column:2;grid-row:1 / span 2;width:20px;height:20px;opacity:.8}
+:root[data-theme="dark"] .deck-next-up{color:var(--accent-contrast)}
+@media print{.deck-next-up{display:none}}
+
+/* ── الوضع الداكن: ما كان مكتوباً بألوانٍ نهارية ثابتة ─────────────────── */
+:root[data-theme="dark"] .mobile-bottom-dock .mobile-dock-link.active{color:var(--accent-strong)}
+
+/* ── مؤشرات الرئيسية على الهاتف: شبكة ٢×N متساوية بخطوطٍ شعرية، والفردي الأخير يمتدّ ── */
+@media (max-width:560px){
+  .deck-signals{grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}
+  .deck-signals>article{background:var(--surface);border:0!important;min-width:0}
+  .deck-signals>article:last-child:nth-child(odd){grid-column:1 / -1;flex-direction:row;align-items:center;justify-content:space-between}
+  .deck-signals b{font-size:26px}
+}
+
+/* ── التحية على الداكن، ولا خلفية شبكية خلف المحتوى ── */
+:root[data-theme="dark"] .deck-identity strong{color:var(--ink)!important}
+/* لا شبكة مسطّرة خلف العمل في الداكن (الفاتح هادئٌ من قبل في 100-world). */
+:root[data-theme="dark"] .app-main{background-image:none!important}
+/* شاشة الدخول: قماشٌ هادئ بلا شبكة. */
+.apex-login::after{background-image:none!important}

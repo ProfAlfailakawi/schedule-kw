@@ -46,7 +46,7 @@
       /*
        * السمة تُحسم قبل أن يُرسم أي بكسل.
        *
-       * البرنامج يبدأ نهارياً دائماً ما لم يختر المستخدم غير ذلك (App.tsx)،
+       * البرنامج يتبع وضع الجهاز (فاتح/داكن) كما في App.tsx،
        * بينما كانت شاشة الإقلاع تقرأ `prefers-color-scheme` من نظام التشغيل.
        * النتيجة لكل من يستعمل الوضع الليلي في جهازه ولم يفتح مبدّل السمة:
        * شاشة إقلاع داكنة ثم مساحة عمل نهارية — وميض أبيض مضمون في نهاية كل
@@ -55,10 +55,11 @@
        */
       (function () {
         var theme = "light";
-        try { localStorage.setItem("schedule-theme", "light"); } catch (e) {}
+        try { if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) theme = "dark"; } catch (e) {}
+        try { localStorage.setItem("schedule-theme", theme); } catch (e) {}
         document.documentElement.setAttribute("data-theme", theme);
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute("content", "#f2f3ef");
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#080c0b" : "#f2f3ef");
       })();
     </script>
     <style>

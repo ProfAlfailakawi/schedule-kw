@@ -31,6 +31,14 @@ const DeptFingerprintCard=lazy(()=>import("./DeptFingerprint").then(module=>({de
 interface DashboardProps{user:any;scopes:any[];canManageSchedule?:boolean;onNavigate?:(view:string)=>void;searchView?:string;reportView?:string;roleId?:string;
  /** الجولة التعريفية مفتوحة: الافتتاحية تنتظر فلا تتراكب طبقتان. */
  openingHold?:boolean}
+/** «25 دقيقة» / «ساعة و10 دقائق» — مدةُ الانتظار حتى المحاضرة التالية بعربيةٍ تُقرأ. */
+function nextUpWait(mins:number){
+ const m=Math.max(0,Math.round(mins));
+ if(m<1)return "لحظات";
+ if(m<60)return countOf(m,AR.minute);
+ const h=Math.floor(m/60),r=m%60;
+ return r?`${countOf(h,AR.hour)} و${countOf(r,AR.minute)}`:countOf(h,AR.hour);
+}
 interface DashboardData{history?:Array<{termId:number;termName:string;schedules:number;rooms:number;instructors:number}>;previous?:{termId:number;termName:string;schedules:number;rooms:number;instructors:number}|null;metrics:{courses:number;schedules:number;terms:number;instructors:number};latestTermId?:number;latestTermName:string;home?:HomeTerm;dayName:string;weekend?:boolean;dashboardTotal:number;today:Array<{id:number;instructorName:string;courseCode:string;courseName:string;startTime:string;endTime:string;roomCode:string;roomHall:string}>;workspace?:{mode:"admin"|"personal"|"scope";activeSchedules:number;uniqueRooms:number;uniqueInstructors:number;roomOccupancyPeak:number;peakOccupiedRooms:number;weekdayLoad:Array<{key:string;label:string;count:number}>;busiestHours:Array<{hour:string;count:number}>;busiestRooms:Array<{room:string;count:number}>;scopeCount:number;linkedInstructorName:string;personalToday:any[]}}
 /** أيُّ فصلٍ تعرضه اللوحة ولماذا (src/utils/homeTerm.ts). */
 interface HomeTerm{termId:number;defaultTermId:number;defaultTermName:string;currentTermId:number;explicit:boolean;fallback:boolean;empty:boolean;awaitingApproval:boolean;upcoming:{termId:number;termName:string}|null}
@@ -368,6 +376,13 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
   {error?<Notice>{error}</Notice>:null}
 
   {!data?<div className="dashboard-canvas-skeleton" role="status" aria-live="polite"><span className="sr-only">جاري تحميل لوحة القيادة</span><i/><i/><i/></div>:<>
+   {/* «التالية بعد…» — سطرٌ واحد أعلى الرئيسية يقول ما يأتي اليوم، من صفوف اليوم نفسها.
+       لا يظهر في العطلة (الصفوف حينها ليوم الأحد) ولا حين لا يبقى شيء اليوم. */}
+   {!termEmpty&&!data.weekend&&nextUp?<button type="button" className="deck-next-up" data-guide-ignore="سطرُ المحاضرة التالية يفتح الجدول فقط" onClick={()=>onNavigate?.("schedules")} aria-label={currentLecture?`الجارية الآن: ${nextUp.courseName||nextUp.courseCode} حتى ${scheduleClockForDisplay(nextUp.endTime)}`:`التالية بعد ${nextUpWait(minutesOf(nextUp.startTime)-nowMinutes)}: ${nextUp.courseName||nextUp.courseCode}`}>
+    <small>{currentLecture?<>الجارية الآن · حتى <span dir="ltr">{scheduleClockForDisplay(nextUp.endTime)}</span></>:<>التالية بعد {nextUpWait(minutesOf(nextUp.startTime)-nowMinutes)} · <span dir="ltr">{scheduleClockForDisplay(nextUp.startTime)}</span></>}</small>
+    <strong>{nextUp.courseName||nextUp.courseCode}</strong>
+    <ArrowLeft aria-hidden="true"/>
+   </button>:null}
    {termEmpty?<section className="deck-decision level-info deck-term-empty" aria-labelledby="dashboard-primary-decision">
     <span className="deck-decision-mark"><CalendarDays aria-hidden="true"/></span>
     <div>
