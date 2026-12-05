@@ -1,6 +1,9 @@
 import SwiftUI
 import UIKit
 import WebKit
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
 
 // MARK: - Native shell (SwiftUI) around the existing web screens
 //
@@ -29,6 +32,11 @@ struct ShellNavGroup: Identifiable, Hashable {
     let items: [ShellNavItem]
 }
 
+struct ShellRequest: Equatable {
+    let id: String
+    let at = Date()
+}
+
 /// Where the web view currently sits; the page's stylesheet hides the web
 /// controls the native chrome replaces in that position.
 enum ShellPlacement: String {
@@ -48,6 +56,10 @@ final class ShellModel: ObservableObject {
     @Published private(set) var groups: [ShellNavGroup] = []
     @Published private(set) var dockActive: String?
     @Published private(set) var menuActive: String?
+    /// The web's notification bell: nil when the page has none, else its unread count.
+    @Published private(set) var bell: Int?
+    /// The web's smart guide button: nil when absent, true when it has something new.
+    @Published private(set) var guide: Bool?
 
     /// Signed in = the web app shows its navigation. Before that the page is shown bare.
     var signedIn: Bool { !dock.isEmpty || !groups.isEmpty }
@@ -67,8 +79,45 @@ final class ShellModel: ObservableObject {
 
     // MARK: Web → native
 
+    /// The page has drawn its first screen (the launch screen steps aside).
+    @Published var pageReady = false
+    /// Actions asked for before the web navigation existed (Siri, a widget, Spotlight on a cold start).
+    private var pending: [() -> Void] = []
+    private var savedDestinations: [String] = []
+
+    /// A destination id from outside (a widget, Siri, a menu) as the tab or menu item it names.
+    func resolve(_ id: String) -> (tab: String?, menu: String?) {
+        if id == ShellScript.fullMenuID { return (nil, id) }
+        let bare = id.hasPrefix("page.") ? String(id.dropFirst(5)) : id
+        let tab = tabs.first { $0.id == id || $0.id == bare }?.id
+        let menu = groups.lazy.flatMap(\.items).first { $0.id == id || $0.id == "page." + bare }?.id
+        return (tab, menu)
+    }
+
     func receive(_ body: Any) {
         guard let dict = body as? [String: Any] else { return }
+        if let kind = dict["kind"] as? String {
+            if kind == "ready" {
+                if !pageReady { pageReady = true }
+            } else {
+                Companion.shared.receive(kind: kind, dict)
+            }
+            return
+        }
+        let wasSignedIn = signedIn
+        defer {
+            #if DEBUG
+            ShellTour.startIfAsked()
+            #endif
+            if !wasSignedIn && signedIn {
+                pageReady = true
+                brief()
+                Companion.shared.signedIn()
+                let queue = pending
+                pending = []
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { queue.forEach { $0() } }
+            }
+        }
         func items(_ raw: Any?) -> [ShellNavItem] {
             (raw as? [[String: Any]] ?? []).compactMap { d in
                 guard let id = d["id"] as? String, !id.isEmpty else { return nil }
@@ -86,8 +135,18 @@ final class ShellModel: ObservableObject {
                                  title: (g["title"] as? String) ?? "",
                                  items: list)
         }
+        let b = (dict["bell"] as? Int).flatMap { $0 < 0 ? nil : $0 }
+        if b != bell { bell = b }
+        let g = (dict["guide"] as? Int).flatMap { $0 < 0 ? nil : $0 > 0 }
+        if g != guide { guide = g }
         if newDock != dock { dock = newDock }
         if newGroups != groups { groups = newGroups }
+        if wasSignedIn && !signedIn { Companion.shared.maybeSignedOut() }
+        let destinations = tabs + groups.flatMap(\.items)
+        if destinations.map(\.id) != savedDestinations {
+            savedDestinations = destinations.map(\.id)
+            if !destinations.isEmpty { Companion.shared.saveDestinations(destinations) }
+        }
         let da = newDock.first { $0.active && $0.id != ShellScript.moreID }?.id
         if da != dockActive { dockActive = da }
         let ma = newGroups.lazy.flatMap(\.items).first { $0.active }?.id
@@ -100,6 +159,23 @@ final class ShellModel: ObservableObject {
     func openMenuItem(_ id: String) { run("window.__nativeShell && window.__nativeShell.menu(\(Self.quote(id)))") }
     func openFullMenu() { run("window.__nativeShell && window.__nativeShell.fullMenu()") }
     func openSearch() { run("window.__nativeShell && window.__nativeShell.search()") }
+    func brief() { run("window.__nativeShell && window.__nativeShell.brief()") }
+    func openBell() { run("window.__nativeShell && window.__nativeShell.bell()") }
+    func openGuide() { run("window.__nativeShell && window.__nativeShell.guide()") }
+    func collect() { run("window.__nativeShell && window.__nativeShell.collect()") }
+    func search(for query: String) { whenSignedIn { self.run("window.__nativeShell && window.__nativeShell.searchFor(\(Self.quote(query)))") } }
+
+    /// A destination asked for from outside the app (widget, Siri, menu command, Spotlight).
+    /// The shell selects it the same way a tap would.
+    @Published var request: ShellRequest?
+
+    func open(_ id: String) {
+        whenSignedIn { self.request = ShellRequest(id: id) }
+    }
+
+    func whenSignedIn(_ action: @escaping () -> Void) {
+        if signedIn { action() } else { pending.append(action) }
+    }
 
     func pushPlacement() {
         ShellScript.placement = placement
@@ -160,6 +236,8 @@ enum ShellScript {
         'html[data-native-shell] .sidebar-launcher{display:none!important}',
         'html[data-native-shell] .app-main{padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}',
         'html[data-native-shell="stack"] .mobile-topbar{display:none!important}',
+        'html[data-native-shell="stack"] .notify-bell{visibility:hidden!important}',
+        'html[data-native-shell="stack"] .smart-guide-fab{visibility:hidden!important}',
         'html[data-native-shell="split"] .sidebar:not(.open){display:none!important}',
         'html[data-native-shell="split"] .app-main{margin-inline-start:0!important}'
       ].join('\n');
@@ -210,9 +288,13 @@ enum ShellScript {
             byKey[title].items.push({ id: id, label: text(el), active: el.getAttribute('aria-current') === 'page', badge: badgeOf(el) });
           });
         }
-        return { dock: dock, groups: groups };
+        var bellEl = document.querySelector('.notify-bell');
+        var bell = bellEl ? (num(bellEl.textContent) || 0) : -1;
+        var guideEl = document.querySelector('.smart-guide-fab');
+        var guide = guideEl ? (guideEl.querySelector('.smart-guide-fab-new, .smart-guide-fab-pulse') ? 1 : 0) : -1;
+        return { dock: dock, groups: groups, bell: bell, guide: guide };
       }
-      var last = '', timer = 0;
+      var last = '', timer = 0, lastMutation = Date.now();
       function send() {
         timer = 0;
         var json = JSON.stringify(read());
@@ -220,7 +302,115 @@ enum ShellScript {
         last = json;
         try { MH.nativeShell.postMessage(JSON.parse(json)); } catch (e) {}
       }
-      function schedule() { if (!timer) timer = setTimeout(send, 120); }
+      function schedule() { if (!timer) timer = setTimeout(function () { send(); postSignals(); }, 120); }
+      function post(msg) { try { MH.nativeShell.postMessage(msg); } catch (e) {} }
+      // ── Readings for the widgets: what the home screen itself shows (read-only) ──
+      function num(t) { var m = String(t || '').match(/\d+/); return m ? parseInt(m[0], 10) : null; }
+      function signals() {
+        var out = { seen: false, conflicts: null, readiness: null, headline: null };
+        var head = document.getElementById('dashboard-primary-decision');
+        if (head) { out.seen = true; out.headline = head.textContent.trim(); }
+        var strip = document.querySelector('.deck-signals');
+        if (strip) {
+          out.seen = true;
+          var managed = false;
+          strip.querySelectorAll('article').forEach(function (a) {
+            var label = ((a.querySelector(':scope > span') || {}).textContent || '').trim();
+            if (/الجاهزية/.test(label)) managed = true;
+            if (a.getAttribute('aria-busy') === 'true') return;
+            var value = num((a.querySelector(':scope > b, .signal-ring-row') || {}).textContent);
+            if (value === null) return;
+            if (/تعارض/.test(label)) out.conflicts = value;
+            if (/الجاهزية/.test(label)) out.readiness = value;
+          });
+          // The conflict tile only appears when there is one; for a role that sees readiness, absence means none.
+          if (managed && out.conflicts === null) out.conflicts = 0;
+        }
+        return out;
+      }
+      var lastSignals = '';
+      function postSignals() {
+        var s = signals();
+        if (!s.seen) return;
+        var key = JSON.stringify(s);
+        if (key === lastSignals) return;
+        lastSignals = key;
+        post({ kind: 'signals', signals: s });
+      }
+      var briefBusy = false;
+      function brief() {
+        if (briefBusy || !document.querySelector('.mobile-bottom-dock, #app-sidebar .side-nav')) return;
+        briefBusy = true;
+        fetch('/api/dashboard', { credentials: 'include', cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            briefBusy = false;
+            if (!d) return;
+            var today = (Array.isArray(d.today) ? d.today : []).map(function (r) {
+              return { id: Number(r.id) || 0, courseName: r.courseName || '', courseCode: r.courseCode || '',
+                       instructor: r.instructorName || '', room: [r.roomCode, r.roomHall].filter(Boolean).join(' · '),
+                       start: String(r.startTime || ''), end: String(r.endTime || '') };
+            });
+            post({ kind: 'briefing', term: (d.home && d.home.defaultTermName) || d.latestTermName || '',
+                   weekend: !!d.weekend, empty: !!(d.home && d.home.empty), today: today, signals: signals() });
+          })
+          .catch(function () { briefBusy = false; });
+      }
+      // ── Search index for Siri and Spotlight: the same lists the screens read, same session ──
+      function collect() {
+        function get(u) {
+          return fetch(u, { credentials: 'include' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+        }
+        function list(x, key) {
+          if (Array.isArray(x)) return x;
+          if (x && key && Array.isArray(x[key])) return x[key];
+          return [];
+        }
+        Promise.all([get('/api/courses'), get('/api/instructors'), get('/api/location-registry')]).then(function (res) {
+          var seen = {};
+          function uniq(kind, id) { var k = kind + ':' + id; if (seen[k]) return false; seen[k] = 1; return true; }
+          var courses = list(res[0]).filter(function (c) { return c && c.AdCourseId && uniq('c', c.AdCourseId); }).slice(0, 4000).map(function (c) {
+            return { id: String(c.AdCourseId), title: String(c.CourseName || c.CourseCode || ''), subtitle: String(c.CourseCode || '') };
+          });
+          var instructors = list(res[1]).filter(function (p) { return p && p.AdInstructorId && uniq('i', p.AdInstructorId); }).slice(0, 4000).map(function (p) {
+            return { id: String(p.AdInstructorId), title: String(p.AdInstructorName || ''), subtitle: '' };
+          });
+          var rooms = list(res[2], 'rooms').filter(function (r) { return r && r.id && r.active !== false && uniq('r', r.id); }).slice(0, 4000).map(function (r) {
+            var bits = [];
+            if (r.roomType) bits.push(String(r.roomType));
+            if (r.capacity) bits.push(String(r.capacity) + ' مقعداً');
+            return { id: String(r.id), title: String(r.canonicalCode || ''), subtitle: bits.join(' · ') };
+          });
+          post({ kind: 'index', courses: courses.filter(function (x) { return x.title; }),
+                 instructors: instructors.filter(function (x) { return x.title; }),
+                 rooms: rooms.filter(function (x) { return x.title; }) });
+        });
+      }
+      // ── Search with a term (Siri, Spotlight): open the web's own search and type it ──
+      function searchFor(q) {
+        window.__nativeShell.search();
+        var tries = 0;
+        (function fill() {
+          var input = document.querySelector('[role="dialog"] input[type="text"], [role="dialog"] input[type="search"], [role="dialog"] input:not([type])');
+          if (!input) { if (++tries < 40) setTimeout(fill, 75); return; }
+          var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+          setter.call(input, q);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.focus();
+        })();
+      }
+      // ── First paint: the native launch screen steps aside only when the page has drawn ──
+      function watchReady() {
+        var tries = 0;
+        (function look() {
+          var root = document.getElementById('root');
+          if (root && root.firstElementChild && !document.querySelector('#root > .app-boot, #root > [data-boot]')) {
+            requestAnimationFrame(function () { requestAnimationFrame(function () { post({ kind: 'ready' }); }); });
+            return;
+          }
+          if (++tries < 300) setTimeout(look, 100); else post({ kind: 'ready' });
+        })();
+      }
       function press(el) {
         if (!el) return false;
         var inert = el.closest('[inert]');
@@ -259,17 +449,33 @@ enum ShellScript {
           press(document.querySelector('.mobile-topbar button[aria-haspopup="dialog"]'))
             || press(document.querySelector('#app-sidebar .command-search'));
         },
-        refresh: function () { last = ''; schedule(); }
+        refresh: function () { last = ''; lastSignals = ''; schedule(); },
+        bell: function () { var b = document.querySelector('.notify-bell'); if (b) b.click(); },
+        guide: function () { var g = document.querySelector('.smart-guide-fab'); if (g) g.click(); },
+        brief: brief,
+        settled: function () {
+          var busy = document.querySelector('[aria-busy="true"], .button-spinner, [class*="skeleton"]');
+          return { quiet: Date.now() - lastMutation, busy: !!busy, title: document.title };
+        },
+        demo: function () {
+          var b = Array.prototype.find.call(document.querySelectorAll('button.demo-entry-link'), function (x) { return /تجربة/.test(x.textContent); });
+          if (b) { b.click(); return true; }
+          return false;
+        },
+        collect: collect,
+        searchFor: searchFor
       };
       function CSS_ESC(s) { return (window.CSS && CSS.escape) ? CSS.escape(String(s)) : String(s).replace(/"/g, '\\"'); }
       function start() {
         ensureStyle();
         place('__PLACEMENT__');
-        new MutationObserver(schedule).observe(document.body || root, {
+        new MutationObserver(function () { lastMutation = Date.now(); schedule(); }).observe(document.body || root, {
           subtree: true, childList: true, attributes: true,
           attributeFilter: ['class', 'aria-current', 'data-guide-dock', 'data-guide-target', 'aria-label']
         });
         schedule();
+        watchReady();
+        setTimeout(brief, 1500);
       }
       if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
     })();
@@ -327,7 +533,9 @@ final class WebSlotController: UIViewController {
         let b = web.view.bottomAnchor.constraint(equalTo: bottomAnchor)
         bottom = b
         NSLayoutConstraint.activate([
-            web.view.topAnchor.constraint(equalTo: placement == .stack ? view.safeAreaLayoutGuide.topAnchor : view.topAnchor),
+            // Inside the shell the page starts under the status bar, never behind it: the web
+            // header has no safe-area padding of its own. Signed out, the page is shown as before.
+            web.view.topAnchor.constraint(equalTo: placement == .bare ? view.topAnchor : view.safeAreaLayoutGuide.topAnchor),
             web.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             web.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             b
@@ -401,19 +609,38 @@ struct ShellRoot: View {
     @ObservedObject var model: ShellModel
     @Environment(\.horizontalSizeClass) private var sizeClass
 
+    @State private var curtain = true
+
     var body: some View {
-        Group {
-            if !model.signedIn {
-                WebSlot(placement: .bare).ignoresSafeArea()
-            } else if sizeClass == .regular {
-                SplitShell(model: model)
-            } else {
-                TabsShell(model: model)
+        ZStack {
+            Group {
+                if !model.signedIn {
+                    WebSlot(placement: .bare).ignoresSafeArea()
+                } else if sizeClass == .regular {
+                    SplitShell(model: model)
+                } else {
+                    TabsShell(model: model)
+                }
+            }
+            if curtain {
+                LaunchCurtain()
+                    .transition(.asymmetric(insertion: .identity,
+                                            removal: .opacity.combined(with: .scale(scale: 1.08))))
+                    .zIndex(1)
             }
         }
+        .onReceive(model.$pageReady) { ready in if ready { lift(after: 0.35) } }
+        .onAppear { lift(after: 15) }   // never hold the page hostage
         .tint(Color("ShellAccent"))
         .environment(\.layoutDirection, .rightToLeft)
         .environment(\.locale, Locale(identifier: "ar"))
+    }
+
+    private func lift(after delay: Double) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard curtain else { return }
+            withAnimation(.spring(response: 0.6, dampingFraction: 0.9)) { curtain = false }
+        }
     }
 }
 
@@ -442,6 +669,16 @@ struct TabsShell: View {
         }
         .onAppear { follow(model.dockActive) }
         .onReceive(model.$dockActive) { follow($0) }
+        .onReceive(model.$request) { r in
+            guard let r else { return }
+            let target = model.resolve(r.id)
+            if let tab = target.tab {
+                if selection == tab { model.openDock(tab) } else { choose(tab) }
+            } else if let menu = target.menu {
+                selection = ShellScript.moreID
+                morePath = [menu]
+            }
+        }
     }
 
     private func choose(_ new: String) {
@@ -470,6 +707,7 @@ struct MoreView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                TodaySection(model: model)
                 ForEach(model.groups) { group in
                     Section(group.title) {
                         ForEach(group.items) { item in
@@ -479,11 +717,15 @@ struct MoreView: View {
                 }
                 Section {
                     NavigationLink(value: ShellScript.fullMenuID) {
-                        Label("القائمة الكاملة والحساب", systemImage: ShellSymbols.symbol(for: ShellScript.fullMenuID))
+                        HStack(spacing: 12) {
+                            IconTile(symbol: ShellSymbols.symbol(for: ShellScript.fullMenuID), neutral: true)
+                            Text("القائمة الكاملة والحساب")
+                        }
                     }
                 } footer: {
                     Text("تبديل الصفة، البيئة التجريبية، الحساب وتسجيل الخروج — كما في قائمة الموقع.")
                 }
+                LiveToggleSection()
             }
             .navigationTitle("المزيد")
             .navigationDestination(for: String.self) { id in
@@ -492,15 +734,30 @@ struct MoreView: View {
                     .navigationTitle(model.label(for: id))
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
-                        ToolbarItem(placement: .primaryAction) {
+                        ToolbarItemGroup(placement: .primaryAction) {
                             Button { model.openSearch() } label: { Image(systemName: "magnifyingglass") }
                                 .accessibilityLabel("بحث شامل")
+                            if let fresh = model.guide {
+                                Button { selectionHaptic(); model.openGuide() } label: {
+                                    Image(systemName: "questionmark.circle")
+                                        .overlay(alignment: .topTrailing) {
+                                            if fresh { Circle().fill(Brand.gold).frame(width: 7, height: 7).offset(x: 2, y: -2) }
+                                        }
+                                }
+                                .accessibilityLabel("المرشد الذكي")
+                            }
+                            if let count = model.bell {
+                                Button { selectionHaptic(); model.openBell() } label: { BellGlyph(count: count) }
+                                    .accessibilityLabel(count > 0 ? "الإشعارات، \(count) جديدة" : "الإشعارات")
+                            }
                         }
                     }
                     .onAppear {
                         selectionHaptic()
                         if id == ShellScript.fullMenuID { model.openFullMenu() } else { model.openMenuItem(id) }
                     }
+                    // A new screen asked for while another is pushed is a new view, so it opens too.
+                    .id(id)
             }
         }
     }
@@ -509,8 +766,9 @@ struct MoreView: View {
 struct ShellRow: View {
     let item: ShellNavItem
     var body: some View {
-        HStack {
-            Label(item.label, systemImage: ShellSymbols.symbol(for: item.id))
+        HStack(spacing: 12) {
+            IconTile(symbol: ShellSymbols.symbol(for: item.id))
+            Text(item.label)
             Spacer(minLength: 8)
             if item.badge > 0 {
                 Text(item.badge > 99 ? "99+" : "\(item.badge)")
@@ -529,19 +787,30 @@ struct SplitShell: View {
     @ObservedObject var model: ShellModel
     @State private var visibility: NavigationSplitViewVisibility = .all
     @State private var hingeSidebarWidth: CGFloat?
+    @State private var width: CGFloat = 0
+
+    /// Too narrow for the sidebar and the page side by side (an iPad in portrait, a
+    /// narrow Stage Manager window): the sidebar slides over the page, so it gives the
+    /// page back once a destination is chosen. A hinge always keeps both columns.
+    private var overlaysPage: Bool { width > 0 && width < 1000 && hingeSidebarWidth == nil }
 
     var body: some View {
         NavigationSplitView(columnVisibility: $visibility) {
             List(selection: Binding(get: { model.menuActive }, set: choose)) {
+                TodaySection(model: model)
                 ForEach(model.groups) { group in
                     Section(group.title) {
                         ForEach(group.items) { item in ShellRow(item: item).tag(Optional(item.id)) }
                     }
                 }
                 Section {
-                    Label("القائمة الكاملة والحساب", systemImage: ShellSymbols.symbol(for: ShellScript.fullMenuID))
-                        .tag(Optional(ShellScript.fullMenuID))
+                    HStack(spacing: 12) {
+                        IconTile(symbol: ShellSymbols.symbol(for: ShellScript.fullMenuID), neutral: true)
+                        Text("القائمة الكاملة والحساب")
+                    }
+                    .tag(Optional(ShellScript.fullMenuID))
                 }
+                LiveToggleSection()
             }
             .navigationTitle("SCHEDULE")
             .toolbar {
@@ -557,12 +826,27 @@ struct SplitShell: View {
                 .toolbar(.hidden, for: .navigationBar)
         }
         .background(HingeReader(sidebarWidth: $hingeSidebarWidth))
+        .background(GeometryReader { g in
+            Color.clear
+                .onAppear { width = g.size.width; if overlaysPage { visibility = .detailOnly } }
+                .onChange(of: g.size.width) { w in
+                    width = w
+                    visibility = overlaysPage ? .detailOnly : .all
+                }
+                .onChange(of: hingeSidebarWidth) { _ in visibility = overlaysPage ? .detailOnly : .all }
+        })
+        .onReceive(model.$request) { r in
+            guard let r else { return }
+            let target = model.resolve(r.id)
+            if let menu = target.menu { choose(menu) } else if let tab = target.tab { model.openDock(tab) }
+        }
     }
 
     private func choose(_ id: String?) {
         guard let id, id != model.menuActive else { return }
         selectionHaptic()
         if id == ShellScript.fullMenuID { model.openFullMenu() } else { model.openMenuItem(id) }
+        if overlaysPage { withAnimation(.easeInOut(duration: 0.25)) { visibility = .detailOnly } }
     }
 }
 
@@ -610,10 +894,262 @@ struct HingeReader: UIViewRepresentable {
     }
 }
 
+/// The native bell under the navigation bar, with the web's own unread count.
+struct BellGlyph: View {
+    let count: Int
+    var body: some View {
+        Image(systemName: count > 0 ? "bell.badge" : "bell")
+            .symbolRenderingMode(count > 0 ? .palette : .monochrome)
+            .foregroundStyle(Brand.warning, Color.accentColor)
+            .overlay(alignment: .topLeading) {
+                if count > 0 {
+                    Text(count > 99 ? "99+" : "\(count)")
+                        .font(.system(size: 10, weight: .bold).monospacedDigit())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 4).padding(.vertical, 1)
+                        .background(Capsule().fill(Brand.warning))
+                        .offset(x: -9, y: -8)
+                        .contentTransition(.numericText())
+                }
+            }
+    }
+}
+
+/// One quiet tile per destination: brand green for every screen (color carries meaning elsewhere),
+/// neutral grey for the account row.
+struct IconTile: View {
+    let symbol: String
+    var neutral = false
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 29
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: side * 0.5, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: side, height: side)
+            .background(
+                RoundedRectangle(cornerRadius: side * 0.26, style: .continuous)
+                    .fill((neutral ? Color.gray : Color("ShellAccent")).gradient)
+            )
+            .accessibilityHidden(true)
+    }
+}
+
+/// The native «اليوم» card above the destinations, from the home screen's last reading.
+struct TodaySection: View {
+    @ObservedObject var model: ShellModel
+    @ObservedObject private var companion = Companion.shared
+
+    var body: some View {
+        if let b = companion.briefing {
+            Section {
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    Button {
+                        selectionHaptic()
+                        model.open("schedules")
+                    } label: {
+                        TodayCard(briefing: b, now: context.date)
+                    }
+                    .buttonStyle(PressScale())
+                }
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                .listRowBackground(Color.clear)
+            }
+            .transition(.opacity.combined(with: .move(edge: .top)))
+        }
+    }
+}
+
+/// A soft press: the card sinks a little under the finger.
+struct PressScale: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+struct LiveToggleSection: View {
+    @ObservedObject private var companion = Companion.shared
+    var body: some View {
+        if LiveSupport.available {
+            Section {
+                Toggle(isOn: $companion.liveEnabled) {
+                    HStack(spacing: 12) {
+                        IconTile(symbol: "lock.iphone")
+                        Text("المحاضرة التالية على شاشة القفل")
+                    }
+                }
+                .onChange(of: companion.liveEnabled) { _ in selectionHaptic() }
+            } footer: {
+                Text("تظهر قبل بدئها بثلاث ساعات، مع عدٍّ تنازلي في Dynamic Island، وتختفي بانتهائها.")
+            }
+        }
+    }
+}
+
+enum LiveSupport {
+    static var available: Bool {
+        #if canImport(ActivityKit)
+        if #available(iOS 16.2, *) { return ActivityAuthorizationInfo().areActivitiesEnabled }
+        #endif
+        return false
+    }
+}
+
+#if DEBUG
+/// Debug-only page tour for visual review (launch with `-ShellTour YES`): opens every
+/// destination the role has, waits for the page to settle, then writes `tour/ready`
+/// in the app's Documents and waits for the reviewer's `tour/next` before moving on.
+/// Not compiled into release builds.
+@MainActor
+enum ShellTour {
+    static var running = false
+
+    static func startIfAsked() {
+        guard UserDefaults.standard.bool(forKey: "ShellTour"), !running else { return }
+        running = true
+        Task { await run() }
+    }
+
+    private static var dir: URL {
+        let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("tour")
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }
+
+    private static func js(_ code: String) async -> Any? {
+        guard let web = ShellModel.shared.bridge.webView else { return nil }
+        return try? await web.evaluateJavaScript(code)
+    }
+
+    private static func pause(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1_000_000_000)) }
+
+    private static func settle() async {
+        await pause(2.0)
+        for _ in 0..<40 {
+            if let d = await js("window.__nativeShell && window.__nativeShell.settled()") as? [String: Any],
+               let quiet = d["quiet"] as? Double, quiet > 1500, (d["busy"] as? Bool) != true { break }
+            await pause(0.5)
+        }
+        await pause(0.8)
+    }
+
+    private static func handshake(_ name: String) async {
+        let ready = dir.appendingPathComponent("ready"), next = dir.appendingPathComponent("next")
+        try? FileManager.default.removeItem(at: next)
+        try? name.write(to: ready, atomically: true, encoding: .utf8)
+        NSLog("[ShellTour] ready %@", name)
+        for _ in 0..<600 {   // up to 5 minutes for the reviewer
+            if FileManager.default.fileExists(atPath: next.path) { break }
+            await pause(0.5)
+        }
+        try? FileManager.default.removeItem(at: next)
+        try? FileManager.default.removeItem(at: ready)
+    }
+
+    private static let deep = UserDefaults.standard.bool(forKey: "ShellTourDeep")
+
+    private static let scrollJS = """
+    (function(i){var el=document.scrollingElement;var m=document.querySelector('.app-main');
+    if(m&&m.scrollHeight>m.clientHeight+20&&/(auto|scroll)/.test(getComputedStyle(m).overflowY))el=m;
+    var before=el.scrollTop;el.scrollTo({top:i*el.clientHeight*0.85,behavior:'instant'});return Math.round(el.scrollTop-before);})
+    """
+
+    private static let tabsJS = """
+    (function(){return [].filter.call(document.querySelectorAll('.app-main [role=tab]'),function(x){return x.offsetParent!==null})
+    .map(function(x){return (x.getAttribute('aria-label')||x.textContent||'').trim().replace(/\\s+/g,' ').slice(0,30)})})()
+    """
+
+    /// Wait until the page itself says the destination is the open one.
+    private static func waitActive(_ id: String) async {
+        let model = ShellModel.shared
+        let bare = id.hasPrefix("page.") ? String(id.dropFirst(5)) : id
+        for _ in 0..<40 {
+            if model.dockActive == bare || model.menuActive == id || model.menuActive == "page." + bare { break }
+            await pause(0.5)
+        }
+    }
+
+    /// The page, then two screens further down, then each of its own tabs.
+    private static func capture(_ base: String) async {
+        await handshake(base)
+        guard deep else { return }
+        for i in 1...3 {
+            let moved = await js("\(scrollJS)(\(i))") as? Double ?? 0
+            if moved < 40 { break }
+            await pause(1.2)
+            await handshake("\(base)-s\(i)")
+        }
+        _ = await js("\(scrollJS)(0)")
+        let labels = await js(tabsJS) as? [String] ?? []
+        for (j, label) in labels.enumerated().prefix(8) where j > 0 {
+            _ = await js("(function(){var t=[].filter.call(document.querySelectorAll('.app-main [role=tab]'),function(x){return x.offsetParent!==null});if(t[\(j)])t[\(j)].click();})()")
+            await settle()
+            let safe = label.replacingOccurrences(of: "/", with: "-")
+            await handshake("\(base)-t\(j)-\(safe)")
+        }
+        if labels.count > 1 {
+            _ = await js("(function(){var t=[].filter.call(document.querySelectorAll('.app-main [role=tab]'),function(x){return x.offsetParent!==null});if(t[0])t[0].click();})()")
+            await pause(1)
+        }
+    }
+
+    private static func run() async {
+        let model = ShellModel.shared
+        // Sign in to the demo environment if the page is on its sign-in screen.
+        for _ in 0..<120 where !model.signedIn {
+            _ = await js("window.__nativeShell && window.__nativeShell.demo()")
+            await pause(1)
+        }
+        guard model.signedIn else { return }
+        await settle()
+        // The web's first-run introduction covers every page on a fresh device: skip it with
+        // its own «تخطّي» button, as a person would.
+        for _ in 0..<3 {
+            let skipped = await js("""
+            (() => { const b = [...document.querySelectorAll('button, a')].find(x => x.offsetParent && /^\\s*تخط(ّ)?ي\\s*$/.test(x.textContent || ''));
+                     if (b) { b.click(); return true } return false })()
+            """) as? Bool ?? false
+            if !skipped { break }
+            await pause(1)
+        }
+        await settle()
+        await capture("00-home")
+        let tabs = model.tabs
+        var seen = Set<String>()
+        var n = 1
+        for item in tabs {
+            seen.insert(item.id)
+            model.open(item.id)
+            await waitActive(item.id)
+            await settle()
+            await capture(String(format: "%02d-tab-%@", n, item.id)); n += 1
+        }
+        for item in model.groups.flatMap(\.items) {
+            let bare = item.id.hasPrefix("page.") ? String(item.id.dropFirst(5)) : item.id
+            if seen.contains(bare) && model.tabs.isEmpty == false { continue }
+            seen.insert(bare)
+            model.open(item.id)
+            await waitActive(item.id)
+            await settle()
+            await capture(String(format: "%02d-menu-%@", n, item.id)); n += 1
+        }
+        model.open(ShellScript.fullMenuID)
+        await settle()
+        await handshake(String(format: "%02d-fullmenu", n))
+        try? "done".write(to: dir.appendingPathComponent("done"), atomically: true, encoding: .utf8)
+        NSLog("[ShellTour] done")
+    }
+}
+#endif
+
 /// Root view controller for the scene.
 final class ShellHostingController: UIHostingController<ShellRoot> {
     init() {
         super.init(rootView: ShellRoot(model: ShellModel.shared))
+        // The page handles the keyboard itself, as it did before the shell: SwiftUI's own
+        // keyboard avoidance left WebKit drawing only part of the login page.
+        if #available(iOS 16.4, *) { safeAreaRegions = .container }
     }
     @MainActor required dynamic init?(coder: NSCoder) { fatalError() }
 
@@ -621,5 +1157,24 @@ final class ShellHostingController: UIHostingController<ShellRoot> {
         super.viewDidLoad()
         view.semanticContentAttribute = .forceRightToLeft
         view.backgroundColor = UIColor(named: "ShellBackground") ?? .systemBackground
+    }
+
+    // iPad keyboards and the Mac menu bar: ⌘F for search, ⌘1…⌘9 for the main destinations.
+    override var keyCommands: [UIKeyCommand]? {
+        let model = ShellModel.shared
+        guard model.signedIn else { return nil }
+        var list = [UIKeyCommand(title: "بحث شامل", action: #selector(searchKey), input: "f", modifierFlags: .command)]
+        let destinations = model.tabs.isEmpty ? Array(model.groups.flatMap(\.items)) : model.tabs
+        for (i, item) in destinations.prefix(9).enumerated() {
+            list.append(UIKeyCommand(title: item.label, action: #selector(destinationKey(_:)),
+                                     input: "\(i + 1)", modifierFlags: .command, propertyList: item.id))
+        }
+        return list
+    }
+
+    @objc private func searchKey() { ShellModel.shared.openSearch() }
+
+    @objc private func destinationKey(_ command: UIKeyCommand) {
+        if let id = command.propertyList as? String { ShellModel.shared.open(id) }
     }
 }

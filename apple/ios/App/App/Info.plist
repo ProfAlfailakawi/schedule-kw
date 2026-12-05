@@ -27,6 +27,17 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.dralfailakawi.schedule.shell</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>schedulekw</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
@@ -35,16 +46,18 @@
 	<string>public.app-category.education</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>يُستخدم لحفظ الصور أو الملفات التي تختار حفظها فقط.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>يُستخدم عند اختيارك التقاط صورة أو مسح رمز داخل التطبيق فقط.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>يُستخدم للوصول إلى الصور والملفات التي تختارها بنفسك لرفعها داخل التطبيق، ولا يُقرأ شيء آخر من مكتبتك.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>يُستخدم الميكروفون عند اختيارك الإملاء الصوتي أو التسجيل داخل التطبيق فقط.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>يُستخدم لحفظ الصور أو الملفات التي تختار حفظها فقط.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>يُستخدم للوصول إلى الصور والملفات التي تختارها بنفسك لرفعها داخل التطبيق، ولا يُقرأ شيء آخر من مكتبتك.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>يُستخدم التعرّف على الكلام لتحويل صوتك إلى نص عندما تختار الإملاء الصوتي فقط.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
