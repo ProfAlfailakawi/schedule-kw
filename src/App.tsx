@@ -1195,12 +1195,31 @@ export default function App() {
     [usage, setUsage] = useState<Record<string, number>>({}),
     [entityFavorites, setEntityFavorites] = useState<FavoriteEntity[]>([]);
   const searchInput = useRef<HTMLInputElement | null>(null);
-
+  /** عنوان الشاشة في ترويسة الجوال المضغوطة: يُقرأ من عنصر القائمة الجانبية النشط نفسه. */
+  const [screenTitle, setScreenTitle] = useState("");
   useEffect(() => {
-    document.documentElement.dataset.theme = "light";
-    document.documentElement.style.colorScheme = "light";
-    safeStorage.set("schedule-theme", "light");
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#f2f3ef");
+    const read = () => {
+      const label = document.querySelector<HTMLElement>('#app-sidebar .side-nav-link[aria-current="page"]')?.getAttribute("aria-label") || "";
+      setScreenTitle(label);
+    };
+    read();
+    const t = window.setTimeout(read, 400);
+    return () => window.clearTimeout(t);
+  }, [activeView]);
+
+  /* مساحة العمل تتبع وضع الجهاز (فاتح/داكن) وتتغيّر معه لحظةَ تغيّره. */
+  useEffect(() => {
+    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const theme = media?.matches ? "dark" : "light";
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme;
+      safeStorage.set("schedule-theme", theme);
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#080c0b" : "#f2f3ef");
+    };
+    apply();
+    media?.addEventListener?.("change", apply);
+    return () => media?.removeEventListener?.("change", apply);
   }, []);
   // On phones the master list and its detail panel stack in one column, so
   // tapping a row updated a panel far below the fold and the tap read as nothing
@@ -2529,9 +2548,10 @@ export default function App() {
           className="mobile-brand"
           onClick={() => go("dashboard")}
           aria-label="العودة إلى لوحة العمل"
+          data-guide-ignore="شعارُ الترويسة يعود إلى الرئيسية؛ وجهتُها مسجّلة باسم page.dashboard"
           aria-current={activeView === "dashboard" ? "page" : undefined}
         >
-          SCHEDULE
+          {screenTitle && activeView !== "dashboard" ? <span className="mobile-screen-title">{screenTitle}</span> : "SCHEDULE"}
         </button>
         {scopeContext?.department ? <small className="mobile-scope">{scopeContext.department}</small> : null}
         </div>
@@ -2971,6 +2991,16 @@ export default function App() {
               searchViews.includes(activeView as ReportMode) ||
               reportViews.includes(activeView as ReportMode)
             }
+          />
+        ) : null}
+        {allowed.schedule ? (
+          <MobileDockLink
+            activeView={activeView}
+            onGo={go}
+            view="intelligence"
+            icon={<BrainCircuit />}
+            label="الذكاء"
+            active={activeView === "intelligence" || activeView === "timeMachine"}
           />
         ) : null}
         <button
