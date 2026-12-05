@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import CoreSpotlight
 
 /// Hands a validated Universal Link to the web view. A link that arrives before the
 /// web view exists (cold launch) waits in `pending` until the view controller is ready.
@@ -19,22 +20,62 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = MainViewController()
+        // SwiftUI shell (tab bar / sidebar) around the single Capacitor web view.
+        #if DEBUG
+        // Debug-only comparison switch: launch with `-NativeShellOff YES` to see the previous root.
+        if UserDefaults.standard.bool(forKey: "NativeShellOff") {
+            window?.rootViewController = MainViewController()
+        } else {
+            window?.rootViewController = ShellHostingController()
+        }
+        #else
+        window?.rootViewController = ShellHostingController()
+        #endif
         window?.makeKeyAndVisible()
 
         if let url = connectionOptions.userActivities.lazy.compactMap({ AppLinkLogic.destination(for: $0) }).first {
             AppLinkRouter.route(url)
         }
+        // Cold start from a widget, Spotlight or a shortcut: the shell opens it once the page is signed in.
+        for context in connectionOptions.urlContexts { _ = NativeEntry.open(context.url) }
+        for activity in connectionOptions.userActivities { _ = NativeEntry.continueActivity(activity) }
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
-        SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
+        // schedulekw://open/<screen> (widgets, Live Activity) is the shell's own; every other URL goes on as before.
+        let others = URLContexts.filter { !NativeEntry.open($0.url) }
+        if !others.isEmpty { SceneDelegateProxy.shared.scene(scene, openURLContexts: others) }
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        if NativeEntry.continueActivity(userActivity) { return }
         if let url = AppLinkLogic.destination(for: userActivity) { AppLinkRouter.route(url) }
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        Companion.shared.becameActive()
+    }
+}
+
+/// Entries that belong to the native shell: widget and Live Activity links, Spotlight results.
+enum NativeEntry {
+    static let scheme = "schedulekw"
+
+    @MainActor
+    static func open(_ url: URL) -> Bool {
+        guard url.scheme == scheme else { return false }
+        let id = url.pathComponents.dropFirst().first ?? url.host ?? ""
+        if !id.isEmpty, id != "open" { ShellModel.shared.open(id) }
+        return true
+    }
+
+    @MainActor
+    static func continueActivity(_ activity: NSUserActivity) -> Bool {
+        guard activity.activityType == CSSearchableItemActionType,
+              let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String else { return false }
+        return SpotlightIndex.open(id)
     }
 }
