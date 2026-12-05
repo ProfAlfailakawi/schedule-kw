@@ -139,6 +139,10 @@ final class ShellModel: ObservableObject {
         if b != bell { bell = b }
         let g = (dict["guide"] as? Int).flatMap { $0 < 0 ? nil : $0 > 0 }
         if g != guide { guide = g }
+        // The menu bar lists the destinations: rebuild it whenever they change.
+        if newDock.map(\.id) != dock.map(\.id) || newGroups.map(\.id) != groups.map(\.id) {
+            DispatchQueue.main.async { UIMenuSystem.main.setNeedsRebuild() }
+        }
         if newDock != dock { dock = newDock }
         if newGroups != groups { groups = newGroups }
         if wasSignedIn && !signedIn { Companion.shared.maybeSignedOut() }
@@ -1288,5 +1292,56 @@ final class ShellHostingController: UIHostingController<ShellRoot> {
 
     @objc private func destinationKey(_ command: UIKeyCommand) {
         if let id = command.propertyList as? String { ShellModel.shared.open(id) }
+    }
+}
+
+
+// MARK: - Menu bar (Mac) and keyboard shortcuts (iPad, Mac)
+
+/// «انتقال» in the Mac menu bar, also listed when ⌘ is held on an iPad keyboard. Built from
+/// the destinations the signed-in role actually has, rebuilt whenever they change.
+@MainActor
+enum ShellMenu {
+    static let identifier = UIMenu.Identifier("com.dralfailakawi.schedule.go")
+
+    static func build(_ builder: UIMenuBuilder) {
+        let model = ShellModel.shared
+        guard builder.system == .main, model.signedIn else { return }
+
+        let tabs: [UIMenuElement] = model.tabs.prefix(9).enumerated().map { i, item in
+            UIKeyCommand(title: item.label, image: UIImage(systemName: ShellSymbols.symbol(for: item.id)),
+                         action: #selector(AppDelegate.shellOpen(_:)), input: "\(i + 1)",
+                         modifierFlags: .command, propertyList: item.id)
+        }
+        var tools: [UIMenuElement] = [
+            UIKeyCommand(title: "بحث شامل", image: UIImage(systemName: "magnifyingglass"),
+                         action: #selector(AppDelegate.shellSearch(_:)), input: "k", modifierFlags: .command)
+            // ⌃⌘S is the system's own Show/Hide Sidebar (View menu); repeating it makes UIKit
+            // reject this whole menu, so the sidebar keeps the system command.
+        ]
+        if model.bell != nil {
+            tools.insert(UIKeyCommand(title: "الإشعارات", image: UIImage(systemName: "bell"),
+                                      action: #selector(AppDelegate.shellBell(_:)), input: "n",
+                                      modifierFlags: [.command, .shift]), at: 1)
+        }
+        // Every other destination, grouped as in the sidebar: nothing is out of reach from the menu bar.
+        // UIKit drops a menu that lists one action with the same value twice: a destination
+        // already under ⌘1–⌘9 is not repeated here.
+        let shortcutIDs = Set(model.tabs.prefix(9).map(\.id))
+        var seen = shortcutIDs
+        let groups: [UIMenuElement] = model.groups.compactMap { g in
+            let items = g.items.filter { seen.insert($0.id).inserted }.map { item in
+                UICommand(title: item.label, image: UIImage(systemName: ShellSymbols.symbol(for: item.id)),
+                          action: #selector(AppDelegate.shellOpen(_:)), propertyList: item.id)
+            }
+            return items.isEmpty ? nil : UIMenu(title: g.title, children: items)
+        }
+        let menu = UIMenu(title: "انتقال", identifier: identifier, children: [
+            UIMenu(options: .displayInline, children: tabs),
+            UIMenu(options: .displayInline, children: tools),
+            UIMenu(title: "كل الشاشات", children: groups)
+        ])
+        builder.remove(menu: identifier)
+        builder.insertSibling(menu, afterMenu: .view)
     }
 }
