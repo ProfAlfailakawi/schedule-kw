@@ -251,6 +251,9 @@ export class PulseScene {
   private markerHas = false;
   private lastInput = 0;
   private homePol = 1.3;
+  /** الشاشة الطويلة (الهاتف): الكاميرا أعلى قليلاً والمباني في عمود. */
+  private narrowView = false;
+  private worldScale = 1;
   /** «قبل وبعد»: موضع الفاصل 0–1 من يسار اللوحة؛ يساره «بعد» ويمينه «قبل». null = لا فاصل. */
   private split: number | null = null;
   /** «ضمّ المساء»: لافتة «يبقى مضاءً» على كل طابقٍ يبقى، ومزاج الطوابق مفعّل أم لا. */
@@ -377,6 +380,7 @@ export class PulseScene {
   private build(layout: PulseLayout) {
     /* العالم نفسه الذي في مستكشف المباني، بمقياس هذا المجسّم: سماءٌ تتبع الساعة، وساحةٌ مصقولة، ومدينةٌ بعيدة. */
     const scale = THREE.MathUtils.clamp(Math.max(layout.width, layout.depth) / 15, 2.4, 9);
+    this.worldScale = scale;
     this.camera.far = Math.max(600, 230 * scale); this.camera.updateProjectionMatrix();
     this.world = new CampusWorld(this.scene, this.renderer, this.camera, { center: new THREE.Vector3(layout.cx, -0.16, layout.cz), scale, lowPower: this.lowPower, azimuth: 0.38, fov: this.camera.fov, mirror: 0.2 });
     this.world.setTime(10 * 60);
@@ -577,14 +581,14 @@ export class PulseScene {
   /** دوران العرض: 0 أول اليوم و1 آخره؛ null ينهيه ويعيد المنظر. */
   cinema(progress: number | null) {
     if (progress == null) {
-      if (this.cineOn && !this.cineFree && !this.spot) this.azT = this.homePol < 1 ? 0.22 : 0.38;
+      if (this.cineOn && !this.cineFree && !this.spot) this.azT = this.narrowView ? 0.22 : 0.38;
       this.cineOn = false; this.cineFree = false;
       this.kick();
       return;
     }
     if (!this.cineOn) { this.cineOn = true; this.cineFree = false; }
     if (!this.cineFree && !this.opts.reduced && !this.spot) {
-      const sweep = this.homePol < 1 ? 0.26 : 0.52;
+      const sweep = this.narrowView ? 0.26 : 0.52;
       this.azT = sweep - 2 * sweep * THREE.MathUtils.clamp(progress, 0, 1);
     }
     this.kick();
@@ -723,7 +727,7 @@ export class PulseScene {
   resetView() {
     if (this.interior && this.mode === "inside") { this.interior.reset(); this.kick(); return; }
     this.spot = false;
-    this.azT = this.homePol < 1 ? 0.22 : 0.38; this.polT = this.homePol; this.radiusT = this.fitRadius;
+    this.azT = this.narrowView ? 0.22 : 0.38; this.polT = this.homePol; this.radiusT = this.fitRadius;
     this.targetT.copy(this.home);
     if (this.nbWanted && this.nbLayout) this.includeNeighbour();
     this.kick();
@@ -1133,7 +1137,7 @@ export class PulseScene {
     const span = Math.max(width + 4, depth * 0.8 + 4);
     const byW = span / 2 / Math.tan(hfov / 2);
     /* الشاشة الطويلة تنظر من أعلى (pol أصغر)، فيدخل عمق المباني في الارتفاع كله. */
-    const byH = (height + depth * (this.homePol < 1 ? 0.95 : 0.5) + 4) / 2 / Math.tan(vfov / 2);
+    const byH = (height + depth * (this.narrowView ? 0.95 : 0.5) + 4) / 2 / Math.tan(vfov / 2);
     return Math.max(14, Math.max(byW, byH) * 1.12);
   }
 
@@ -1172,9 +1176,12 @@ export class PulseScene {
     this.project();
     const L = this.opts.layout;
     const first = !this.sized;
-    if (first && (this.opts.topDown || this.camera.aspect < 0.9)) { this.homePol = 0.72; this.pol = this.polT = 0.72; this.az = this.azT = 0.22; }
+    if (first && (this.opts.topDown || this.camera.aspect < 0.9)) { this.narrowView = true; this.homePol = 0.95; this.pol = this.polT = 0.95; this.az = this.azT = 0.22; }
     const ratio = this.radiusT / this.fitRadius;
     this.fitRadius = this.fitExact(L.cx - L.width / 2 - 0.4, L.cx + L.width / 2 + 0.4, L.cz - L.depth / 2 - 0.4, L.cz + L.depth / 2 + 0.4, L.height, this.home);
+    /* ضباب الأفق يبدأ خلف المباني من بُعد الكاميرا، كما في المستكشف: لا يغسل النوافذ على الهاتف البعيد. */
+    this.world.fog.near = this.fitRadius * 1.1;
+    this.world.fog.far = this.fitRadius * 1.1 + 74 * this.worldScale;
     /* اللافتات تكبر مع اللوحة: مقروءةٌ على الحاسوب الكبير، ولا تزحم الهاتف. */
     this.opts.labels.style.setProperty("--hp-tag-size", `${THREE.MathUtils.clamp(Math.round(this.W / 82), 11, 16)}px`);
     /* أول قياسٍ يضع الكاميرا مباشرةً؛ وما بعده يحفظ نسبة التقريب التي اختارها القارئ. */
@@ -1393,7 +1400,7 @@ export class PulseScene {
       if (mark) fillMat.color.lerp(mark, 0.78);
       fillMat.emissive.copy(fillMat.color);
       /* الحالة ضوء: القاعة تتوهّج بلون ملاءمتها (والتوهّج الحقيقي يلتقطه على الأجهزة القادرة). */
-      fillMat.emissiveIntensity = (0.32 + (v.pulse || mark ? breathe : 0) * 0.5 + (sel ? 0.2 : 0) + (hov ? 0.1 : 0)) * (v.dim ? 0.5 : 1) * (1 + 0.4 * this.world.night);
+      fillMat.emissiveIntensity = (0.32 + (v.pulse || mark ? breathe : 0) * 0.5 + (sel ? 0.2 : 0) + (hov ? 0.1 : 0)) * (v.dim ? 0.5 : this.world.composer ? 1 : 1.7) * (1 + 0.4 * this.world.night);
       fillMat.opacity = (v.dim ? 0.35 : 0.95) * fade * fk * (level > 0.01 ? 1 : 0);
       rig.fill.scale.y = Math.max(0.001, level * HALL_H * 0.86);
       const shell = rig.shell.material;
@@ -1406,7 +1413,7 @@ export class PulseScene {
       rig.edges.material.opacity = fade * fk * (sel || flash ? 1 : mark ? 0.6 + 0.4 * breathe : v.glow ? 0.55 + 0.45 * breathe : hov ? 0.85 : 0);
       rig.edges.visible = rig.edges.material.opacity > 0.01;
       /* النافذة تضيء بلون ملاءمة القاعة نفسه، والوهج فوق المضغوطة والمختارة. */
-      if (v.occupied) rig.win.material.color.copy(color).lerp(WINDOW_WARM, 0.1).multiplyScalar(v.dim ? 0.55 : 0.95 + 0.15 * this.world.night);
+      if (v.occupied) rig.win.material.color.copy(color).lerp(WINDOW_WARM, 0.1).multiplyScalar(v.dim ? 0.55 : (this.world.composer ? 0.95 : 1.25) + 0.15 * this.world.night);
       else rig.win.material.color.setHex(0x78bdb2);
       rig.win.material.opacity = winO;
       rig.halo.material.color.copy(mark && !sel ? mark : sel && !v.pulse ? BRASS : color);
@@ -1436,7 +1443,7 @@ export class PulseScene {
       /* زجاج القاعة الفارغة هادئٌ معتم، والمشغولة نافذتها ضوءٌ بلون حالتها — كنوافذ المستكشف. */
       rig.winO += (((v.occupied ? (v.dim ? 0.5 : 0.95) : 0.4) * fade * rig.fadeK * rig.presK) - rig.winO) * ck;
       /* الهاتف بلا توهّجٍ حقيقي: هالةٌ رخيصة بلون الحالة فوق كل قاعةٍ مشغولة. */
-      const soft = !this.world.composer && v.occupied && !v.dim ? 0.2 + 0.12 * this.world.night : 0;
+      const soft = !this.world.composer && v.occupied && !v.dim ? 0.5 + 0.2 * this.world.night : 0;
       rig.haloO += (((v.mark != null ? 0.5 + 0.4 * breathe : v.pulse ? 0.35 + 0.35 * breathe : sel ? 0.28 : soft) * fade * rig.fadeK) - rig.haloO) * ck;
       paint(rig, v, rig.level, rig.color, rig.winO, rig.haloO, fade, flash);
       /* «قبل وبعد»: الحالة الأخرى تتبع الساعة بتخفيفها هي. */
