@@ -716,6 +716,17 @@ check(/تقدير/.test(pulse), "عدد الطلبة موسومٌ بأنه تق�
   check(/const target = \(\) => \(activeKind === "evening" \? 0\.9 : councilWide \? councilMidRef\.current : 0\.5\)/.test(src) && /setSplit\(0\.04 \+ \(target\(\) - 0\.04\) \* e\)/.test(src), "انزلاق الفاصل يقرأ الهدف في كل إطار");
   check(/if \(!councilWide \|\| !planId \|\| activeKind === "evening" \|\| splitAnimating\.current\) return;\s*setSplit\(councilMid\);/.test(src) && /\}, \[councilMid\]\);/.test(src), "قياسٌ يصل بعد الانزلاق يضع الفاصل في منتصف المشهد الجديد");
 }
+/* «اللوحة تتنفّس» (FR-SCH-107): ما يلزم الآن ظاهر، والباقي عند الطلب — ولا تسقط وظيفة. */
+{
+  const css = read("src/components/hallPulse/hallPulse.css");
+  check(/type SheetDetent = "peek" \| "half" \| "full"/.test(pulse) && /const query = "\(max-width: 900px\)"/.test(pulse) && /\.hp-stage\.is-sheet \.hp-side\.hp-sheet\{position:absolute/.test(css), "الهاتف والدوو: لوحةٌ سفلية بثلاث وقفات فوق المجسّم");
+  check(/onPointerMove=\{onGrabMove\}/.test(pulse) && /const best = order\.reduce/.test(pulse) && /aria-expanded=\{sheet !== "peek"\} onClick=\{cycleSheet\}/.test(pulse), "المقبض يُسحب ويستقرّ على أقرب وقفة، ويُضغط بديلاً عن السحب");
+  check(/aria-controls="hp-legend-pop"/.test(pulse) && /\{infoOpen \? \(/.test(pulse) && /عدد الطلبة تقدير/.test(pulse), "مفتاح الألوان وملاحظة التقدير خلف ⓘ، باقيان");
+  check(/HALL_TABS\.filter\(t => t\.key !== "where" \|\| whereBlock\)/.test(pulse) && /if \(pending \|\| borrow\) setHallTab\("where"\)/.test(pulse) && /role="tablist"/.test(pulse), "تفاصيل القاعة تبويبات، و«أين تذهب» حين يلزم ويُفتح وحده مع المراجعة والاستعارة");
+  check(/className="hp-req-badge"/.test(pulse) && /setReqOpen\(true\)/.test(pulse) && /regLayer\.noHall\.map\(item => regLine\(item, undefined, !item\.done\)\)/.test(pulse), "«بلا قاعة» شارةٌ على المسرح تفتح قائمتها بأزرار النسخ نفسها");
+  check(/className="hp-days-thumb"/.test(pulse) && /aria-label=\{playing \|\| cine === "run" \? "أوقف" : "شغّل اليوم"\}/.test(pulse), "شريطٌ واحد: التشغيل زرّ أيقونة باسمه، والأيام شريحةٌ منزلقة");
+  check(/@media \(prefers-reduced-motion:reduce\)\{\s*\.hp-stage\.is-sheet \.hp-side\.hp-sheet,\.hp-days-thumb,\.hp-now-caret\{transition:none\}/.test(css), "تقليل الحركة: اللوحة والشريحة بلا نابض");
+}
 const reportsRoutes = read("src/server/routes/reportsRoutes.ts");
 const barterRoutes = read("src/server/routes/hallBarterRoutes.ts");
 const roomLoadRoute = reportsRoutes.slice(reportsRoutes.indexOf('app.get("/api/reports/room-load"'));
