@@ -490,6 +490,7 @@ final class WebSlotController: UIViewController {
     /// iPhone tabs: the page ends above the glass tab bar, so no web control sits under it.
     var stopsAtBottomBar = false
     private var bottom: NSLayoutConstraint?
+    private var bottomIsOverBar = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -511,6 +512,27 @@ final class WebSlotController: UIViewController {
         // Safety net: a slot that is on screen while the web view is nowhere takes it.
         let web = ShellModel.shared.bridge
         if view.window != nil, web.viewIfLoaded?.window == nil { adopt() }
+        pinBottom()
+    }
+
+    /// The page stops above the tab bar only while that bar runs along the bottom. When the
+    /// system sets the tabs down the side (iPhone Duo closed), the page reaches the bottom edge.
+    private var bottomOverBar: Bool {
+        guard stopsAtBottomBar, let bar = tabBarController?.tabBar, !bar.isHidden, bar.window != nil else { return false }
+        let frame = bar.convert(bar.bounds, to: view)
+        return frame.width > frame.height && frame.minY > view.bounds.midY
+    }
+
+    private func pinBottom() {
+        let web = ShellModel.shared.bridge
+        guard web.parent === self, let current = bottom else { return }
+        let overBar = bottomOverBar
+        if overBar == bottomIsOverBar { return }
+        current.isActive = false
+        let b = web.view.bottomAnchor.constraint(equalTo: overBar ? view.safeAreaLayoutGuide.bottomAnchor : view.bottomAnchor)
+        b.isActive = true
+        bottom = b
+        bottomIsOverBar = overBar
     }
 
     func adopt() {
@@ -532,6 +554,7 @@ final class WebSlotController: UIViewController {
         let bottomAnchor = stopsAtBottomBar ? view.safeAreaLayoutGuide.bottomAnchor : view.bottomAnchor
         let b = web.view.bottomAnchor.constraint(equalTo: bottomAnchor)
         bottom = b
+        bottomIsOverBar = stopsAtBottomBar
         NSLayoutConstraint.activate([
             // Inside the shell the page starts under the status bar, never behind it: the web
             // header has no safe-area padding of its own. Signed out, the page is shown as before.
@@ -541,6 +564,21 @@ final class WebSlotController: UIViewController {
             b
         ])
         web.didMove(toParent: self)
+        relayoutPage()
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.relayoutPage() }
+    }
+
+    /// A page that measured itself while the web view was elsewhere (another slot, another
+    /// screen of a foldable) can keep that layout: tell it, the way a window resize would.
+    private func relayoutPage() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            guard let self, ShellModel.shared.bridge.parent === self else { return }
+            ShellModel.shared.bridge.webView?.evaluateJavaScript("window.dispatchEvent(new Event('resize'))", completionHandler: nil)
+        }
     }
 }
 
@@ -658,7 +696,7 @@ struct TabsShell: View {
         TabView(selection: Binding(get: { selection }, set: choose)) {
             ForEach(model.tabs) { item in
                 WebSlot(placement: .tabs, stopsAtBottomBar: true)
-                    .ignoresSafeArea(edges: .top)
+                    .ignoresSafeArea(edges: [.top, .bottom])
                     .tabItem { Label(item.label, systemImage: ShellSymbols.symbol(for: item.id)) }
                     .tag(item.id)
                     .badge(item.badge)
@@ -730,7 +768,7 @@ struct MoreView: View {
             .navigationTitle("المزيد")
             .navigationDestination(for: String.self) { id in
                 WebSlot(placement: .stack, stopsAtBottomBar: true)
-                    .ignoresSafeArea(edges: .top)
+                    .ignoresSafeArea(edges: [.top, .bottom])
                     .navigationTitle(model.label(for: id))
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
@@ -792,7 +830,10 @@ struct SplitShell: View {
     /// Too narrow for the sidebar and the page side by side (an iPad in portrait, a
     /// narrow Stage Manager window): the sidebar slides over the page, so it gives the
     /// page back once a destination is chosen. A hinge always keeps both columns.
-    private var overlaysPage: Bool { width > 0 && width < 1000 && hingeSidebarWidth == nil }
+    /// 900: an 11" iPad in portrait (834) slides the sidebar over; an iPhone Duo opened
+    /// flat (951) keeps both columns, as it does half open.
+    private var overlaysPage: Bool { Self.overlays(width: width, hinge: hingeSidebarWidth) }
+    private static func overlays(width: CGFloat, hinge: CGFloat?) -> Bool { width > 0 && width < 900 && hinge == nil }
 
     var body: some View {
         NavigationSplitView(columnVisibility: $visibility) {
@@ -836,11 +877,15 @@ struct SplitShell: View {
                         if overlaysPage { visibility = .detailOnly }
                     }
                 }
+                // Decide from the new values themselves: the state just written is not read back
+                // until the next update, so a fold to flat would still see the old width or hinge.
                 .onChange(of: g.size.width) { w in
                     width = w
-                    visibility = overlaysPage ? .detailOnly : .all
+                    visibility = Self.overlays(width: w, hinge: hingeSidebarWidth) ? .detailOnly : .all
                 }
-                .onChange(of: hingeSidebarWidth) { _ in visibility = overlaysPage ? .detailOnly : .all }
+                .onChange(of: hingeSidebarWidth) { h in
+                    visibility = Self.overlays(width: g.size.width, hinge: h) ? .detailOnly : .all
+                }
         })
         .onReceive(model.$request) { r in
             guard let r else { return }
