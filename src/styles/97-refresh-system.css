@@ -50,9 +50,9 @@
   .btn-secondary{background:var(--rf-glass);border-color:var(--line)}
 
   /* Inputs and selects */
-  .field input,.field select,.field textarea{border-radius:14px;background:var(--rf-field)}
+  .field input,.field select,.field textarea{border-radius:14px;background-color:var(--rf-field)}
   .field input:not([type="checkbox"]):not([type="radio"]),.field select{min-height:44px}
-  .field input:focus,.field select:focus,.field textarea:focus{background:var(--surface)}
+  .field input:focus,.field select:focus,.field textarea:focus{background-color:var(--surface)}
 
   /* Segmented controls */
   .segmented{border-radius:16px}
