@@ -18,11 +18,15 @@ export interface InteriorData {
   standTag: string;
   /** موضع الشمس 0–1 من ساعة المشهد: يلوّن ضوء النوافذ. */
   sun: number;
+  /** سماء الساعة الآن (من عالم المباني): نوافذ القاعة تُريها، ليلاً ونهاراً. */
+  sky?: { top: number; horizon: number; night: number };
 }
 
 const TIER = 0.17, ROOM_H = 3.6, FRONT = 3.4, BACK = 2.9, SIDE = 1.7;
 const WHITE = new THREE.Color(0xffffff), DOOR_WARM = new THREE.Color(0xffe2a8);
 const EMPTY = new THREE.Color(0x3b655a), BRASS = new THREE.Color(0xe2bd76), OVER = new THREE.Color(0xf0674f);
+/* لغة المستكشف: جدارٌ أخضر داكن، وذهبٌ هادئ. */
+const WALL_GREEN = 0x1b3a33, GOLD_TRIM = 0xd9ab58;
 const WIN_MORNING = new THREE.Color(0xffd9ad), WIN_NOON = new THREE.Color(0xf4fff9), WIN_EVENING = new THREE.Color(0xffa672);
 
 function spillTexture() {
@@ -50,6 +54,10 @@ export class HallInterior {
   private teacher!: THREE.Mesh;
   private windows: THREE.MeshBasicMaterial[] = [];
   private sunLight!: THREE.DirectionalLight;
+  /** ضوء القاعة بلون حالتها: يغمر المقاعد والجدران. */
+  private moodLight!: THREE.PointLight;
+  private hemi!: THREE.HemisphereLight;
+  private sky = new THREE.Color();
   private doorGlow!: THREE.MeshBasicMaterial;
   private overSpill!: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private overHalo!: THREE.Sprite;
@@ -99,7 +107,11 @@ export class HallInterior {
     /* الهدف منخفضٌ ومائلٌ نحو الباب: فتقع القاعة فوق التعليق السفلي ويُرى الواقفون كلهم. */
     this.target.set(W * 0.07, 0.1, L.depth * 0.5);
 
-    this.scene.add(new THREE.HemisphereLight(0xe6f5ee, 0x0c211c, 0.95));
+    this.hemi = new THREE.HemisphereLight(0xe6f5ee, 0x0c211c, 0.95);
+    this.scene.add(this.hemi);
+    this.moodLight = new THREE.PointLight(0x4fd3a1, 1.4, Math.max(W, D) * 1.4, 1.2);
+    this.moodLight.position.set(0, ROOM_H + top - 0.4, (zFront + zBack) / 2);
+    this.scene.add(this.moodLight);
     const sun = new THREE.DirectionalLight(0xfff1dc, 1.15);
     sun.position.set(-W * 0.9, 9, L.depth * 0.3);
     sun.target.position.set(0, 0, L.depth * 0.5);
@@ -118,7 +130,7 @@ export class HallInterior {
 
     /* الغرفة: صندوقٌ يُرى من داخله وحده، فالجدار القريب من الكاميرا لا يحجب المقاعد. */
     const roomGeo = this.keep(new THREE.BoxGeometry(W, ROOM_H + top, D));
-    const roomMat = this.keep(new THREE.MeshStandardMaterial({ color: 0x1c463d, roughness: 0.92, metalness: 0, side: THREE.BackSide }));
+    const roomMat = this.keep(new THREE.MeshStandardMaterial({ color: WALL_GREEN, roughness: 0.7, metalness: 0.15, side: THREE.BackSide }));
     const room = new THREE.Mesh(roomGeo, roomMat);
     room.position.set(0, (ROOM_H + top) / 2 - 0.02, (zFront + zBack) / 2);
     room.receiveShadow = true;
@@ -153,7 +165,7 @@ export class HallInterior {
     const boardMesh = new THREE.Mesh(boardGeo, boardMat);
     boardMesh.position.set(0, 1.95, zFront + 0.03);
     const frameGeo = this.keep(new THREE.PlaneGeometry(boardW + 0.24, 1.79));
-    const frame = new THREE.Mesh(frameGeo, this.keep(new THREE.MeshBasicMaterial({ color: 0x0c2a24 })));
+    const frame = new THREE.Mesh(frameGeo, this.keep(new THREE.MeshBasicMaterial({ color: GOLD_TRIM })));
     frame.position.set(0, 1.95, zFront + 0.02);
     const lecternGeo = this.keep(new THREE.BoxGeometry(0.8, 1.05, 0.5));
     const lectern = new THREE.Mesh(lecternGeo, this.keep(new THREE.MeshStandardMaterial({ color: 0x24574c, roughness: 0.6 })));
@@ -163,6 +175,8 @@ export class HallInterior {
 
     /* النوافذ على الجدار الأيسر: ضوؤها يتبع ساعة المشهد. */
     const winGeo = this.keep(new THREE.PlaneGeometry(1.5, 1.5));
+    const winFrameGeo = this.keep(new THREE.PlaneGeometry(1.66, 1.66));
+    const winFrameMat = this.keep(new THREE.MeshBasicMaterial({ color: GOLD_TRIM }));
     const winCount = Math.max(2, Math.min(6, Math.round(D / 3.2)));
     for (let i = 0; i < winCount; i++) {
       const mat = this.keep(new THREE.MeshBasicMaterial({ color: 0xfff1dc, toneMapped: false, transparent: true, opacity: 0.85 }));
@@ -170,7 +184,10 @@ export class HallInterior {
       w.rotation.y = Math.PI / 2;
       w.position.set(-W / 2 + 0.03, 2.05 + top * 0.5, zFront + (D * (i + 0.5)) / winCount);
       this.windows.push(mat);
-      this.scene.add(w);
+      const wf = new THREE.Mesh(winFrameGeo, winFrameMat);
+      wf.rotation.y = Math.PI / 2;
+      wf.position.set(-W / 2 + 0.02, w.position.y, w.position.z);
+      this.scene.add(wf, w);
     }
 
     /* الباب في الجدار الأيمن عند آخر القاعة: منه يدخل الضوء، وعنده يقف من لا مقعد له. */
@@ -181,7 +198,7 @@ export class HallInterior {
     door.rotation.y = -Math.PI / 2;
     door.position.set(W / 2 - 0.03, top + 1.13, doorZ);
     const doorFrameGeo = this.keep(new THREE.PlaneGeometry(1.5, 2.42));
-    const doorFrame = new THREE.Mesh(doorFrameGeo, this.keep(new THREE.MeshBasicMaterial({ color: 0x0c2a24 })));
+    const doorFrame = new THREE.Mesh(doorFrameGeo, this.keep(new THREE.MeshBasicMaterial({ color: GOLD_TRIM })));
     doorFrame.rotation.y = -Math.PI / 2;
     doorFrame.position.set(W / 2 - 0.02, top + 1.2, doorZ);
     this.scene.add(doorFrame, door);
@@ -244,9 +261,16 @@ export class HallInterior {
     const t = THREE.MathUtils.clamp(data.sun, 0, 1);
     const a = t < 0.5 ? WIN_MORNING : WIN_NOON, b = t < 0.5 ? WIN_NOON : WIN_EVENING, f = t < 0.5 ? t * 2 : (t - 0.5) * 2;
     this.c.copy(a).lerp(b, f);
-    this.windows.forEach(m => m.color.copy(this.c));
-    this.sunLight.color.copy(this.c);
-    this.sunLight.intensity = 0.75 + 0.5 * Math.sin(Math.PI * (0.15 + 0.7 * t));
+    const night = data.sky ? data.sky.night : 0;
+    if (data.sky) {
+      /* النافذة تُري السماء نفسها: أفقها وأعلاها، وتعتم مع الليل (والقاعة حينها تضيء بحالتها). */
+      this.sky.setHex(data.sky.horizon).lerp(new THREE.Color(data.sky.top), 0.45).multiplyScalar(1.25 - 0.55 * night);
+      this.windows.forEach(m => m.color.copy(this.sky));
+      this.scene.background = new THREE.Color(data.sky.top).lerp(new THREE.Color(0x061412), 0.72 + 0.1 * night);
+    } else this.windows.forEach(m => m.color.copy(this.c));
+    this.sunLight.color.copy(this.c).lerp(new THREE.Color(0x8fa6d8), night);
+    this.sunLight.intensity = (0.75 + 0.5 * Math.sin(Math.PI * (0.15 + 0.7 * t))) * (1 - 0.7 * night);
+    this.hemi.intensity = 0.95 - 0.45 * night;
     if (instant || this.opts.reduced) {
       const L = data.layout;
       for (let i = 0; i < this.occ.length; i++) this.occ[i] = this.rank[i] < L.occupied ? 1 : 0;
@@ -295,6 +319,8 @@ export class HallInterior {
     const L = this.data.layout;
     const ck = reduced ? 1 : 1 - Math.exp(-dt * 5);
     this.color.lerp(this.colorT, ck);
+    this.moodLight.color.copy(this.color);
+    this.moodLight.intensity = 2 + 1.4 * (this.data.sky ? this.data.sky.night : 0);
     const top = (L.rows - 1) * TIER;
     if (!this.settled) {
       let moving = false;

@@ -163,7 +163,8 @@
     "src/utils/buildingExplorer.ts",
     "src/components/hallPulse/BuildingExplorer.tsx",
     "src/components/hallPulse/BuildingExplorerLazy.tsx",
-    "src/components/hallPulse/explorerScene.ts"
+    "src/components/hallPulse/explorerScene.ts",
+    "src/components/hallPulse/campusWorld.ts"
   ],
   "screens": [
     {
@@ -6302,13 +6303,63 @@
           "src/utils/buildingExplorer.ts#explorerRoom",
           "src/utils/buildingExplorer.ts#locateRoom",
           "src/utils/buildingExplorer.ts#explorerSky",
-    "src/utils/buildingExplorer.ts#explorerSky",
+          "src/utils/buildingExplorer.ts#explorerSky",
           "src/components/hallPulse/BuildingExplorer.tsx",
           "src/components/hallPulse/explorerScene.ts",
           "src/components/hallPulse/HallPulse.tsx",
           "src/components/Schedules.tsx"
         ],
         "tests": [
+          "tests/building-explorer-audit.ts"
+        ]
+      }
+    },
+    {
+      "id": "FR-SCH-106",
+      "kind": "functional",
+      "title": {
+        "ar": "نبض القاعات بعالم «مستكشف المباني» نفسه: الحالة ضوءٌ في المباني، و«ادخل القاعة» يُري الشعبة و«أين تذهب»",
+        "en": "The hall pulse in the building explorer's own world: status as light in the buildings, and «enter the hall» shows the section and «where to go»"
+      },
+      "text": {
+        "ar": "يجب على النظام أن يرسم مجسّم نبض القاعات بعالم مستكشف المباني (FR-SCH-105) نفسه من وحدةٍ مشتركة: (1) السماء التي تتبع الساعة المختارة (فجرٌ، نهار، غسقٌ برقوقيّ، ليلٌ بنجومٍ وهلال)، والساحة المصقولة بشبكتها الذهبية، والمدينة البعيدة، والضوء الدافئ والحافّة الباردة، وخريطة البيئة؛ والمباني قاعدةٌ حجرية وظلّ تماسّ وبركة ضوءٍ دافئ، وطوابق زجاجٍ أخضر داكن بحزامٍ ذهبيّ، وسطحٌ بإفريزٍ ذهبيّ وغرفة درج — بلا البلاطات المسطّحة ولا الأسلاك القديمة (الحافّة الذهبية للمختارة والمحوَّم عليها والمقترحة وحدها)؛ (2) حالة القاعة ضوءٌ بلونها في نافذتها على الواجهة وفي داخلها: مناسبة أخضر هادئ، ممتلئة كهرمانيّ دافئ، مضغوطة أحمر ينبض بلطف، واسعة على شعبتها أزرق بارد، فارغة زجاجٌ معتم؛ والمفتاح في اللوحة بالألوان نفسها، والساعة واليوم المختاران يقودان السماء والحالات معاً؛ (3) «ادخل القاعة» ينقل الكاميرا إلى داخلها: مقاعد مدرّجة وسبّورة بإطارٍ ذهبيّ ونوافذ تُري سماء تلك الساعة، والمقاعد تضيء بقدر الطلبة المقدَّرين موسومةً «تقدير»، وضوء القاعة بلون حالتها، وبطاقة زجاجٍ بالشعبة والمقرر والوقت والسعة والتقدير؛ وإن لم تناسبها الشعبة فـ«أين تذهب»: القاعات المقترحة تضيء في المبنى و«أرني البدائل في المبنى» يعيد الكاميرا لتُرى، ولرئيس لجنة الجدول في الورشة يفتح اختيارُ قاعةٍ منها معاينة النقل المعتادة نفسها (لا حفظ إلا بـ«حفظ» عبر مسار النقل المعتاد)، وإن لم تتّسع قاعةٌ فارغة فزرّ قاعات القسم المجاور؛ و«اخرج» يعيد إلى المبنى؛ (4) خفيفٌ على الهاتف وiPhone Duo مفتوحاً ومطويّاً وتطبيقي Apple وGoogle: التوهّج الحقيقي وانعكاس الساحة على الأجهزة القادرة وحدها، وهالاتٌ بلون الحالة على الهاتف والأجهزة الضعيفة، والمسطّح مع تقليل الحركة أو بلا WebGL، وتُفرَغ موارد الرسم عند الإغلاق؛ ولا يتغيّر من يرى النبض: الأستاذ والطالب لا يريان أسماء القاعات.",
+        "en": "The system shall draw the hall pulse model in the building explorer's own world (FR-SCH-105) from one shared module: (1) the sky that follows the selected hour (dawn, day, plum dusk, night with stars and a crescent), the polished plaza with its gold grid, the distant city, the warm key and cool rim light and the environment map; buildings have a stone plinth, a soft contact shadow and a warm light pool, dark-green glass floors with a gold band, and a roof with a gold cornice and stair house — without the old flat slabs and wireframes (the gold edge only marks the selected, hovered and suggested rooms); (2) a room's status is light in its colour, in its facade window and inside it: fits soft green, full warm amber, overloaded red with a gentle pulse, too big cool blue, empty dim glass; the panel legend uses the same colours, and the selected time and day drive both the sky and the statuses; (3) «enter the hall» moves the camera inside: tiered seats, a gold-framed board and windows showing that hour's sky, seats lit to the estimated students marked «estimate», the room light in its status colour, and a glass card with the section, course, time, capacity and estimate; when the section does not fit, «where to go»: the suggested rooms light up in the building and «show me the alternatives» pulls the camera back to see them, and for the schedule committee chair in the workshop picking one opens the same move preview as before (nothing is saved until «Save» through the usual move path), with the neighbouring department's rooms button when no free room is big enough; «exit» returns to the building; (4) light on phones, iPhone Duo open and closed and the Apple and Google apps: real bloom and the plaza reflection only on capable devices, status-coloured halos on phones and low-power devices, the flat view under reduced motion or without WebGL, and GPU resources disposed on close; who sees the pulse is unchanged: teachers and students never see hall names."
+      },
+      "rationale": {
+        "ar": "طلب المالك: المجسّم يكون نفس المباني بالضبط لأن المباني أجمل، ونضيف عليها الدخول إلى القاعة — فتصير الفكرة متكاملة: المكان نفسه في الشاشتين، والحالة تُقرأ ضوءاً، والقرار من داخل القاعة.",
+        "en": "The owner's request: the model should be exactly the buildings because they are more beautiful, plus entering the hall — one coherent idea: the same place on both screens, status read as light, and the decision taken from inside the hall."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "committeeChair",
+        "departmentHead",
+        "dean"
+      ],
+      "acceptance": [
+        {
+          "ar": "عند 10:00 الأحد في الديمو: مبنى 1 ومبنى 2 طوابق زجاجٍ داكن بحزامٍ ذهبي تحت سماء النهار، ونافذة 102 خضراء (مناسبة) وS01 حمراء تنبض (مضغوطة)؛ وفي آخر اليوم السماء ليلٌ بنجومٍ وهلال والنوافذ المضاءة أسطع.",
+          "en": "At 10:00 on Sunday in the demo: buildings 1 and 2 are dark-glass floors with a gold band under a day sky, room 102's window is green (fits) and S01 pulses red (overloaded); at the end of the day the sky is night with stars and a crescent and lit windows are brighter."
+        },
+        {
+          "ar": "«ادخل القاعة» على S01: 20 مقعداً مضاءً و10 يقفون عند الباب بالأحمر «تقدير»، وتحت البطاقة «أين تذهب؟» بلا قاعةٍ أوسع فارغة وزرّ قاعات القسم المجاور لرئيس اللجنة.",
+          "en": "«Enter the hall» on S01: 20 lit seats and 10 standing at the door in red «estimate», and under the card «where to go?» with no larger free room and the neighbouring department button for the committee chair."
+        },
+        {
+          "ar": "مشهدٌ واحد بسياق رسمٍ واحد، والعالم المشترك من campusWorld يستورده المستكشف والنبض معاً.",
+          "en": "One scene with one rendering context, and the shared world from campusWorld is imported by both the explorer and the pulse."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/components/hallPulse/campusWorld.ts",
+          "src/components/hallPulse/pulseScene.ts",
+          "src/components/hallPulse/pulseInterior.ts",
+          "src/components/hallPulse/explorerScene.ts",
+          "src/components/hallPulse/HallPulse.tsx"
+        ],
+        "tests": [
+          "tests/hall-pulse-audit.ts",
           "tests/building-explorer-audit.ts"
         ]
       }
