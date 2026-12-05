@@ -828,7 +828,14 @@ struct SplitShell: View {
         .background(HingeReader(sidebarWidth: $hingeSidebarWidth))
         .background(GeometryReader { g in
             Color.clear
-                .onAppear { width = g.size.width; if overlaysPage { visibility = .detailOnly } }
+                .onAppear {
+                    width = g.size.width
+                    if overlaysPage { visibility = .detailOnly }
+                    // A split view ignores a visibility set before its first layout: say it again once laid out.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        if overlaysPage { visibility = .detailOnly }
+                    }
+                }
                 .onChange(of: g.size.width) { w in
                     width = w
                     visibility = overlaysPage ? .detailOnly : .all
