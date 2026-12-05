@@ -328,7 +328,15 @@ export default function HallPulse(props: HallPulseProps) {
   const [riversOn, setRiversOn] = useState(false);
   const [pathId, setPathId] = useState<string | null>(null);
   const [nearFor, setNearFor] = useState<string | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  /* «اللوحة تتنفّس»: على الهاتف والدوو لوحةٌ سفلية بثلاث وقفات — سطرٌ واحد، ونصف، وكاملة — والمجسّم يأخذ الباقي. */
+  const sheetMode = useSheetMode();
+  const [sheet, setSheet] = useState<SheetDetent>("peek");
+  const openSheet = () => setSheet(s => (s === "peek" ? "half" : s));
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
+  const [hallTab, setHallTab] = useState<HallTab>("now");
+  /* «بلا قاعة»: شارةٌ على المسرح تفتح قائمتها في اللوحة، لا بطاقاتٌ مكدّسة. */
+  const [reqOpen, setReqOpen] = useState(false);
   const [exploded, setExploded] = useState(false);
   /* «اليوم يمرّ أمامك»: off لا عرض، run يجري، worst واقفٌ عند أشدّ لحظة، end انتهى اليوم. */
   const [cine, setCine] = useState<"off" | "run" | "worst" | "end">("off");
@@ -923,7 +931,7 @@ export default function HallPulse(props: HallPulseProps) {
     setMinute(at);
     const h = key ? model.hallByKey.get(key) : null;
     if (h && key) {
-      setSelected(key); setSheetOpen(true); setFlyKey(key);
+      setSelected(key); openSheet(); setFlyKey(key);
       setSay([focus.from === "campus" ? "من الحرم كله:" : "من بصمة القسم:", hallTitle(h), "·", PULSE_DAYS[focus.day].label, clockText(at)].join(" "));
     } else setSay(focus.from === "campus" ? "فُتح نبض القسم من الحرم كله على اليوم والساعة نفسيهما." : "القاعة التي اخترتها في البصمة ليست بين قاعات هذا النطاق؛ فُتح النبض على يومها وساعتها.");
     props.onFocusDone?.();
@@ -992,7 +1000,7 @@ export default function HallPulse(props: HallPulseProps) {
   const selectHall = useCallback((key: string | null) => {
     setSelected(key);
     setNotice(null);
-    if (key) setSheetOpen(true);
+    if (key) openSheet();
     if (key) sceneRef.current?.focus(key);
   }, []);
 
@@ -1026,7 +1034,7 @@ export default function HallPulse(props: HallPulseProps) {
     if (!h || flat || mode !== "halls" || pending || borrow) return;
     if (!h.capacity) { setSelected(key); announce(`${hallTitle(h)}: السعة غير مسجّلة، فلا مقاعد تُرسم من الداخل.`); return; }
     if (day === "week") setDay(viewDay);
-    setSelected(key); setNotice(null); setSheetOpen(true);
+    setSelected(key); setNotice(null); openSheet();
     setInsideKey(key);
     if (!hintSeen) { setHintSeen(true); writeHint(); }
     const s = occ.get(key);
@@ -1111,7 +1119,7 @@ export default function HallPulse(props: HallPulseProps) {
     if (!r.accepted || !s || !h) return r.status;
     stopPlay();
     setWhatIf(r.stack);
-    setSelected(to); setSheetOpen(true); setNotice(null); setMoveListFor(null);
+    setSelected(to); openSheet(); setNotice(null); setMoveListFor(null);
     if (via === "list") sceneRef.current?.fly([{ from, to, color: FIT_HEX[fitClass(s.students, h.capacity)] }]);
     const count = netWhatIf(model, original, r.stack).length;
     announce(`معاينة فقط: ${sessionLine(s)} في ${hallTitle(h)} — ${r.status.reason}. ${countOf(count, CHANGE)} لم تُحفظ بعد؛ «راجع واحفظ» حين تنتهي.`);
@@ -1354,7 +1362,7 @@ export default function HallPulse(props: HallPulseProps) {
   const enterCouncil = () => {
     councilBack.current = { minute, day, selected };
     stopPlay(); setPending(null); setBorrow(null); setInsideKey(null); setRegOn(false); setMode("halls"); setPathId(null); setNearFor(null);
-    setFreeGlow(false); setWalk(0); setHovered(null); setSheetOpen(false);
+    setFreeGlow(false); setWalk(0); setHovered(null); setSheet("peek");
     if (day === "week") setDay(viewDay);
     /* تقليل الحركة: الجولة لا تتقدّم وحدها، والتقدّم بالأسهم أو المسافة. */
     setCouncil({ index: 0, paused: reduced });
@@ -1803,6 +1811,74 @@ export default function HallPulse(props: HallPulseProps) {
     </div>
   ) : null;
 
+  /* تبويب القاعة: «الآن» عند كل اختيار، و«أين تذهب» حين تُفتح مراجعةٌ أو استعارة. */
+  useEffect(() => { setHallTab("now"); }, [selected]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (pending || borrow) setHallTab("where"); }, [Boolean(pending), Boolean(borrow)]);
+  useEffect(() => { if (!regOn || selected) setReqOpen(false); }, [regOn, selected]);
+
+  /* اللوحة السفلية: ارتفاع المسرح وارتفاع السطر الواحد يُقاسان، والسحب يتبع الإصبع ثم يستقرّ على أقرب وقفة. */
+  const sheetRef = useRef<HTMLElement>(null);
+  const sheetTopRef = useRef<HTMLDivElement>(null);
+  const [sheetBox, setSheetBox] = useState({ stage: 0, peek: 0 });
+  const [dragH, setDragH] = useState<number | null>(null);
+  const grabRef = useRef<{ y: number; h: number; t: number; lastY: number; lastT: number; dragging: boolean; id: number } | null>(null);
+  const swallowClick = useRef(false);
+  useEffect(() => {
+    if (!sheetMode) return;
+    const el = sheetRef.current, top = sheetTopRef.current, stage = el?.parentElement;
+    if (!el || !top || !stage) return;
+    const measure = () => setSheetBox({ stage: stage.clientHeight, peek: Math.ceil(top.getBoundingClientRect().height) + 6 });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(stage); ro.observe(top);
+    return () => ro.disconnect();
+  }, [sheetMode, loading, hasHalls]);
+  const sheetHeights: Record<SheetDetent, number> = {
+    peek: sheetBox.peek,
+    half: Math.max(sheetBox.peek + 150, Math.round(sheetBox.stage * 0.66)),
+    full: Math.max(sheetBox.peek + 150, sheetBox.stage - 14),
+  };
+  const onGrabDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!sheetMode || !sheetBox.stage || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const h = sheetRef.current?.getBoundingClientRect().height || sheetHeights[sheet];
+    grabRef.current = { y: e.clientY, h, t: e.timeStamp, lastY: e.clientY, lastT: e.timeStamp, dragging: false, id: e.pointerId };
+  };
+  const onGrabMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const g = grabRef.current;
+    if (!g || g.id !== e.pointerId) return;
+    const dy = g.y - e.clientY;
+    if (!g.dragging) {
+      if (Math.abs(dy) < 7) return;
+      g.dragging = true;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    }
+    const lo = sheetHeights.peek, hi = sheetHeights.full;
+    let next = g.h + dy;
+    if (next > hi) next = hi + (next - hi) * 0.25;
+    if (next < lo) next = lo - (lo - next) * 0.25;
+    g.lastY = e.clientY; g.lastT = e.timeStamp;
+    setDragH(Math.round(next));
+  };
+  const onGrabUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const g = grabRef.current;
+    grabRef.current = null;
+    if (!g || !g.dragging) return;
+    swallowClick.current = true;
+    window.setTimeout(() => { swallowClick.current = false; }, 0);
+    const dt = Math.max(1, e.timeStamp - g.lastT + 16);
+    const v = (g.lastY - e.clientY) / dt;
+    const now = g.h + (g.y - e.clientY);
+    const aim = now + Math.max(-1.6, Math.min(1.6, v)) * 180;
+    const order: SheetDetent[] = ["peek", "half", "full"];
+    const best = order.reduce((a, b) => (Math.abs(sheetHeights[b] - aim) < Math.abs(sheetHeights[a] - aim) ? b : a), order[0]);
+    setSheet(best);
+    setDragH(null);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (plan && sheetMode) setSheet("full"); }, [Boolean(plan), sheetMode]);
+  const cycleSheet = () => setSheet(s => (s === "peek" ? "half" : s === "half" ? "full" : "peek"));
+
   const panel = (() => {
     if (day === "week") {
       const top = [...heat.entries()].sort((a, b) => b[1].week - a[1].week).slice(0, 6);
@@ -1840,6 +1916,39 @@ export default function HallPulse(props: HallPulseProps) {
     /* الحلقة موجودةٌ في البصمة متى كان للقسم في القاعة موعدٌ واحد في الأسبوع: لا رابط إلى بصمةٍ بلا حلقتها. */
     const fingerprintKey = props.onOpenFingerprint && !past && model.sessions.some(x => x.hallKey === selHall.key) ? registryKeyOfPulseHall(selHall) : "";
     const needsBorrow = canSave && selSession && cls === "pressed" && !suggestions.length && !plan && !pending && Boolean(sectionId);
+    const whereBlock = pending ? pendingCard : plan ? (
+      <p className="hp-fine">{planNotesFor(plan, selHall.key, model)}</p>
+    ) : borrowCard ? borrowCard : suggestions.length ? (
+      <div>
+        <div className="hp-fine">قاعات أنسب وفارغة في وقت الشعبة كله، من النوع نفسه</div>
+        <div className="hp-row">
+          {suggestions.map(h => canSave ? (
+            <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" key={h.key} type="button" className="hp-btn" onClick={() => previewMove(h)}>{h.code} · {countOf(h.capacity || 0, AR.seat)}</button>
+          ) : (
+            <span key={h.key} className="hp-chip">{h.code} · {countOf(h.capacity || 0, AR.seat)}</span>
+          ))}
+        </div>
+        {!canSave ? <p className="hp-fine">{past ? "فصلٌ سابق — للقراءة: لا نقل فيه." : "للاطلاع: النقل لرئيس لجنة الجدول في ورشة القسم."}</p> : null}
+        {canSave && cls === "pressed" && sectionId ? <button data-guide-ignore="يعرض قاعات القسم المجاور الفارغة؛ الطلب لا يُرسل إلا بضغطةٍ أخرى" type="button" className="hp-link" onClick={() => startBorrow(selSession!)}>أو اطلب قاعةً من قسمٍ مجاور</button> : null}
+      </div>
+    ) : needsBorrow ? (
+      <div className="hp-alert is-warn">
+        <strong>لا قاعة أوسع فارغة في القسم</strong>
+        <span>كل قاعات القسم التي تتّسع لهذه الشعبة مشغولة في وقتها.</span>
+        <div className="hp-row"><button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" className="hp-btn is-main" onClick={() => startBorrow(selSession!)}>اعرض قاعات القسم المجاور</button></div>
+      </div>
+    ) : null;
+    const tabs = HALL_TABS.filter(t => t.key !== "where" || whereBlock);
+    const tab: HallTab = tabs.some(t => t.key === hallTab) ? hallTab : "now";
+    const onTabKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const i = tabs.findIndex(t => t.key === tab);
+      const step = e.key === "ArrowLeft" ? 1 : e.key === "ArrowRight" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      setHallTab(next.key);
+      (e.currentTarget.querySelector(`[data-tab="${next.key}"]`) as HTMLElement | null)?.focus();
+    };
     return (
       <div className="hp-info">
         <div className="hp-hall-head">
@@ -1854,6 +1963,52 @@ export default function HallPulse(props: HallPulseProps) {
           </div>
           <b>{selHall.capacity ? countOf(selHall.capacity, AR.seat) : <span className="hp-unknown">السعة غير مسجّلة</span>}</b>
         </div>
+        <div className="hp-tabs" role="tablist" aria-label="تفاصيل القاعة" onKeyDown={onTabKey}>
+          {tabs.map(t => (
+            <button key={t.key} type="button" role="tab" data-tab={t.key} id={`hp-tab-${t.key}`} aria-controls="hp-tabpanel" aria-selected={tab === t.key} tabIndex={tab === t.key ? 0 : -1}
+              data-guide-ignore="يبدّل ما يُعرض من تفاصيل القاعة؛ عرض فقط" className={t.key === "where" ? "is-where" : undefined} onClick={() => setHallTab(t.key)}>
+              {t.key === "where" ? <i aria-hidden="true" /> : null}{t.label}
+            </button>
+          ))}
+        </div>
+        <div className="hp-tabpanel" role="tabpanel" id="hp-tabpanel" aria-labelledby={`hp-tab-${tab}`} key={tab}>
+          {tab === "now" ? (selSession ? (
+            <div className="hp-occupant">
+              <div className="hp-course">{sessionLine(selSession)}</div>
+              {selSession.instructor ? <div className="hp-fine">{selSession.instructor}</div> : null}
+              <div className="hp-fitline">
+                <Pill cls={cls!} />
+                <span>{selSession.students ? <>نحو <b>{countOf(selSession.students, AR.student)}</b> <em className="hp-est" title="سعة المقرر لكل شعبة، لا عدد المسجّلين">تقدير</em></> : "عدد الطلبة غير مسجّل"}{selHall.capacity ? ` في ${countOf(selHall.capacity, AR.seat)}` : ""}</span>
+              </div>
+              <div className="hp-fine"><bdi dir="ltr">{clockText(selSession.start)}–{clockText(selSession.end)}</bdi> · {selSession.days.map(d => PULSE_DAYS.find(x => x.key === d)!.label).join(" و")}</div>
+              {canWhatIf ? (
+                <button type="button" className="hp-btn hp-moveto-btn" aria-expanded={moveListFor === selSession.id} aria-controls="hp-moveto-list"
+                  data-guide-ignore="يفتح قائمة القاعات بحالها لهذه الشعبة؛ الاختيار معاينةٌ لا تحفظ شيئاً حتى «حفظ» في المراجعة"
+                  onClick={() => setMoveListFor(v => (v === selSession.id ? null : selSession.id))}>
+                  <span aria-hidden="true">⇄</span> انقل إلى…
+                </button>
+              ) : null}
+              {moveList && moveListFor === selSession.id ? <MoveToList targets={moveList} onPick={t => {
+                const st = dropStatus(model, assignment, selSession.id, t.hall.key);
+                if (st.tone === "red") { sceneRef.current?.shake(t.hall.key); announce(`لا تُنقل إلى ${hallTitle(t.hall)}: ${st.reason}.`); return; }
+                applyWhatIfMove(selSession.id, t.hall.key, "list");
+              }} onClose={() => setMoveListFor(null)} /> : null}
+            </div>
+          ) : (
+            <div className="hp-fitline">
+              <span className={`hp-pill ${foreign ? "is-foreign" : "is-empty"}`}>{foreign ? "مشغولة من جهة أخرى" : "فارغة"}</span>
+              {!foreign ? <span>حتى <bdi dir="ltr">{freeUntil(selHall.key)}</bdi></span> : null}
+            </div>
+          )) : tab === "day" ? (
+          <div>
+            <div className="hp-fine">يوم القاعة من <bdi dir="ltr">{clockText(model.dayStart)}</bdi> إلى <bdi dir="ltr">{clockText(model.dayEnd)}</bdi></div>
+            <div className="hp-strip" aria-hidden="true">{dayStrip(selHall.key)}</div>
+          </div>
+          ) : tab === "week" ? (
+            <WeekStrip hall={selHall} heat={heat} onDay={d => setDay(d)} />
+          ) : whereBlock}
+        </div>
+        <div className="hp-hall-tools">
         {!flat && sceneReady && mode === "halls" && !pending && !borrow ? (
           insideKey === selHall.key
             ? <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" className="hp-btn hp-enter is-in" onClick={() => setInsideKey(null)}><span aria-hidden="true">↩</span> اخرج من القاعة</button>
@@ -1865,61 +2020,7 @@ export default function HallPulse(props: HallPulseProps) {
             {model.halls.map(h => <option key={h.key} value={h.key}>{h.buildingLabel} · {h.code}</option>)}
           </select>
         </label>
-        {selSession ? (
-          <div className="hp-occupant">
-            <div className="hp-course">{sessionLine(selSession)}</div>
-            {selSession.instructor ? <div className="hp-fine">{selSession.instructor}</div> : null}
-            <div className="hp-fitline">
-              <Pill cls={cls!} />
-              <span>{selSession.students ? <>نحو <b>{countOf(selSession.students, AR.student)}</b> <em className="hp-est" title="سعة المقرر لكل شعبة، لا عدد المسجّلين">تقدير</em></> : "عدد الطلبة غير مسجّل"}{selHall.capacity ? ` في ${countOf(selHall.capacity, AR.seat)}` : ""}</span>
-            </div>
-            <div className="hp-fine"><bdi dir="ltr">{clockText(selSession.start)}–{clockText(selSession.end)}</bdi> · {selSession.days.map(d => PULSE_DAYS.find(x => x.key === d)!.label).join(" و")}</div>
-            {canWhatIf ? (
-              <button type="button" className="hp-btn hp-moveto-btn" aria-expanded={moveListFor === selSession.id} aria-controls="hp-moveto-list"
-                data-guide-ignore="يفتح قائمة القاعات بحالها لهذه الشعبة؛ الاختيار معاينةٌ لا تحفظ شيئاً حتى «حفظ» في المراجعة"
-                onClick={() => setMoveListFor(v => (v === selSession.id ? null : selSession.id))}>
-                <span aria-hidden="true">⇄</span> انقل إلى…
-              </button>
-            ) : null}
-            {moveList && moveListFor === selSession.id ? <MoveToList targets={moveList} onPick={t => {
-              const st = dropStatus(model, assignment, selSession.id, t.hall.key);
-              if (st.tone === "red") { sceneRef.current?.shake(t.hall.key); announce(`لا تُنقل إلى ${hallTitle(t.hall)}: ${st.reason}.`); return; }
-              applyWhatIfMove(selSession.id, t.hall.key, "list");
-            }} onClose={() => setMoveListFor(null)} /> : null}
-          </div>
-        ) : (
-          <div className="hp-fitline">
-            <span className={`hp-pill ${foreign ? "is-foreign" : "is-empty"}`}>{foreign ? "مشغولة من جهة أخرى" : "فارغة"}</span>
-            {!foreign ? <span>حتى <bdi dir="ltr">{freeUntil(selHall.key)}</bdi></span> : null}
-          </div>
-        )}
-        <div>
-          <div className="hp-fine">يوم القاعة من <bdi dir="ltr">{clockText(model.dayStart)}</bdi> إلى <bdi dir="ltr">{clockText(model.dayEnd)}</bdi></div>
-          <div className="hp-strip" aria-hidden="true">{dayStrip(selHall.key)}</div>
         </div>
-        <WeekStrip hall={selHall} heat={heat} onDay={d => setDay(d)} />
-        {pending ? pendingCard : plan ? (
-          <p className="hp-fine">{planNotesFor(plan, selHall.key, model)}</p>
-        ) : borrowCard ? borrowCard : suggestions.length ? (
-          <div>
-            <div className="hp-fine">قاعات أنسب وفارغة في وقت الشعبة كله، من النوع نفسه</div>
-            <div className="hp-row">
-              {suggestions.map(h => canSave ? (
-                <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" key={h.key} type="button" className="hp-btn" onClick={() => previewMove(h)}>{h.code} · {countOf(h.capacity || 0, AR.seat)}</button>
-              ) : (
-                <span key={h.key} className="hp-chip">{h.code} · {countOf(h.capacity || 0, AR.seat)}</span>
-              ))}
-            </div>
-            {!canSave ? <p className="hp-fine">{past ? "فصلٌ سابق — للقراءة: لا نقل فيه." : "للاطلاع: النقل لرئيس لجنة الجدول في ورشة القسم."}</p> : null}
-            {canSave && cls === "pressed" && sectionId ? <button data-guide-ignore="يعرض قاعات القسم المجاور الفارغة؛ الطلب لا يُرسل إلا بضغطةٍ أخرى" type="button" className="hp-link" onClick={() => startBorrow(selSession!)}>أو اطلب قاعةً من قسمٍ مجاور</button> : null}
-          </div>
-        ) : needsBorrow ? (
-          <div className="hp-alert is-warn">
-            <strong>لا قاعة أوسع فارغة في القسم</strong>
-            <span>كل قاعات القسم التي تتّسع لهذه الشعبة مشغولة في وقتها.</span>
-            <div className="hp-row"><button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" className="hp-btn is-main" onClick={() => startBorrow(selSession!)}>اعرض قاعات القسم المجاور</button></div>
-          </div>
-        ) : null}
         {notice ? <div className={`hp-alert ${notice.tone === "ok" ? "is-ok" : "is-warn"}`} role="status"><span>{notice.text}</span></div> : null}
       </div>
     );
@@ -1932,7 +2033,7 @@ export default function HallPulse(props: HallPulseProps) {
     if (!next) { setSay(""); return; }
     setRegReload(value => value + 1);
     stopPlay(); setMode("halls"); setPathId(null); setNearFor(null); setPlan(null); setPending(null); setBorrow(null);
-    setFreeGlow(false); setWalk(0); setInsideKey(null); setSelected(null); setNotice(null); setSheetOpen(true);
+    setFreeGlow(false); setWalk(0); setInsideKey(null); setSelected(null); setNotice(null); openSheet();
     if (!regDoc) announce("لا فحص محفوظ لملف التسجيل في هذا الفصل بعد.");
   };
   useEffect(() => {
@@ -2007,6 +2108,20 @@ export default function HallPulse(props: HallPulseProps) {
         </div>
       );
     }
+    if (reqOpen && regLayer.noHall.length) return (
+      <div className="hp-info hp-reg">
+        <div className="hp-reg-nohall">
+          <div className="hp-path-head">
+            <button data-guide-ignore="يعود إلى قائمة القاعات في طبقة التسجيل؛ عرض فقط" type="button" className="hp-link hp-back" onClick={() => setReqOpen(false)}><span aria-hidden="true">›</span> كل الفروق</button>
+            <span>{countOf(regLayer.noHall.length, DIFF)}</span>
+          </div>
+          <strong className="hp-req-title"><i aria-hidden="true">⚠</i> بلا قاعة</strong>
+          <ul className="hp-reg-list">{regLayer.noHall.map(item => regLine(item, undefined, !item.done))}</ul>
+          {regLayer.noHall.length > 1 ? <button data-guide-ignore="ينسخ طلبات «بلا قاعة» إلى الحافظة؛ لا يرسل شيئاً" type="button" className="hp-btn is-reg" onClick={() => void doCopy("nohall", requestBlockText(regLayer.noHall))}>{copyLabel("nohall", `انسخ طلبات «بلا قاعة» (${n(regLayer.noHall.length)})`)}</button> : null}
+        </div>
+        <div className="hp-row">{reportLink}</div>
+      </div>
+    );
     const ranked = [...regLayer.byHall.entries()].map(([key, entries]) => ({ key, entries, open: openCountOf(entries) }))
       .filter(x => x.open).sort((a, b) => b.open - a.open || model.hallByKey.get(a.key)!.code.localeCompare(model.hallByKey.get(b.key)!.code, "en", { numeric: true }));
     const everything = [...regLayer.byHall.values()].flatMap(list => list.map(e => e.item)).concat(regLayer.noHall);
@@ -2028,10 +2143,9 @@ export default function HallPulse(props: HallPulseProps) {
           </ol>
         ) : null}
         {regLayer.noHall.length ? (
-          <div className="hp-reg-nohall">
-            <div className="hp-path-head"><strong>بلا قاعة</strong><span>{countOf(regLayer.noHall.length, DIFF)}</span></div>
-            <ul className="hp-reg-list">{regLayer.noHall.map(item => regLine(item, undefined, !item.done))}</ul>
-          </div>
+          <button data-guide-ignore="يفتح قائمة فروق «بلا قاعة» في اللوحة؛ عرضٌ ونسخ فقط" type="button" className="hp-req-row" onClick={() => setReqOpen(true)}>
+            <i aria-hidden="true">⚠</i><span>بلا قاعة</span><small>{countOf(regLayer.noHall.length, DIFF)}</small><em aria-hidden="true">‹</em>
+          </button>
         ) : null}
         <div className="hp-row">
           {everything.length ? <button data-guide-ignore="ينسخ طلبات التقرير كلها إلى الحافظة؛ لا يرسل شيئاً" type="button" className="hp-btn is-reg" onClick={() => void doCopy("all", requestBlockText(everything))}>{copyLabel("all", "انسخ الطلبات كلها")}</button> : null}
@@ -2102,6 +2216,62 @@ export default function HallPulse(props: HallPulseProps) {
     </div></div>
   );
 
+  /* السطر الواحد: الساعة والعدّ، أو — على اللوحة السفلية — القاعة المختارة وحالها. */
+  const selCls = selSession && selHall ? fitClass(selSession.students, selHall.capacity) : null;
+  const hallSummary = sheetMode && selHall && !regOn && mode === "halls" && day !== "week" ? (
+    <button data-guide-ignore="يفتح تفاصيل القاعة في اللوحة؛ عرض فقط" type="button" className="hp-now is-hall" onClick={() => setSheet(s => (s === "peek" ? "half" : s))}>
+      <bdi dir="ltr" className="hp-now-time">{clockText(minuteShown)}</bdi>
+      <b>{roomPlaceCompact(selHall.buildingLabel, selHall.code)}</b>
+      <span className="hp-now-sep" aria-hidden="true">—</span>
+      {selSession && selCls ? (
+        <span className="hp-now-fit" data-tone={FIT_TOKEN[selCls]}><i aria-hidden="true">●</i>{FIT_LABEL[selCls]}{selSession.students ? <> · نحو <bdi dir="ltr">{n(selSession.students)}/{selHall.capacity ? n(selHall.capacity) : "؟"}</bdi></> : null}</span>
+      ) : <span className="hp-now-fit" data-tone="empty"><i aria-hidden="true">○</i>فارغة</span>}
+    </button>
+  ) : null;
+  const headLine = hallSummary || (
+    <button data-guide-ignore="يُظهر عدّ القاعات كاملاً أو يخفيه؛ عرض فقط" type="button" className="hp-now" aria-expanded={statsOpen} onClick={() => setStatsOpen(o => !o)}
+      title={statsOpen ? "أخفِ العدّ" : "اعرض العدّ كاملاً"} data-stats={`${stats.busy}|${stats.over}|${stats.wide}`}>
+      <bdi dir="ltr" className="hp-now-time">{day === "week" ? "الأسبوع" : clockText(minuteShown)}</bdi>
+      <span>{day === "week" ? countOf(model.halls.length, AR.room) : <><bdi dir="ltr">{n(stats.busy)}/{n(model.halls.length)}</bdi> مشغولة{stats.over ? <> · <span className="hp-now-over" data-tone="pressed">{n(stats.over)} مضغوطة</span></> : null}</>}</span>
+      <i className="hp-now-caret" aria-hidden="true">⌄</i>
+    </button>
+  );
+  const barEl = (
+      <div className="hp-bar">
+        <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" className="hp-play" disabled={day === "week"} aria-pressed={playing || cine === "run"}
+          aria-label={playing || cine === "run" ? "أوقف" : "شغّل اليوم"} title={playing || cine === "run" ? "أوقف" : "شغّل اليوم"}
+          onClick={() => { if (playing || cine === "run") { stopPlay(); return; } setPending(null); setFreeGlow(false); if (playbackKind({ mode, flat }) === "cinema") startCinema(); else setPlaying(true); }}>
+          <span aria-hidden="true" className="hp-play-glyph">{playing || cine === "run" ? <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.2" /><rect x="13.5" y="5" width="4" height="14" rx="1.2" /></svg> : <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M17.5 6.2v11.6a.9.9 0 0 1-1.4.75L7.4 12.75a.9.9 0 0 1 0-1.5l8.7-5.8a.9.9 0 0 1 1.4.75z" /></svg>}</span>
+        </button>
+        {canSound && playbackKind({ mode, flat }) === "cinema" ? (
+          <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" className="hp-sound" aria-pressed={soundOn} onClick={toggleSound} disabled={day === "week"}
+            aria-label={soundOn ? "أطفئ النغمة الخافتة مع العرض" : "شغّل نغمةً خافتة مع العرض"} title={soundOn ? "النغمة الخافتة مع العرض: مفعّلة" : "نغمة خافتة مع العرض تعلو مع الازدحام (مطفأة)"}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" fillOpacity=".18" />
+              {soundOn ? <><path d="M15.5 9a4.2 4.2 0 0 1 0 6" /><path d="M18 6.5a7.6 7.6 0 0 1 0 11" /></> : <path d="M16 9.5l5 5m0-5l-5 5" />}
+            </svg>
+          </button>
+        ) : null}
+        {canSave && mode === "halls" && !regOn ? <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" className="hp-btn is-magic" onClick={arrange} disabled={Boolean(plan) || saving || day === "week" || whatIf.length > 0}>✦ رتّب قاعاتي</button> : null}
+        {canSave && mode === "halls" && !regOn ? <button data-guide-ignore="يقترح جمع شعب ما بعد الثانية في أقل الطوابق ويفتح مراجعتها؛ معاينة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" className="hp-btn is-evening" onClick={gatherEvening} disabled={Boolean(plan) || saving || whatIf.length > 0}
+          title="بعد الثانية ظهراً: اجمع الشعب القليلة في أقل الطوابق، وتنطفئ البقية"><span aria-hidden="true">☾</span> ضمّ المساء</button> : null}
+        <label className="hp-range">
+          <span className="hp-sr">الساعة</span>
+          {day !== "week" && curve.length ? <DayTimeline curve={curve} before={curveBefore} peak={peak ? peak.students : 0} minute={minute} worst={worst ? worst.minute : null} start={model.dayStart} end={model.dayEnd} /> : null}
+          <input data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="range" min={model.dayStart} max={model.dayEnd - 5} step={5} value={minuteShown} disabled={day === "week"}
+            aria-valuetext={clockText(minuteShown)}
+            onChange={e => { setMinute(Number(e.target.value)); stopPlay(); setPending(null); setFreeGlow(false); }} />
+        </label>
+        <div className="hp-days" role="group" aria-label="اليوم" style={{ ["--hp-di" as any]: day === "week" ? PULSE_DAYS.length : PULSE_DAYS.findIndex(x => x.key === day), ["--hp-dn" as any]: PULSE_DAYS.length + 1 }}>
+          <span className="hp-days-thumb" aria-hidden="true" />
+          {PULSE_DAYS.map(d => (
+            <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" key={d.key} type="button" aria-pressed={day === d.key} onClick={() => { stopPlay(); setDay(d.key); setPlan(null); setPending(null); setBorrow(null); setWalk(0); setSay(""); }}>{d.short}</button>
+          ))}
+          <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" aria-pressed={day === "week"} onClick={() => { setDay("week"); stopPlay(); setInsideKey(null); setPlan(null); setPending(null); setBorrow(null); setFreeGlow(false); setWalk(0); setSay("الأسبوع كله: ارتفاع كل قاعة ولونها نسبةُ ساعاتها المشغولة. اضغط يوماً تحت القاعة لتنتقل إليه."); }}>الأسبوع</button>
+        </div>
+      </div>
+  );
+
   return (
     <div className={`hp-shell${council ? " is-council" : ""}`} dir="rtl" ref={shellRef}>
       <div className="hp-top">
@@ -2136,7 +2306,7 @@ export default function HallPulse(props: HallPulseProps) {
         {pathsAllowed ? (
           <div className="hp-mode hp-lens" role="group" aria-label="ما يُعرض">
             <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" aria-pressed={mode === "halls"} onClick={() => { setMode("halls"); setPathId(null); setNearFor(null); }}>القاعات</button>
-            <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" aria-pressed={mode === "paths"} onClick={() => { setMode("paths"); setRegOn(false); setSelected(null); setPlan(null); setFreeGlow(false); setWalk(0); setSay("مسارات التنقّل: اختر أستاذاً أو دفعة، أو اضغط انتقالاً من «أصعب التنقلات اليوم» ليُعرض مساره ويمشي مع الساعة."); setSheetOpen(true); }}>مسارات التنقّل</button>
+            <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" aria-pressed={mode === "paths"} onClick={() => { setMode("paths"); setRegOn(false); setSelected(null); setPlan(null); setFreeGlow(false); setWalk(0); setSay("مسارات التنقّل: اختر أستاذاً أو دفعة، أو اضغط انتقالاً من «أصعب التنقلات اليوم» ليُعرض مساره ويمشي مع الساعة."); openSheet(); }}>مسارات التنقّل</button>
           </div>
         ) : null}
         {riversOk ? (
@@ -2145,7 +2315,7 @@ export default function HallPulse(props: HallPulseProps) {
             onClick={() => {
               const next = !riversOn;
               setRiversOn(next);
-              if (next) { setRegOn(false); setSheetOpen(true); setSay("حركة الطلبة: بين المحاضرات تجري خطوط ضوءٍ بين المباني، سماكتها تقديرُ من ينتقلون. شغّل اليوم أو اضغط ممرّاً من «أزحم الممرات اليوم»."); }
+              if (next) { setRegOn(false); openSheet(); setSay("حركة الطلبة: بين المحاضرات تجري خطوط ضوءٍ بين المباني، سماكتها تقديرُ من ينتقلون. شغّل اليوم أو اضغط ممرّاً من «أزحم الممرات اليوم»."); }
             }}>
             <svg className="hp-river-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-3 6 3 9 0s6 3 9 0" /><path d="M3 14c3-3 6 3 9 0s6 3 9 0" /><path d="M3 20c3-3 6 3 9 0s6 3 9 0" opacity=".5" /></svg>
             حركة الطلبة
@@ -2174,7 +2344,7 @@ export default function HallPulse(props: HallPulseProps) {
       {tmPanel}
       <p className="hp-say" aria-live="polite" hidden={regOn}>{say || "ابدأ بسؤالٍ من الأسئلة أعلاه، أو حرّك الساعة واضغط أي قاعة بنفسك."}</p>
 
-      <div className={`hp-stage${narrow ? " is-narrow" : ""}`} style={(() => { const sky = skyAt(day === "week" ? model.dayStart + (model.dayEnd - model.dayStart) * 0.45 : minute, model.dayStart, model.dayEnd); return { ["--hp-sky-top" as any]: sky.top, ["--hp-sky-mid" as any]: sky.mid }; })()}>
+      <div className={`hp-stage${narrow ? " is-narrow" : ""}${sheetMode ? " is-sheet" : ""}`} style={(() => { const sky = skyAt(day === "week" ? model.dayStart + (model.dayEnd - model.dayStart) * 0.45 : minute, model.dayStart, model.dayEnd); return { ["--hp-sky-top" as any]: sky.top, ["--hp-sky-mid" as any]: sky.mid, ...(sheetMode && sheetBox.peek ? { ["--hp-peek" as any]: `${sheetBox.peek}px` } : {}) }; })()}>
         <div className={`hp-view${insideKey ? " is-inside" : ""}${cine !== "off" ? " is-cinema" : ""}`} ref={viewRef} tabIndex={flat ? -1 : 0} onKeyDown={onStageKey}
           aria-label={flat ? undefined : "مجسّم القاعات: الأسهم للتدوير، و+ و− للتقريب، و0 للعودة"} role={flat ? undefined : "application"}>
           {sealMoment}
@@ -2310,6 +2480,13 @@ export default function HallPulse(props: HallPulseProps) {
               ) : null}
             </>
           )}
+          {regOn && regLayer && regLayer.noHall.length && !council && !insideKey ? (
+            <button data-guide-ignore="يفتح قائمة فروق «بلا قاعة» في اللوحة؛ عرضٌ ونسخ فقط" type="button" className="hp-req-badge" aria-pressed={reqOpen}
+              onClick={() => { setSelected(null); setReqOpen(true); setSheet(s => (s === "peek" ? "half" : s)); }}
+              aria-label={`${countOf(regLayer.noHall.length, DIFF)} بلا قاعة: افتح القائمة`}>
+              <i aria-hidden="true">⚠</i><b>{n(regLayer.noHall.length)}</b> بلا قاعة
+            </button>
+          ) : null}
           {council && tour ? (
             <PulseCouncil steps={tour.steps} index={Math.min(council.index, tour.steps.length - 1)} paused={council.paused} reduced={reduced}
               mark={councilFilm && councilFilm.scope === filmScope ? councilFilm.mark : null}
@@ -2322,71 +2499,59 @@ export default function HallPulse(props: HallPulseProps) {
             </div>
           ) : null}
         </div>
-        <aside className={`hp-side${narrow ? " hp-sheet" : ""}${narrow && sheetOpen ? " is-open" : ""}${regOn ? " is-reg" : ""}`} aria-label="تفاصيل القاعة">
-          <div className="hp-clock">
-            {narrow ? <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" className="hp-sheet-handle" aria-expanded={sheetOpen} onClick={() => setSheetOpen(o => !o)}><span aria-hidden="true" /><b className="hp-sr">{sheetOpen ? "طيّ اللوحة" : "فتح اللوحة"}</b></button> : null}
-            <div className="hp-clock-time"><bdi dir="ltr">{day === "week" ? "الأسبوع" : `${clockText(minuteShown)}`}</bdi></div>
-            <div className="hp-fine" data-stats={`${stats.busy}|${stats.over}|${stats.wide}`}>{dayLabel}{day !== "week" ? ` · مشغولة ${n(stats.busy)} من ${countOf(model.halls.length, AR.room)} · مضغوطة ${n(stats.over)} · واسعة ${n(stats.wide)}` : ` · ${countOf(model.halls.length, AR.room)}`}</div>
+        <aside ref={sheetRef} className={`hp-side${sheetMode ? ` hp-sheet is-${sheet}` : ""}${sheetMode && sheet !== "peek" ? " is-open" : ""}${dragH != null ? " is-dragging" : ""}${regOn ? " is-reg" : ""}`} aria-label="تفاصيل القاعة"
+          style={sheetMode && sheetBox.stage ? { height: dragH ?? sheetHeights[sheet] } : undefined}>
+          <div className="hp-sheet-top" ref={sheetTopRef}>
+            <div className="hp-grab" onPointerDown={onGrabDown} onPointerMove={onGrabMove} onPointerUp={onGrabUp} onPointerCancel={onGrabUp}
+              onClickCapture={e => { if (swallowClick.current) { e.stopPropagation(); e.preventDefault(); } }}>
+              {sheetMode ? <button data-guide-ignore="يطوي اللوحة أو يفتحها؛ عرض فقط" type="button" className="hp-sheet-handle" aria-expanded={sheet !== "peek"} onClick={cycleSheet}
+                aria-label={sheet === "peek" ? "افتح اللوحة" : sheet === "half" ? "وسّع اللوحة" : "اطوِ اللوحة"}><span aria-hidden="true" /></button> : null}
+              <div className="hp-clock">
+                {headLine}
+                <button data-guide-ignore="يُظهر مفتاح الألوان؛ عرض فقط" type="button" className="hp-info-btn" aria-expanded={infoOpen} aria-controls="hp-legend-pop" aria-label="مفتاح الألوان"
+                  onClick={() => { setInfoOpen(o => !o); if (sheetMode && sheet === "peek") setSheet("half"); }}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5" /><circle cx="12" cy="7.6" r=".6" fill="currentColor" /></svg>
+                </button>
+              </div>
+              {statsOpen ? (
+                <div className="hp-now-more" data-stats={`${stats.busy}|${stats.over}|${stats.wide}`}>{dayLabel}{day !== "week" ? <> · مشغولة {n(stats.busy)} من {countOf(model.halls.length, AR.room)} · <span data-tone="pressed">مضغوطة {n(stats.over)}</span> · <span data-tone="wide">واسعة {n(stats.wide)}</span></> : ` · ${countOf(model.halls.length, AR.room)}`}</div>
+              ) : null}
+            </div>
+            {sheetMode ? barEl : null}
           </div>
-          <div className="hp-legend" aria-label="مفتاح الألوان">
-            {regOn ? (
-              <>
-                <span data-tone="reg"><i aria-hidden="true">●</i>فيها فرق مع ملف التسجيل (الرقم عدد الفروق)</span>
-                <span data-tone="empty"><i aria-hidden="true">○</i>باهتة: كما في الملف</span>
-              </>
-            ) : day === "week" ? (
-              <span className="hp-ramp"><i />قليلة الإشغال ← كثيرة الإشغال</span>
-            ) : (
-              <>
-                <span data-tone="fit"><i aria-hidden="true">{FIT_GLYPH.fit}</i>مناسبة</span>
-                <span data-tone="full"><i aria-hidden="true">{FIT_GLYPH.full}</i>ممتلئة</span>
-                <span data-tone="pressed"><i aria-hidden="true">{FIT_GLYPH.pressed}</i>مضغوطة</span>
-                <span data-tone="wide"><i aria-hidden="true">{FIT_GLYPH.wide}</i>واسعة على شعبتها</span>
-                <span data-tone="empty"><i aria-hidden="true">○</i>فارغة</span>
-                {model.foreignBusy.size ? <span data-tone="foreign">جهة أخرى</span> : null}
-              </>
-            )}
-            {!regOn ? <small>عدد الطلبة تقدير: سعة المقرر لكل شعبة، لا المسجّلون فعلاً.</small> : regDoc ? <small>ملف «{regDoc.fileName}» · آخر فحص {checkDay(regDoc.at)}</small> : null}
-          </div>
+          {infoOpen ? (
+            <div className="hp-legend hp-pop" id="hp-legend-pop" role="region" aria-label="مفتاح الألوان">
+              {regOn ? (
+                <>
+                  <span data-tone="reg"><i aria-hidden="true">●</i>فيها فرق مع ملف التسجيل (الرقم عدد الفروق)</span>
+                  <span data-tone="empty"><i aria-hidden="true">○</i>باهتة: كما في الملف</span>
+                </>
+              ) : day === "week" ? (
+                <span className="hp-ramp"><i />قليلة الإشغال ← كثيرة الإشغال</span>
+              ) : (
+                <>
+                  <span data-tone="fit"><i aria-hidden="true">{FIT_GLYPH.fit}</i>مناسبة</span>
+                  <span data-tone="full"><i aria-hidden="true">{FIT_GLYPH.full}</i>ممتلئة</span>
+                  <span data-tone="pressed"><i aria-hidden="true">{FIT_GLYPH.pressed}</i>مضغوطة</span>
+                  <span data-tone="wide"><i aria-hidden="true">{FIT_GLYPH.wide}</i>واسعة على شعبتها</span>
+                  <span data-tone="empty"><i aria-hidden="true">○</i>فارغة</span>
+                  {model.foreignBusy.size ? <span data-tone="foreign">جهة أخرى</span> : null}
+                </>
+              )}
+              {!regOn ? <small>عدد الطلبة تقدير: سعة المقرر لكل شعبة، لا المسجّلون فعلاً.</small> : regDoc ? <small>ملف «{regDoc.fileName}» · آخر فحص {checkDay(regDoc.at)}</small> : null}
+              <button data-guide-ignore="يُخفي مفتاح الألوان؛ عرض فقط" type="button" className="hp-pop-close" onClick={() => setInfoOpen(false)} aria-label="أخفِ مفتاح الألوان">✕</button>
+            </div>
+          ) : null}
           <div className="hp-sheet-body">
+            {sheetMode ? planView : null}
             {dockPill ? whatIfPill : null}
             {planMini}
             {riversPanel}
             {regOn && mode === "halls" ? regPanel : mode === "paths" ? pathsPanel : panel}
           </div>
         </aside>
-        <div className="hp-bar">
-          <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" className="hp-btn is-main hp-play" disabled={day === "week"} aria-pressed={playing || cine === "run"}
-            onClick={() => { if (playing || cine === "run") { stopPlay(); return; } setPending(null); setFreeGlow(false); if (playbackKind({ mode, flat }) === "cinema") startCinema(); else setPlaying(true); }}>
-            <span aria-hidden="true" className="hp-play-glyph">{playing || cine === "run" ? "❚❚" : "▶"}</span>{playing || cine === "run" ? "أوقف" : "شغّل اليوم"}
-          </button>
-          {canSound && playbackKind({ mode, flat }) === "cinema" ? (
-            <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" className="hp-sound" aria-pressed={soundOn} onClick={toggleSound} disabled={day === "week"}
-              aria-label={soundOn ? "أطفئ النغمة الخافتة مع العرض" : "شغّل نغمةً خافتة مع العرض"} title={soundOn ? "النغمة الخافتة مع العرض: مفعّلة" : "نغمة خافتة مع العرض تعلو مع الازدحام (مطفأة)"}>
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" fillOpacity=".18" />
-                {soundOn ? <><path d="M15.5 9a4.2 4.2 0 0 1 0 6" /><path d="M18 6.5a7.6 7.6 0 0 1 0 11" /></> : <path d="M16 9.5l5 5m0-5l-5 5" />}
-              </svg>
-            </button>
-          ) : null}
-          {canSave && mode === "halls" && !regOn ? <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" className="hp-btn is-magic" onClick={arrange} disabled={Boolean(plan) || saving || day === "week" || whatIf.length > 0}>✦ رتّب قاعاتي</button> : null}
-          {canSave && mode === "halls" && !regOn ? <button data-guide-ignore="يقترح جمع شعب ما بعد الثانية في أقل الطوابق ويفتح مراجعتها؛ معاينة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" className="hp-btn is-evening" onClick={gatherEvening} disabled={Boolean(plan) || saving || whatIf.length > 0}
-            title="بعد الثانية ظهراً: اجمع الشعب القليلة في أقل الطوابق، وتنطفئ البقية"><span aria-hidden="true">☾</span> ضمّ المساء</button> : null}
-          <label className="hp-range">
-            <span className="hp-sr">الساعة</span>
-            {day !== "week" && curve.length ? <DayTimeline curve={curve} before={curveBefore} peak={peak ? peak.students : 0} minute={minute} worst={worst ? worst.minute : null} start={model.dayStart} end={model.dayEnd} /> : null}
-            <input data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="range" min={model.dayStart} max={model.dayEnd - 5} step={5} value={minuteShown} disabled={day === "week"}
-              aria-valuetext={clockText(minuteShown)}
-              onChange={e => { setMinute(Number(e.target.value)); stopPlay(); setPending(null); setFreeGlow(false); }} />
-          </label>
-          <div className="hp-days" role="group" aria-label="اليوم">
-            {PULSE_DAYS.map(d => (
-              <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" key={d.key} type="button" aria-pressed={day === d.key} onClick={() => { stopPlay(); setDay(d.key); setPlan(null); setPending(null); setBorrow(null); setWalk(0); setSay(""); }}>{d.short}</button>
-            ))}
-            <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" aria-pressed={day === "week"} onClick={() => { setDay("week"); stopPlay(); setInsideKey(null); setPlan(null); setPending(null); setBorrow(null); setFreeGlow(false); setWalk(0); setSay("الأسبوع كله: ارتفاع كل قاعة ولونها نسبةُ ساعاتها المشغولة. اضغط يوماً تحت القاعة لتنتقل إليه."); }}>الأسبوع</button>
-          </div>
-        </div>
-        {planView}
+        {sheetMode ? null : barEl}
+        {sheetMode ? null : planView}
       </div>
       {tmBelow}
       {explorerOpen ? <BuildingExplorerLazy model={model} phone={Boolean(props.phone || phoneDevice)} onClose={() => setExplorerOpen(false)} /> : null}
@@ -2490,6 +2655,26 @@ function DayTimeline({ curve, before, peak, minute, worst, start, end }: { curve
       <span className="hp-tl-hours">{hours.map(m => <i key={m} style={{ right: `${((m - start) / span) * 100}%` }}>{String(Math.floor(m / 60)).padStart(2, "0")}</i>)}</span>
     </span>
   );
+}
+
+type SheetDetent = "peek" | "half" | "full";
+type HallTab = "now" | "day" | "week" | "where";
+const HALL_TABS: Array<{ key: HallTab; label: string }> = [
+  { key: "now", label: "الآن" }, { key: "day", label: "يومها" }, { key: "week", label: "أسبوعها" }, { key: "where", label: "أين تذهب" },
+];
+
+/** الهاتف والدوو (حتى 900px): اللوحة سفلية فوق المجسّم بدل العمود الجانبي. */
+function useSheetMode(): boolean {
+  const query = "(max-width: 900px)";
+  const [on, setOn] = useState(() => typeof window !== "undefined" && Boolean(window.matchMedia?.(query).matches));
+  useEffect(() => {
+    const mq = window.matchMedia?.(query);
+    if (!mq) return;
+    const fn = () => setOn(mq.matches);
+    mq.addEventListener?.("change", fn);
+    return () => mq.removeEventListener?.("change", fn);
+  }, []);
+  return on;
 }
 
 /** شاشة الهاتف: مبانٍ في عمود، ولافتاتٌ أقل. */

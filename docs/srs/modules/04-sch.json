@@ -6363,6 +6363,52 @@
           "tests/building-explorer-audit.ts"
         ]
       }
+    },
+    {
+      "id": "FR-SCH-107",
+      "kind": "functional",
+      "title": {
+        "ar": "«اللوحة تتنفّس» في نبض القاعات: ما يلزم الآن ظاهر، والباقي عند الطلب",
+        "en": "«The panel breathes» in the hall pulse: what is needed now is shown, the rest on demand"
+      },
+      "text": {
+        "ar": "يجب على النظام أن يعرض لوحة نبض القاعات بهدوء دون أن يُسقط شيئاً من وظائفها: (1) على الهاتف وiPhone Duo (حتى 900px) تصير اللوحة لوحةً سفلية فوق المجسّم بثلاث وقفات — مطويّة بسطرٍ واحد («10:00 · 2/9 مشغولة»، أو مع قاعةٍ مختارة «م1 · 102 — ● مناسبة · نحو 30/35») وشريط التحكّم، ونصف، وكاملة — بمقبضٍ يُسحب ويستقرّ على أقرب وقفة بنابضٍ ناعم (وبلا حركة مع تقليل الحركة)، ويأخذ المجسّم نحو ثلثي المسرح وهي مطويّة؛ وعلى سطح المكتب تبقى اللوحة جانبيةً بالترتيب نفسه؛ (2) الساعة والعدّ سطرٌ واحد يُفتح بلمسةٍ إلى العدّ كاملاً (اليوم، والمشغولة من كل القاعات، والمضغوطة، والواسعة)؛ (3) مفتاح الألوان وملاحظة «تقدير» خلف زرّ ⓘ، والألوان تحمل معناها وحدها؛ (4) تفاصيل القاعة تبويبات: «الآن» (الحالة والشعبة و«انقل إلى…»)، و«يومها» (شريط 08–20)، و«أسبوعها» (أعمدة الأيام)، و«أين تذهب» حين لا تناسبها شعبتها أو تُفتح مراجعة نقلٍ أو استعارة — ويُفتح وحده عندها؛ (5) فروق التسجيل «بلا قاعة» شارةٌ على المسرح («⚠ 2 بلا قاعة») تفتح قائمتها في اللوحة بـ«انسخ الطلب» لكل بند ونسخها معاً، لا بطاقاتٌ مكدّسة؛ (6) شريط تحكّمٍ زجاجيّ واحد: تشغيل اليوم زرّ أيقونة، والنغمة، والخط الزمني، والأيام شريحةٌ منزلقة (أحد…خميس والأسبوع)؛ ولا يتغيّر شيءٌ مما سواها: معاينة النقل وحفظه عبر مسار النقل المعتاد، و«رتّب قاعاتي»، والأسئلة 1–4، و«وضع العرض»، و«آلة الزمن»، ونسخة العميد، وعدسة التقارير، ومن يرى أسماء القاعات.",
+        "en": "The system shall present the hall pulse panel calmly without dropping any of its functions: (1) on phones and iPhone Duo (up to 900px) the panel becomes a bottom sheet over the model with three detents — collapsed to one line («10:00 · 2/9 busy», or with a selected room «B1 · 102 — ● fits · about 30/35») plus the control bar, half, and full — with a handle that is dragged and settles on the nearest detent with a soft spring (no motion under reduced motion), and the model takes about two thirds of the stage while collapsed; on desktop the panel stays at the side in the same order; (2) the clock and counts are one line that expands on tap to the full counts (day, busy of all rooms, overloaded, too big); (3) the colour legend and the «estimate» note sit behind an ⓘ button, the colours carrying their meaning alone; (4) room details are tabs: «now» (status, section and «move to…»), «its day» (the 08–20 strip), «its week» (day bars), and «where to go» when the section does not fit or a move review or borrow is open — opened by itself then; (5) registrar «no room» differences are a badge on the stage («⚠ 2 no room») that opens their list in the panel with «copy request» per item and copy-all, not stacked cards; (6) one glass control bar: play the day as an icon button, the tone, the timeline, and the days as a sliding segmented control (Sun…Thu and the week); nothing else changes: move preview and saving through the usual move route, «arrange my rooms», questions 1–4, presentation mode, the time machine, the dean's copy, the reports lens, and who sees room names."
+      },
+      "rationale": {
+        "ar": "طلب المالك («نفذ»): اللوحة على الهاتف والدوو مزدحمة — ساعةٌ كبيرة وسطر حالةٍ طويل ومفتاحٌ ظاهر دائماً وبطاقة قاعةٍ طويلة وبطاقات طلباتٍ مكدّسة وأزرار أيامٍ كبيرة — فتُعرض ما يلزم الآن ويُكشف الباقي عند الطلب.",
+        "en": "The owner's request («do it»): on phone and Duo the panel was crowded — a big clock and long status line, an always-visible legend, a long room card, stacked request cards and big day buttons — so show what is needed now and reveal the rest on demand."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "committeeChair",
+        "departmentHead",
+        "dean"
+      ],
+      "acceptance": [
+        {
+          "ar": "على 390×844 في الديمو عند 10:00 الأحد: اللوحة مطويّة بسطرٍ واحد وشريطٍ واحد، والمجسّم فوقها أكثر من نصف المسرح؛ والسحب أو المقبض يفتحها نصفاً ثم كاملة.",
+          "en": "At 390×844 in the demo at 10:00 on Sunday: the sheet is collapsed to one line and one bar, the model above it is more than half the stage; dragging or the handle opens it to half then full."
+        },
+        {
+          "ar": "اختيار 102 يجعل السطر «م1 · 102 — ● مناسبة · نحو 30/35»، وتبويبات «الآن» و«يومها» و«أسبوعها» تُبدّل المحتوى، و«أين تذهب» لا يظهر لقاعةٍ مناسبة.",
+          "en": "Selecting 102 makes the line «B1 · 102 — ● fits · about 30/35», the «now», «its day» and «its week» tabs switch the content, and «where to go» is absent for a fitting room."
+        },
+        {
+          "ar": "مع طبقة التسجيل وفروقٍ بلا قاعة: الشارة على المسرح تفتح القائمة في اللوحة، و«انسخ الطلب» ينسخ كما كان.",
+          "en": "With the registrar layer and no-room differences: the stage badge opens the list in the panel, and «copy request» copies as before."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/components/hallPulse/HallPulse.tsx",
+          "src/components/hallPulse/hallPulse.css"
+        ],
+        "tests": [
+          "tests/hall-pulse-audit.ts"
+        ]
+      }
     }
   ],
   "edgeCases": [
