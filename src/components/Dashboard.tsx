@@ -35,10 +35,9 @@ interface DashboardProps{user:any;scopes:any[];canManageSchedule?:boolean;onNavi
 function nextUpWait(mins:number){
  const m=Math.max(0,Math.round(mins));
  if(m<1)return "لحظات";
- if(m<60)return m===1?"دقيقة":m===2?"دقيقتين":m<=10?`${m} دقائق`:`${m} دقيقة`;
+ if(m<60)return countOf(m,AR.minute);
  const h=Math.floor(m/60),r=m%60;
- const hs=h===1?"ساعة":h===2?"ساعتين":`${h} ساعات`;
- return r?`${hs} و${r} د`:hs;
+ return r?`${countOf(h,AR.hour)} و${countOf(r,AR.minute)}`:countOf(h,AR.hour);
 }
 interface DashboardData{history?:Array<{termId:number;termName:string;schedules:number;rooms:number;instructors:number}>;previous?:{termId:number;termName:string;schedules:number;rooms:number;instructors:number}|null;metrics:{courses:number;schedules:number;terms:number;instructors:number};latestTermId?:number;latestTermName:string;home?:HomeTerm;dayName:string;weekend?:boolean;dashboardTotal:number;today:Array<{id:number;instructorName:string;courseCode:string;courseName:string;startTime:string;endTime:string;roomCode:string;roomHall:string}>;workspace?:{mode:"admin"|"personal"|"scope";activeSchedules:number;uniqueRooms:number;uniqueInstructors:number;roomOccupancyPeak:number;peakOccupiedRooms:number;weekdayLoad:Array<{key:string;label:string;count:number}>;busiestHours:Array<{hour:string;count:number}>;busiestRooms:Array<{room:string;count:number}>;scopeCount:number;linkedInstructorName:string;personalToday:any[]}}
 /** أيُّ فصلٍ تعرضه اللوحة ولماذا (src/utils/homeTerm.ts). */
