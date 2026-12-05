@@ -90,10 +90,11 @@ export type FloorMood = Map<string, "off" | "keep">;
 /** نسبة ما تملؤه المباني من اللوحة عند الإطار الآلي. */
 const FRAME_FILL = 0.74;
 
-const GLASS = new THREE.Color(0xcfe9df);
+const GLASS = new THREE.Color(0x9fd2c8);
 const BRASS = new THREE.Color(0xe2bd76);
 const CALM = new THREE.Color(0x4fd3a1);
-const EDGE = new THREE.Color(0x7fb3a3);
+/* حوافّ القاعات ذهبٌ هادئ بلغة مستكشف المباني (كانت خطوطاً خضراء باهتة تضيع في الليل). */
+const EDGE = new THREE.Color(0xd9ab58);
 const WINDOW_WARM = new THREE.Color(0xffe2a8);
 /** ختم الاعتماد (FR-DSH-037): ذهب النوافذ حين تضيء القاعات كلها معاً. */
 const SEAL_GOLD = new THREE.Color(0xffd36e);
@@ -133,7 +134,7 @@ void main() {
 }`;
 /** «ماذا لو، باللمس»: ألوان القاعات للشعبة المحمولة — بألوان الملاءمة نفسها (مناسبة، ممتلئة، مضغوطة). */
 export const DROP_GREEN = 0x4fd3a1, DROP_AMBER = 0xf0b24a, DROP_RED = 0xf0674f;
-const SLAB = new THREE.Color(0x1d4a41), SLAB_KEEP = new THREE.Color(0x2f7f6a), SLAB_OFF = new THREE.Color(0x0b1a17);
+const SLAB = new THREE.Color(0x17332c), SLAB_KEEP = new THREE.Color(0x2f7f6a), SLAB_OFF = new THREE.Color(0x0b1a17);
 
 function glowTexture() {
   const c = document.createElement("canvas");
@@ -241,7 +242,6 @@ export class PulseScene {
   private markerState: PathMarker | null = null;
   private markerPos = new THREE.Vector3();
   private markerHas = false;
-  private trees: THREE.InstancedMesh | null = null;
   private lastInput = 0;
   private homePol = 1.08;
   /** «قبل وبعد»: موضع الفاصل 0–1 من يسار اللوحة؛ يساره «بعد» ويمينه «قبل». null = لا فاصل. */
@@ -322,7 +322,7 @@ export class PulseScene {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    this.scene.fog = new THREE.Fog(0x0b1f1b, 70, 220);
+    this.scene.fog = new THREE.Fog(0x102a28, 70, 220);
     this.hemi = new THREE.HemisphereLight(0xe4f6ee, 0x0b1d19, 1.1);
     this.scene.add(this.hemi);
     const key = new THREE.DirectionalLight(0xfff4e2, 1.25);
@@ -382,7 +382,7 @@ export class PulseScene {
   private build(layout: PulseLayout) {
     const ground = new THREE.Mesh(
       new THREE.CircleGeometry(Math.max(layout.width, layout.depth) * 0.9 + 18, 72),
-      new THREE.MeshStandardMaterial({ color: 0x143a33, roughness: 1, metalness: 0 }),
+      new THREE.MeshStandardMaterial({ color: 0x0d1f1b, roughness: 0.55, metalness: 0.35 }),
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(layout.cx, -0.16, layout.cz);
@@ -395,29 +395,8 @@ export class PulseScene {
     halo.position.set(layout.cx, -0.14, layout.cz);
     this.scene.add(halo);
     this.disposables.push(ground.geometry, ground.material as THREE.Material, halo.geometry, halo.material as THREE.Material, haloTex);
-    /* منظرٌ هادئ: أشجارٌ قليلة منخفضة الكلفة (InstancedMesh) حول المباني. */
-    const treeGeo = new THREE.ConeGeometry(0.55, 1.5, 7);
-    treeGeo.translate(0, 0.75, 0);
-    const treeMat = new THREE.MeshStandardMaterial({ color: 0x2f6f58, roughness: 0.9, flatShading: true });
+    /* أرضٌ حجرية داكنة بلا أشجار: لغة مستكشف المباني نفسها. */
     const span = Math.max(layout.width, layout.depth) * 0.5 + 5;
-    const count = Math.min(46, 18 + Math.round(span * 1.2));
-    const trees = new THREE.InstancedMesh(treeGeo, treeMat, count);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3();
-    let seed = 17;
-    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + rnd() * 0.25;
-      const r = span + 1.5 + rnd() * 5;
-      const h = 0.7 + rnd() * 0.9;
-      pos.set(layout.cx + Math.cos(a) * r * 1.05, -0.16, layout.cz + Math.sin(a) * r * 0.85);
-      sc.set(h, h * (0.9 + rnd() * 0.5), h);
-      m4.compose(pos, q, sc);
-      trees.setMatrixAt(i, m4);
-    }
-    trees.castShadow = true; trees.receiveShadow = true;
-    this.trees = trees;
-    this.scene.add(trees);
-    this.disposables.push(treeGeo, treeMat);
     const sh = this.keyLight.shadow.camera as THREE.OrthographicCamera;
     const ext = span + 8;
     sh.left = -ext; sh.right = ext; sh.top = ext; sh.bottom = -ext; sh.near = 1; sh.far = 160;
@@ -430,7 +409,7 @@ export class PulseScene {
   }
 
   private buildBlock(layout: PulseLayout, parent: THREE.Object3D, into: Map<string, RoomRig>, tags: Array<{ el: HTMLDivElement; pos: THREE.Vector3 }>, neighbour: boolean) {
-    const slabMat = new THREE.MeshStandardMaterial({ color: neighbour ? 0x24473f : 0x1d4a41, roughness: 0.85, metalness: 0.05, transparent: neighbour, opacity: neighbour ? 0 : 1 });
+    const slabMat = new THREE.MeshStandardMaterial({ color: neighbour ? 0x24473f : 0x17332c, roughness: 0.34, metalness: 0.5, emissive: 0xb0843a, emissiveIntensity: 0.05, transparent: neighbour, opacity: neighbour ? 0 : 1 });
     this.disposables.push(slabMat);
     for (const b of layout.buildings) {
       const slabGeo = new RoundedBoxGeometry(b.w + 0.5, 0.16, b.d + 0.5, 2, 0.07);
@@ -1402,10 +1381,10 @@ export class PulseScene {
       const shell = rig.shell.material;
       if (mark) shell.color.copy(v.occupied ? color : GLASS).lerp(mark, 0.78);
       else shell.color.copy(v.occupied ? color : (v.glow ? CALM : GLASS));
-      shell.opacity = fade * fk * (v.ghost ? 0.5 : mark ? 0.34 + 0.22 * breathe : v.glow ? 0.16 + 0.22 * breathe : v.occupied ? (v.dim ? 0.1 : 0.2) : v.dim ? 0.05 : 0.12);
+      shell.opacity = fade * fk * (v.ghost ? 0.5 : mark ? 0.34 + 0.22 * breathe : v.glow ? 0.16 + 0.22 * breathe : v.occupied ? (v.dim ? 0.12 : 0.22) : v.dim ? 0.1 : 0.2);
       const ec = flash ? 0xffffff : sel ? BRASS.getHex() : mark ? v.mark! : v.glow ? CALM.getHex() : hov ? 0xe9f5f0 : EDGE.getHex();
       rig.edges.material.color.setHex(ec);
-      rig.edges.material.opacity = fade * fk * (sel || flash ? 1 : mark ? 0.6 + 0.4 * breathe : v.glow ? 0.55 + 0.45 * breathe : hov ? 0.9 : v.dim ? 0.18 : 0.5);
+      rig.edges.material.opacity = fade * fk * (sel || flash ? 1 : mark ? 0.6 + 0.4 * breathe : v.glow ? 0.55 + 0.45 * breathe : hov ? 0.95 : v.dim ? 0.38 : 0.72);
       /* النافذة تضيء بلونٍ دافئ يميل إلى لون الملاءمة، والوهج فوق المضغوطة والمختارة. */
       rig.win.material.color.copy(color).lerp(WINDOW_WARM, 0.45);
       rig.win.material.opacity = winO;
