@@ -115,6 +115,7 @@ import { reachLocked, reachNote, shortCourseCode } from "../utils/courseReach";
 import { byCourseNumber } from "../utils/sheetMembership";
 import TeacherWeekPeek from "./TeacherWeekPeek";
 import { forgetScheduleReads } from "../utils/scheduleReadFreshness";
+import { useApptCompact } from "../utils/apptCompact";
 import TeacherMiniWeek, { MiniWeekToggle, forgetMiniWeekRows, useMiniWeekEnabled, useWiderWeek, type MiniPick } from "./TeacherMiniWeek";
 import LectureStickChips from "./LectureStickChips";
 import { isFacultyPlaceholder } from "../utils/placeholderInstructor";
@@ -10343,6 +10344,41 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
   const studioDuration = form.fstarttime && form.fendtime ? Math.max(0, mins(String(form.fendtime)) - mins(String(form.fstarttime))) : 0;
   const studioEndByPattern = Boolean(form.fendtime) && !timingOverride && regulationHours(formCourse) > 0 && formRegulationFit !== "off";
   const studioWeekShown = miniWeekEnabled && !(studioTeacherId && isFacultyPlaceholderId(studioTeacherId));
+  /* المساحة المضغوطة (هاتف، دوو مفتوح طولاً وعرضاً): «أسبوع الأستاذ» قسمٌ مطويّ داخل «متى؟»، لا عمودٌ يطفو فوق الخطوات. */
+  const apptCompact = useApptCompact();
+  const [studioWeekOpen, setStudioWeekOpen] = useState(false);
+  const studioWeekReal = Boolean(miniWeekEnabled && Number(form.AdInstructorId || 0) && !isFacultyPlaceholderId(Number(form.AdInstructorId)));
+  const renderStudioWeek = (inline: boolean) => (
+    <TeacherMiniWeek
+      teacherId={Number(form.AdInstructorId)}
+      teacherName={instructorById.get(Number(form.AdInstructorId))?.AdInstructorName || ""}
+      nisab={loadNisabOf(instructorById.get(Number(form.AdInstructorId))).nisab}
+      overtime={loadNisabOf(instructorById.get(Number(form.AdInstructorId))).overtime}
+      limited={loadNisabOf(instructorById.get(Number(form.AdInstructorId))).limited}
+      visiting={formVisiting(form.AdInstructorId)}
+      trainee={formTrainees.has(Number(form.AdInstructorId))}
+      rows={rows}
+      termId={Number(form.AdTermId || filterTerm || 0)}
+      collegeId={Number(form.AdCollegeId || 0)}
+      sectionId={Number(form.AdSectionId || 0)}
+      excludeId={editor === "edit" ? Number(editId || 0) : 0}
+      original={editorOriginalRow}
+      draft={form}
+      verdict={editorVerdict}
+      course={formCourse}
+      courses={courseById}
+      collegeNames={new Map(colleges.map(college => [Number(college.AdCollegeId), college.AdCollegeName]))}
+      window={miniWeekWindow}
+      userId={Number(user?.SystemUserId || 0)}
+      onPick={pickFromMiniWeek}
+      usual={courseNature && courseNature.confidence !== "low" && courseNature.suggestion && daysApprovedForHours(regulationHours(formCourse), courseNature.suggestion.days as RegDayKey[]) !== false ? { days: courseNature.suggestion.days, start: courseNature.suggestion.start } : null}
+      dockable={!inline}
+      inline={inline}
+      autoCollapse={studioChecksOpen || timeCounterOpen}
+      room={studioRoom}
+      onBestFit={setBestTime}
+    />
+  );
   const studioOriginal = editor === "edit" ? editorOriginalRow : null;
   const studioChanged = studioOriginal ? {
     course: Number(studioOriginal.AdCourseId) !== Number(form.AdCourseId) || String(studioOriginal.SCode || "") !== String(form.SCode || ""),
@@ -10545,7 +10581,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
             </div>
           );
         })() : null}
-        <div className={`schedule-editor-grid appt-layout${studioWeekShown ? " has-week" : ""}`} ref={studioGridRef}
+        <div className={`schedule-editor-grid appt-layout${studioWeekShown && !apptCompact ? " has-week" : ""}${apptCompact ? " is-compact" : ""}`} ref={studioGridRef}
           style={{ ["--appt-week-offset" as any]: `${studioWeekOffset}px` }}>
           <Surface className="form-card smart-form appt-form">
             <form onSubmit={save}>
@@ -10784,6 +10820,20 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
                       teacherName={String(selectedInstructor?.AdInstructorName || "")} teacherVisiting={formVisiting(studioTeacherId)} ownerName={id => String(instructorById.get(id)?.AdInstructorName || "")}
                       busy={replaceBusy} onApply={applyQuickSwap} />
                   </header>
+                {apptCompact && studioWeekReal ? (
+                  <div className={`appt-week-fold${studioWeekOpen ? " is-open" : ""}`}>
+                    <button type="button" className="appt-week-toggle" aria-expanded={studioWeekOpen} aria-controls="appt-week-fold-body"
+                      onClick={() => setStudioWeekOpen(open => !open)}
+                      data-guide-ignore="يعرض أسبوع الأستاذ داخل خطوة الوقت أو يطويه؛ لا يغيّر الموعد">
+                      <CalendarDays aria-hidden="true" />
+                      <span>{studioWeekOpen ? "أخفِ أسبوع الأستاذ" : "اعرض أسبوع الأستاذ"}</span>
+                      <ChevronDown aria-hidden="true" className="appt-week-toggle-caret" />
+                    </button>
+                    <div className="appt-week-fold-body" id="appt-week-fold-body" inert={!studioWeekOpen} aria-hidden={!studioWeekOpen}>
+                      <div className="appt-week-fold-inner">{renderStudioWeek(true)}</div>
+                    </div>
+                  </div>
+                ) : null}
                 <Field label="الأيام" hint={formRegulationChips.length ? undefined : dayPatternNote}>
                   <div className={`checkbox-row day-pills${autofillFlash ? " is-autofilled" : ""}`}>
                     {days.map((d) => (
@@ -11300,37 +11350,9 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
               )}
             </form>
           </Surface>
+          {apptCompact ? null : (
           <div className="editor-side appt-side">
-          {miniWeekEnabled && Number(form.AdInstructorId || 0) && !isFacultyPlaceholderId(Number(form.AdInstructorId)) ? (
-            <TeacherMiniWeek
-              teacherId={Number(form.AdInstructorId)}
-              teacherName={instructorById.get(Number(form.AdInstructorId))?.AdInstructorName || ""}
-              nisab={loadNisabOf(instructorById.get(Number(form.AdInstructorId))).nisab}
-              overtime={loadNisabOf(instructorById.get(Number(form.AdInstructorId))).overtime}
-              limited={loadNisabOf(instructorById.get(Number(form.AdInstructorId))).limited}
-              visiting={formVisiting(form.AdInstructorId)}
-              trainee={formTrainees.has(Number(form.AdInstructorId))}
-              rows={rows}
-              termId={Number(form.AdTermId || filterTerm || 0)}
-              collegeId={Number(form.AdCollegeId || 0)}
-              sectionId={Number(form.AdSectionId || 0)}
-              excludeId={editor === "edit" ? Number(editId || 0) : 0}
-              original={editorOriginalRow}
-              draft={form}
-              verdict={editorVerdict}
-              course={formCourse}
-              courses={courseById}
-              collegeNames={new Map(colleges.map(college => [Number(college.AdCollegeId), college.AdCollegeName]))}
-              window={miniWeekWindow}
-              userId={Number(user?.SystemUserId || 0)}
-              onPick={pickFromMiniWeek}
-              usual={courseNature && courseNature.confidence !== "low" && courseNature.suggestion && daysApprovedForHours(regulationHours(formCourse), courseNature.suggestion.days as RegDayKey[]) !== false ? { days: courseNature.suggestion.days, start: courseNature.suggestion.start } : null}
-              dockable
-              autoCollapse={studioChecksOpen || timeCounterOpen}
-              room={studioRoom}
-              onBestFit={setBestTime}
-            />
-          ) : null}
+          {studioWeekReal ? renderStudioWeek(false) : null}
           {studioWeekShown && !studioTeacherId ? (
             <div className="appt-week-ghost" aria-hidden="true">
               <CalendarDays />
@@ -11339,6 +11361,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
             </div>
           ) : null}
           </div>
+          )}
         </div>
         <div className={`appt-drawer-scrim${studioChecksOpen ? " is-open" : ""}`} onClick={() => setStudioChecksOpen(false)} aria-hidden="true" />
         <div id="appt-checks" className={`appt-drawer${studioChecksOpen ? " is-open" : ""}`} role="dialog" aria-modal={studioChecksOpen ? "true" : undefined} aria-label="فحص الموعد">

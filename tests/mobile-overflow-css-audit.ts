@@ -49,8 +49,15 @@ check(!/\.schedule-editor-grid\.appt-layout\.has-week:has\(>\.editor-side\)\{gri
 check(!/horizontal-viewport-segments[^{]*\{[^}]*\.appt-layout/.test(studio),
   "تخطيط الموعد الأساسي لا يعتمد على ميزة viewport-segments المعاينة");
 const miniWeek = read("src/components/TeacherMiniWeek.tsx");
-check(/useMedia\("\(max-width: 639px\)", variant === "side"\)/.test(miniWeek) && !/useMedia\("\(max-width: 1100px\)/.test(miniWeek),
-  "أسبوع الأستاذ شريطٌ سفلي على الهاتف (<640) فقط، وعمودٌ جانبي من 640 فما فوق");
+check(/useMedia\("\(max-width: 639px\)", variant === "side" && !inline\)/.test(miniWeek) && !/useMedia\("\(max-width: 1100px\)/.test(miniWeek),
+  "أسبوع الأستاذ شريطٌ سفلي على الهاتف (<640) فقط خارج «موعد جديد»، وعمودٌ جانبي من 640 فما فوق");
+/* «موعد جديد» المضغوط (طلب المالك 2026-12-05): بالعرض والارتفاع معاً، والدوو مفتوحاً (≈820) مضغوط؛ الأسبوع قسمٌ مطويّ داخل «متى؟». */
+const apptCompact = read("src/utils/apptCompact.ts");
+const schedulesSrc = read("src/components/Schedules.tsx");
+check(/max-width: 899px\), \(max-width: 1023px\) and \(max-height: 860px\)/.test(apptCompact)
+  && /appt-week-toggle/.test(schedulesSrc) && /اعرض أسبوع الأستاذ/.test(schedulesSrc) && /renderStudioWeek\(true\)/.test(schedulesSrc)
+  && /\{apptCompact \? null : \(\s*<div className="editor-side appt-side">/.test(schedulesSrc),
+  "«موعد جديد» المضغوط: أسبوع الأستاذ قسمٌ مطويّ داخل «متى؟» بلا عمودٍ جانبي ولا شريطٍ سفلي");
 check(/@media\(max-width:639px\)\{\.appt-week-ghost\{display:none\}\}/.test(studio),
   "الإطار الشبحي يملأ عمود الأسبوع من 640 ويغيب عن الهاتف");
 check(/@media\(min-width:640px\)and\(max-width:1100px\)\{[\s\S]*?\.appt-layout\.has-week:has\(>\.editor-side:empty\)\{grid-template-columns:minmax\(0,1fr\)\}/.test(studio),
