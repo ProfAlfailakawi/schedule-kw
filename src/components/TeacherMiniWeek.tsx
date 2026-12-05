@@ -283,7 +283,7 @@ export default function TeacherMiniWeek({
   teacherId, teacherName, nisab = 0, overtime = 0, limited = nisab > 0, visiting = false, trainee = false, rows, termId, collegeId, sectionId = 0, excludeId = 0, original = null,
   draft, verdict, checked = true, course, courses, window: dayWindow, userId = 0, fixedDays, onPick, variant = "side",
   autoCollapse = false, dockable = false, room = null, readOnly = false, onClose,
-  collegeNames, onBestFit, usual = null,
+  collegeNames, onBestFit, usual = null, inline = false,
 }: {
   teacherId: number;
   teacherName: string;
@@ -329,6 +329,8 @@ export default function TeacherMiniWeek({
   collegeNames?: Map<number, string>;
   /** «املأ كالمعتاد»: الأيام والبداية المعتادتان لهذا المقرر — نقطةٌ هادئة على الخانة المطابقة بدل زرٍّ إضافي. */
   usual?: { days: readonly string[]; start: string } | null;
+  /** داخل خطوة «متى؟» في الشاشات المضغوطة (هاتف، دوو مفتوح): كتلةٌ في مجرى الصفحة — لا شريطٌ سفلي ولا نافذةٌ تطفو. */
+  inline?: boolean;
   /** أفضل خانةٍ حرّةٍ بنبض الطلبة، أو null: لزرّ «أفضل وقت» في نموذج الموعد. */
   onBestFit?: (best: { day: string; days: string[]; start: string; end: string; percent: number; kind: "grad" | "stud" } | null) => void;
 }) {
@@ -337,11 +339,11 @@ export default function TeacherMiniWeek({
      tablet, a foldable opened (portrait ~669px, landscape ~951px) or the wide share of
      Split View — and a bottom sheet only on a phone-sized page. Decided by the page
      width alone: the preview-only viewport-segments feature is off in Safari by default. */
-  const sheet = useMedia("(max-width: 639px)", variant === "side");
+  const sheet = useMedia("(max-width: 639px)", variant === "side" && !inline);
   const hoverable = useMedia("(hover: hover)", true);
   /* الرسم بالمؤشر: فأرةٌ أو قلم على سطح المكتب — لا الشريط السفلي ولا اللمس. */
   const canDraw = useMedia("(hover: hover) and (pointer: fine)", !sheet) && !sheet && !readOnly;
-  const storageKey = `teacher-mini-week:${variant}${sheet ? ":sheet" : ""}:${userId}`;
+  const storageKey = `teacher-mini-week:${variant}${sheet ? ":sheet" : inline ? ":inline" : ""}:${userId}`;
   const storedOpen = (key: string) => {
     const value = safeStorage.get(key);
     return value === "open" ? true : value === "closed" ? false : !sheet;
@@ -524,7 +526,7 @@ export default function TeacherMiniWeek({
   useEffect(() => { setPreview(null); }, [ghostKey, teacherId]);
 
   /* «تطفو» (dockable، سطح المكتب): الترويسة مقبضٌ يُسحب، والموضع والحجم يُتذكَّران، ونقرتان تعيدانها. */
-  const dockOn = dockable && variant === "side" && !sheet && !readOnly;
+  const dockOn = dockable && variant === "side" && !sheet && !inline && !readOnly;
   const floatKey = `teacher-mini-week:float:${userId}`;
   const readFloat = () => parseFloatRect(safeStorage.json<unknown>(floatKey, null));
   const [floatRect, setFloatRect] = useState<FloatRect | null>(readFloat);
@@ -781,7 +783,7 @@ export default function TeacherMiniWeek({
     } : null),
   } as React.CSSProperties;
 
-  const card = <section ref={shell} className={`mini-week is-${variant}${sheet ? " is-sheet" : ""}${open ? " is-open" : ""}${dockOn ? " is-dockable" : ""}${floating ? " is-floating" : ""}${moving ? " is-moving" : ""}${columns ? " is-focus" : ""}${canDraw ? " can-draw" : ""}${draw ? " is-drawing" : ""}${roomOn ? " has-room" : ""}`}
+  const card = <section ref={shell} className={`mini-week is-${variant}${sheet ? " is-sheet" : ""}${inline ? " is-inline" : ""}${open ? " is-open" : ""}${dockOn ? " is-dockable" : ""}${floating ? " is-floating" : ""}${moving ? " is-moving" : ""}${columns ? " is-focus" : ""}${canDraw ? " can-draw" : ""}${draw ? " is-drawing" : ""}${roomOn ? " has-room" : ""}`}
     /* حين تطفو فهي نافذةٌ بجوار النموذج الذي فتحها (aria-modal="false")، فيتنحّى لها الجرس بالقاعدة الواحدة. */
     role={floating ? "dialog" : undefined} aria-modal={floating ? "false" : undefined}
     aria-label={`أسبوع ${teacherName || "الأستاذ"}`} data-mini-week="true" style={style}>
