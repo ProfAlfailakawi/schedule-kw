@@ -9,5 +9,9 @@
 		<string>applinks:schedule-kw.com</string>
 		<string>webcredentials:schedule-kw.com</string>
 	</array>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.dralfailakawi.schedule</string>
+	</array>
 </dict>
 </plist>

@@ -1,0 +1,558 @@
+import WidgetKit
+import SwiftUI
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
+
+// MARK: - Bundle
+
+#if SCHEDULE_WIDGETS_EXTENSION
+@main
+struct ScheduleWidgetsBundle: WidgetBundle {
+    var body: some Widget {
+        NextLectureWidget()
+        ReadinessWidget()
+        NextLectureLiveActivity()
+    }
+}
+#endif
+
+// MARK: - Timeline
+
+@available(iOS 16.1, *)
+struct BriefEntry: TimelineEntry {
+    let date: Date
+    let briefing: Briefing?
+}
+
+@available(iOS 16.1, *)
+struct BriefProvider: TimelineProvider {
+    func placeholder(in context: Context) -> BriefEntry { BriefEntry(date: Date(), briefing: .placeholder) }
+
+    func getSnapshot(in context: Context, completion: @escaping (BriefEntry) -> Void) {
+        let stored = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)
+        completion(BriefEntry(date: Date(), briefing: stored ?? (context.isPreview ? .placeholder : nil)))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<BriefEntry>) -> Void) {
+        let now = Date()
+        let stored = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)
+        // A new entry at every start and end today, so «التالية» moves on by itself.
+        var dates = [now]
+        if let stored {
+            dates += stored.changePoints.filter { $0 > now }.prefix(40)
+        }
+        let entries = dates.map { BriefEntry(date: $0, briefing: stored) }
+        // Ask again at the next Kuwait midnight: a new day has new rows.
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = ScheduleShared.kuwait
+        let midnight = cal.nextDate(after: now, matching: DateComponents(hour: 0, minute: 5), matchingPolicy: .nextTime) ?? now.addingTimeInterval(6 * 3600)
+        completion(Timeline(entries: entries, policy: .after(midnight)))
+    }
+}
+
+// MARK: - Shared pieces
+
+@available(iOS 16.1, *)
+private extension View {
+    @ViewBuilder
+    func field(_ family: WidgetFamily) -> some View {
+        let accessory = family == .accessoryCircular || family == .accessoryRectangular || family == .accessoryInline
+        if #available(iOS 17.0, *) {
+            if accessory {
+                containerBackground(for: .widget) { Color.clear }
+            } else {
+                containerBackground(for: .widget) { BrandField() }
+            }
+        } else if accessory {
+            self
+        } else {
+            padding().background(BrandField())
+        }
+    }
+}
+
+/// Deep green, a soft jade glow and a hairline of gold: the same ground on every surface.
+@available(iOS 16.1, *)
+struct BrandField: View {
+    var body: some View {
+        ZStack {
+            Brand.field
+            RadialGradient(colors: [Brand.jade.opacity(0.35), .clear], center: .topTrailing, startRadius: 4, endRadius: 220)
+            RadialGradient(colors: [Brand.gold.opacity(0.16), .clear], center: .bottomLeading, startRadius: 2, endRadius: 180)
+        }
+    }
+}
+
+@available(iOS 16.1, *)
+private struct Eyebrow: View {
+    let text: String
+    var symbol: String
+    var color: Color = Brand.gold
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: symbol).font(.system(size: 10, weight: .bold))
+            Text(text).font(.system(size: 11, weight: .bold, design: .rounded))
+        }
+        .foregroundStyle(color)
+    }
+}
+
+private func scheduleURL(_ id: String) -> URL { URL(string: "schedulekw://open/\(id)")! }
+
+// MARK: - «المحاضرة التالية»
+
+@available(iOS 16.1, *)
+struct NextLectureWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NextLecture", provider: BriefProvider()) { entry in
+            NextLectureView(entry: entry)
+        }
+        .configurationDisplayName("المحاضرة التالية")
+        .description("محاضرة اليوم التالية من لوحة SCHEDULE، وعدٌّ تنازلي حتى بدئها.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline, .accessoryCircular])
+    }
+}
+
+@available(iOS 16.1, *)
+struct NextLectureView: View {
+    let entry: BriefEntry
+    var familyOverride: WidgetFamily? = nil
+    @Environment(\.widgetFamily) private var systemFamily
+    private var family: WidgetFamily { familyOverride ?? systemFamily }
+
+    var body: some View {
+        content
+            .environment(\.layoutDirection, .rightToLeft)
+            .environment(\.locale, Locale(identifier: "ar"))
+            .field(family)
+            .widgetURL(scheduleURL("schedules"))
+    }
+
+    @ViewBuilder private var content: some View {
+        let focus = entry.briefing?.focus(at: entry.date)
+        switch family {
+        case .accessoryInline:
+            if let focus {
+                Text(focus.running ? "الآن حتى \(ArabicText.clock(focus.lecture.end)) · \(focus.lecture.title)" : "\(ArabicText.when(focus.lecture.start)) · \(focus.lecture.title)")
+            } else {
+                Text("لا محاضرات باقية اليوم")
+            }
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 0) {
+                    Image(systemName: focus?.running == true ? "play.circle.fill" : "calendar")
+                        .font(.system(size: 12, weight: .semibold))
+                    Text(focus.map { ArabicText.clock($0.running ? $0.lecture.end : $0.lecture.start) } ?? "—")
+                        .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
+                        .minimumScaleFactor(0.6)
+                }
+            }
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 1) {
+                if let focus {
+                    Text(focus.running ? "الجارية حتى \(ArabicText.clock(focus.lecture.end))" : "التالية \(ArabicText.when(focus.lecture.start))")
+                        .font(.system(size: 12, weight: .bold, design: .rounded)).widgetAccentable()
+                    Text(focus.lecture.title).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                    Text(focus.lecture.room.isEmpty ? focus.lecture.courseCode : focus.lecture.room)
+                        .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                } else {
+                    Text("SCHEDULE").font(.system(size: 12, weight: .bold, design: .rounded)).widgetAccentable()
+                    Text("لا محاضرات باقية اليوم").font(.system(size: 14, weight: .semibold)).lineLimit(2)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        case .systemMedium:
+            medium(focus)
+        default:
+            small(focus)
+        }
+    }
+
+    private func small(_ focus: (lecture: BriefLecture, running: Bool)?) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let focus {
+                Eyebrow(text: focus.running ? "الجارية الآن" : "التالية", symbol: focus.running ? "dot.radiowaves.left.and.right" : "clock")
+                Text(focus.lecture.title)
+                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                Countdown(lecture: focus.lecture, running: focus.running, size: 22)
+                Label(focus.lecture.room.isEmpty ? focus.lecture.courseCode : focus.lecture.room, systemImage: "mappin.and.ellipse")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .lineLimit(1)
+            } else {
+                EmptyDay(briefing: entry.briefing)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func medium(_ focus: (lecture: BriefLecture, running: Bool)?) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            small(focus).frame(maxWidth: .infinity)
+            Rectangle().fill(Brand.gold.opacity(0.25)).frame(width: 1)
+            VStack(alignment: .leading, spacing: 8) {
+                Eyebrow(text: "بعدها", symbol: "list.bullet", color: Brand.jade)
+                let rest = (entry.briefing?.lectures ?? [])
+                    .filter { $0.start > entry.date && $0.id != focus?.lecture.id }
+                    .sorted { $0.start < $1.start }
+                if rest.isEmpty {
+                    Text(focus == nil ? "يومٌ هادئ" : "لا شيء بعدها اليوم")
+                        .font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.7))
+                } else {
+                    ForEach(rest.prefix(3)) { lecture in
+                        HStack(spacing: 8) {
+                            Text(ArabicText.clock(lecture.start))
+                                .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+                                .foregroundStyle(Brand.gold)
+                                .environment(\.layoutDirection, .leftToRight)
+                            Text(lecture.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                        }
+                    }
+                    if rest.count > 3 {
+                        Text("و\(ArabicText.lectures(rest.count - 3)) أخرى").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                    }
+                }
+                Spacer(minLength: 0)
+                if let b = entry.briefing {
+                    Text("آخر قراءة \(b.updatedAt, style: .relative)")
+                        .font(.system(size: 10)).foregroundStyle(.white.opacity(0.45)).lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+private struct StillRenderingKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// Set only by the app's debug gallery, which draws these views into still images.
+    var stillRendering: Bool {
+        get { self[StillRenderingKey.self] }
+        set { self[StillRenderingKey.self] = newValue }
+    }
+}
+
+/// How far a lecture has run. On a device it moves by itself (the system's timer bar);
+/// a still image gets the same bar drawn at the current moment.
+@available(iOS 16.1, *)
+struct LectureBar: View {
+    let start: Date
+    let end: Date
+    @Environment(\.stillRendering) private var still
+
+    var body: some View {
+        if still {
+            let span = max(end.timeIntervalSince(start), 1)
+            let done = min(max(Date().timeIntervalSince(start) / span, 0), 1)
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.18))
+                    Capsule().fill(LinearGradient(colors: [Brand.jade, Brand.gold], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: max(g.size.width * done, done > 0 ? 6 : 0))
+                }
+            }
+            .frame(height: 5)
+        } else {
+            ProgressView(timerInterval: start...end, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+                .tint(Brand.gold)
+        }
+    }
+}
+
+/// The countdown before a lecture, or a bar through it while it runs.
+@available(iOS 16.1, *)
+struct Countdown: View {
+    let lecture: BriefLecture
+    let running: Bool
+    var size: CGFloat = 22
+
+    var body: some View {
+        if running {
+            VStack(alignment: .leading, spacing: 4) {
+                LectureBar(start: lecture.start, end: lecture.end)
+                Text("حتى \(ArabicText.clock(lecture.end))")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.85))
+            }
+        } else if lecture.start.timeIntervalSinceNow < 3 * 3600 {
+            Text(timerInterval: min(Date(), lecture.start)...lecture.start, countsDown: true)
+                .font(.system(size: size, weight: .heavy, design: .rounded).monospacedDigit())
+                .foregroundStyle(Brand.gold)
+                .environment(\.layoutDirection, .leftToRight)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            Text(ArabicText.when(lecture.start))
+                .font(.system(size: size * 0.8, weight: .heavy, design: .rounded).monospacedDigit())
+                .foregroundStyle(Brand.gold)
+                .lineLimit(1).minimumScaleFactor(0.6)
+        }
+    }
+}
+
+@available(iOS 16.1, *)
+private struct EmptyDay: View {
+    let briefing: Briefing?
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Eyebrow(text: "SCHEDULE", symbol: "calendar")
+            Spacer(minLength: 0)
+            Image(systemName: briefing == nil ? "iphone.and.arrow.forward" : (briefing!.weekend ? "sun.max" : "checkmark.seal"))
+                .font(.system(size: 26, weight: .semibold))
+                .foregroundStyle(Brand.jade)
+            Text(briefing == nil ? "افتح SCHEDULE مرةً لتظهر هنا محاضراتك" : (briefing!.weekend ? "عطلة نهاية الأسبوع" : "لا محاضرات باقية اليوم"))
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+                .lineLimit(3)
+        }
+    }
+}
+
+// MARK: - «الجاهزية»
+
+@available(iOS 16.1, *)
+struct ReadinessWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "Readiness", provider: BriefProvider()) { entry in
+            ReadinessView(entry: entry)
+        }
+        .configurationDisplayName("جاهزية الجدول")
+        .description("نسبة الجاهزية وعدد التعارضات الحرجة كما تعرضها اللوحة الرئيسية.")
+        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular])
+    }
+}
+
+@available(iOS 16.1, *)
+struct ReadinessView: View {
+    let entry: BriefEntry
+    var familyOverride: WidgetFamily? = nil
+    @Environment(\.widgetFamily) private var systemFamily
+    private var family: WidgetFamily { familyOverride ?? systemFamily }
+
+    var body: some View {
+        content
+            .environment(\.layoutDirection, .rightToLeft)
+            .environment(\.locale, Locale(identifier: "ar"))
+            .field(family)
+            .widgetURL(scheduleURL("intelligence"))
+    }
+
+    private var readiness: Int? { entry.briefing?.readiness }
+    private var conflicts: Int { entry.briefing?.conflicts ?? 0 }
+
+    @ViewBuilder private var content: some View {
+        switch family {
+        case .accessoryCircular:
+            if let r = readiness {
+                Gauge(value: Double(r), in: 0...100) {
+                    Image(systemName: "checkmark.shield")
+                } currentValueLabel: {
+                    Text("\(r)").font(.system(.body, design: .rounded).monospacedDigit())
+                }
+                .gaugeStyle(.accessoryCircularCapacity)
+            } else {
+                ZStack { AccessoryWidgetBackground(); Image(systemName: "checkmark.shield") }
+            }
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 2) {
+                Text("جاهزية الجدول").font(.system(size: 12, weight: .bold, design: .rounded)).widgetAccentable()
+                Text(readiness.map { "\($0)%" } ?? "—").font(.system(size: 18, weight: .heavy, design: .rounded).monospacedDigit())
+                Text(ArabicText.conflicts(conflicts)).font(.system(size: 12)).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        default:
+            VStack(alignment: .leading, spacing: 8) {
+                Eyebrow(text: "الجاهزية", symbol: "checkmark.shield")
+                HStack {
+                    Spacer(minLength: 0)
+                    Ring(value: readiness)
+                    Spacer(minLength: 0)
+                }
+                Spacer(minLength: 0)
+                HStack(spacing: 5) {
+                    Circle().fill(conflicts > 0 ? Brand.warning : Brand.jade).frame(width: 7, height: 7)
+                    Text(entry.briefing == nil ? "افتح SCHEDULE مرةً" : ArabicText.conflicts(conflicts))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.9))
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+}
+
+@available(iOS 16.1, *)
+private struct Ring: View {
+    let value: Int?
+    var body: some View {
+        ZStack {
+            Circle().stroke(Brand.jade.opacity(0.22), lineWidth: 9)
+            Circle()
+                .trim(from: 0, to: CGFloat(value ?? 0) / 100)
+                .stroke(AngularGradient(colors: [Brand.jade, Brand.gold, Brand.jade], center: .center),
+                        style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            VStack(spacing: -2) {
+                Text(value.map { "\($0)" } ?? "—")
+                    .font(.system(size: 26, weight: .heavy, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.white)
+                Text("٪").font(.system(size: 11, weight: .bold)).foregroundStyle(Brand.gold)
+            }
+        }
+        .frame(width: 78, height: 78)
+    }
+}
+
+// MARK: - Live Activity and Dynamic Island
+
+@available(iOS 16.1, *)
+struct NextLectureLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: NextLectureAttributes.self) { context in
+            LockScreenLecture(state: context.state, term: context.attributes.termName)
+                .environment(\.layoutDirection, .rightToLeft)
+                .environment(\.locale, Locale(identifier: "ar"))
+                .activityBackgroundTint(Color(red: 0.05, green: 0.19, blue: 0.16))
+                .activitySystemActionForegroundColor(Brand.gold)
+                .widgetURL(scheduleURL("schedules"))
+        } dynamicIsland: { context in
+            let s = context.state
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) { IslandLeading(state: s) }
+                DynamicIslandExpandedRegion(.trailing) { IslandTrailing(state: s) }
+                DynamicIslandExpandedRegion(.center) { IslandCenter(state: s) }
+                DynamicIslandExpandedRegion(.bottom) { IslandBottom(state: s) }
+            } compactLeading: {
+                Image(systemName: "book.closed.fill").foregroundStyle(Brand.gold)
+            } compactTrailing: {
+                IslandTimer(state: s)
+                    .font(.system(.caption, design: .rounded).weight(.bold).monospacedDigit())
+                    .frame(maxWidth: 52)
+            } minimal: {
+                Image(systemName: "book.closed.fill").foregroundStyle(Brand.gold)
+            }
+            .keylineTint(Brand.gold)
+            .widgetURL(scheduleURL("schedules"))
+        }
+    }
+}
+
+@available(iOS 16.1, *)
+struct IslandLeading: View {
+    let state: NextLectureAttributes.ContentState
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Image(systemName: "book.closed.fill").foregroundStyle(Brand.gold)
+            Text(state.courseCode).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+        }
+        .padding(.leading, 4)
+    }
+}
+
+@available(iOS 16.1, *)
+struct IslandTrailing: View {
+    let state: NextLectureAttributes.ContentState
+    var body: some View {
+        IslandTimer(state: state).font(.system(.title3, design: .rounded).weight(.heavy).monospacedDigit())
+            .padding(.trailing, 4)
+    }
+}
+
+@available(iOS 16.1, *)
+struct IslandCenter: View {
+    let state: NextLectureAttributes.ContentState
+    var body: some View {
+        Text(state.courseName.isEmpty ? state.courseCode : state.courseName)
+            .font(.headline).lineLimit(1)
+    }
+}
+
+@available(iOS 16.1, *)
+struct IslandBottom: View {
+    let state: NextLectureAttributes.ContentState
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack {
+                Label(state.room.isEmpty ? "—" : state.room, systemImage: "mappin.and.ellipse")
+                Spacer()
+                Text("\(ArabicText.clock(state.start)) – \(ArabicText.clock(state.end))")
+                    .monospacedDigit().environment(\.layoutDirection, .leftToRight)
+            }
+            .font(.caption.weight(.medium))
+            LectureBar(start: state.start, end: state.end)
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+}
+
+@available(iOS 16.1, *)
+struct IslandTimer: View {
+    let state: NextLectureAttributes.ContentState
+    var body: some View {
+        Group {
+            if Date() < state.start {
+                Text(timerInterval: Date()...state.start, countsDown: true)
+            } else {
+                Text(timerInterval: state.start...state.end, countsDown: true)
+            }
+        }
+        .foregroundStyle(Brand.gold)
+        .multilineTextAlignment(.trailing)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+@available(iOS 16.1, *)
+struct LockScreenLecture: View {
+    let state: NextLectureAttributes.ContentState
+    let term: String
+
+    var body: some View {
+        let running = Date() >= state.start
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Label(running ? "الجارية الآن" : "المحاضرة التالية", systemImage: running ? "dot.radiowaves.left.and.right" : "clock")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(Brand.gold)
+                Spacer()
+                Text("SCHEDULE").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(.white.opacity(0.5))
+            }
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(state.courseName.isEmpty ? state.courseCode : state.courseName)
+                        .font(.system(size: 19, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .lineLimit(2)
+                    HStack(spacing: 10) {
+                        if !state.room.isEmpty { Label(state.room, systemImage: "mappin.and.ellipse") }
+                        if !state.courseCode.isEmpty, !state.courseName.isEmpty { Text(state.courseCode) }
+                    }
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 2) {
+                    IslandTimer(state: state)
+                        .font(.system(size: 30, weight: .heavy, design: .rounded).monospacedDigit())
+                        .frame(maxWidth: 120)
+                    Text(running ? "حتى \(ArabicText.clock(state.end))" : "تبدأ \(ArabicText.clock(state.start))")
+                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
+                }
+            }
+            LectureBar(start: state.start, end: state.end)
+            if state.after > 0 {
+                Text("وبعدها \(ArabicText.lectures(state.after)) اليوم")
+                    .font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+            }
+        }
+        .padding(16)
+        .background(BrandField())
+    }
+}
