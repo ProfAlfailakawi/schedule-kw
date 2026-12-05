@@ -820,6 +820,34 @@ struct ShellRow: View {
     }
 }
 
+/// Brings the sidebar back when it has slid away. Glass, like the system chrome.
+struct SidebarButton: View {
+    let action: () -> Void
+    var body: some View {
+        Button(action: { selectionHaptic(); action() }) {
+            Image(systemName: "sidebar.right")
+                .font(.system(size: 18, weight: .semibold))
+                .frame(width: 48, height: 48)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Color("ShellAccent"))
+        .modifier(GlassCircle())
+        .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+        .accessibilityLabel("القائمة")
+        .accessibilityHint("يُظهر الشريط الجانبي بكل الصفحات")
+    }
+}
+
+private struct GlassCircle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.interactive(), in: .circle)
+        } else {
+            content.background(.regularMaterial, in: Circle())
+        }
+    }
+}
+
 /// iPad, Mac and Duo open: a sidebar with every destination.
 struct SplitShell: View {
     @ObservedObject var model: ShellModel
@@ -862,10 +890,26 @@ struct SplitShell: View {
             }
             .navigationSplitViewColumnWidth(min: 240, ideal: hingeSidebarWidth ?? 300, max: max(360, hingeSidebarWidth ?? 0))
         } detail: {
+            // Top and bottom only: the sidebar floats over the detail column and reports itself
+            // as a side safe area, so the page must stop at it rather than run underneath.
             WebSlot(placement: .split)
-                .ignoresSafeArea()
+                .ignoresSafeArea(edges: .vertical)
                 .toolbar(.hidden, for: .navigationBar)
+                // The page has no menu of its own here, and the bar that would carry the
+                // system sidebar button is hidden: whenever the sidebar is away, this button
+                // brings it back, so every destination stays one tap away.
+                .overlay(alignment: .bottomLeading) {
+                    if visibility == .detailOnly {
+                        SidebarButton { withAnimation(.easeInOut(duration: 0.25)) { visibility = .all } }
+                            .padding(16)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                }
         }
+        // Side by side, never over the page: an overlaid sidebar hides the page's title and
+        // first column (seen in a 1025-point Mac window).
+        .navigationSplitViewStyle(.balanced)
+        .onChange(of: visibility) { v in NSLog("[NativeShell] sidebar visibility=%@ width=%.0f", String(describing: v), width) }
         .background(HingeReader(sidebarWidth: $hingeSidebarWidth))
         .background(GeometryReader { g in
             Color.clear
