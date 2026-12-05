@@ -897,8 +897,10 @@ struct SplitShell: View {
                 .toolbar(.hidden, for: .navigationBar)
                 // The page has no menu of its own here, and the bar that would carry the
                 // system sidebar button is hidden: whenever the sidebar is away, this button
-                // brings it back, so every destination stays one tap away.
-                .overlay(alignment: .bottomLeading) {
+                // brings it back, so every destination stays one tap away. Bottom centre, because
+                // the page keeps its own floating tool rail in the bottom corner (seen on the
+                // timetable page on an open iPhone Duo).
+                .overlay(alignment: .bottom) {
                     if visibility == .detailOnly {
                         SidebarButton { withAnimation(.easeInOut(duration: 0.25)) { visibility = .all } }
                             .padding(16)
