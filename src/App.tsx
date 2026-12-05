@@ -41,6 +41,9 @@ import {
   UserX,
   Fingerprint,
   Sunrise,
+  Sun,
+  Moon,
+  SunMoon,
 } from "lucide-react";
 import { controlLabel } from "./utils/controlLabel";
 
@@ -51,6 +54,7 @@ import type { ReportMode } from "./components/Reports";
 import type { AdminMode } from "./components/AdminUsers";
 import type { AcademicTab } from "./components/AcademicConsole";
 import { safeStorage } from "./utils/safeStorage";
+
 import { usePageAwake } from "./utils/pageAwake";
 import { singleDepartmentOf } from "./utils/scopeContext";
 import { scopeShape } from "./utils/scopeShape";
@@ -164,6 +168,14 @@ import AdSlot, { usePulse } from "./components/AdSlot";
 import { openInApp, pulseFocusHref, type PulseFocus } from "./utils/pulseLink";
 import { openingAllowed, readOpeningOff, writeOpeningOff } from "./utils/dayOpening";
 import { canProactivelyHint, allAllowedGuideFeatures, guideUnreadSummary, featureById, loadGuideProfile, masteryScore, noteFriction, noteHint, recordFeatureEvent, recordFeatureDwell, recordRoute, setGuideTask, setLauncherIntroduced, evaluateGuideFriction, classifyGuideReason, predictedNextFeature, canAccessGuideFeature } from "./guide/smartGuide";
+
+type ThemePref = "auto" | "light" | "dark";
+const THEME_PREF_LABEL: Record<ThemePref, string> = { auto: "تلقائي", light: "فاتح", dark: "داكن" };
+const THEME_PREF_TITLE: Record<ThemePref, string> = {
+  auto: "السمة: تلقائي، تتبع وضع الجهاز. اضغط للفاتح",
+  light: "السمة: فاتح دائماً. اضغط للداكن",
+  dark: "السمة: داكن دائماً. اضغط للتلقائي",
+};
 
 type View =
   | "dashboard"
@@ -1168,6 +1180,16 @@ export default function App() {
   const [passkeysOpen, setPasskeysOpen] = useState(false);
   /* «افتتاحية اليوم» (FR-DSH-036): تفضيلٌ على هذا الجهاز؛ تُطفأ من بطاقة الحساب أو من الافتتاحية نفسها. */
   const [openingOff, setOpeningOff] = useState(readOpeningOff);
+  /* سمة مساحة العمل: «تلقائي» يتبع الجهاز (الافتراضي)، أو «فاتح»/«داكن» ثابتان على هذا الجهاز. */
+  const [themePref, setThemePref] = useState<ThemePref>(() => {
+    const saved = safeStorage.get("schedule-theme-pref");
+    return saved === "light" || saved === "dark" ? saved : "auto";
+  });
+  const cycleThemePref = () => {
+    const next: ThemePref = themePref === "auto" ? "light" : themePref === "light" ? "dark" : "auto";
+    safeStorage.set("schedule-theme-pref", next);
+    setThemePref(next);
+  };
   useEffect(() => {
     const sync = () => setOpeningOff(readOpeningOff());
     window.addEventListener("day-opening-pref", sync);
@@ -1207,11 +1229,11 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [activeView]);
 
-  /* مساحة العمل تتبع وضع الجهاز (فاتح/داكن) وتتغيّر معه لحظةَ تغيّره. */
+  /* مساحة العمل تتبع وضع الجهاز (فاتح/داكن) وتتغيّر معه لحظةَ تغيّره، إلا إذا اختار المستخدم سمة ثابتة. */
   useEffect(() => {
     const media = window.matchMedia?.("(prefers-color-scheme: dark)");
     const apply = () => {
-      const theme = media?.matches ? "dark" : "light";
+      const theme = themePref === "auto" ? (media?.matches ? "dark" : "light") : themePref;
       document.documentElement.dataset.theme = theme;
       document.documentElement.style.colorScheme = theme;
       safeStorage.set("schedule-theme", theme);
@@ -1220,7 +1242,7 @@ export default function App() {
     apply();
     media?.addEventListener?.("change", apply);
     return () => media?.removeEventListener?.("change", apply);
-  }, []);
+  }, [themePref]);
   // On phones the master list and its detail panel stack in one column, so
   // tapping a row updated a panel far below the fold and the tap read as nothing
   // happening ("where's the screen? we're at the very bottom"). One delegated
@@ -2904,6 +2926,17 @@ export default function App() {
                   <Sunrise />
                 </button>
               ) : null}
+              <button
+                type="button"
+                className="theme-pref-toggle"
+                data-theme-pref={themePref}
+                onClick={cycleThemePref}
+                title={THEME_PREF_TITLE[themePref]}
+                aria-label={`السمة: ${THEME_PREF_LABEL[themePref]}`}
+                data-guide-ignore="يبدّل سمة مساحة العمل على هذا الجهاز: تلقائي (وضع الجهاز) ثم فاتح ثم داكن؛ تفضيلٌ محلي لا يغيّر بيانات"
+              >
+                {themePref === "light" ? <Sun /> : themePref === "dark" ? <Moon /> : <SunMoon />}
+              </button>
               <button
                 type="button"
                 onClick={() => setPasskeysOpen(true)}

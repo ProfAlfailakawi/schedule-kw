@@ -137,6 +137,7 @@ final class ShellModel: ObservableObject {
         }
         let b = (dict["bell"] as? Int).flatMap { $0 < 0 ? nil : $0 }
         if b != bell { bell = b }
+        applyTheme(dict["themePref"] as? String)
         let g = (dict["guide"] as? Int).flatMap { $0 < 0 ? nil : $0 > 0 }
         if g != guide { guide = g }
         // The menu bar lists the destinations: rebuild it whenever they change.
@@ -155,6 +156,20 @@ final class ShellModel: ObservableObject {
         if da != dockActive { dockActive = da }
         let ma = newGroups.lazy.flatMap(\.items).first { $0.active }?.id
         if ma != menuActive { menuActive = ma }
+    }
+
+    /// The page's theme choice (account card): «تلقائي» follows the device, «فاتح»/«داكن» are fixed.
+    /// The native sidebar and tab bar follow it so they never disagree with the page. Only an
+    /// explicit choice overrides: under «تلقائي» the window stays unspecified, so the page's own
+    /// prefers-color-scheme keeps tracking the device.
+    private var appliedThemePref = "auto"
+    private func applyTheme(_ pref: String?) {
+        let p = pref ?? "auto"
+        let style: UIUserInterfaceStyle = p == "light" ? .light : p == "dark" ? .dark : .unspecified
+        let windows = bridge.viewIfLoaded?.window?.windowScene?.windows ?? []
+        guard p != appliedThemePref || windows.contains(where: { $0.overrideUserInterfaceStyle != style }) else { return }
+        appliedThemePref = p
+        for w in windows { w.overrideUserInterfaceStyle = style }
     }
 
     // MARK: Native → web
@@ -296,7 +311,9 @@ enum ShellScript {
         var bell = bellEl ? (num(bellEl.textContent) || 0) : -1;
         var guideEl = document.querySelector('.smart-guide-fab');
         var guide = guideEl ? (guideEl.querySelector('.smart-guide-fab-new, .smart-guide-fab-pulse') ? 1 : 0) : -1;
-        return { dock: dock, groups: groups, bell: bell, guide: guide };
+        var themePref = 'auto';
+        try { var tp = localStorage.getItem('schedule-theme-pref'); if (tp === 'light' || tp === 'dark') themePref = tp; } catch (e) {}
+        return { dock: dock, groups: groups, bell: bell, guide: guide, themePref: themePref };
       }
       var last = '', timer = 0, lastMutation = Date.now();
       function send() {

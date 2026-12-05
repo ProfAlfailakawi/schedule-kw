@@ -3845,6 +3845,48 @@
         ]
       },
       "inferred": false
+    },
+    {
+      "id": "FR-ACC-065",
+      "kind": "functional",
+      "title": {
+        "ar": "اختيار سمة العرض (تلقائي، فاتح، داكن)",
+        "en": "Choosing the display theme (auto, light, dark)"
+      },
+      "text": {
+        "ar": "يجب أن يتيح النظام من أزرار الحساب زرّاً واحداً يبدّل سمة العرض بين «تلقائي» (يتبع إعداد الجهاز، وهو الافتراضي) و«فاتح» و«داكن»، ويحفظ الاختيار على هذا الجهاز (schedule-theme-pref) ويطبّقه قبل أول رسم للصفحة فلا تومض السمة الأخرى، ويعرض اسم السمة الحالية في وصف الزر لقارئ الشاشة؛ وفي تطبيق آبل تتبع الواجهة الأصلية (الشريط الجانبي والقوائم) الاختيار نفسه، وتعود إلى إعداد الجهاز عند «تلقائي». ولا يُرسَل الاختيار إلى الخادم.",
+        "en": "The system shall offer, among the account buttons, a single button that cycles the display theme between «auto» (follows the device setting; the default), «light» and «dark», store the choice on this device (schedule-theme-pref), apply it before the first paint so the other theme does not flash, and expose the current theme name in the button's accessible label; in the Apple app the native chrome (sidebar and menus) follows the same choice and returns to the device setting under «auto». The choice is not sent to the server."
+      },
+      "rationale": {
+        "ar": "بعض المستخدمين يفضّلون الفاتح دائماً أو الداكن دائماً مهما كان إعداد الجهاز.",
+        "en": "Some users prefer always-light or always-dark regardless of the device setting."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "standard"
+      ],
+      "acceptance": [
+        {
+          "ar": "الضغط على الزر ينقل السمة تلقائي ← فاتح ← داكن ← تلقائي، ويبقى الاختيار بعد إعادة التحميل.",
+          "en": "Pressing the button cycles auto → light → dark → auto, and the choice survives a reload."
+        },
+        {
+          "ar": "في «تلقائي» يتبع العرض تغيّر إعداد الجهاز دون إعادة تحميل.",
+          "en": "Under «auto» the view follows a change of the device setting without a reload."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/App.tsx",
+          "index.html",
+          "apple/ios/App/App/NativeShell.swift"
+        ],
+        "tests": [
+          "tests/theme-pref-audit.ts"
+        ]
+      },
+      "inferred": false
     }
   ],
   "edgeCases": [
