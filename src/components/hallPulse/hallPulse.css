@@ -750,3 +750,11 @@ ol.hp-reg-halls small{color:var(--hp-muted);font-size:12px}
 .hp-river-bar i{display:block;height:100%;width:var(--hp-river-w);border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--hp-river) 40%,transparent),var(--hp-river));box-shadow:0 0 12px var(--hp-river)}
 .hp-river-meta{font-size:12.5px;color:var(--hp-muted)}
 @media (prefers-reduced-motion:reduce){.hp-river-toggle,.hp-river-row,.hp-tag.hp-river-tag{transition:none}.hp-river-toggle[aria-pressed=true] .hp-river-icon path{animation:none}}
+
+/* «أين تذهب» من داخل القاعة: بطاقة زجاجٍ وذهب تحت بيان الشعبة، والقاعات المقترحة تضيء في المبنى. */
+.hp-inside-where{display:grid;gap:6px;margin-top:4px;padding:10px 12px;border-radius:14px;background:rgb(226 189 118 / .1);box-shadow:inset 0 0 0 1px rgb(226 189 118 / .42)}
+.hp-inside-where > b{color:var(--hp-brass);font-size:14px}
+.hp-inside-where .hp-fine{color:var(--hp-muted)}
+.hp-inside-where .hp-link{justify-self:start}
+.hp-stage.is-narrow .hp-inside-where{padding:8px 10px}
+.hp-stage.is-narrow .hp-inside-where .hp-fine{display:none}

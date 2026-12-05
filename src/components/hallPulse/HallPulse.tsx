@@ -2285,6 +2285,26 @@ export default function HallPulse(props: HallPulseProps) {
                       </>
                     ) : <span className="hp-fitline"><span className="hp-pill is-empty">فارغة الآن</span> {countOf(insideLayout.capacity, AR.seat)}</span>}
                     {insideLayout.capped ? <small>القاعة كبيرة: يُرسم {countOf(insideLayout.drawn, AR.seat)} من {n(insideLayout.capacity)} بالنسبة نفسها.</small> : null}
+                    {insideSession && fitClass(insideSession.students, insideHall.capacity) !== "fit" && suggestions.length && !pending && !plan ? (
+                      <div className="hp-inside-where">
+                        <b>أين تذهب؟</b>
+                        <span className="hp-fine">قاعاتٌ أنسب وفارغة في وقت الشعبة كله — تضيء الآن في المبنى.</span>
+                        <div className="hp-row">
+                          {suggestions.map(h => canSave ? (
+                            <button data-guide-ignore="معاينة نقلٍ من داخل القاعة؛ لا يُحفظ شيء حتى «حفظ» في المراجعة عبر مسار النقل المعتاد" key={h.key} type="button" className="hp-btn" onClick={() => { setInsideKey(null); previewMove(h); }}>{h.code} · {countOf(h.capacity || 0, AR.seat)}</button>
+                          ) : (
+                            <span key={h.key} className="hp-chip">{h.code} · {countOf(h.capacity || 0, AR.seat)}</span>
+                          ))}
+                        </div>
+                        <button data-guide-ignore="أداة عرضٍ: تخرج من القاعة لترى القاعات المقترحة مضيئةً في المبنى" type="button" className="hp-link" onClick={() => setInsideKey(null)}>أرني البدائل في المبنى ↩</button>
+                      </div>
+                    ) : insideSession && fitClass(insideSession.students, insideHall.capacity) === "pressed" && !suggestions.length && !pending && !plan ? (
+                      <div className="hp-inside-where">
+                        <b>أين تذهب؟</b>
+                        <span className="hp-fine">لا قاعة أوسع فارغة في القسم في وقت الشعبة كله.</span>
+                        {canSave && sectionId ? <button data-guide-ignore="يعرض قاعات القسم المجاور الفارغة؛ الطلب لا يُرسل إلا بضغطةٍ أخرى" type="button" className="hp-btn" onClick={() => { const s = insideSession; setInsideKey(null); startBorrow(s); }}>اعرض قاعات القسم المجاور</button> : null}
+                      </div>
+                    ) : null}
                   </div>
                 </>
               ) : null}

@@ -11,6 +11,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { FLOOR_H, HALL_D, HALL_H, HALL_W, type PulseLayout } from "../../utils/hallPulse";
 import { HallInterior, type InteriorData } from "./pulseInterior";
+import { AMBER, CampusWorld, GOLD, STONE, WALL } from "./campusWorld";
 import { RIVER_GHOST, clampTagBox, riverLoad, riverSwell, riverWidth, type River, type TagRect } from "../../utils/studentRivers";
 
 export type { InteriorData } from "./pulseInterior";
@@ -83,6 +84,8 @@ interface SlabRig {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; building: string; floorIndex: number; baseY: number; liftY: number; fadeK: number;
   /** «ضمّ المساء»: 1 طابقٌ يبقى مضاءً، و-1 طابقٌ ينطفئ، و0 كما هو؛ وmoodK تخفيفه. */
   mood: number; moodK: number;
+  /** جسد الطابق الزجاجيّ وحزامه الذهبيّ (وسطح المبنى على أعلاه): يشفّ مع البلاطة. */
+  extras: Array<{ m: THREE.Material & { opacity: number }; base: number }>;
 }
 /** «ضمّ المساء»: الطابق الذي يبقى مضاءً يتوهّج، والذي ينطفئ يعتم. المفتاح «المبنى|ترتيب الطابق». */
 export type FloorMood = Map<string, "off" | "keep">;
@@ -134,7 +137,25 @@ void main() {
 }`;
 /** «ماذا لو، باللمس»: ألوان القاعات للشعبة المحمولة — بألوان الملاءمة نفسها (مناسبة، ممتلئة، مضغوطة). */
 export const DROP_GREEN = 0x4fd3a1, DROP_AMBER = 0xf0b24a, DROP_RED = 0xf0674f;
-const SLAB = new THREE.Color(0x17332c), SLAB_KEEP = new THREE.Color(0x2f7f6a), SLAB_OFF = new THREE.Color(0x0b1a17);
+const SLAB = new THREE.Color(STONE), SLAB_KEEP = new THREE.Color(0x2f7f6a), SLAB_OFF = new THREE.Color(0x050c0b);
+
+function paneTexture() {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 128;
+  const g = c.getContext("2d")!;
+  const grad = g.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, "rgba(255,255,255,1)"); grad.addColorStop(1, "rgba(235,235,235,0.92)");
+  g.fillStyle = grad; g.fillRect(0, 0, 256, 128);
+  /* انعكاسٌ مائل خافت، وقائمان داكنان، وإطارٌ رفيع. */
+  g.fillStyle = "rgba(255,255,255,0.35)";
+  g.beginPath(); g.moveTo(40, 0); g.lineTo(90, 0); g.lineTo(50, 128); g.lineTo(0, 128); g.fill();
+  g.fillStyle = "rgba(10,24,22,0.85)";
+  for (const x of [84, 170]) g.fillRect(x, 0, 4, 128);
+  g.strokeStyle = "rgba(10,24,22,0.9)"; g.lineWidth = 6; g.strokeRect(3, 3, 250, 122);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 function glowTexture() {
   const c = document.createElement("canvas");
@@ -145,24 +166,6 @@ function glowTexture() {
   r.addColorStop(0.25, "rgba(255,255,255,0.45)");
   r.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = r; g.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-/** ألوان الشمس على مدار اليوم الدراسي: صباحٌ دافئ، وظهرٌ أبيض، ومساءٌ برتقالي. */
-const SUN_MORNING = new THREE.Color(0xffd2a0), SUN_NOON = new THREE.Color(0xfff6e6), SUN_EVENING = new THREE.Color(0xff9a62);
-const SKY_MORNING = new THREE.Color(0xd8ecff), SKY_NOON = new THREE.Color(0xeefaf4), SKY_EVENING = new THREE.Color(0xffc9a6);
-
-function groundTexture() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const g = c.getContext("2d")!;
-  const r = g.createRadialGradient(128, 128, 10, 128, 128, 128);
-  r.addColorStop(0, "rgba(64,140,120,0.55)");
-  r.addColorStop(0.55, "rgba(30,80,70,0.28)");
-  r.addColorStop(1, "rgba(10,30,26,0)");
-  g.fillStyle = r; g.fillRect(0, 0, 256, 256);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -190,8 +193,8 @@ export class PulseScene {
   private hold = new Map<string, number>();
   private raf = 0;
   private last = performance.now();
-  private az = 0.38; private pol = 1.08; private radius = 40;
-  private azT = 0.38; private polT = 1.08; private radiusT = 40;
+  private az = 0.38; private pol = 1.3; private radius = 40;
+  private azT = 0.38; private polT = 1.3; private radiusT = 40;
   private target = new THREE.Vector3(); private targetT = new THREE.Vector3();
   private fitRadius = 40; private home = new THREE.Vector3();
   private drag: { x: number; y: number; moved: number; id: number } | null = null;
@@ -212,9 +215,13 @@ export class PulseScene {
   private disposed = false;
   private sized = false;
   private slabs: SlabRig[] = [];
-  private keyLight!: THREE.DirectionalLight;
-  private hemi!: THREE.HemisphereLight;
+  /** عالم المستكشف نفسه: السماء والساحة والضوء والتوهّج (campusWorld). */
+  private world!: CampusWorld;
+  private pools: Array<THREE.MeshBasicMaterial> = [];
+  readonly lowPower: boolean;
   private glowTex!: THREE.CanvasTexture;
+  /** زجاج النافذة بقوائمه كنوافذ المستكشف: أبيض يلوّنه لون حالة القاعة. */
+  private paneTex!: THREE.CanvasTexture;
   private sunT = 0.3;
   private sunWant = 0.3;
   private explodeOf: { building: string; floor: number } | null = null;
@@ -243,7 +250,7 @@ export class PulseScene {
   private markerPos = new THREE.Vector3();
   private markerHas = false;
   private lastInput = 0;
-  private homePol = 1.08;
+  private homePol = 1.3;
   /** «قبل وبعد»: موضع الفاصل 0–1 من يسار اللوحة؛ يساره «بعد» ويمينه «قبل». null = لا فاصل. */
   private split: number | null = null;
   /** «ضمّ المساء»: لافتة «يبقى مضاءً» على كل طابقٍ يبقى، ومزاج الطوابق مفعّل أم لا. */
@@ -313,39 +320,27 @@ export class PulseScene {
     /** انقطع السحب (إصبعٌ ثانٍ أو إلغاء المتصفح): يعود الشبح بلا هزّة. */
     onDragCancel?: () => void;
   }) {
-    const renderer = new THREE.WebGLRenderer({ canvas: opts.canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    this.lowPower = Boolean(opts.topDown) || (nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory || 8) <= 4;
+    const renderer = new THREE.WebGLRenderer({ canvas: opts.canvas, antialias: true, alpha: true, powerPreference: this.lowPower ? "low-power" : "high-performance" });
     this.renderer = renderer;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.lowPower ? 1.5 : 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.98;
+    renderer.toneMappingExposure = 1.18;
+    /* ظلال القاعة من الداخل وحدها؛ المباني بظلّ تماسٍّ ناعم كالمستكشف. */
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    this.scene.fog = new THREE.Fog(0x102a28, 70, 220);
-    this.hemi = new THREE.HemisphereLight(0xe4f6ee, 0x0b1d19, 1.1);
-    this.scene.add(this.hemi);
-    const key = new THREE.DirectionalLight(0xfff4e2, 1.25);
-    key.position.set(-14, 26, 18);
-    key.castShadow = true;
-    key.shadow.mapSize.set(opts.topDown ? 1024 : 2048, opts.topDown ? 1024 : 2048);
-    key.shadow.radius = 8;
-    key.shadow.bias = -0.0006;
-    key.shadow.normalBias = 0.02;
-    this.keyLight = key;
-    this.scene.add(key, key.target);
     this.glowTex = glowTexture();
-    this.disposables.push(this.glowTex);
-    const rim = new THREE.DirectionalLight(0x8fd6ff, 0.45);
-    rim.position.set(18, 10, -20);
-    this.scene.add(rim);
-
+    this.paneTex = paneTexture();
+    this.disposables.push(this.glowTex, this.paneTex);
     this.shellGeo = new RoundedBoxGeometry(HALL_W, HALL_H, HALL_D, 3, 0.16);
     this.fillGeo = new RoundedBoxGeometry(HALL_W * 0.86, 1, HALL_D * 0.86, 2, 0.1);
     this.fillGeo.translate(0, 0.5, 0);
     this.edgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(HALL_W * 0.985, HALL_H * 0.985, HALL_D * 0.985));
     this.ghostGeo = new RoundedBoxGeometry(HALL_W * 0.78, HALL_H * 0.72, HALL_D * 0.78, 2, 0.12);
-    this.winGeo = new THREE.PlaneGeometry(HALL_W * 0.72, HALL_H * 0.3);
+    this.winGeo = new THREE.PlaneGeometry(HALL_W * 0.84, HALL_H * 0.66);
     this.disposables.push(this.shellGeo, this.fillGeo, this.edgeGeo, this.ghostGeo, this.winGeo);
 
     /* ستارٌ يعتم لحظة العبور إلى داخل القاعة والخروج منها. */
@@ -380,32 +375,30 @@ export class PulseScene {
 
   /* ── البناء ─────────────────────────────────────────────────────────────── */
   private build(layout: PulseLayout) {
-    const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(Math.max(layout.width, layout.depth) * 0.9 + 18, 72),
-      new THREE.MeshStandardMaterial({ color: 0x0d1f1b, roughness: 0.55, metalness: 0.35 }),
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.set(layout.cx, -0.16, layout.cz);
-    ground.receiveShadow = true;
-    this.scene.add(ground);
-    const haloTex = groundTexture();
-    const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, depthWrite: false }));
-    halo.rotation.x = -Math.PI / 2;
-    halo.scale.setScalar(Math.max(layout.width, layout.depth) * 1.5 + 14);
-    halo.position.set(layout.cx, -0.14, layout.cz);
-    this.scene.add(halo);
-    this.disposables.push(ground.geometry, ground.material as THREE.Material, halo.geometry, halo.material as THREE.Material, haloTex);
-    /* أرضٌ حجرية داكنة بلا أشجار: لغة مستكشف المباني نفسها. */
-    const span = Math.max(layout.width, layout.depth) * 0.5 + 5;
-    const sh = this.keyLight.shadow.camera as THREE.OrthographicCamera;
-    const ext = span + 8;
-    sh.left = -ext; sh.right = ext; sh.top = ext; sh.bottom = -ext; sh.near = 1; sh.far = 160;
-    sh.updateProjectionMatrix();
-    this.keyLight.target.position.set(layout.cx, 0, layout.cz);
+    /* العالم نفسه الذي في مستكشف المباني، بمقياس هذا المجسّم: سماءٌ تتبع الساعة، وساحةٌ مصقولة، ومدينةٌ بعيدة. */
+    const scale = THREE.MathUtils.clamp(Math.max(layout.width, layout.depth) / 15, 2.4, 9);
+    this.camera.far = Math.max(600, 230 * scale); this.camera.updateProjectionMatrix();
+    this.world = new CampusWorld(this.scene, this.renderer, this.camera, { center: new THREE.Vector3(layout.cx, -0.16, layout.cz), scale, lowPower: this.lowPower, azimuth: 0.38, fov: this.camera.fov, mirror: 0.2 });
+    this.world.setTime(10 * 60);
     this.buildBlock(layout, this.scene, this.rooms, this.buildingTags, false);
     /* الهدف في منتصف حجم المباني: فيقع الإطار الآلي عليها لا على الأرض أمامها. */
     this.home.set(layout.cx, layout.height * 0.4, layout.cz);
     this.target.copy(this.home); this.targetT.copy(this.home);
+  }
+
+  /** مبنى بلغة المستكشف: قاعدةٌ حجرية وظلّ تماسّ وبركة ضوءٍ دافئ، وطوابق زجاجٍ أخضر داكن بحزامٍ ذهبيّ، وسطحٌ بإفريزٍ ذهبيّ. */
+  private dressBuilding(b: PulseLayout["buildings"][number], parent: THREE.Object3D) {
+    const own = <T extends { dispose: () => void }>(t: T): T => { this.disposables.push(t); return t; };
+    const plinthMat = own(new THREE.MeshStandardMaterial({ color: STONE, roughness: 0.55, metalness: 0.3 }));
+    const plinth = new THREE.Mesh(own(new RoundedBoxGeometry(b.w + 0.9, 0.12, b.d + 0.9, 2, 0.04)), plinthMat);
+    plinth.position.set(b.cx, -0.16 + 0.06, b.cz); parent.add(plinth);
+    const shadowMat = own(new THREE.MeshBasicMaterial({ map: this.world.shadowTex, transparent: true, depthWrite: false, opacity: 0.85 }));
+    const shadow = new THREE.Mesh(own(new THREE.PlaneGeometry(b.w + 6, b.d + 6)), shadowMat);
+    shadow.rotation.x = -Math.PI / 2; shadow.position.set(b.cx, -0.15, b.cz); shadow.renderOrder = 1; parent.add(shadow);
+    const poolMat = own(new THREE.MeshBasicMaterial({ map: this.world.glowTex, color: AMBER, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.2 }));
+    const pool = new THREE.Mesh(own(new THREE.PlaneGeometry(b.w * 1.4, 5)), poolMat);
+    pool.rotation.x = -Math.PI / 2; pool.position.set(b.cx, -0.145, b.cz + b.d / 2 + 2.4); pool.renderOrder = 2; parent.add(pool);
+    this.pools.push(poolMat);
   }
 
   private buildBlock(layout: PulseLayout, parent: THREE.Object3D, into: Map<string, RoomRig>, tags: Array<{ el: HTMLDivElement; pos: THREE.Vector3 }>, neighbour: boolean) {
@@ -414,14 +407,39 @@ export class PulseScene {
     for (const b of layout.buildings) {
       const slabGeo = new RoundedBoxGeometry(b.w + 0.5, 0.16, b.d + 0.5, 2, 0.07);
       this.disposables.push(slabGeo);
+      if (!neighbour) this.dressBuilding(b, parent);
+      /* جسد الطابق: زجاجٌ أخضر داكن يعكس السماء ويشفّ عن ضوء القاعات، وحزامٌ ذهبيّ عند سقفه — كأدوار المستكشف. */
+      const bodyH = FLOOR_H - 0.2, bodyGeo = neighbour ? null : new RoundedBoxGeometry(b.w + 0.3, bodyH, b.d + 0.3, 3, 0.1);
+      const lipGeo = neighbour ? null : new RoundedBoxGeometry(b.w + 0.42, 0.08, b.d + 0.42, 2, 0.03);
+      if (bodyGeo && lipGeo) this.disposables.push(bodyGeo, lipGeo);
       for (let f = 0; f < b.floors; f++) {
         const mat = neighbour ? slabMat : slabMat.clone();
-        if (!neighbour) { mat.transparent = true; this.disposables.push(mat); }
+        if (!neighbour) { mat.transparent = true; mat.color.setHex(STONE); mat.roughness = 0.6; mat.metalness = 0.2; this.disposables.push(mat); }
         const slab = new THREE.Mesh(slabGeo, mat);
         slab.position.set(b.cx, f * FLOOR_H - 0.06, b.cz);
-        slab.receiveShadow = true; slab.castShadow = !neighbour;
         parent.add(slab);
-        if (!neighbour) this.slabs.push({ mesh: slab, building: b.code, floorIndex: f, baseY: slab.position.y, liftY: 0, fadeK: 1, mood: 0, moodK: 0 });
+        if (!neighbour && bodyGeo && lipGeo) {
+          const extras: SlabRig["extras"] = [];
+          const bodyMat = new THREE.MeshStandardMaterial({ color: WALL, roughness: 0.42, metalness: 0.58, transparent: true, opacity: 0.66, depthWrite: false, emissive: 0x071512, emissiveIntensity: 0.6 });
+          const body = new THREE.Mesh(bodyGeo, bodyMat); body.position.y = 0.08 + bodyH / 2; body.renderOrder = 3; slab.add(body);
+          const lipMat = new THREE.MeshStandardMaterial({ color: GOLD, metalness: 0.85, roughness: 0.3, emissive: 0xb0843a, emissiveIntensity: 0.3, transparent: true });
+          const lip = new THREE.Mesh(lipGeo, lipMat); lip.position.y = 0.08 + bodyH; slab.add(lip);
+          this.disposables.push(bodyMat, lipMat);
+          extras.push({ m: bodyMat, base: 0.66 }, { m: lipMat, base: 1 });
+          if (f === b.floors - 1) {
+            /* السطح: بلاطةٌ داكنة بإفريزٍ ذهبيّ وغرفة درجٍ صغيرة — كحافّة أفق المستكشف. */
+            const roofMat = new THREE.MeshStandardMaterial({ color: 0x17332c, roughness: 0.34, metalness: 0.5, transparent: true });
+            const roof = new THREE.Mesh(new RoundedBoxGeometry(b.w + 0.5, 0.16, b.d + 0.5, 2, 0.05), roofMat); roof.position.y = FLOOR_H; slab.add(roof);
+            const cornice = new THREE.Mesh(new RoundedBoxGeometry(b.w + 0.7, 0.1, b.d + 0.7, 2, 0.04), lipMat); cornice.position.y = FLOOR_H - 0.04; slab.add(cornice);
+            const capMat = new THREE.MeshStandardMaterial({ color: WALL, roughness: 0.4, metalness: 0.4, transparent: true });
+            const capW = Math.min(2.4, b.w * 0.28);
+            const cap = new THREE.Mesh(new RoundedBoxGeometry(capW, 0.7, 1.4, 2, 0.08), capMat); cap.position.set(-b.w * 0.22, FLOOR_H + 0.43, -b.d * 0.14); slab.add(cap);
+            const capTrim = new THREE.Mesh(new RoundedBoxGeometry(capW + 0.1, 0.05, 1.5, 2, 0.02), lipMat); capTrim.position.set(-b.w * 0.22, FLOOR_H + 0.8, -b.d * 0.14); slab.add(capTrim);
+            this.disposables.push(roofMat, capMat, roof.geometry, cornice.geometry, cap.geometry, capTrim.geometry);
+            extras.push({ m: roofMat, base: 1 }, { m: capMat, base: 1 });
+          }
+          this.slabs.push({ mesh: slab, building: b.code, floorIndex: f, baseY: slab.position.y, liftY: 0, fadeK: 1, mood: 0, moodK: 0, extras });
+        }
       }
       const el = document.createElement("div");
       el.className = `hp-tag hp-tag-building${neighbour ? " is-neighbour" : ""}`;
@@ -440,12 +458,15 @@ export class PulseScene {
       const fill = new THREE.Mesh(this.fillGeo, new THREE.MeshStandardMaterial({ color: CALM, roughness: 0.45, metalness: 0.05, emissive: CALM, emissiveIntensity: 0.25, transparent: true, opacity: 0 }));
       fill.position.y = -HALL_H * 0.43;
       fill.scale.y = 0.001;
-      fill.castShadow = !neighbour;
       const edges = new THREE.LineSegments(this.edgeGeo, new THREE.LineBasicMaterial({ color: EDGE, transparent: true, opacity: neighbour ? 0 : 0.55 }));
       shell.userData.key = spot.key; shell.userData.neighbour = neighbour;
       /* نافذةٌ على الواجهة الأمامية: تضيء دافئةً حين تُشغل القاعة. */
-      const win = new THREE.Mesh(this.winGeo, new THREE.MeshBasicMaterial({ color: WINDOW_WARM, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
-      win.position.set(0, HALL_H * 0.12, HALL_D / 2 + 0.012);
+      const win = new THREE.Mesh(this.winGeo, new THREE.MeshBasicMaterial({ map: this.paneTex, color: WINDOW_WARM, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+      win.renderOrder = 4;
+      /* الصفّ الأمامي نافذته على واجهة المبنى نفسها (فوق الزجاج الداكن)، وما خلفه من داخل الطابق. */
+      const bld = layout.buildings.find(x => x.code === spot.building);
+      const face = bld ? bld.cz + bld.d / 2 + 0.165 - spot.z : HALL_D / 2;
+      win.position.set(0, HALL_H * 0.02, face < HALL_D / 2 + 1 ? face : HALL_D / 2 + 0.012);
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0xf0674f, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
       halo.scale.set(HALL_W * 2.2, HALL_W * 2.2, 1);
       halo.position.set(0, HALL_H * 0.2, 0);
@@ -586,7 +607,11 @@ export class PulseScene {
   /* ── القاعة من الداخل ─────────────────────────────────────────────────── */
   get inside() { return this.mode === "inside" || this.mode === "entering"; }
 
-  enter(key: string, data: InteriorData) {
+  /** نوافذ القاعة من الداخل تُري سماء الساعة نفسها التي فوق المباني. */
+  private withSky(data: InteriorData): InteriorData { return { ...data, sky: this.world.skyColors() }; }
+
+  enter(key: string, raw: InteriorData) {
+    const data = this.withSky(raw);
     const rig = this.rooms.get(key);
     if (!rig || this.mode === "entering" || this.mode === "inside") { if (this.interior) this.interior.apply(data); return; }
     this.pendingInterior = data;
@@ -601,7 +626,8 @@ export class PulseScene {
     this.kick();
   }
 
-  setInterior(data: InteriorData) {
+  setInterior(raw: InteriorData) {
+    const data = this.withSky(raw);
     this.pendingInterior = data;
     this.interior?.apply(data);
     this.kick();
@@ -722,6 +748,10 @@ export class PulseScene {
   setTimeOfDay(minute: number, dayStart: number, dayEnd: number) {
     this.sunWant = THREE.MathUtils.clamp((minute - dayStart) / Math.max(1, dayEnd - dayStart), 0, 1);
     if (this.opts.reduced) this.sunT = this.sunWant;
+    /* السماء والضوء كما في المستكشف: الساعة نفسها تقود الفجر والنهار والغسق والليل. */
+    this.world.setTime(Math.round(minute));
+    const night = this.world.night;
+    for (const m of this.pools) m.opacity = 0.14 + 0.42 * night;
     this.kick();
   }
 
@@ -1136,6 +1166,7 @@ export class PulseScene {
     this.W = Math.max(1, Math.round(r.width)); this.H = Math.max(1, Math.round(r.height));
     this.renderer.setSize(this.W, this.H, false);
     this.camera.aspect = this.W / this.H;
+    this.world.setSize(this.W, this.H);
     /* «وضع العرض»: الإطار الآلي يُحسب على المستطيل الحرّ (frameT)، والإسقاط ينزلق إليه في الحلقة. */
     if (this.frameT) { this.camera.aspect = this.frameT.w / this.frameT.h; if (!this.frameNow || this.opts.reduced) this.frameNow = { ...this.frameT }; }
     this.project();
@@ -1332,20 +1363,6 @@ export class PulseScene {
     /* الشمس: من الشرق صباحاً إلى الغرب مساءً، ولونها يدفأ في الطرفين. */
     this.sunT += (this.sunWant - this.sunT) * (reduced ? 1 : 1 - Math.exp(-dt * 2.5));
     if (Math.abs(this.sunWant - this.sunT) > 0.0005) busy = true;
-    {
-      const t = this.sunT, L = this.opts.layout;
-      const ang = Math.PI * (0.12 + 0.76 * t), elev = Math.sin(Math.PI * (0.15 + 0.7 * t));
-      const R = Math.max(30, L.width + L.depth);
-      this.keyLight.position.set(L.cx + Math.cos(ang) * R * 0.9, 8 + elev * R * 0.75, L.cz + R * 0.55);
-      const c1 = t < 0.5 ? SUN_MORNING : SUN_NOON, c2 = t < 0.5 ? SUN_NOON : SUN_EVENING, f = t < 0.5 ? t * 2 : (t - 0.5) * 2;
-      this.keyLight.color.copy(c1).lerp(c2, f);
-      this.keyLight.intensity = 0.6 + 0.65 * elev;
-      const s1 = t < 0.5 ? SKY_MORNING : SKY_NOON, s2 = t < 0.5 ? SKY_NOON : SKY_EVENING;
-      this.hemi.color.copy(s1).lerp(s2, f);
-      /* السماء تلوّن الضوء ولا تغسل الألوان: شدّةٌ معتدلة لتبقى ألوان الملاءمة مشبعة. */
-      this.hemi.intensity = 0.55 + 0.25 * elev;
-    }
-
     /* حركةٌ محيطة: انجرافٌ بطيءٌ جداً حين لا يلمس أحدٌ المشهد. */
     const drifting = Boolean(this.opts.ambient) && !reduced && now - this.lastInput > 6000 && !this.drag && !this.pinch && !this.carry && !this.cineOn && this.mode === "campus";
     if (drifting) { this.azT = THREE.MathUtils.clamp(this.azT + dt * 0.012 * Math.sin(now / 14000 + 1), -1.25, 1.25); busy = true; }
@@ -1375,18 +1392,22 @@ export class PulseScene {
       /* طبقة التسجيل: منسوب القاعة يميل إلى البنفسجي فتُقرأ القاعة كلها، لا إطارها وحده. */
       if (mark) fillMat.color.lerp(mark, 0.78);
       fillMat.emissive.copy(fillMat.color);
-      fillMat.emissiveIntensity = 0.34 + (v.pulse || mark ? breathe : 0) * 0.55 + (sel ? 0.25 : 0) + (hov ? 0.12 : 0);
+      /* الحالة ضوء: القاعة تتوهّج بلون ملاءمتها (والتوهّج الحقيقي يلتقطه على الأجهزة القادرة). */
+      fillMat.emissiveIntensity = (0.32 + (v.pulse || mark ? breathe : 0) * 0.5 + (sel ? 0.2 : 0) + (hov ? 0.1 : 0)) * (v.dim ? 0.5 : 1) * (1 + 0.4 * this.world.night);
       fillMat.opacity = (v.dim ? 0.35 : 0.95) * fade * fk * (level > 0.01 ? 1 : 0);
       rig.fill.scale.y = Math.max(0.001, level * HALL_H * 0.86);
       const shell = rig.shell.material;
       if (mark) shell.color.copy(v.occupied ? color : GLASS).lerp(mark, 0.78);
       else shell.color.copy(v.occupied ? color : (v.glow ? CALM : GLASS));
-      shell.opacity = fade * fk * (v.ghost ? 0.5 : mark ? 0.34 + 0.22 * breathe : v.glow ? 0.16 + 0.22 * breathe : v.occupied ? (v.dim ? 0.12 : 0.22) : v.dim ? 0.1 : 0.2);
-      const ec = flash ? 0xffffff : sel ? BRASS.getHex() : mark ? v.mark! : v.glow ? CALM.getHex() : hov ? 0xe9f5f0 : EDGE.getHex();
+      shell.opacity = fade * fk * (v.ghost ? 0.5 : mark ? 0.34 + 0.22 * breathe : v.glow ? 0.16 + 0.22 * breathe : v.occupied ? (v.dim ? 0.06 : 0.12) : v.dim ? 0.03 : 0.07);
+      /* لا أسلاك: الحافّة الذهبية تظهر للمختارة والمحوَّم عليها والمقترحة وحدها. */
+      const ec = flash ? 0xffffff : sel ? BRASS.getHex() : mark ? v.mark! : v.glow ? CALM.getHex() : hov ? 0xf6e3b4 : EDGE.getHex();
       rig.edges.material.color.setHex(ec);
-      rig.edges.material.opacity = fade * fk * (sel || flash ? 1 : mark ? 0.6 + 0.4 * breathe : v.glow ? 0.55 + 0.45 * breathe : hov ? 0.95 : v.dim ? 0.38 : 0.72);
-      /* النافذة تضيء بلونٍ دافئ يميل إلى لون الملاءمة، والوهج فوق المضغوطة والمختارة. */
-      rig.win.material.color.copy(color).lerp(WINDOW_WARM, 0.45);
+      rig.edges.material.opacity = fade * fk * (sel || flash ? 1 : mark ? 0.6 + 0.4 * breathe : v.glow ? 0.55 + 0.45 * breathe : hov ? 0.85 : 0);
+      rig.edges.visible = rig.edges.material.opacity > 0.01;
+      /* النافذة تضيء بلون ملاءمة القاعة نفسه، والوهج فوق المضغوطة والمختارة. */
+      if (v.occupied) rig.win.material.color.copy(color).lerp(WINDOW_WARM, 0.1).multiplyScalar(v.dim ? 0.55 : 0.95 + 0.15 * this.world.night);
+      else rig.win.material.color.setHex(0x78bdb2);
       rig.win.material.opacity = winO;
       rig.halo.material.color.copy(mark && !sel ? mark : sel && !v.pulse ? BRASS : color);
       rig.halo.material.opacity = haloO;
@@ -1412,8 +1433,11 @@ export class PulseScene {
       rig.presK += (presWant - rig.presK) * (reduced ? 1 : 1 - Math.exp(-dt * 2.6));
       if (Math.abs(rig.liftWant - rig.liftY) + Math.abs(rig.fadeWant - rig.fadeK) + Math.abs(presWant - rig.presK) > 0.002) busy = true;
       const flash = now - rig.flashAt < 700;
-      rig.winO += (((v.occupied && !v.dim ? 0.7 : 0) * fade * rig.fadeK) - rig.winO) * ck;
-      rig.haloO += (((v.mark != null ? 0.5 + 0.4 * breathe : v.pulse ? 0.35 + 0.35 * breathe : sel ? 0.28 : 0) * fade * rig.fadeK) - rig.haloO) * ck;
+      /* زجاج القاعة الفارغة هادئٌ معتم، والمشغولة نافذتها ضوءٌ بلون حالتها — كنوافذ المستكشف. */
+      rig.winO += (((v.occupied ? (v.dim ? 0.5 : 0.95) : 0.4) * fade * rig.fadeK * rig.presK) - rig.winO) * ck;
+      /* الهاتف بلا توهّجٍ حقيقي: هالةٌ رخيصة بلون الحالة فوق كل قاعةٍ مشغولة. */
+      const soft = !this.world.composer && v.occupied && !v.dim ? 0.2 + 0.12 * this.world.night : 0;
+      rig.haloO += (((v.mark != null ? 0.5 + 0.4 * breathe : v.pulse ? 0.35 + 0.35 * breathe : sel ? 0.28 : soft) * fade * rig.fadeK) - rig.haloO) * ck;
       paint(rig, v, rig.level, rig.color, rig.winO, rig.haloO, fade, flash);
       /* «قبل وبعد»: الحالة الأخرى تتبع الساعة بتخفيفها هي. */
       const a = rig.alt;
@@ -1498,7 +1522,7 @@ export class PulseScene {
           mat.emissiveIntensity = 0;
         }
         mat.opacity = sl.fadeK * (1 + Math.min(0, sl.moodK) * 0.35);
-        sl.mesh.castShadow = sl.fadeK > 0.5;
+        for (const x of sl.extras) x.m.opacity = x.base * sl.fadeK;
       }
     }
 
@@ -1691,6 +1715,7 @@ export class PulseScene {
     } else if (now - this.modeAt < 520) { veil = 1 - smooth((now - this.modeAt) / 500); busy = true; }
     this.veil.style.opacity = veil < 0.004 ? "0" : veil.toFixed(3);
 
+    this.world.update(now);
     if (this.interior && (this.mode === "inside" || this.mode === "leaving")) {
       if (this.interior.tick(dt, now, this.W, this.H)) busy = true;
       this.renderer.render(this.interior.scene, this.interior.camera);
@@ -1707,7 +1732,8 @@ export class PulseScene {
         this.renderer.render(this.scene, this.camera);
       }
       this.renderer.setScissorTest(false);
-    } else this.renderer.render(this.scene, this.camera);
+    } else if (this.world.composer) this.world.composer.render(dt);
+    else this.renderer.render(this.scene, this.camera);
     if ((busy || this.drag || this.pinch || this.carry) && this.visible && !document.hidden) this.raf = requestAnimationFrame(this.frame);
   };
 
@@ -1741,6 +1767,7 @@ export class PulseScene {
     this.rooms.clear();
     this.buildingTags.forEach(t => t.el.remove());
     this.floorTags.forEach(t => t.el.remove()); this.floorTags.clear();
+    this.world.dispose();
     this.disposables.forEach(d => d.dispose());
     this.scene.clear();
     this.renderer.dispose();

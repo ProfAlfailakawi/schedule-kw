@@ -22,6 +22,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { AMBER, GLASS, GOLD, GROUND_FRAG, GROUND_VERT, LIT, SKY_FRAG, SKY_VERT, SOON, STONE, WALL, groundUniforms, moonTexture, radialTexture } from "./campusWorld";
 import { AR, countOf } from "../../utils/arabicCount";
 import { explorerSky, type ExplorerBuilding, type ExplorerRoom, type ExplorerRoomState, type Rgb } from "../../utils/buildingExplorer";
 import { OTHER_FLOOR_RANK } from "../../utils/roomFloor";
@@ -36,9 +37,6 @@ const LIFT_ABOVE = 2.6;
 const DEPTH = 1.8;
 const FOV = 36;
 const AZ0 = 0.42;
-
-/* لوحة الافتتاحية (day-opening.css): جدارٌ أخضر داكن، ذهبٌ هادئ، كهرمانٌ دافئ. */
-const WALL = 0x1b3a33, STONE = 0x0d1f1b, GOLD = 0xd9ab58, LIT = 0xf6cf7a, AMBER = 0xf2b450, GLASS = 0x2c5a58, SOON = 0xe9a75a;
 
 type Disposable = { dispose(): void };
 interface Spring { x: number; v: number; to: number }
@@ -85,81 +83,6 @@ interface BuildingRig {
   fade: Spring; sink: Spring; roofOff: Spring;
   tag: HTMLDivElement;
 }
-
-function radialTexture(stops: Array<[number, string]>, size = 128): THREE.CanvasTexture {
-  const c = document.createElement("canvas"); c.width = c.height = size;
-  const g = c.getContext("2d")!;
-  const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  for (const [at, color] of stops) grad.addColorStop(at, color);
-  g.fillStyle = grad; g.fillRect(0, 0, size, size);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-function moonTexture(): THREE.CanvasTexture {
-  const c = document.createElement("canvas"); c.width = c.height = 256;
-  const g = c.getContext("2d")!;
-  const halo = g.createRadialGradient(128, 128, 30, 128, 128, 128);
-  halo.addColorStop(0, "rgba(214,226,255,0.2)"); halo.addColorStop(0.35, "rgba(214,226,255,0.07)"); halo.addColorStop(1, "rgba(214,226,255,0)");
-  g.fillStyle = halo; g.fillRect(0, 0, 256, 256);
-  const disc = document.createElement("canvas"); disc.width = disc.height = 256;
-  const d = disc.getContext("2d")!;
-  d.fillStyle = "#f4ecd2"; d.beginPath(); d.arc(128, 128, 46, 0, Math.PI * 2); d.fill();
-  d.globalCompositeOperation = "destination-out";
-  d.beginPath(); d.arc(148, 116, 42, 0, Math.PI * 2); d.fill();
-  g.drawImage(disc, 0, 0);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-const SKY_VERT = /* glsl */`
-varying vec3 vDir;
-void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const SKY_FRAG = /* glsl */`
-uniform vec3 top; uniform vec3 mid; uniform vec3 horizon; uniform vec3 ground; uniform vec3 sunDir; uniform vec3 sunColor; uniform float glow;
-varying vec3 vDir;
-void main() {
-  vec3 d = normalize(vDir);
-  float h = d.y;
-  vec3 col = mix(horizon, mid, smoothstep(0.0, 0.07, h));
-  col = mix(col, top, smoothstep(0.035, 0.2, h));
-  /* هالة الشمس: واسعةٌ قرب الأفق، تدفئ الضباب حولها. */
-  float s = max(dot(d, normalize(sunDir)), 0.0);
-  float low = 1.0 - smoothstep(0.0, 0.45, abs(h));
-  col += sunColor * glow * (pow(s, 5.0) * 0.5 * low + pow(s, 18.0) * 0.3);
-  col = mix(col, ground, smoothstep(0.0, -0.1, h));
-  gl_FragColor = vec4(col, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
-
-const GROUND_VERT = /* glsl */`
-uniform mat4 textureMatrix;
-varying vec4 vUv; varying vec3 vWorld;
-void main() {
-  vUv = textureMatrix * vec4(position, 1.0);
-  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}`;
-const GROUND_FRAG = /* glsl */`
-uniform vec3 color; uniform vec3 haze; uniform vec3 gridColor; uniform sampler2D tDiffuse; uniform float mirror; uniform float sheen;
-varying vec4 vUv; varying vec3 vWorld;
-void main() {
-  float r = length(vWorld.xz);
-  vec3 col = color;
-  /* ساحةٌ مصقولة: انعكاسٌ ناعم يشتدّ بعيداً عن العين (فرينل مبسّط). */
-  vec3 view = normalize(cameraPosition - vWorld);
-  float fres = pow(1.0 - clamp(view.y, 0.0, 1.0), 2.2);
-  if (mirror > 0.0) col = mix(col, texture2DProj(tDiffuse, vUv).rgb, mirror * (0.35 + 0.65 * fres));
-  else col = mix(col, haze, sheen * fres);
-  /* شبكةٌ ذهبية خافتة تذوب مع البعد. */
-  vec2 p = vWorld.xz / 1.2;
-  vec2 g = abs(fract(p - 0.5) - 0.5) / max(fwidth(p), vec2(1e-4));
-  float line = 1.0 - min(min(g.x, g.y), 1.0);
-  col += gridColor * line * 0.11 * smoothstep(20.0, 3.0, r);
-  col = mix(col, haze, smoothstep(13.0, 58.0, r));
-  gl_FragColor = vec4(col, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
 
 export interface ExplorerSceneOptions {
   /** حاوية اللوحة: بملء المستكشف. */
@@ -263,7 +186,7 @@ export class ExplorerScene {
     const groundGeo = this.track(new THREE.CircleGeometry(150, 72));
     const shader = {
       name: "ExplorerGround",
-      uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: new THREE.Matrix4() }, haze: { value: new THREE.Color() }, gridColor: { value: new THREE.Color(GOLD) }, mirror: { value: 0 }, sheen: { value: 0.5 } },
+      uniforms: groundUniforms(),
       vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG,
     };
     if (this.lowPower) {
