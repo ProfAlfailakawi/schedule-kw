@@ -513,7 +513,18 @@ final class WebSlotController: UIViewController {
         let web = ShellModel.shared.bridge
         if view.window != nil, web.viewIfLoaded?.window == nil { adopt() }
         pinBottom()
+        // A fold or a sidebar can change the page's width without a window transition reaching
+        // this slot (half-open iPhone Duo kept a squeezed home page). Any real size change of
+        // the web view tells the page to lay out again.
+        if web.parent === self {
+            let size = web.view.bounds.size
+            if size.width > 0, size != lastWebSize {
+                lastWebSize = size
+                relayoutPage()
+            }
+        }
     }
+    private var lastWebSize: CGSize = .zero
 
     /// The page stops above the tab bar only while that bar runs along the bottom. When the
     /// system sets the tabs down the side (iPhone Duo closed), the page reaches the bottom edge.
@@ -577,7 +588,10 @@ final class WebSlotController: UIViewController {
     private func relayoutPage() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
             guard let self, ShellModel.shared.bridge.parent === self else { return }
-            ShellModel.shared.bridge.webView?.evaluateJavaScript("window.dispatchEvent(new Event('resize'))", completionHandler: nil)
+            guard let webView = ShellModel.shared.bridge.webView else { return }
+            webView.setNeedsLayout()
+            webView.layoutIfNeeded()
+            webView.evaluateJavaScript("window.dispatchEvent(new Event('resize'))", completionHandler: nil)
         }
     }
 }
