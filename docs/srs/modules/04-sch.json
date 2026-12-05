@@ -115,6 +115,7 @@
     "src/components/MeetingSlots.tsx",
     "src/components/SectionScheduleHours.tsx",
     "src/components/TeacherMiniWeek.tsx",
+    "src/utils/apptCompact.ts",
     "src/components/TeacherWeekPeek.tsx",
     "src/utils/scheduleReadFreshness.ts",
     "src/components/SameSlotHint.tsx",
