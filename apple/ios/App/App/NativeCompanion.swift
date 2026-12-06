@@ -418,11 +418,12 @@ struct NextLectureIntent: AppIntent {
     static var title: LocalizedStringResource = "المحاضرة التالية"
     static var description = IntentDescription("تقول محاضرة اليوم التالية كما تعرضها لوحة SCHEDULE.")
 
-    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+    /// Silent: returns the line as a value plus the visual card; nothing is spoken.
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ShowsSnippetView {
         let b = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)
         let now = Date()
         guard let b else {
-            return .result(dialog: "افتح SCHEDULE مرةً وسجّل الدخول لأعرف جدولك.", view: IntentCard(briefing: nil, now: now))
+            return .result(value: "افتح SCHEDULE مرةً وسجّل الدخول لأعرف جدولك.", view: IntentCard(briefing: nil, now: now))
         }
         let text: String
         if let f = b.focus(at: now) {
@@ -433,7 +434,7 @@ struct NextLectureIntent: AppIntent {
         } else {
             text = b.weekend ? "عطلة نهاية الأسبوع، لا محاضرات اليوم." : "لا محاضرات باقية اليوم."
         }
-        return .result(dialog: IntentDialog(stringLiteral: text), view: IntentCard(briefing: b, now: now))
+        return .result(value: text, view: IntentCard(briefing: b, now: now))
     }
 }
 
@@ -442,14 +443,16 @@ struct ReadinessIntent: AppIntent {
     static var title: LocalizedStringResource = "جاهزية الجدول"
     static var description = IntentDescription("نسبة الجاهزية والتعارضات الحرجة كما تعرضها اللوحة الرئيسية.")
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
+    /// Silent: a value and the same card, no spoken dialog.
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ShowsSnippetView {
+        let now = Date()
         guard let b = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile) else {
-            return .result(dialog: "افتح SCHEDULE مرةً وسجّل الدخول أولاً.")
+            return .result(value: "افتح SCHEDULE مرةً وسجّل الدخول أولاً.", view: IntentCard(briefing: nil, now: now))
         }
         guard let r = b.readiness else {
-            return .result(dialog: IntentDialog(stringLiteral: b.headline ?? "اللوحة لا تعرض الجاهزية لهذه الصفة."))
+            return .result(value: b.headline ?? "اللوحة لا تعرض الجاهزية لهذه الصفة.", view: IntentCard(briefing: b, now: now))
         }
-        return .result(dialog: IntentDialog(stringLiteral: "الجاهزية \(r)٪، و\(ArabicText.conflicts(b.conflicts ?? 0))."))
+        return .result(value: "الجاهزية \(r)٪، و\(ArabicText.conflicts(b.conflicts ?? 0)).", view: IntentCard(briefing: b, now: now))
     }
 }
 
