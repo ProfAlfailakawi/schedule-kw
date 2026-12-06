@@ -1,4 +1,5 @@
 import UIKit
+import SwiftUI
 import Capacitor
 import CoreSpotlight
 
@@ -22,8 +23,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window = UIWindow(windowScene: windowScene)
         // SwiftUI shell (tab bar / sidebar) around the single Capacitor web view.
         #if DEBUG
-        // Debug-only comparison switch: launch with `-NativeShellOff YES` to see the previous root.
-        if UserDefaults.standard.bool(forKey: "NativeShellOff") {
+        // Debug-only: `-NativePreview <screen>` shows one native screen against a local demo server (see NativePreview.swift).
+        if let screen = UserDefaults.standard.string(forKey: "NativePreview"), !screen.isEmpty {
+            window?.rootViewController = UIHostingController(rootView: NativePreviewRoot(screen: screen))
+        } else if UserDefaults.standard.bool(forKey: "NativeShellOff") {
             window?.rootViewController = MainViewController()
         } else {
             window?.rootViewController = ShellHostingController()

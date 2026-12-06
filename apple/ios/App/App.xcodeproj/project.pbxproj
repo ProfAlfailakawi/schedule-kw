@@ -34,6 +34,24 @@
 		BED86A6F05E4EA98FF599AC8 /* OfflineBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CEE3A01CC0DC2267B3D9593 /* OfflineBanner.swift */; };
 		CB4B7CCA7A65FAF5A7D61706 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7B9430D8D8712EA3CA0ED2A2 /* Foundation.framework */; };
 		E9115C7EB452D13CC7B760A5 /* NativeCompanion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FD91EF87E4E2808A321CEEB /* NativeCompanion.swift */; };
+		AD72849706D5D5112929EA03 /* KitAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCFD4DC1A81108CC5A7C5E46 /* KitAPI.swift */; };
+		81BA1EACDE89AD60F6BFE19C /* KitConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCB5B093A73ECA4CD724168A /* KitConfig.swift */; };
+		199948381591B6D62012F3DE /* KitMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94ACC52F4CAB44228AE55D7B /* KitMotion.swift */; };
+		65262ABECE1B11DF38863FE4 /* KitSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F64D7F2E861EA1615F34101E /* KitSession.swift */; };
+		4994B0DD59A7E602BF3AE48E /* KitStates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 337251884543A19A095C2EE5 /* KitStates.swift */; };
+		7803254EA2F36CD8DD60488F /* KitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFCDDA58F07BD28491C89DDC /* KitStore.swift */; };
+		84DA826C63D423C25A7F3167 /* KitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E4CD13E3F6DFE12DE6CFCBA /* KitTheme.swift */; };
+		E6C494E813FBB5504B002C87 /* CatalogScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49A8D82AD86873FF4BFBEAEC /* CatalogScreens.swift */; };
+		BA71D4CB986B59265478CD2D /* ChangesScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3545FF33A0211D6FECD32488 /* ChangesScreen.swift */; };
+		C3918781493739315E70AB79 /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C6DDB630F46522486F86191 /* HomeScreen.swift */; };
+		9A6E5E67927EFD496072F98E /* NotificationLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A492C430E42E0C09E0DB6DAF /* NotificationLogic.swift */; };
+		31AD080B12E13D3B148D4724 /* ScheduleModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B4FE9C2AC26E0CD7DC6FC9 /* ScheduleModels.swift */; };
+		C1092CD6BF036975BB69C49D /* TimetableLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69E8945B9401F5A95FE9E21E /* TimetableLogic.swift */; };
+		8A43F453B41A1F0AD3E0FD3E /* NativeComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200C3613DA5E05CE8EF5A84A /* NativeComponents.swift */; };
+		2F2D02B531D88F8873A6B3A4 /* NotificationsSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0476798E582FEF83A7A7A4B /* NotificationsSearch.swift */; };
+		E33CFB805F2A412F18533E0F /* ScheduleNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE850204A2EC954E9B700151 /* ScheduleNative.swift */; };
+		0C1B53C7D87EC61F1984BE4E /* TimetableScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F85DA38567B6D493980B2266 /* TimetableScreen.swift */; };
+		D8520AD5111AF4D46F24C032 /* NativePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 309BB6758E7627845953473A /* NativePreview.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -91,6 +109,24 @@
 		C1E98AE387AE0A1C4B23ED93 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		C2D4C574AB918E78C78CF407 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		F2E1D0C9B8A7F6E5D4C3B2A1 /* NativeShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeShell.swift; sourceTree = "<group>"; };
+		DCFD4DC1A81108CC5A7C5E46 /* KitAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitAPI.swift; sourceTree = "<group>"; };
+		CCB5B093A73ECA4CD724168A /* KitConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitConfig.swift; sourceTree = "<group>"; };
+		94ACC52F4CAB44228AE55D7B /* KitMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitMotion.swift; sourceTree = "<group>"; };
+		F64D7F2E861EA1615F34101E /* KitSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitSession.swift; sourceTree = "<group>"; };
+		337251884543A19A095C2EE5 /* KitStates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitStates.swift; sourceTree = "<group>"; };
+		CFCDDA58F07BD28491C89DDC /* KitStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitStore.swift; sourceTree = "<group>"; };
+		0E4CD13E3F6DFE12DE6CFCBA /* KitTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitTheme.swift; sourceTree = "<group>"; };
+		49A8D82AD86873FF4BFBEAEC /* CatalogScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogScreens.swift; sourceTree = "<group>"; };
+		3545FF33A0211D6FECD32488 /* ChangesScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangesScreen.swift; sourceTree = "<group>"; };
+		7C6DDB630F46522486F86191 /* HomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeScreen.swift; sourceTree = "<group>"; };
+		A492C430E42E0C09E0DB6DAF /* NotificationLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationLogic.swift; sourceTree = "<group>"; };
+		A6B4FE9C2AC26E0CD7DC6FC9 /* ScheduleModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleModels.swift; sourceTree = "<group>"; };
+		69E8945B9401F5A95FE9E21E /* TimetableLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimetableLogic.swift; sourceTree = "<group>"; };
+		200C3613DA5E05CE8EF5A84A /* NativeComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeComponents.swift; sourceTree = "<group>"; };
+		B0476798E582FEF83A7A7A4B /* NotificationsSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsSearch.swift; sourceTree = "<group>"; };
+		BE850204A2EC954E9B700151 /* ScheduleNative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleNative.swift; sourceTree = "<group>"; };
+		F85DA38567B6D493980B2266 /* TimetableScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimetableScreen.swift; sourceTree = "<group>"; };
+		309BB6758E7627845953473A /* NativePreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativePreview.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -178,6 +214,8 @@
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 				8FD91EF87E4E2808A321CEEB /* NativeCompanion.swift */,
+				EC7FF95C733CEED4F1497EF1 /* NativeKit */,
+				9D333768C58B2AFE8F3FACBB /* Screens */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -199,6 +237,46 @@
 			);
 			name = Shared;
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		EC7FF95C733CEED4F1497EF1 /* NativeKit */ = {
+			isa = PBXGroup;
+			children = (
+				DCFD4DC1A81108CC5A7C5E46 /* KitAPI.swift */,
+				CCB5B093A73ECA4CD724168A /* KitConfig.swift */,
+				94ACC52F4CAB44228AE55D7B /* KitMotion.swift */,
+				F64D7F2E861EA1615F34101E /* KitSession.swift */,
+				337251884543A19A095C2EE5 /* KitStates.swift */,
+				CFCDDA58F07BD28491C89DDC /* KitStore.swift */,
+				0E4CD13E3F6DFE12DE6CFCBA /* KitTheme.swift */,
+			);
+			path = NativeKit;
+			sourceTree = "<group>";
+		};
+		9D333768C58B2AFE8F3FACBB /* Screens */ = {
+			isa = PBXGroup;
+			children = (
+				49A8D82AD86873FF4BFBEAEC /* CatalogScreens.swift */,
+				3545FF33A0211D6FECD32488 /* ChangesScreen.swift */,
+				7C6DDB630F46522486F86191 /* HomeScreen.swift */,
+				1E22AEDB55AB812C457E8E27 /* Logic */,
+				200C3613DA5E05CE8EF5A84A /* NativeComponents.swift */,
+				B0476798E582FEF83A7A7A4B /* NotificationsSearch.swift */,
+				BE850204A2EC954E9B700151 /* ScheduleNative.swift */,
+				F85DA38567B6D493980B2266 /* TimetableScreen.swift */,
+				309BB6758E7627845953473A /* NativePreview.swift */,
+			);
+			path = Screens;
+			sourceTree = "<group>";
+		};
+		1E22AEDB55AB812C457E8E27 /* Logic */ = {
+			isa = PBXGroup;
+			children = (
+				A492C430E42E0C09E0DB6DAF /* NotificationLogic.swift */,
+				A6B4FE9C2AC26E0CD7DC6FC9 /* ScheduleModels.swift */,
+				69E8945B9401F5A95FE9E21E /* TimetableLogic.swift */,
+			);
+			path = Logic;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -332,6 +410,24 @@
 				E9115C7EB452D13CC7B760A5 /* NativeCompanion.swift in Sources */,
 				5164771C2D917037DA653D2D /* ScheduleShared.swift in Sources */,
 				BEAFD0AEF1A6E7B1F998DC1B /* ScheduleWidgets.swift in Sources */,
+				AD72849706D5D5112929EA03 /* KitAPI.swift in Sources */,
+				81BA1EACDE89AD60F6BFE19C /* KitConfig.swift in Sources */,
+				199948381591B6D62012F3DE /* KitMotion.swift in Sources */,
+				65262ABECE1B11DF38863FE4 /* KitSession.swift in Sources */,
+				4994B0DD59A7E602BF3AE48E /* KitStates.swift in Sources */,
+				7803254EA2F36CD8DD60488F /* KitStore.swift in Sources */,
+				84DA826C63D423C25A7F3167 /* KitTheme.swift in Sources */,
+				E6C494E813FBB5504B002C87 /* CatalogScreens.swift in Sources */,
+				BA71D4CB986B59265478CD2D /* ChangesScreen.swift in Sources */,
+				C3918781493739315E70AB79 /* HomeScreen.swift in Sources */,
+				9A6E5E67927EFD496072F98E /* NotificationLogic.swift in Sources */,
+				31AD080B12E13D3B148D4724 /* ScheduleModels.swift in Sources */,
+				C1092CD6BF036975BB69C49D /* TimetableLogic.swift in Sources */,
+				8A43F453B41A1F0AD3E0FD3E /* NativeComponents.swift in Sources */,
+				2F2D02B531D88F8873A6B3A4 /* NotificationsSearch.swift in Sources */,
+				E33CFB805F2A412F18533E0F /* ScheduleNative.swift in Sources */,
+				0C1B53C7D87EC61F1984BE4E /* TimetableScreen.swift in Sources */,
+				D8520AD5111AF4D46F24C032 /* NativePreview.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
