@@ -17,6 +17,7 @@ struct NativeChangesScreen: View {
     @State private var termId = 0
     @State private var filter: String?
     @State private var showDeadline = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NativeNav(embedded: embedded) {
@@ -99,8 +100,10 @@ struct NativeChangesScreen: View {
         .refreshable { await load(force: true) }
     }
 
+    /// Side by side at normal sizes; stacked at accessibility sizes, where the term name would otherwise be squeezed into a column.
     private func termBar(_ data: ApprovalInbox) -> some View {
-        HStack(spacing: 10) {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
             Menu {
                 ForEach((terms.value ?? []).sorted { $0.AdTermId > $1.AdTermId }) { t in
                     Button(t.name) { KitHaptics.select(); termId = t.id; filter = nil }
@@ -113,7 +116,7 @@ struct NativeChangesScreen: View {
                     .overlay(Capsule().strokeBorder(KitTheme.separator, lineWidth: 0.5))
             }
             .foregroundStyle(KitTheme.textPrimary)
-            Spacer()
+            if !typeSize.isAccessibilitySize { Spacer() }
             if let d = data.termDeadline, !d.isEmpty {
                 Label("موعد التسليم \(d)", systemImage: "flag.checkered").font(.footnote).foregroundStyle(KitTheme.textSecondary)
             }
@@ -153,14 +156,16 @@ func changesTint(_ status: String) -> Color {
 
 struct ChangesRowCard: View {
     let row: ApprovalInboxRow
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
+            let header = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+            header {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.sectionName ?? "قسم").font(KitTheme.headline()).foregroundStyle(KitTheme.textPrimary)
                     Text(row.collegeName ?? "").font(.caption).foregroundStyle(KitTheme.textSecondary)
                 }
-                Spacer()
+                if !typeSize.isAccessibilitySize { Spacer() }
                 KitChip(text: row.statusLabel ?? ChangesLogic.statusLabel(row.status), tint: changesTint(row.status), filled: row.status == "accepted")
             }
             HStack(spacing: 12) {
@@ -433,6 +438,7 @@ struct ExtensionSheet: View {
     @State private var reason = ""
     @State private var busy = false
     @State private var error: String?
+    @State private var confirmCancel = false
 
     var body: some View {
         NavigationStack {
@@ -448,7 +454,7 @@ struct ExtensionSheet: View {
                     Button { Task { await submit(until: ChangesLogic.isoDate(date)) } } label: { Label("منح التمديد", systemImage: "checkmark") }
                         .disabled(busy)
                     if detail?.approval.extensionUntil != nil {
-                        Button(role: .destructive) { Task { await submit(until: "") } } label: { Label("إلغاء التمديد الحالي", systemImage: "xmark") }.disabled(busy)
+                        Button(role: .destructive) { confirmCancel = true } label: { Label("إلغاء التمديد الحالي", systemImage: "xmark") }.disabled(busy)
                     }
                 }
             }
@@ -456,6 +462,10 @@ struct ExtensionSheet: View {
             .navigationBarTitleDisplayModeInline()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } } }
             .onAppear { if let d = ChangesLogic.parseISODate(row.suggestedExtensionUntil) { date = d } }
+            .confirmationDialog("إلغاء التمديد الحالي؟", isPresented: $confirmCancel, titleVisibility: .visible) {
+                Button("إلغاء التمديد", role: .destructive) { Task { await submit(until: "") } }
+                Button("تراجع", role: .cancel) {}
+            } message: { Text("يعود موعد القسم إلى موعد الفصل.") }
         }
         .presentationDetents([.medium, .large])
     }
@@ -478,6 +488,7 @@ struct DeadlineSheet: View {
     @State private var date = Date().addingTimeInterval(14 * 86_400)
     @State private var busy = false
     @State private var error: String?
+    @State private var confirmLift = false
 
     var body: some View {
         NavigationStack {
@@ -489,7 +500,7 @@ struct DeadlineSheet: View {
                 Section {
                     Button { Task { await submit(ChangesLogic.isoDate(date)) } } label: { Label("حفظ الموعد", systemImage: "checkmark") }.disabled(busy)
                     if current != nil {
-                        Button(role: .destructive) { Task { await submit("") } } label: { Label("رفع الموعد", systemImage: "xmark") }.disabled(busy)
+                        Button(role: .destructive) { confirmLift = true } label: { Label("رفع الموعد", systemImage: "xmark") }.disabled(busy)
                     }
                 }
             }
@@ -497,6 +508,10 @@ struct DeadlineSheet: View {
             .navigationBarTitleDisplayModeInline()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } } }
             .onAppear { if let d = ChangesLogic.parseISODate(current) { date = d } }
+            .confirmationDialog("رفع موعد التسليم؟", isPresented: $confirmLift, titleVisibility: .visible) {
+                Button("ارفع الموعد", role: .destructive) { Task { await submit("") } }
+                Button("تراجع", role: .cancel) {}
+            } message: { Text("يُرفع القيد عن كل أقسام الفصل.") }
         }
         .presentationDetents([.medium])
     }

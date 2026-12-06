@@ -139,6 +139,12 @@ final class ShellModel: ObservableObject {
         if let kind = dict["kind"] as? String {
             if kind == "ready" {
                 if !pageReady { pageReady = true }
+                // A page load can change who the (same) session cookie belongs to: the demo's role switcher
+                // reloads the page. Ask the server again so the native screens never keep the previous role.
+                Task { @MainActor in
+                    await ScheduleNative.session.refreshIdentity()
+                    await ScheduleNative.me.load(force: true)
+                }
             } else {
                 Companion.shared.receive(kind: kind, dict)
             }
