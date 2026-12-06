@@ -344,6 +344,14 @@ struct ReadinessView: View {
 
     private var readiness: Int? { entry.briefing?.readiness }
     private var conflicts: Int { entry.briefing?.conflicts ?? 0 }
+    /// Most roles (deans, registrars, advisors…) are not shown a readiness figure on the home screen.
+    /// For them "no conflicts" would be an invention: say what the screen says instead.
+    private var hasReading: Bool { entry.briefing?.readiness != nil || entry.briefing?.conflicts != nil }
+    private var status: String {
+        if entry.briefing == nil { return "افتح SCHEDULE مرةً" }
+        if hasReading { return ArabicText.conflicts(conflicts) }
+        return entry.briefing?.headline ?? "لا تُعرض الجاهزية لصفتك"
+    }
 
     @ViewBuilder private var content: some View {
         switch family {
@@ -362,7 +370,7 @@ struct ReadinessView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("جاهزية الجدول").font(.system(size: 12, weight: .bold, design: .rounded)).widgetAccentable()
                 Text(readiness.map { "\($0)%" } ?? "—").font(.system(size: 18, weight: .heavy, design: .rounded).monospacedDigit())
-                Text(ArabicText.conflicts(conflicts)).font(.system(size: 12)).foregroundStyle(.secondary)
+                Text(status).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         default:
@@ -375,8 +383,8 @@ struct ReadinessView: View {
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 5) {
-                    Circle().fill(conflicts > 0 ? Brand.warning : Brand.jade).frame(width: 7, height: 7)
-                    Text(entry.briefing == nil ? "افتح SCHEDULE مرةً" : ArabicText.conflicts(conflicts))
+                    Circle().fill(hasReading && conflicts > 0 ? Brand.warning : Brand.jade).frame(width: 7, height: 7)
+                    Text(status)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.9))
                         .lineLimit(1).minimumScaleFactor(0.8)

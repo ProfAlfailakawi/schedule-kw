@@ -52,6 +52,8 @@
 .deck-identity strong{font-family:var(--font-display);font-size:clamp(28px,3vw,40px)!important;font-weight:700;color:#15211c;line-height:1.2}
 .deck-identity small,.deck-identity span{color:var(--rb-jade)}
 .page-heading h1{font-size:clamp(44px,5.6vw,84px)!important;color:#15211c}
+/* The page title is dark ink by design on the light canvas; on the dark canvas it must be the dark theme's own ink (1.19:1 before). */
+:root[data-theme="dark"] .page-heading h1{color:var(--ink)}
 .page-heading .page-eyebrow{color:var(--rb-jade);font-size:14px;display:flex;align-items:center;gap:10px}
 .page-heading .page-eyebrow::before{content:"";width:30px;height:1.5px;background:currentColor}
 /* course/instructor consoles carry a real (visually hidden) h1 — show it as the display title */

@@ -2895,6 +2895,8 @@ html[data-demo-admin-readonly="true"] .app-main::before{content:"تجريبي ·
 .capacity-by-mode-go{min-height:44px;border:1px solid var(--accent,#1f6b5c);border-radius:12px;background:var(--soft,#edf5f0);color:var(--accent,#1f6b5c);font:inherit;font-weight:700;cursor:pointer}
 .capacity-by-mode-go[data-tone="apply"]{background:var(--accent,#1f6b5c);color:#fff}
 .capacity-by-mode-go:disabled{opacity:.5;cursor:not-allowed}
+/* --soft was never defined, so the light mint fallback stayed on the dark canvas (jade text at 1.95:1). */
+:root[data-theme="dark"] .capacity-by-mode-go:not([data-tone="apply"]){background:var(--surface-2)}
 .capacity-by-mode-plan{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft,#edf5f0)}
 .capacity-by-mode-plan p{margin:0;font-size:13px;color:var(--muted,#5b6660)}
 .capacity-by-mode-plan ul{margin:0;padding-inline-start:18px}
