@@ -145,6 +145,7 @@ final class ShellModel: ObservableObject {
             return
         }
         let wasSignedIn = signedIn
+        ScheduleNative.attach(bridge.webView)
         defer {
             #if DEBUG
             ShellTour.startIfAsked()
@@ -217,12 +218,20 @@ final class ShellModel: ObservableObject {
     func openDock(_ id: String) { run("window.__nativeShell && window.__nativeShell.dock(\(Self.quote(id)))") }
     func openMenuItem(_ id: String) { run("window.__nativeShell && window.__nativeShell.menu(\(Self.quote(id)))") }
     func openFullMenu() { run("window.__nativeShell && window.__nativeShell.fullMenu()") }
-    func openSearch() { run("window.__nativeShell && window.__nativeShell.search()") }
+    /// Search and the bell are native sheets once the native session knows the person; until then (or on
+    /// a cold start before the cookies are shared) the web's own overlays answer, exactly as before.
+    func openSearch() { if nativeReady { nativeSheet = .search } else { openWebSearch() } }
+    func openWebSearch() { run("window.__nativeShell && window.__nativeShell.search()") }
     func brief() { run("window.__nativeShell && window.__nativeShell.brief()") }
-    func openBell() { run("window.__nativeShell && window.__nativeShell.bell()") }
+    func openBell() { if nativeReady { nativeSheet = .notifications } else { openWebBell() } }
+    func openWebBell() { run("window.__nativeShell && window.__nativeShell.bell()") }
     func openGuide() { run("window.__nativeShell && window.__nativeShell.guide()") }
     func collect() { run("window.__nativeShell && window.__nativeShell.collect()") }
     func search(for query: String) { whenSignedIn { self.run("window.__nativeShell && window.__nativeShell.searchFor(\(Self.quote(query)))") } }
+
+    /// A native sheet over the shell (notifications, search).
+    @Published var nativeSheet: NativeSheet?
+    var nativeReady: Bool { ScheduleNative.session.identity != nil }
 
     /// A destination asked for from outside the app (widget, Siri, menu command, Spotlight).
     /// The shell selects it the same way a tap would.
@@ -756,6 +765,17 @@ struct ShellRoot: View {
         }
         .onReceive(model.$pageReady) { ready in if ready { lift(after: 0.35) } }
         .onAppear { lift(after: 15) }   // never hold the page hostage
+        .sheet(item: $model.nativeSheet) { sheet in
+            Group {
+                switch sheet {
+                case .notifications: NativeNotificationsSheet(model: model)
+                case .search: NativeSearchSheet(model: model)
+                }
+            }
+            .tint(Color("ShellAccent"))
+            .environment(\.layoutDirection, .rightToLeft)
+            .environment(\.locale, Locale(identifier: "ar"))
+        }
         .tint(Color("ShellAccent"))
         .environment(\.layoutDirection, .rightToLeft)
         .environment(\.locale, Locale(identifier: "ar"))
@@ -782,8 +802,7 @@ struct TabsShell: View {
     var body: some View {
         TabView(selection: Binding(get: { selection }, set: choose)) {
             ForEach(model.tabs) { item in
-                WebSlot(placement: .tabs, stopsAtBottomBar: true)
-                    .ignoresSafeArea(edges: [.top, .bottom])
+                TabContent(model: model, id: item.id)
                     .tabItem { Label(item.label, systemImage: ShellSymbols.symbol(for: item.id)) }
                     .tag(item.id)
                     .badge(item.badge)
@@ -824,6 +843,22 @@ struct TabsShell: View {
     }
 }
 
+/// One tab: the native screen when there is one for this destination, else the web page, as before.
+struct TabContent: View {
+    @ObservedObject var model: ShellModel
+    let id: String
+    var body: some View {
+        if let kind = NativeScreenKind.kind(for: id) {
+            NativeHost(placement: .tabs, stopsAtBottomBar: true) { openWeb in
+                NativeScreens.view(kind, model: model, openWeb: openWeb)
+            }
+        } else {
+            WebSlot(placement: .tabs, stopsAtBottomBar: true)
+                .ignoresSafeArea(edges: [.top, .bottom])
+        }
+    }
+}
+
 /// «المزيد»: every destination of the web menu as a native list.
 struct MoreView: View {
     @ObservedObject var model: ShellModel
@@ -854,6 +889,13 @@ struct MoreView: View {
             }
             .navigationTitle("المزيد")
             .navigationDestination(for: String.self) { id in
+                if let kind = NativeScreenKind.kind(for: id) {
+                    NativeHost(placement: .stack, stopsAtBottomBar: true) { openWeb in
+                        NativeScreens.view(kind, model: model, openWeb: openWeb, embedded: true)
+                    }
+                    .onAppear { selectionHaptic(); model.openMenuItem(id) }   // the web underneath follows, so «افتح في الويب» lands on it
+                    .id(id)
+                } else {
                 WebSlot(placement: .stack, stopsAtBottomBar: true)
                     .ignoresSafeArea(edges: [.top, .bottom])
                     .navigationTitle(model.label(for: id))
@@ -883,6 +925,7 @@ struct MoreView: View {
                     }
                     // A new screen asked for while another is pushed is a new view, so it opens too.
                     .id(id)
+                }
             }
         }
     }
@@ -979,8 +1022,7 @@ struct SplitShell: View {
         } detail: {
             // Top and bottom only: the sidebar floats over the detail column and reports itself
             // as a side safe area, so the page must stop at it rather than run underneath.
-            WebSlot(placement: .split)
-                .ignoresSafeArea(edges: .vertical)
+            splitDetail
                 .toolbar(.hidden, for: .navigationBar)
                 // The page has no menu of its own here, and the bar that would carry the
                 // system sidebar button is hidden: whenever the sidebar is away, this button
@@ -1024,6 +1066,18 @@ struct SplitShell: View {
             guard let r else { return }
             let target = model.resolve(r.id)
             if let menu = target.menu { choose(menu) } else if let tab = target.tab { choose(tab) }
+        }
+    }
+
+    /// The detail column: the native screen for the open destination, else the web page.
+    @ViewBuilder private var splitDetail: some View {
+        if let kind = NativeScreenKind.kind(for: model.sidebarActive ?? model.dockActive) {
+            NativeHost(placement: .split, ignoredEdges: .vertical) { openWeb in
+                NativeScreens.view(kind, model: model, openWeb: openWeb)
+            }
+            .id(kind)
+        } else {
+            WebSlot(placement: .split).ignoresSafeArea(edges: .vertical)
         }
     }
 

@@ -1,0 +1,216 @@
+import SwiftUI
+
+// MARK: - مركز الإشعارات (native)
+
+struct NativeNotificationsSheet: View {
+    @ObservedObject var model: ShellModel
+    @ObservedObject private var session = ScheduleNative.session
+    @StateObject private var data = KitResource<NotificationsData>()
+    @State private var locallySeen: Set<String> = []
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if session.expired, data.value == nil {
+                    NativeSessionNotice { dismiss(); model.openWebBell() }
+                } else {
+                    KitResourceView(resource: data, retry: { Task { await load(force: true) } }) { d in content(d) }
+                }
+            }
+            .navigationTitle("الإشعارات")
+            .navigationBarTitleDisplayModeInline()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } }
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button { markAll() } label: { Label("تعليم الكل مقروءاً", systemImage: "checkmark.circle") }
+                        Button { dismiss(); model.openWebBell() } label: { Label("افتح مركز الإشعارات في الويب", systemImage: "safari") }
+                    } label: { Image(systemName: "ellipsis.circle") }
+                }
+            }
+            .kitBackdrop()
+        }
+        .task(id: session.identity ?? "-") { await load() }
+    }
+
+    private func load(force: Bool = false) async {
+        await data.load(key: "notifications", store: ScheduleNative.store, force: force) { try await ScheduleNative.service.notifications() }
+    }
+
+    private func seenSet(_ d: NotificationsData) -> Set<String> { Set(d.seen ?? []).union(locallySeen) }
+
+    @ViewBuilder
+    private func content(_ d: NotificationsData) -> some View {
+        let seen = seenSet(d)
+        let items = NotificationLogic.sorted(d.items)
+        if items.isEmpty {
+            KitEmptyView(symbol: "bell.slash", title: "لا إشعارات", message: "كل شيء على ما يرام الآن.")
+        } else {
+            List {
+                if let term = d.termName, !term.isEmpty {
+                    Section {} header: { Text(term) }
+                }
+                ForEach(items) { item in
+                    Button { open(item, d) } label: { NotificationRow(item: item, unread: !NotificationLogic.isSeen(item, seen: seen)) }
+                        .buttonStyle(.plain)
+                        .listRowBackground(KitTheme.surface)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .refreshable { await load(force: true) }
+        }
+    }
+
+    private func markAll() {
+        guard let d = data.value else { return }
+        KitHaptics.success()
+        let keys = d.items.map(NotificationLogic.seenKey)
+        locallySeen.formUnion(keys)
+        Task { await ScheduleNative.service.markSeen(keys) }
+    }
+
+    private func open(_ item: NotificationItem, _ d: NotificationsData) {
+        KitHaptics.select()
+        let key = NotificationLogic.seenKey(item)
+        locallySeen.insert(key)
+        Task { await ScheduleNative.service.markSeen([key]) }
+        guard let view = item.view, !view.isEmpty else { return }
+        let target = model.resolve(view)
+        dismiss()
+        if target.tab != nil || target.menu != nil { model.open(view) } else { model.openWebBell() }
+    }
+}
+
+struct NotificationRow: View {
+    let item: NotificationItem
+    let unread: Bool
+
+    private var tint: Color {
+        switch item.tone { case "alert": return KitTheme.danger; case "action": return KitTheme.warning; case "waiting": return KitTheme.info; default: return KitTheme.success }
+    }
+    private var symbol: String {
+        switch item.tone { case "alert": return "exclamationmark.triangle.fill"; case "action": return "bolt.circle.fill"; case "waiting": return "hourglass.circle.fill"; default: return "checkmark.circle.fill" }
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: symbol).font(.title3).foregroundStyle(tint)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(item.title).font(.subheadline.weight(unread ? .bold : .regular)).foregroundStyle(KitTheme.textPrimary)
+                        .multilineTextAlignment(.leading)
+                    if unread { Circle().fill(KitTheme.brand).frame(width: 7, height: 7).accessibilityHidden(true) }
+                }
+                if let d = item.detail, !d.isEmpty { Text(d).font(.caption).foregroundStyle(KitTheme.textSecondary).multilineTextAlignment(.leading) }
+                HStack(spacing: 6) {
+                    let label = NotificationLogic.toneLabel(item.tone)
+                    if !label.isEmpty { KitChip(text: label, tint: tint) }
+                    if let at = item.at, at.count >= 10 { Text(String(at.prefix(10))).font(.caption2.monospacedDigit()).foregroundStyle(KitTheme.textSecondary) }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(unread ? "جديد" : "")
+    }
+}
+
+// MARK: - البحث الشامل (native)
+
+struct NativeSearchSheet: View {
+    @ObservedObject var model: ShellModel
+    @ObservedObject private var session = ScheduleNative.session
+    @State private var query = ""
+    @State private var results: SearchResults?
+    @State private var searching = false
+    @State private var failure: KitError?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if !SearchLogic.isSearchable(query) {
+                    KitEmptyView(symbol: "magnifyingglass", title: "ابحث في المقررات والأساتذة والقاعات والمواعيد",
+                                 message: "اكتب حرفين على الأقل.")
+                } else if let failure, results == nil {
+                    KitErrorView(error: failure) { Task { await run(query) } }
+                } else if let results {
+                    if results.isEmpty && !searching {
+                        KitEmptyView(symbol: "questionmark.circle", title: "لا نتائج لـ «\(query)»", message: "جرّب كلمة أقصر أو اسماً آخر.")
+                    } else { list(results) }
+                } else {
+                    KitSkeletonList(rows: 3)
+                }
+            }
+            .navigationTitle("بحث شامل")
+            .navigationBarTitleDisplayModeInline()
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "مقرر، أستاذ، قاعة…")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } }
+                ToolbarItem(placement: .primaryAction) {
+                    Button { dismiss(); model.openWebSearch() } label: { Image(systemName: "safari") }
+                        .accessibilityLabel("افتح البحث في الويب (الأسئلة بالعربية والمفضلة)")
+                }
+            }
+            .kitBackdrop()
+        }
+        .task(id: query) {
+            guard SearchLogic.isSearchable(query) else { results = nil; failure = nil; return }
+            try? await Task.sleep(nanoseconds: 300_000_000)   // wait for the typing to pause
+            guard !Task.isCancelled else { return }
+            await run(query)
+        }
+    }
+
+    private func run(_ q: String) async {
+        searching = true; defer { searching = false }
+        do { let r = try await ScheduleNative.service.search(q); if q == query { results = r; failure = nil } }
+        catch let e as KitError where e != .cancelled { if q == query { failure = e } }
+        catch {}
+    }
+
+    private func list(_ r: SearchResults) -> some View {
+        List {
+            group("المواعيد", "calendar", r.schedules)
+            group("المقررات", "books.vertical", r.courses)
+            group("الأساتذة", "person.2", r.instructors)
+            group("القاعات", "building.2", r.rooms)
+        }
+        .scrollContentBackground(.hidden)
+    }
+
+    @ViewBuilder
+    private func group(_ title: String, _ symbol: String, _ hits: [SearchHit]) -> some View {
+        if !hits.isEmpty {
+            Section {
+                ForEach(hits) { hit in
+                    Button { open(hit) } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: symbol).foregroundStyle(KitTheme.accent).frame(width: 24)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(hit.title).font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary).multilineTextAlignment(.leading)
+                                if let s = hit.subtitle, !s.isEmpty { Text(s).font(.caption).foregroundStyle(KitTheme.textSecondary).multilineTextAlignment(.leading) }
+                                if let m = hit.meta, !m.isEmpty { Text(m).font(.caption2).foregroundStyle(KitTheme.textSecondary) }
+                            }
+                            Spacer(minLength: 0)
+                        }
+                    }
+                    .listRowBackground(KitTheme.surface)
+                }
+            } header: { Text(title) }
+        }
+    }
+
+    /// A hit opens the native timetable with that text already in its search field (or the web, for roles without one).
+    private func open(_ hit: SearchHit) {
+        KitHaptics.select()
+        let target = model.resolve(SearchLogic.destination(kind: hit.kind))
+        dismiss()
+        if target.tab != nil || target.menu != nil {
+            NativeRouter.shared.timetableQuery = hit.title
+            model.open(SearchLogic.destination(kind: hit.kind))
+        } else { model.search(for: hit.title) }
+    }
+}
