@@ -249,6 +249,10 @@
   --warning-soft:#332715;
   --danger:#e08279;
   --danger-soft:#38201e;
+  /* Screens read --good / --warn with a light-theme hex fallback; none was ever defined, so on the dark canvas they kept
+     light-theme ink (jade 15,107,79 and amber 122,82,8 at 2.6:1). They now follow the dark theme's own status colours. */
+  --good:var(--success);
+  --warn:var(--warning);
 
   --level-1:#7ba3ff;--level-2:#3fcf94;--level-3:#b894ff;--level-4:#ff9a5c;--level-5:#9aa7a2;
   --series-1:#f06292;--series-2:#64b5f6;--series-3:#ba68c8;--series-4:#4db6ac;--series-5:#7986cb;--series-6:#e57373;--series-7:#aed581;--series-8:#4dd0e1;--series-9:#bcaaa4;--series-10:#ffd54f;

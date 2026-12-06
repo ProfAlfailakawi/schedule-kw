@@ -91,7 +91,47 @@ final class ShellModel: ObservableObject {
         let bare = id.hasPrefix("page.") ? String(id.dropFirst(5)) : id
         let tab = tabs.first { $0.id == id || $0.id == bare }?.id
         let menu = groups.lazy.flatMap(\.items).first { $0.id == id || $0.id == "page." + bare }?.id
+        if tab == nil, menu == nil, Self.homeFallbacks.contains(bare) {
+            // The card, widgets and Live Activity point at the timetable or the intelligence centre,
+            // which several roles do not have (deans, registrars, department heads, advisors):
+            // for them the same card belongs to the home screen, which every role has.
+            return (tabs.first { $0.id == "dashboard" }?.id, nil)
+        }
         return (tab, menu)
+    }
+
+    /// Destinations that only some roles have but that the card, the widgets and the Live Activity always name.
+    private static let homeFallbacks: Set<String> = ["schedules", "intelligence"]
+
+    /// The destinations were cleared with the previous account's data: store this role's again.
+    func republishDestinations() {
+        let list = tabs + groups.flatMap(\.items)
+        if !list.isEmpty { Companion.shared.saveDestinations(list) }
+    }
+
+    /// What the split-view sidebar lists: the web menu's groups, preceded by the dock destinations the
+    /// menu does not repeat. The web's menu has no link to the home screen (its logo does that), so
+    /// without this the iPad, Mac and open iPhone Duo sidebar had no way back to «الرئيسية».
+    var sidebarGroups: [ShellNavGroup] {
+        let inMenu = Set(groups.flatMap(\.items).map { $0.id.hasPrefix("page.") ? String($0.id.dropFirst(5)) : $0.id })
+        let extra = tabs.filter { !inMenu.contains($0.id) }
+        guard !extra.isEmpty else { return groups }
+        return [ShellNavGroup(id: "g-home", title: "الرئيسية", items: extra)] + groups
+    }
+
+    /// The sidebar row that is open now: a menu destination, else the dock destination only the sidebar's first group shows.
+    var sidebarActive: String? {
+        if let menuActive { return menuActive }
+        guard let dockActive, sidebarGroups.first?.id == "g-home",
+              sidebarGroups[0].items.contains(where: { $0.id == dockActive }) else { return nil }
+        return dockActive
+    }
+
+    /// A sidebar row was chosen: press the web's own control for it.
+    func openSidebar(_ id: String) {
+        if id == ShellScript.fullMenuID { openFullMenu() }
+        else if groups.lazy.flatMap(\.items).contains(where: { $0.id == id }) { openMenuItem(id) }
+        else { openDock(id) }
     }
 
     func receive(_ body: Any) {
@@ -362,17 +402,29 @@ enum ShellScript {
       function brief() {
         if (briefBusy || !document.querySelector('.mobile-bottom-dock, #app-sidebar .side-nav')) return;
         briefBusy = true;
+        // Who this reading belongs to: another person (or another role of the demo) signing in on the
+        // same device must not inherit the last one's readings, search index or destinations.
+        var who = fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (m) {
+            var u = (m && m.user) || {};
+            var role = (m && m.demo && m.demo.activeRole) || (m && m.role && m.role.id) || u.Role || '';
+            return u.SystemUserId ? [u.SystemUserId, role, u.SeatName || ''].join(':') : '';
+          })
+          .catch(function () { return ''; });
         fetch('/api/dashboard', { credentials: 'include', cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (d) {
+          .then(function (d) { return who.then(function (account) { return d ? { d: d, account: account } : null; }); })
+          .then(function (pair) {
             briefBusy = false;
-            if (!d) return;
+            if (!pair) return;
+            var d = pair.d;
             var today = (Array.isArray(d.today) ? d.today : []).map(function (r) {
               return { id: Number(r.id) || 0, courseName: r.courseName || '', courseCode: r.courseCode || '',
                        instructor: r.instructorName || '', room: [r.roomCode, r.roomHall].filter(Boolean).join(' · '),
                        start: String(r.startTime || ''), end: String(r.endTime || '') };
             });
-            post({ kind: 'briefing', term: (d.home && d.home.defaultTermName) || d.latestTermName || '',
+            post({ kind: 'briefing', account: pair.account, term: (d.home && d.home.defaultTermName) || d.latestTermName || '',
                    weekend: !!d.weekend, empty: !!(d.home && d.home.empty), today: today, signals: signals() });
           })
           .catch(function () { briefBusy = false; });
@@ -900,9 +952,9 @@ struct SplitShell: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $visibility) {
-            List(selection: Binding(get: { model.menuActive }, set: choose)) {
+            List(selection: Binding(get: { model.sidebarActive }, set: choose)) {
                 TodaySection(model: model)
-                ForEach(model.groups) { group in
+                ForEach(model.sidebarGroups) { group in
                     Section(group.title) {
                         ForEach(group.items) { item in ShellRow(item: item).tag(Optional(item.id)) }
                     }
@@ -971,14 +1023,14 @@ struct SplitShell: View {
         .onReceive(model.$request) { r in
             guard let r else { return }
             let target = model.resolve(r.id)
-            if let menu = target.menu { choose(menu) } else if let tab = target.tab { model.openDock(tab) }
+            if let menu = target.menu { choose(menu) } else if let tab = target.tab { choose(tab) }
         }
     }
 
     private func choose(_ id: String?) {
-        guard let id, id != model.menuActive else { return }
+        guard let id, id != model.sidebarActive else { return }
         selectionHaptic()
-        if id == ShellScript.fullMenuID { model.openFullMenu() } else { model.openMenuItem(id) }
+        model.openSidebar(id)
         if overlaysPage { withAnimation(.easeInOut(duration: 0.25)) { visibility = .detailOnly } }
     }
 }

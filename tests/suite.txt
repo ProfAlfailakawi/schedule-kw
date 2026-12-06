@@ -394,3 +394,4 @@ test:dept-fingerprint
 test:term-timeline
 test:approval-seal
 test:my-film
+test:native-shell-roles

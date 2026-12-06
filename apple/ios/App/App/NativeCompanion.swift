@@ -81,7 +81,26 @@ final class Companion: ObservableObject {
         lastCollect = .distantPast
     }
 
+    /// Whose readings the stored briefing, search index and destinations are. A different person
+    /// (or another role) on the same device starts clean: nothing of the last account stays behind.
+    private static let accountKeyDefaults = "briefingAccount"
+
+    private func switchAccountIfNeeded(_ account: String) {
+        guard !account.isEmpty else { return }
+        let known = UserDefaults.standard.string(forKey: Self.accountKeyDefaults)
+        guard known != account else { return }
+        UserDefaults.standard.set(account, forKey: Self.accountKeyDefaults)
+        guard known != nil else { return }   // first reading on this install: nothing earlier to clear
+        forget()
+        UserDefaults.standard.set(account, forKey: Self.accountKeyDefaults)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            ShellModel.shared.collect()
+            ShellModel.shared.republishDestinations()
+        }
+    }
+
     private func takeBriefing(_ dict: [String: Any]) {
+        switchAccountIfNeeded((dict["account"] as? String) ?? "")
         let rows = dict["today"] as? [[String: Any]] ?? []
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = ScheduleShared.kuwait

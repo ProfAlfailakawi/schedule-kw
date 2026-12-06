@@ -438,7 +438,8 @@
     "test:admin-station": "tsx tests/admin-station-audit.ts",
     "test:vault-jobs": "tsx tests/vault-jobs-audit.ts",
     "test:delete-impact": "tsx tests/delete-impact-audit.ts",
-    "test:theme-pref": "tsx tests/theme-pref-audit.ts"
+    "test:theme-pref": "tsx tests/theme-pref-audit.ts",
+    "test:native-shell-roles": "tsx tests/native-shell-roles-audit.ts"
   },
   "dependencies": {
     "@google-cloud/firestore": "^8.7.1",
