@@ -110,5 +110,7 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>ScheduleSharedKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)com.dralfailakawi.schedule.shared</string>
 </dict>
 </plist>

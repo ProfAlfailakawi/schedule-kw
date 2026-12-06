@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import SwiftUI
 #if canImport(ActivityKit)
 import ActivityKit
@@ -13,33 +14,92 @@ import ActivityKit
 // so the lock screen and the home screen can show it.
 
 enum ScheduleShared {
+    /// The legacy App Group is only a read-only fallback now: App Groups cannot be registered through the
+    /// App Store Connect API, so the signed build no longer carries the capability. The app and its widget
+    /// extension share one keychain access group instead (`$(AppIdentifierPrefix)` is covered by the team
+    /// wildcard every automatic profile already has, so no portal registration is needed).
     static let appGroup = "group.com.dralfailakawi.schedule"
     static let snapshotFile = "briefing.json"
     static let indexFile = "spotlight-index.json"
     static let kuwait = TimeZone(identifier: "Asia/Kuwait") ?? TimeZone(secondsFromGMT: 3 * 3600)!
 
+    static let keychainService = "com.dralfailakawi.schedule.shared"
+
+    /// Resolved from Info.plist (`$(AppIdentifierPrefix)` is expanded at build time). Nil in unsigned builds.
+    static var accessGroup: String? {
+        guard let g = Bundle.main.object(forInfoDictionaryKey: "ScheduleSharedKeychainGroup") as? String,
+              !g.isEmpty, !g.contains("$(") else { return nil }
+        return g
+    }
+
+    /// Only the snapshot crosses into the widget extension; it goes through the keychain.
+    private static func usesKeychain(_ name: String) -> Bool { name == snapshotFile }
+
+    private static func keychainQuery(_ name: String) -> [String: Any] {
+        var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                kSecAttrService as String: keychainService,
+                                kSecAttrAccount as String: name]
+        if let g = accessGroup { q[kSecAttrAccessGroup as String] = g }
+        return q
+    }
+
+    private static func keychainRead(_ name: String) -> Data? {
+        var q = keychainQuery(name)
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess else { return nil }
+        return out as? Data
+    }
+
+    private static func keychainWrite(_ data: Data, _ name: String) {
+        let update: [String: Any] = [kSecValueData as String: data]
+        if SecItemUpdate(keychainQuery(name) as CFDictionary, update as CFDictionary) == errSecItemNotFound {
+            var add = keychainQuery(name)
+            add[kSecValueData as String] = data
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(add as CFDictionary, nil)
+        }
+    }
+
+    /// Optional App Group container (nil when the capability is absent).
     static var container: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
     }
 
+    /// App-private folder for files only the app itself reads (search index, destinations).
+    private static var localDirectory: URL? {
+        guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
+        let dir = base.appendingPathComponent("schedule-shared", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    private static func fileURL(_ name: String) -> URL? { localDirectory?.appendingPathComponent(name) }
+
     static func read<T: Decodable>(_ type: T.Type, from name: String) -> T? {
-        guard let url = container?.appendingPathComponent(name),
-              let data = try? Data(contentsOf: url) else { return nil }
+        var data: Data?
+        if usesKeychain(name) { data = keychainRead(name) }
+        if data == nil, let url = fileURL(name) { data = try? Data(contentsOf: url) }
+        if data == nil, let url = container?.appendingPathComponent(name) { data = try? Data(contentsOf: url) }
+        guard let data else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
         return try? decoder.decode(type, from: data)
     }
 
     static func write<T: Encodable>(_ value: T, to name: String) {
-        guard let url = container?.appendingPathComponent(name) else { return }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
-        if let data = try? encoder.encode(value) { try? data.write(to: url, options: .atomic) }
+        guard let data = try? encoder.encode(value) else { return }
+        if usesKeychain(name) { keychainWrite(data, name); return }
+        if let url = fileURL(name) { try? data.write(to: url, options: .atomic) }
     }
 
     static func remove(_ name: String) {
-        guard let url = container?.appendingPathComponent(name) else { return }
-        try? FileManager.default.removeItem(at: url)
+        if usesKeychain(name) { SecItemDelete(keychainQuery(name) as CFDictionary) }
+        if let url = fileURL(name) { try? FileManager.default.removeItem(at: url) }
+        if let url = container?.appendingPathComponent(name) { try? FileManager.default.removeItem(at: url) }
     }
 }
 
