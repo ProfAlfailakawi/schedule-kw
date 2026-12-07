@@ -76,6 +76,8 @@ final class Companion: ObservableObject {
         ScheduleShared.remove(ScheduleShared.indexFile)
         ScheduleShared.remove(Destinations.file)
         CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [SpotlightIndex.domain]) { _ in }
+        KitSpotlight.clear(domain: SpotlightIndex.screensDomain)
+        ShellContinuity.shared.stop()
         WidgetCenter.shared.reloadAllTimelines()
         endLive()
         lastCollect = .distantPast
@@ -296,6 +298,9 @@ final class Companion: ObservableObject {
     func saveDestinations(_ items: [ShellNavItem]) {
         let list = items.map { Destination(id: $0.id, title: $0.label) }
         ScheduleShared.write(list, to: Destinations.file)
+        // The screens this role has, searchable by name («shell:<id>»). Replaced whole: the next role starts clean.
+        KitSpotlight.replace(domain: SpotlightIndex.screensDomain, appName: "SCHEDULE",
+                             entries: items.map { KitSpotlight.Entry(id: $0.id, title: $0.label, detail: "SCHEDULE", keywords: [$0.label, "الجدول"]) })
         if #available(iOS 16.4, *) { ScheduleShortcuts.updateAppShortcutParameters() }
     }
 }
@@ -330,14 +335,20 @@ struct IndexedItem: Codable, Hashable {
 
 enum SpotlightIndex {
     static let domain = "schedule.directory"
+    /// The role's own screens (see Companion.saveDestinations): one vocabulary with the other apps («shell:<id>»).
+    static let screensDomain = "shell.destinations"
 
     static func replace(with items: [IndexedItem]) {
-        let searchable: [CSSearchableItem] = items.map { item in
+        // Courses and rooms only: a person's name (an instructor) is never put in the system-wide index.
+        // The in-app search and the Shortcuts «ابحث في SCHEDULE» still find instructors from the stored list.
+        let searchable: [CSSearchableItem] = items.filter { $0.kind != .instructor }.map { item in
             let a = CSSearchableItemAttributeSet(contentType: .text)
             a.title = item.title
             a.contentDescription = [item.kind.noun, item.subtitle].filter { !$0.isEmpty }.joined(separator: " · ")
             a.keywords = [item.kind.noun, item.subtitle, "SCHEDULE", "الجدول"].filter { !$0.isEmpty }
-            return CSSearchableItem(uniqueIdentifier: item.key, domainIdentifier: domain, attributeSet: a)
+            let searchableItem = CSSearchableItem(uniqueIdentifier: item.key, domainIdentifier: domain, attributeSet: a)
+            searchableItem.expirationDate = Date().addingTimeInterval(14 * 24 * 3600)
+            return searchableItem
         }
         let index = CSSearchableIndex.default()
         index.deleteSearchableItems(withDomainIdentifiers: [domain]) { _ in
@@ -417,6 +428,8 @@ struct ScheduleItemQuery: EntityStringQuery {
 struct NextLectureIntent: AppIntent {
     static var title: LocalizedStringResource = "المحاضرة التالية"
     static var description = IntentDescription("تقول محاضرة اليوم التالية كما تعرضها لوحة SCHEDULE.")
+    /// The answer names a course and a room: on a locked device Siri and Shortcuts ask to unlock first.
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     /// Silent: returns the line as a value plus the visual card; nothing is spoken.
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ShowsSnippetView {
@@ -442,6 +455,8 @@ struct NextLectureIntent: AppIntent {
 struct ReadinessIntent: AppIntent {
     static var title: LocalizedStringResource = "جاهزية الجدول"
     static var description = IntentDescription("نسبة الجاهزية والتعارضات الحرجة كما تعرضها اللوحة الرئيسية.")
+    /// Institution figures of the signed-in person: not shown on a locked device.
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     /// Silent: a value and the same card, no spoken dialog.
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ShowsSnippetView {

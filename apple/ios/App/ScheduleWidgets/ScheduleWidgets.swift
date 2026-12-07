@@ -134,7 +134,9 @@ struct NextLectureView: View {
         switch family {
         case .accessoryInline:
             if let focus {
+                // The course name stays off a locked Lock Screen (the person's setting for sensitive widget content).
                 Text(focus.running ? "الآن حتى \(ArabicText.clock(focus.lecture.end)) · \(focus.lecture.title)" : "\(ArabicText.when(focus.lecture.start)) · \(focus.lecture.title)")
+                    .privacySensitive()
             } else {
                 Text("لا محاضرات باقية اليوم")
             }
@@ -154,9 +156,9 @@ struct NextLectureView: View {
                 if let focus {
                     Text(focus.running ? "الجارية حتى \(ArabicText.clock(focus.lecture.end))" : "التالية \(ArabicText.when(focus.lecture.start))")
                         .font(.system(size: 12, weight: .bold, design: .rounded)).widgetAccentable()
-                    Text(focus.lecture.title).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                    Text(focus.lecture.title).font(.system(size: 14, weight: .semibold)).lineLimit(1).privacySensitive()
                     Text(focus.lecture.room.isEmpty ? focus.lecture.courseCode : focus.lecture.room)
-                        .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                        .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).privacySensitive()
                 } else {
                     Text("SCHEDULE").font(.system(size: 12, weight: .bold, design: .rounded)).widgetAccentable()
                     Text("لا محاضرات باقية اليوم").font(.system(size: 14, weight: .semibold)).lineLimit(2)

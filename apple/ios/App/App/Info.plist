@@ -58,6 +58,10 @@
 	<string>يُستخدم التعرّف على الكلام لتحويل صوتك إلى نص عندما تختار الإملاء الصوتي فقط.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>com.dralfailakawi.schedule.browsing</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
