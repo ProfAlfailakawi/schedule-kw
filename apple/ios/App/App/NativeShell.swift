@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import WebKit
+import TipKit
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
@@ -837,6 +838,7 @@ struct TabsShell: View {
                 morePath = [menu]
             }
         }
+        .modifier(AppQuickAccessTipModifier())
     }
 
     private func choose(_ new: String) {
@@ -1487,5 +1489,23 @@ enum ShellMenu {
         ])
         builder.remove(menu: identifier)
         builder.insertSibling(menu, afterMenu: .view)
+    }
+}
+
+@available(iOS 17.0, *)
+private struct AppQuickAccessTip: Tip {
+    var title: Text { Text("أقسام إضافية") }
+    var message: Text? { Text("جدولك الدراسي والقاعات والخطة في تبويبات التطبيق.") }
+    var image: Image? { Image(systemName: "ellipsis.circle") }
+}
+
+private struct AppQuickAccessTipModifier: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content.popoverTip(AppQuickAccessTip(), arrowEdge: .bottom)
+        } else {
+            content
+        }
     }
 }
