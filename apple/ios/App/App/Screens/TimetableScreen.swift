@@ -458,7 +458,7 @@ struct TimetableWeek: View {
                     .frame(height: 14)
                     .offset(y: y - 7)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("الوقت الحالي")
+                    .accessibilityLabel("الوقت الحالي، \(TimetableLogic.clock(clock.minutes))")
                 }
             }
             .frame(width: width, height: total, alignment: .topLeading)
