@@ -42,8 +42,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // Cold start from a widget, Spotlight or a shortcut: the shell opens it once the page is signed in.
         for context in connectionOptions.urlContexts { _ = NativeEntry.open(context.url) }
         for activity in connectionOptions.userActivities { _ = NativeEntry.continueActivity(activity) }
+        if let item = connectionOptions.shortcutItem { _ = NativeEntry.handle(shortcut: item) }
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+    }
+
+    func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
+        completionHandler(NativeEntry.handle(shortcut: shortcutItem))
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
@@ -66,6 +71,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 /// Entries that belong to the native shell: widget and Live Activity links, Spotlight results.
 enum NativeEntry {
     static let scheme = "schedulekw"
+    static let shortcutType = "shell.open"
+
+    /// A Home Screen quick action: opens its destination once the page is signed in (only the destination id is carried).
+    @MainActor
+    static func handle(shortcut: UIApplicationShortcutItem) -> Bool {
+        guard shortcut.type == shortcutType, let id = shortcut.userInfo?["id"] as? String, !id.isEmpty else { return false }
+        ShellModel.shared.open(id)
+        return true
+    }
 
     @MainActor
     static func open(_ url: URL) -> Bool {

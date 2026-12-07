@@ -755,6 +755,7 @@ struct ShellRoot: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var curtain = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -769,8 +770,9 @@ struct ShellRoot: View {
             }
             if curtain {
                 LaunchCurtain()
-                    .transition(.asymmetric(insertion: .identity,
-                                            removal: .opacity.combined(with: .scale(scale: 1.08))))
+                    .transition(reduceMotion ? .opacity
+                                : .asymmetric(insertion: .identity,
+                                              removal: .opacity.combined(with: .scale(scale: 1.04))))
                     .zIndex(1)
             }
         }
@@ -785,17 +787,18 @@ struct ShellRoot: View {
             }
             .tint(Color("ShellAccent"))
             .environment(\.layoutDirection, .rightToLeft)
-            .environment(\.locale, Locale(identifier: "ar"))
+            .environment(\.locale, Locale(identifier: "ar-u-nu-latn"))
         }
         .tint(Color("ShellAccent"))
         .environment(\.layoutDirection, .rightToLeft)
-        .environment(\.locale, Locale(identifier: "ar"))
+        .environment(\.locale, Locale(identifier: "ar-u-nu-latn"))
     }
 
     private func lift(after delay: Double) {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             guard curtain else { return }
-            withAnimation(.spring(response: 0.6, dampingFraction: 0.9)) { curtain = false }
+            // Reduce Motion: a plain short fade, no spring and no scale.
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.6, dampingFraction: 0.9)) { curtain = false }
         }
     }
 }
@@ -1043,7 +1046,7 @@ struct SplitShell: View {
                 // timetable page on an open iPhone Duo).
                 .overlay(alignment: .bottom) {
                     if visibility == .detailOnly {
-                        SidebarButton { withAnimation(.easeInOut(duration: 0.25)) { visibility = .all } }
+                        SidebarButton { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { visibility = .all } }
                             .padding(16)
                             .transition(.scale.combined(with: .opacity))
                     }
@@ -1103,7 +1106,7 @@ struct SplitShell: View {
         guard let id, id != model.sidebarActive else { return }
         selectionHaptic()
         model.openSidebar(id)
-        if overlaysPage { withAnimation(.easeInOut(duration: 0.25)) { visibility = .detailOnly } }
+        if overlaysPage { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { visibility = .detailOnly } }
     }
 }
 

@@ -22,7 +22,7 @@ struct NativePreviewRoot: View {
         }
         .tint(Color("ShellAccent"))
         .environment(\.layoutDirection, .rightToLeft)
-        .environment(\.locale, Locale(identifier: "ar"))
+        .environment(\.locale, Locale(identifier: "ar-u-nu-latn"))
         .task { await signIn() }
     }
 
