@@ -54,10 +54,10 @@ export function apnsProviderToken(config: Pick<ApnsConfig, "key" | "keyId" | "te
   return `${head}.${b64url(signature)}`;
 }
 
-/** جسمُ التنبيه: العنوان والنص، والرابطُ (مسارٌ من الموقع) في url، والوسمُ يجمع التنبيهات المتشابهة. */
+/** جسمُ التنبيه: العنوان والنص، وفئةُ الأزرار (SCHEDULE_ALERT: «فتح» و«الإشعارات»، تفتحان التطبيق فقط؛ التطبيقاتُ الأقدم تتجاهلها)، والرابطُ (مسارٌ من الموقع) في url، والوسمُ يجمع التنبيهات المتشابهة. */
 export function apnsPayload(message: PushMessage): string {
   return JSON.stringify({
-    aps: { alert: { title: message.title, ...(message.body ? { body: message.body } : {}) }, sound: "default", ...(message.tag ? { "thread-id": message.tag } : {}) },
+    aps: { alert: { title: message.title, ...(message.body ? { body: message.body } : {}) }, sound: "default", category: "SCHEDULE_ALERT", ...(message.tag ? { "thread-id": message.tag } : {}) },
     ...(message.url ? { url: message.url } : {}),
   });
 }

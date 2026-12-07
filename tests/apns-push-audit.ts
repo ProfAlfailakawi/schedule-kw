@@ -84,7 +84,7 @@ function fakeApple(answer: (token: string) => { status: number; body?: string } 
     && call.headers["apns-push-type"] === "alert" && call.headers["apns-priority"] === "10"
     && call.headers["apns-expiration"] === String(clock / 1000 + 86400) && call.headers["apns-collapse-id"].length === 64, "الرؤوس: المسار والموضوع والنوع والأولوية والانتهاء ومعرّف الطيّ (≤ 64)");
   const body = JSON.parse(call.body);
-  check(body.aps.alert.title === "عنوان" && body.aps.alert.body === "نص" && body.aps.sound === "default" && body.aps["thread-id"] === "tag-1" && body.url === "/inbox", "الجسم: aps.alert وsound وthread-id، والرابطُ في url");
+  check(body.aps.alert.title === "عنوان" && body.aps.alert.body === "نص" && body.aps.sound === "default" && body.aps["thread-id"] === "tag-1" && body.aps.category === "SCHEDULE_ALERT" && body.url === "/inbox", "الجسم: aps.alert وsound وthread-id وcategory، والرابطُ في url");
   check(!("body" in JSON.parse(apnsPayload({ title: "x" })).aps.alert), "تنبيهٌ بلا نصّ: لا حقلَ body فارغ");
   const bearer = call.headers.authorization.replace(/^bearer /, "").split(".");
   const header = JSON.parse(Buffer.from(bearer[0], "base64url").toString()), claims = JSON.parse(Buffer.from(bearer[1], "base64url").toString());

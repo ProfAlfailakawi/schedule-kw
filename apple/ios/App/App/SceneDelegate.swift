@@ -77,8 +77,14 @@ enum NativeEntry {
 
     @MainActor
     static func continueActivity(_ activity: NSUserActivity) -> Bool {
-        guard activity.activityType == CSSearchableItemActionType,
-              let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String else { return false }
-        return SpotlightIndex.open(id)
+        _ = ScheduleNative.session   // the app's address and name are set before a continued page is checked
+        // A Spotlight result: «shell:<destination>» (the screens) or «<kind>:<id>» (a course or a room).
+        if let id = KitSpotlight.routeID(from: activity) { ShellModel.shared.open(id); return true }
+        if activity.activityType == CSSearchableItemActionType,
+           let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String {
+            return SpotlightIndex.open(id)
+        }
+        // The page the person was on, continued from their other device (Handoff).
+        return ShellContinuity.shared.continueActivity(activity)
     }
 }

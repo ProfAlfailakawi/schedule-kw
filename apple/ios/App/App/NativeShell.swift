@@ -67,6 +67,9 @@ final class ShellModel: ObservableObject {
     /// Destinations for the iPhone tab bar: the web dock without its own «المزيد».
     var tabs: [ShellNavItem] { dock.filter { $0.id != ShellScript.moreID } }
 
+    /// The destination open now (the menu's, else the dock's): the title Handoff carries.
+    var active: String? { menuActive ?? dockActive }
+
     func label(for id: String) -> String {
         if id == ShellScript.fullMenuID { return "القائمة الكاملة" }
         return groups.lazy.flatMap(\.items).first { $0.id == id }?.label
@@ -185,6 +188,8 @@ final class ShellModel: ObservableObject {
         let b = (dict["bell"] as? Int).flatMap { $0 < 0 ? nil : $0 }
         if b != bell { bell = b }
         applyTheme(dict["themePref"] as? String)
+        ShellContinuity.shared.pageChanged()
+        ShellNotifications.shared.installIfNeeded()
         let g = (dict["guide"] as? Int).flatMap { $0 < 0 ? nil : $0 > 0 }
         if g != guide { guide = g }
         // The menu bar lists the destinations: rebuild it whenever they change.
@@ -990,6 +995,7 @@ struct SplitShell: View {
     @State private var visibility: NavigationSplitViewVisibility = .all
     @State private var hingeSidebarWidth: CGFloat?
     @State private var width: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Too narrow for the sidebar and the page side by side (an iPad in portrait, a
     /// narrow Stage Manager window): the sidebar slides over the page, so it gives the
@@ -1076,15 +1082,21 @@ struct SplitShell: View {
     }
 
     /// The detail column: the native screen for the open destination, else the web page.
+    /// A calm change between screens: a soft fade, none when Reduce Motion is on.
     @ViewBuilder private var splitDetail: some View {
-        if let kind = NativeScreenKind.kind(for: model.sidebarActive ?? model.dockActive) {
-            NativeHost(placement: .split, ignoredEdges: .vertical) { openWeb in
-                NativeScreens.view(kind, model: model, openWeb: openWeb)
+        Group {
+            if let kind = NativeScreenKind.kind(for: model.sidebarActive ?? model.dockActive) {
+                NativeHost(placement: .split, ignoredEdges: .vertical) { openWeb in
+                    NativeScreens.view(kind, model: model, openWeb: openWeb)
+                }
+                .id(kind)
+                .transition(KitMotion.page(reduce: reduceMotion))
+            } else {
+                WebSlot(placement: .split).ignoresSafeArea(edges: .vertical)
+                    .transition(KitMotion.page(reduce: reduceMotion))
             }
-            .id(kind)
-        } else {
-            WebSlot(placement: .split).ignoresSafeArea(edges: .vertical)
         }
+        .animation(KitMotion.animation(KitMotion.pageAnimation, reduce: reduceMotion), value: model.sidebarActive ?? model.dockActive)
     }
 
     private func choose(_ id: String?) {

@@ -31,7 +31,7 @@ struct NativeHost<Content: View>: View {
             if !showWeb {
                 native { toggle(true) }
                     .background(KitTheme.background.ignoresSafeArea())
-                    .transition(.opacity)
+                    .transition(KitMotion.page(reduce: reduceMotion))
             }
         }
         .overlay(alignment: .bottomLeading) {
@@ -53,7 +53,7 @@ struct NativeHost<Content: View>: View {
 
     private func toggle(_ web: Bool) {
         KitHaptics.select()
-        withAnimation(KitMotion.animation(KitMotion.quick, reduce: reduceMotion)) { showWeb = web }
+        withAnimation(KitMotion.animation(KitMotion.pageAnimation, reduce: reduceMotion)) { showWeb = web }
         // Back from the web: the person or role may have changed there (sign-in, sign-out, demo role switch).
         if !web { Task { await ScheduleNative.session.pullFromWeb(); await ScheduleNative.session.refreshIdentity(); await ScheduleNative.me.load(force: true) } }
     }
