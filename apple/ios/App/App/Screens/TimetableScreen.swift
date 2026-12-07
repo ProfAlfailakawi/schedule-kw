@@ -417,36 +417,85 @@ struct TimetableWeek: View {
         let placed = TimetableLogic.place(rows.filter { $0.days.contains(d) })
         let total = CGFloat(span.upperBound - span.lowerBound) * hourHeight
         let sign: CGFloat = direction == .rightToLeft ? -1 : 1
-        return ZStack(alignment: .topLeading) {
-            VStack(spacing: 0) {
-                ForEach(Array(span.lowerBound..<span.upperBound), id: \.self) { _ in
-                    Rectangle().fill(KitTheme.separator.opacity(0.6)).frame(height: 0.5).frame(maxWidth: .infinity, alignment: .top)
-                        .frame(height: hourHeight, alignment: .top)
+        return TimelineView(.periodic(from: Date(), by: 60)) { timeline in
+            let clock = TimetableLogic.kuwaitClock(timeline.date)
+            let showNow = clock.weekday == d &&
+                clock.minutes >= span.lowerBound * 60 && clock.minutes < span.upperBound * 60
+            ZStack(alignment: .topLeading) {
+                VStack(spacing: 0) {
+                    ForEach(Array(span.lowerBound..<span.upperBound), id: \.self) { _ in
+                        Rectangle().fill(KitTheme.separator.opacity(0.6)).frame(height: 0.5).frame(maxWidth: .infinity, alignment: .top)
+                            .frame(height: hourHeight, alignment: .top)
+                    }
+                }
+                ForEach(placed) { p in
+                    let y = CGFloat(TimetableLogic.minutes(p.row.start) - span.lowerBound * 60) / 60 * hourHeight
+                    let h = max(22, CGFloat(TimetableLogic.minutes(p.row.end) - TimetableLogic.minutes(p.row.start)) / 60 * hourHeight - 2)
+                    let w = (width - 2) / CGFloat(p.lanes)
+                    let clash = !(ctx.conflicts[p.row.id] ?? []).isEmpty
+                    Button { KitHaptics.select(); onSelect(p.row) } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(p.row.courseName ?? "").font(.caption2.weight(.bold)).lineLimit(h > 46 ? 3 : 1)
+                            if h > 36 { Text(p.row.roomLabel).font(.system(size: 9)).lineLimit(1) }
+                            if h > 56 { Text(TimetableLogic.range(p.row)).font(.system(size: 9).monospacedDigit()).lineLimit(1) }
+                        }
+                        .foregroundStyle(KitTheme.textPrimary)
+                        .padding(4)
+                        .frame(width: w - 2, height: h, alignment: .topLeading)
+                        .background((clash ? KitTheme.danger : KitTheme.accent).opacity(0.18), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .overlay(alignment: .leading) { Rectangle().fill(clash ? KitTheme.danger : KitTheme.accent).frame(width: 3).clipShape(RoundedRectangle(cornerRadius: 1.5)) }
+                    }
+                    .buttonStyle(.plain)
+                    .offset(x: sign * (CGFloat(p.lane) * w + 1), y: y)
+                    .accessibilityLabel("\(p.row.courseName ?? "مقرر"), \(TimetableLogic.range(p.row)), \(p.row.roomLabel)")
+                }
+                if showNow {
+                    let y = CGFloat(clock.minutes - span.lowerBound * 60) / 60 * hourHeight
+                    HStack(spacing: 4) {
+                        TimetableNowMarker()
+                        Rectangle().fill(KitTheme.danger).frame(height: 2)
+                    }
+                    .frame(height: 14)
+                    .offset(y: y - 7)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("الوقت الحالي، \(TimetableLogic.clock(clock.minutes))")
                 }
             }
-            ForEach(placed) { p in
-                let y = CGFloat(TimetableLogic.minutes(p.row.start) - span.lowerBound * 60) / 60 * hourHeight
-                let h = max(22, CGFloat(TimetableLogic.minutes(p.row.end) - TimetableLogic.minutes(p.row.start)) / 60 * hourHeight - 2)
-                let w = (width - 2) / CGFloat(p.lanes)
-                let clash = !(ctx.conflicts[p.row.id] ?? []).isEmpty
-                Button { KitHaptics.select(); onSelect(p.row) } label: {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(p.row.courseName ?? "").font(.caption2.weight(.bold)).lineLimit(h > 46 ? 3 : 1)
-                        if h > 36 { Text(p.row.roomLabel).font(.system(size: 9)).lineLimit(1) }
-                        if h > 56 { Text(TimetableLogic.range(p.row)).font(.system(size: 9).monospacedDigit()).lineLimit(1) }
-                    }
-                    .foregroundStyle(KitTheme.textPrimary)
-                    .padding(4)
-                    .frame(width: w - 2, height: h, alignment: .topLeading)
-                    .background((clash ? KitTheme.danger : KitTheme.accent).opacity(0.18), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    .overlay(alignment: .leading) { Rectangle().fill(clash ? KitTheme.danger : KitTheme.accent).frame(width: 3).clipShape(RoundedRectangle(cornerRadius: 1.5)) }
-                }
-                .buttonStyle(.plain)
-                .offset(x: sign * (CGFloat(p.lane) * w + 1), y: y)
-                .accessibilityLabel("\(p.row.courseName ?? "مقرر"), \(TimetableLogic.range(p.row)), \(p.row.roomLabel)")
+            .frame(width: width, height: total, alignment: .topLeading)
+        }
+    }
+}
+
+private struct TimetableNowMarker: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isPulsing = false
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(KitTheme.danger.opacity(isPulsing ? 0 : 0.24))
+                .frame(width: isPulsing ? 14 : 8, height: isPulsing ? 14 : 8)
+            Circle().fill(KitTheme.danger).frame(width: 6, height: 6)
+        }
+        .frame(width: 14, height: 14)
+        .onAppear {
+            guard !reduceMotion else { return }
+            startPulse()
+        }
+        .onChange(of: reduceMotion) { value in
+            if value {
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { isPulsing = false }
+            } else {
+                startPulse()
             }
         }
-        .frame(width: width, height: total, alignment: .topLeading)
+        .accessibilityHidden(true)
+    }
+
+    private func startPulse() {
+        withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { isPulsing = true }
     }
 }
 

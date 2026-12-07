@@ -1,5 +1,6 @@
 import WidgetKit
 import SwiftUI
+import AppIntents
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
@@ -13,9 +14,42 @@ struct ScheduleWidgetsBundle: WidgetBundle {
         NextLectureWidget()
         ReadinessWidget()
         NextLectureLiveActivity()
+        if #available(iOS 18.0, *) {
+            TodayScheduleControl()
+        }
     }
 }
 #endif
+
+/// Opens the user's schedule directly from Control Center or the Lock Screen.
+@available(iOS 18.0, *)
+struct TodayScheduleControl: ControlWidget {
+    static let kind = "com.schedulekw.today-control"
+
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: Self.kind) {
+            ControlWidgetButton(action: OpenTodayScheduleIntent()) {
+                Label("جدول اليوم", systemImage: "calendar")
+            }
+        }
+        .displayName("جدول اليوم")
+        .description("افتح جدولك اليوم في تطبيق SCHEDULE.")
+    }
+}
+
+@available(iOS 18.0, *)
+struct OpenTodayScheduleIntent: AppIntent {
+    static var title: LocalizedStringResource = "افتح جدول اليوم"
+    static var description = IntentDescription("يفتح شاشة جدول اليوم في SCHEDULE.")
+    static var openAppWhenRun = true
+
+    func perform() async throws -> some IntentResult {
+        #if !SCHEDULE_WIDGETS_EXTENSION
+        await MainActor.run { ShellModel.shared.open("schedules") }
+        #endif
+        return .result()
+    }
+}
 
 // MARK: - Timeline
 
