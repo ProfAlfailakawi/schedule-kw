@@ -49,7 +49,26 @@ enum KitThemeMode: String, CaseIterable, Identifiable {
     static func from(_ raw: String?) -> KitThemeMode { KitThemeMode(rawValue: raw ?? "") ?? .auto }
 }
 
+/// Neutral and status colours an app may replace to keep its own identity ("#RRGGBB" light/dark pairs).
+/// nil fields keep the kit's defaults. Set once at launch: `KitTheme.palette = KitPalette(...)`.
+struct KitPalette {
+    var surface: (String, String)? = nil
+    var surfaceRaised: (String, String)? = nil
+    var separator: (String, String)? = nil
+    var textPrimary: (String, String)? = nil
+    var textSecondary: (String, String)? = nil
+    var success: (String, String)? = nil
+    var warning: (String, String)? = nil
+    var danger: (String, String)? = nil
+    var info: (String, String)? = nil
+}
+
 enum KitTheme {
+    nonisolated(unsafe) static var palette = KitPalette()
+    private static func pick(_ o: (String, String)?, _ l: String, _ d: String) -> Color {
+        let v = o ?? (l, d)
+        return .kitDynamic(light: v.0, dark: v.1)
+    }
     // Brand
     static var accent: Color { .kitDynamic(light: KitConfig.current.accentLight, dark: KitConfig.current.accentDark) }
     static var accentSoft: Color { accent.opacity(0.12) }
@@ -57,17 +76,17 @@ enum KitTheme {
     static var brand: Color { Color(kitHex: KitConfig.current.accentLight) }
     // Surfaces
     static var background: Color { .kitDynamic(light: KitConfig.current.backgroundLight, dark: KitConfig.current.backgroundDark) }
-    static var surface: Color { .kitDynamic(light: "#FFFFFF", dark: "#1E201D") }
-    static var surfaceRaised: Color { .kitDynamic(light: "#F7F8F5", dark: "#262925") }
-    static var separator: Color { .kitDynamic(light: "#E1E4DD", dark: "#33362F") }
+    static var surface: Color { pick(palette.surface, "#FFFFFF", "#1E201D") }
+    static var surfaceRaised: Color { pick(palette.surfaceRaised, "#F7F8F5", "#262925") }
+    static var separator: Color { pick(palette.separator, "#E1E4DD", "#33362F") }
     // Text
-    static var textPrimary: Color { .kitDynamic(light: "#171C1A", dark: "#ECEFE9") }
-    static var textSecondary: Color { .kitDynamic(light: "#5B635E", dark: "#A3ABA5") }
+    static var textPrimary: Color { pick(palette.textPrimary, "#171C1A", "#ECEFE9") }
+    static var textSecondary: Color { pick(palette.textSecondary, "#5B635E", "#A3ABA5") }
     // Meaning (never decorative)
-    static var success: Color { .kitDynamic(light: "#2E7D5B", dark: "#58B88C") }
-    static var warning: Color { .kitDynamic(light: "#A66A00", dark: "#E0A53C") }
-    static var danger: Color { .kitDynamic(light: "#B3261E", dark: "#F0867F") }
-    static var info: Color { .kitDynamic(light: "#2F5F8A", dark: "#7FB0DD") }
+    static var success: Color { pick(palette.success, "#276B4E", "#58B88C") }
+    static var warning: Color { pick(palette.warning, "#855400", "#E0A53C") }
+    static var danger: Color { pick(palette.danger, "#B3261E", "#F0867F") }
+    static var info: Color { pick(palette.info, "#2F5F8A", "#7FB0DD") }
 
     // Metrics
     enum Space { static let xs: CGFloat = 4, s: CGFloat = 8, m: CGFloat = 12, l: CGFloat = 16, xl: CGFloat = 24 }
@@ -79,22 +98,41 @@ enum KitTheme {
     static func number(_ style: Font.TextStyle = .title2) -> Font { .system(style, design: .rounded).weight(.bold).monospacedDigit() }
 }
 
-/// The same card everywhere: surface, quiet hairline, soft shadow.
+/// The same card everywhere: surface, a hairline that catches light along its top edge, and a two-layer shadow for depth.
 struct KitCard: ViewModifier {
     var padding: CGFloat = KitTheme.Space.l
+    @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: KitTheme.Radius.m, style: .continuous)
         content
             .padding(padding)
-            .background(KitTheme.surface, in: RoundedRectangle(cornerRadius: KitTheme.Radius.m, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: KitTheme.Radius.m, style: .continuous).strokeBorder(KitTheme.separator.opacity(0.7), lineWidth: 0.5))
-            .shadow(color: .black.opacity(0.04), radius: 6, y: 2)
+            .background(
+                shape.fill(LinearGradient(colors: [KitTheme.surface, KitTheme.surface.opacity(scheme == .dark ? 0.94 : 0.97)], startPoint: .top, endPoint: .bottom))
+            )
+            .overlay(shape.strokeBorder(
+                LinearGradient(colors: [KitTheme.accent.opacity(scheme == .dark ? 0.30 : 0.18), KitTheme.separator.opacity(0.7)], startPoint: .top, endPoint: .bottom),
+                lineWidth: 0.6))
+            .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.05), radius: 12, y: 6)
+            .shadow(color: .black.opacity(scheme == .dark ? 0.25 : 0.04), radius: 2, y: 1)
     }
 }
 
 extension View {
     func kitCard(padding: CGFloat = KitTheme.Space.l) -> some View { modifier(KitCard(padding: padding)) }
-    /// The screen's own backdrop, edge to edge.
-    func kitBackdrop() -> some View { background(KitTheme.background.ignoresSafeArea()) }
+    /// The screen's own backdrop, edge to edge: the app's background with a soft wash of its brand colour from the top.
+    func kitBackdrop() -> some View { background(KitBackdrop().ignoresSafeArea()) }
+}
+
+struct KitBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        ZStack(alignment: .top) {
+            KitTheme.background
+            RadialGradient(colors: [KitTheme.accent.opacity(scheme == .dark ? 0.16 : 0.10), .clear], center: .top, startRadius: 0, endRadius: 420)
+                .frame(height: 460)
+                .allowsHitTesting(false)
+        }
+    }
 }
 
 /// A small coloured label: status, tone, count.

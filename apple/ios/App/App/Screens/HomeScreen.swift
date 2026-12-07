@@ -3,6 +3,11 @@ import SwiftUI
 // MARK: - الرئيسية (native): today's decision, today's lectures, the numbers of the scope
 
 struct NativeHomeScreen: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Stat cards sit side by side; at the accessibility text sizes they stack one under the other so no figure or label is cut.
+    private var statColumns: [GridItem] {
+        typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 150), spacing: KitTheme.Space.m)]
+    }
     @ObservedObject var model: ShellModel
     var openWeb: () -> Void
     var embedded = false
@@ -191,7 +196,7 @@ struct NativeHomeScreen: View {
         let m = d.metrics ?? .init()
         return VStack(alignment: .leading, spacing: KitTheme.Space.s) {
             NativeSectionHeader(title: "النظام في أرقام")
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: KitTheme.Space.m)], spacing: KitTheme.Space.m) {
+            LazyVGrid(columns: statColumns, spacing: KitTheme.Space.m) {
                 NativeStatTile(title: "مقرر", value: m.courses, symbol: "books.vertical")
                 NativeStatTile(title: "موعد", value: m.schedules, symbol: "calendar")
                 NativeStatTile(title: "فصل", value: m.terms, symbol: "calendar.badge.clock")
@@ -205,7 +210,7 @@ struct NativeHomeScreen: View {
         let maxDay = max(1, days.map(\.count).max() ?? 1)
         return VStack(alignment: .leading, spacing: KitTheme.Space.m) {
             NativeSectionHeader(title: ws.mode == "admin" ? "الجامعة هذا الفصل" : ws.mode == "personal" ? "جدولك هذا الفصل" : "نطاقك هذا الفصل")
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: KitTheme.Space.m)], spacing: KitTheme.Space.m) {
+            LazyVGrid(columns: statColumns, spacing: KitTheme.Space.m) {
                 NativeStatTile(title: "موعد", value: ws.activeSchedules ?? 0, symbol: "calendar",
                                delta: HomeLogic.delta(ws.activeSchedules ?? 0, previous?.schedules))
                 NativeStatTile(title: "قاعة", value: ws.uniqueRooms ?? 0, symbol: "building.2",
@@ -271,7 +276,7 @@ struct NativeHomeScreen: View {
             if !list.isEmpty {
                 VStack(alignment: .leading, spacing: KitTheme.Space.s) {
                     NativeSectionHeader(title: "انتقال سريع")
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: KitTheme.Space.m)], spacing: KitTheme.Space.m) {
+                    LazyVGrid(columns: statColumns, spacing: KitTheme.Space.m) {
                         ForEach(list, id: \.0) { id, title, symbol in
                             Button { KitHaptics.select(); model.open(id) } label: {
                                 HStack(spacing: 10) {

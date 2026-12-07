@@ -65,7 +65,9 @@ struct NativeNotificationsSheet: View {
     private func markAll() {
         guard let d = data.value else { return }
         KitHaptics.success()
-        let keys = d.items.map(NotificationLogic.seenKey)
+        // Only what has not been sent yet: a second tap on «mark all» sends nothing.
+        let keys = d.items.map(NotificationLogic.seenKey).filter { !locallySeen.contains($0) }
+        guard !keys.isEmpty else { return }
         locallySeen.formUnion(keys)
         Task { await ScheduleNative.service.markSeen(keys) }
     }
@@ -73,8 +75,8 @@ struct NativeNotificationsSheet: View {
     private func open(_ item: NotificationItem, _ d: NotificationsData) {
         KitHaptics.select()
         let key = NotificationLogic.seenKey(item)
-        locallySeen.insert(key)
-        Task { await ScheduleNative.service.markSeen([key]) }
+        // A double tap on the same row sends one write.
+        if locallySeen.insert(key).inserted { Task { await ScheduleNative.service.markSeen([key]) } }
         guard let view = item.view, !view.isEmpty else { return }
         let target = model.resolve(view)
         dismiss()

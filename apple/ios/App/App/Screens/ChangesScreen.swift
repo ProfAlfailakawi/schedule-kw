@@ -336,7 +336,7 @@ struct ChangesDetailView: View {
             KitHaptics.error()
             error = e.message
             if case .conflict = e { await load(force: true) }   // show what it is now
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = KitAPI.classify(error).message }
     }
 
     private func deadlineCard(_ d: ApprovalDetail) -> some View {
@@ -476,7 +476,7 @@ struct ExtensionSheet: View {
             try await ScheduleNative.service.extend(collegeId: row.collegeId, sectionId: row.sectionId, termId: termId, until: until, reason: reason)
             dismiss()
             await saved()
-        } catch let e as KitError { KitHaptics.error(); error = e.message } catch { self.error = error.localizedDescription }
+        } catch let e as KitError { KitHaptics.error(); error = e.message } catch { self.error = KitAPI.classify(error).message }
     }
 }
 
@@ -521,6 +521,6 @@ struct DeadlineSheet: View {
         do {
             try await ScheduleNative.service.setDeadline(termId: termId, deadline: value)
             KitHaptics.success(); dismiss(); saved()
-        } catch let e as KitError { KitHaptics.error(); error = e.message } catch { self.error = error.localizedDescription }
+        } catch let e as KitError { KitHaptics.error(); error = e.message } catch { self.error = KitAPI.classify(error).message }
     }
 }

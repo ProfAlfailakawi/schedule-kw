@@ -77,6 +77,7 @@ final class Companion: ObservableObject {
         ScheduleShared.remove(Destinations.file)
         CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [SpotlightIndex.domain]) { _ in }
         KitSpotlight.clear(domain: SpotlightIndex.screensDomain)
+        UIApplication.shared.shortcutItems = []   // the Home Screen quick actions are this role's screens: none for the next person
         ShellContinuity.shared.stop()
         WidgetCenter.shared.reloadAllTimelines()
         endLive()
@@ -152,7 +153,7 @@ final class Companion: ObservableObject {
         #endif
         let changed = b.lectures != briefing?.lectures || b.conflicts != briefing?.conflicts
             || b.readiness != briefing?.readiness || b.weekend != briefing?.weekend
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { briefing = b }
+        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .spring(response: 0.45, dampingFraction: 0.85)) { briefing = b }
         ScheduleShared.write(b, to: ScheduleShared.snapshotFile)
         if changed { WidgetCenter.shared.reloadAllTimelines() }
         syncLive()
@@ -301,6 +302,13 @@ final class Companion: ObservableObject {
         // The screens this role has, searchable by name («shell:<id>»). Replaced whole: the next role starts clean.
         KitSpotlight.replace(domain: SpotlightIndex.screensDomain, appName: "SCHEDULE",
                              entries: items.map { KitSpotlight.Entry(id: $0.id, title: $0.label, detail: "SCHEDULE", keywords: [$0.label, "الجدول"]) })
+        // Home Screen quick actions: the role's first screens (the dock first), each only opens its destination.
+        let primary = ShellModel.shared.tabs + items.filter { item in !ShellModel.shared.tabs.contains { $0.id == item.id } }
+        UIApplication.shared.shortcutItems = primary.prefix(4).map {
+            UIApplicationShortcutItem(type: NativeEntry.shortcutType, localizedTitle: $0.label, localizedSubtitle: nil,
+                                      icon: UIApplicationShortcutIcon(systemImageName: ShellSymbols.symbol(for: $0.id)),
+                                      userInfo: ["id": $0.id as NSString])
+        }
         if #available(iOS 16.4, *) { ScheduleShortcuts.updateAppShortcutParameters() }
     }
 }
@@ -605,6 +613,7 @@ private struct MiniGauge: View {
     let value: Int
     let conflicts: Int
     @State private var shown: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         VStack(spacing: 4) {
             ZStack {
@@ -627,67 +636,24 @@ private struct MiniGauge: View {
                     .foregroundStyle(.white.opacity(0.85))
             }
         }
-        .onAppear { withAnimation(.spring(response: 0.9, dampingFraction: 0.8).delay(0.15)) { shown = CGFloat(value) / 100 } }
-        .onChange(of: value) { v in withAnimation(.spring(response: 0.6, dampingFraction: 0.85)) { shown = CGFloat(v) / 100 } }
+        .onAppear { withAnimation(reduceMotion ? nil : .spring(response: 0.9, dampingFraction: 0.8).delay(0.15)) { shown = CGFloat(value) / 100 } }
+        .onChange(of: value) { v in withAnimation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.85)) { shown = CGFloat(v) / 100 } }
         .accessibilityLabel("الجاهزية \(value) بالمئة، \(ArabicText.conflicts(conflicts))")
     }
 }
 
-// MARK: - Launch curtain: the app icon's bars rise, then breathe until the page has drawn
+// MARK: - Launch curtain: the OS launch frame, held until the page has drawn
 
+/// The same flat frame the OS already shows from LaunchScreen.storyboard, so the only splash the person sees is the
+/// one that is already there: no re-drawn mark, nothing animated, nothing that can move with Reduce Motion on.
+/// The picture sits INSIDE a layout-neutral frame, so the curtain never makes the ZStack wider than the window.
 struct LaunchCurtain: View {
-    @State private var risen = false
-    @State private var breathe = false
-    @Environment(\.colorScheme) private var scheme
-
-    /// The five bars of the app icon (top and bottom on a 256 grid; the second is brass).
-    private let bars: [(CGFloat, CGFloat)] = [(95, 158), (130, 184), (67, 140), (110, 156), (79, 137)]
-
     var body: some View {
-        ZStack {
-            Color("ShellBackground").ignoresSafeArea()
-            RadialGradient(colors: [Brand.jade.opacity(scheme == .dark ? 0.18 : 0.12), .clear],
-                           center: .center, startRadius: 10, endRadius: 360)
-                .ignoresSafeArea()
-                .opacity(risen ? 1 : 0)
-            VStack(spacing: 26) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 30, style: .continuous)
-                        .fill(Brand.ground)
-                        .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(Brand.brass.opacity(0.35), lineWidth: 1))
-                        .shadow(color: Brand.deep.opacity(0.35), radius: risen ? 24 : 0, y: risen ? 12 : 0)
-                    HStack(alignment: .top, spacing: 6) {
-                        ForEach(0..<bars.count, id: \.self) { i in
-                            let (top, bottom) = bars[i]
-                            Capsule()
-                                .fill(i == 1 ? Brand.brass : Brand.jade)
-                                .frame(width: 11, height: (bottom - top) * 0.5)
-                                .scaleEffect(y: risen ? (breathe ? 0.86 + 0.14 * CGFloat((i * 37) % 5) / 4 : 1) : 0.05, anchor: .bottom)
-                                .offset(y: (top - 67) * 0.5)
-                                .animation(.spring(response: 0.6, dampingFraction: 0.62).delay(0.07 * Double(i)), value: risen)
-                                .animation(.easeInOut(duration: 0.9 + 0.12 * Double(i)).repeatForever(autoreverses: true).delay(0.05 * Double(i)), value: breathe)
-                        }
-                    }
-                    .frame(height: 59, alignment: .top)
-                    .environment(\.layoutDirection, .leftToRight)
-                }
-                .frame(width: 128, height: 128)
-                .scaleEffect(risen ? 1 : 0.82)
-                .opacity(risen ? 1 : 0)
-                Text("SCHEDULE")
-                    .font(.system(size: 15, weight: .heavy, design: .rounded))
-                    .tracking(6)
-                    .foregroundStyle(.secondary)
-                    .opacity(risen ? 1 : 0)
-                    .offset(y: risen ? 0 : 8)
-            }
-        }
-        .accessibilityElement()
-        .accessibilityLabel("SCHEDULE يفتح")
-        .onAppear {
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.8)) { risen = true }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { breathe = true }
-        }
+        Color("ShellBackground")
+            .overlay { Image("Splash").resizable().scaledToFill() }
+            .clipped()
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
     }
 }
 

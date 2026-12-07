@@ -12,22 +12,26 @@ final class CatalogDeleteFlow: ObservableObject {
     @Published var ask: Ask?
     @Published var blocked: String?
     @Published var checking = false
+    @Published var deleting = false
 
     func start(entity: String, path: String, id: Int, name: String) async {
+        guard !checking else { return }
         checking = true; defer { checking = false }
         do {
             let impact = try await ScheduleNative.service.deleteImpact(entity: entity, id: id)
             if let b = impact.blockers.first { KitHaptics.warning(); blocked = b.message; return }
             ask = Ask(name: name, entity: entity, recordId: id, impact: impact, path: path)
         } catch let e as KitError { blocked = e.message }
-        catch { blocked = error.localizedDescription }
+        catch { blocked = KitAPI.classify(error).message }
     }
 
     /// Returns an error message, or nil on success.
     func confirm(_ ask: Ask) async -> String? {
+        guard !deleting else { return "" }   // a second tap while the first delete is running does nothing
+        deleting = true; defer { deleting = false }
         do { try await ScheduleNative.service.delete(path: ask.path, id: ask.recordId); KitHaptics.success(); return nil }
         catch let e as KitError { KitHaptics.error(); return e.message }
-        catch { return error.localizedDescription }
+        catch { return KitAPI.classify(error).message }
     }
 }
 
@@ -99,7 +103,7 @@ struct NativeTermsScreen: View {
     private func afterSave(_ message: String) async { notice = message; await load(force: true) }
 
     private func finishDelete(_ ask: CatalogDeleteFlow.Ask) async {
-        if let error = await flow.confirm(ask) { flow.blocked = error } else { notice = "حُذف الفصل"; await load(force: true) }
+        if let error = await flow.confirm(ask) { if !error.isEmpty { flow.blocked = error } } else { notice = "حُذف الفصل"; await load(force: true) }
     }
 
     private func content(_ all: [ScheduleTerm]) -> some View {
@@ -214,7 +218,7 @@ struct TermEditor: View {
         do {
             try await ScheduleNative.service.save(path: "/api/terms", id: draft.id, body: draft.body)
             KitHaptics.success(); dismiss(); await saved()
-        } catch let e as KitError { KitHaptics.error(); error = e.message } catch { self.error = error.localizedDescription }
+        } catch let e as KitError { KitHaptics.error(); error = e.message } catch { self.error = KitAPI.classify(error).message }
     }
 }
 
@@ -273,7 +277,7 @@ struct NativeCollegesScreen: View {
     }
 
     private func finishDelete(_ ask: CatalogDeleteFlow.Ask) async {
-        if let error = await flow.confirm(ask) { flow.blocked = error } else { notice = "حُذفت الكلية"; await load(force: true) }
+        if let error = await flow.confirm(ask) { if !error.isEmpty { flow.blocked = error } } else { notice = "حُذفت الكلية"; await load(force: true) }
     }
 
     private func content(_ all: [ScheduleCollege]) -> some View {
@@ -363,7 +367,7 @@ struct CollegeEditor: View {
             if draft.id == nil { accounts = try await ScheduleNative.service.createCollege(code: code, name: name) }
             else { try await ScheduleNative.service.save(path: "/api/colleges", id: draft.id, body: ["AdCollegeCode": code, "AdCollegeName": name]) }
             KitHaptics.success(); dismiss(); await saved(accounts)
-        } catch let e as KitError { KitHaptics.error(); error = e.message } catch { self.error = error.localizedDescription }
+        } catch let e as KitError { KitHaptics.error(); error = e.message } catch { self.error = KitAPI.classify(error).message }
     }
 }
 

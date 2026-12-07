@@ -170,11 +170,11 @@ import { openingAllowed, readOpeningOff, writeOpeningOff } from "./utils/dayOpen
 import { canProactivelyHint, allAllowedGuideFeatures, guideUnreadSummary, featureById, loadGuideProfile, masteryScore, noteFriction, noteHint, recordFeatureEvent, recordFeatureDwell, recordRoute, setGuideTask, setLauncherIntroduced, evaluateGuideFriction, classifyGuideReason, predictedNextFeature, canAccessGuideFeature } from "./guide/smartGuide";
 
 type ThemePref = "auto" | "light" | "dark";
-const THEME_PREF_LABEL: Record<ThemePref, string> = { auto: "تلقائي", light: "فاتح", dark: "داكن" };
+const THEME_PREF_LABEL: Record<ThemePref, string> = { auto: "تلقائي", light: "نهاري", dark: "ليلي" };
 const THEME_PREF_TITLE: Record<ThemePref, string> = {
-  auto: "السمة: تلقائي، تتبع وضع الجهاز. اضغط للفاتح",
-  light: "السمة: فاتح دائماً. اضغط للداكن",
-  dark: "السمة: داكن دائماً. اضغط للتلقائي",
+  auto: "السمة: تلقائي، تتبع وضع الجهاز. اضغط للنهاري",
+  light: "السمة: نهاري دائماً. اضغط لليلي",
+  dark: "السمة: ليلي دائماً. اضغط للتلقائي",
 };
 
 type View =
@@ -2933,7 +2933,7 @@ export default function App() {
                 onClick={cycleThemePref}
                 title={THEME_PREF_TITLE[themePref]}
                 aria-label={`السمة: ${THEME_PREF_LABEL[themePref]}`}
-                data-guide-ignore="يبدّل سمة مساحة العمل على هذا الجهاز: تلقائي (وضع الجهاز) ثم فاتح ثم داكن؛ تفضيلٌ محلي لا يغيّر بيانات"
+                data-guide-ignore="يبدّل سمة مساحة العمل على هذا الجهاز: تلقائي (وضع الجهاز) ثم نهاري ثم ليلي؛ تفضيلٌ محلي لا يغيّر بيانات"
               >
                 {themePref === "light" ? <Sun /> : themePref === "dark" ? <Moon /> : <SunMoon />}
               </button>
