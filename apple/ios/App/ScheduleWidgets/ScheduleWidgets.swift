@@ -67,7 +67,8 @@ struct BriefProvider: TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (BriefEntry) -> Void) {
         let stored = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)
-        completion(BriefEntry(date: Date(), briefing: stored ?? (context.isPreview ? .placeholder : nil), pin: WidgetFocusStore.read()))
+        let now = Date()
+        completion(BriefEntry(date: now, briefing: stored?.today(at: now) ?? (context.isPreview ? .placeholder : nil), pin: WidgetFocusStore.read()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<BriefEntry>) -> Void) {
@@ -82,7 +83,8 @@ struct BriefProvider: TimelineProvider {
         }
         if let pin, pin.isFresh(at: now) { dates.append(pin.expires) }
         dates = Array(Set(dates)).sorted()
-        let entries = dates.map { BriefEntry(date: $0, briefing: stored, pin: pin) }
+        // Each entry sees only its own Kuwait day: an old snapshot never passes for today.
+        let entries = dates.map { BriefEntry(date: $0, briefing: stored?.today(at: $0), pin: pin) }
         // Ask again at the next Kuwait midnight: a new day has new rows.
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = ScheduleShared.kuwait
@@ -388,7 +390,7 @@ struct StepLectureIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let now = Date()
-        if let b = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile) {
+        if let b = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)?.today(at: now) {
             WidgetFocusStore.write(b.step(delta, at: now, pin: WidgetFocusStore.read()))
         }
         return .result()
@@ -409,7 +411,7 @@ struct FocusLectureIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let now = Date()
-        let b = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)
+        let b = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)?.today(at: now)
         WidgetFocusStore.write(key.isEmpty ? nil : b?.pin(key: key, at: now))
         return .result()
     }

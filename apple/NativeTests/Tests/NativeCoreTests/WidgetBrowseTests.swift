@@ -126,4 +126,52 @@ final class WidgetBrowseTests: XCTestCase {
     func testOrderedIsByTime() {
         XCTAssertEqual(day.ordered.map(\.id), [1, 2, 3])
     }
+
+    // MARK: A snapshot from another day is never «اليوم»
+
+    /// Thursday 2026-12-03 at hh:mm, Kuwait.
+    private func thursday(_ h: Int, _ m: Int = 0) -> Date {
+        cal.date(from: DateComponents(year: 2026, month: 12, day: 3, hour: h, minute: m))!
+    }
+
+    private var thursdaySnapshot: Briefing {
+        Briefing(updatedAt: thursday(7), termName: "", weekend: false,
+                 lectures: [BriefLecture(id: 1, courseName: "خميس", courseCode: "", instructor: "", room: "",
+                                         start: thursday(8), end: thursday(9))],
+                 conflicts: nil, readiness: nil, headline: nil)
+    }
+
+    func testTodayKeepsOnlyTheSameKuwaitDay() {
+        XCTAssertEqual(day.today(at: at(9)).lectures.count, 3)
+        // Asked on Sunday (and on the Tuesday above): Thursday's lectures are gone.
+        let sunday = cal.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 9))!
+        XCTAssertTrue(thursdaySnapshot.today(at: sunday).lectures.isEmpty)
+        XCTAssertTrue(thursdaySnapshot.today(at: at(9)).lectures.isEmpty)
+    }
+
+    func testTodayUsesKuwaitMidnightNotUTC() {
+        // 01:30 Friday in Kuwait is still Thursday 22:30 UTC: the Thursday lecture is not today any more.
+        let fridayEarly = cal.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 1, minute: 30))!
+        XCTAssertTrue(thursdaySnapshot.today(at: fridayEarly).lectures.isEmpty)
+        XCTAssertEqual(thursdaySnapshot.today(at: thursday(23, 59)).lectures.count, 1)
+    }
+
+    func testStaleWeekendFlagIsDropped() {
+        var friday = thursdaySnapshot
+        friday.lectures = []; friday.weekend = true
+        XCTAssertFalse(friday.today(at: at(9)).weekend)
+        XCTAssertTrue(friday.today(at: thursday(10)).weekend)
+    }
+
+    func testDayLineOnAStaleSnapshotIsAnEmptyDay() {
+        XCTAssertEqual(BriefingText.day(thursdaySnapshot, at: at(9)), "لا محاضرات اليوم.")
+        XCTAssertEqual(BriefingText.day(thursdaySnapshot, at: thursday(10)), "محاضرة واحدة اليوم، وانتهت كلها.")
+    }
+
+    func testStaleSnapshotHasNothingToBrowse() {
+        let stale = thursdaySnapshot.today(at: at(9))
+        XCTAssertNil(stale.shown(at: at(9), pin: nil))
+        XCTAssertNil(stale.step(-1, at: at(9), pin: nil))
+        XCTAssertNil(stale.pin(key: thursdaySnapshot.lectures[0].key, at: at(9)))
+    }
 }

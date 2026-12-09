@@ -145,8 +145,8 @@ enum BriefingText {
     }
 
     /// «جدول اليوم»: how many lectures today, how many are left.
-    static func day(_ b: Briefing?, at now: Date) -> String {
-        guard let b else { return signedOut }
+    static func day(_ stored: Briefing?, at now: Date) -> String {
+        guard let b = stored?.today(at: now) else { return signedOut }
         if b.lectures.isEmpty { return b.weekend ? "عطلة نهاية الأسبوع، لا محاضرات اليوم." : "لا محاضرات اليوم." }
         let left = b.lectures.filter { $0.end > now }.count
         if left == 0 { return "\(ArabicText.lectures(b.lectures.count)) اليوم، وانتهت كلها." }
@@ -205,6 +205,18 @@ struct Briefing: Codable, Equatable {
         Array(Set(lectures.flatMap { [$0.start, $0.end] })).sorted()
     }
 
+    /// The reading as it stands on `now`'s Kuwait day: only lectures on that calendar day are kept, so a
+    /// Thursday snapshot asked about on Sunday is an empty day, not Thursday's lectures shown as «اليوم».
+    /// The weekend flag belongs to the day it was read on; on another day it is dropped.
+    func today(at now: Date) -> Briefing {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = ScheduleShared.kuwait
+        var b = self
+        b.lectures = lectures.filter { cal.isDate($0.start, inSameDayAs: now) }
+        if !cal.isDate(updatedAt, inSameDayAs: now) { b.weekend = false }
+        return b
+    }
+
     /// Today's lectures in time order (the widgets and the intents number them the same way).
     var ordered: [BriefLecture] { lectures.sorted { ($0.start, $0.id) < ($1.start, $1.id) } }
 
@@ -229,7 +241,8 @@ struct Briefing: Codable, Equatable {
         if let current = shown(at: date, pin: pin) {
             from = current.index
         } else {
-            // The day is over: «السابقة» starts from the last lecture, «التالية» has nowhere to go.
+            // The day is over: «السابقة» lands on the last lecture; «التالية» is clamped to it as well
+            // (the widget hides its buttons when nothing is shown, so only «السابقة» reaches here in practice).
             from = list.count
         }
         let to = min(max(from + delta, 0), list.count - 1)

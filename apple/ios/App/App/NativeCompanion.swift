@@ -537,7 +537,7 @@ struct LectureEntity: AppEntity {
 
 @available(iOS 16.0, *)
 struct LectureQuery: EntityQuery {
-    private var today: [BriefLecture] { ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)?.ordered ?? [] }
+    private var today: [BriefLecture] { ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)?.today(at: Date()).ordered ?? [] }
     func entities(for identifiers: [String]) async throws -> [LectureEntity] {
         let wanted = Set(identifiers)
         return today.filter { wanted.contains($0.key) }.map(LectureEntity.init)
@@ -553,8 +553,8 @@ struct TodayLecturesIntent: AppIntent {
     static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     func perform() async throws -> some IntentResult & ReturnsValue<[LectureEntity]> & ShowsSnippetView {
-        let b = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)
         let now = Date()
+        let b = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)?.today(at: now)
         return .result(value: (b?.ordered ?? []).map(LectureEntity.init), view: DaySnippet(briefing: b, now: now))
     }
 }
@@ -575,7 +575,6 @@ struct OpenScheduleChangesIntent: AppIntent {
 
 /// The shell destinations the intents open (the web's own menu ids).
 enum IntentRoute {
-    static let timetable = "schedules"
     static let changes = "scheduleChanges"
 }
 
@@ -701,7 +700,7 @@ struct DaySnippet: View {
 
     var body: some View {
         Group {
-            if let b = briefing, !b.lectures.isEmpty {
+            if let b = briefing?.today(at: now), !b.lectures.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Label("جدول اليوم", systemImage: "calendar.day.timeline.left")
