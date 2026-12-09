@@ -9,6 +9,7 @@ final class NativeRouter: ObservableObject {
     @Published var timetableQuery: String?
 }
 
+#if canImport(UIKit)
 /// A native screen laid over the web view that still sits underneath it.
 ///
 /// The web view is never taken out of the window (its login, push, print and the shell's navigation
@@ -58,6 +59,8 @@ struct NativeHost<Content: View>: View {
         if !web { Task { await ScheduleNative.session.pullFromWeb(); await ScheduleNative.session.refreshIdentity(); await ScheduleNative.me.load(force: true) } }
     }
 }
+
+#endif
 
 /// Search, notifications and «افتح في الويب» in every native screen's navigation bar.
 struct NativeToolbar: ToolbarContent {
@@ -219,5 +222,36 @@ enum NativeScreens {
         case .terms: NativeTermsScreen(model: model, openWeb: openWeb, embedded: embedded)
         case .colleges: NativeCollegesScreen(model: model, openWeb: openWeb, embedded: embedded)
         }
+    }
+}
+
+// MARK: - Where iOS and macOS differ (one name, the right thing on each)
+
+extension View {
+    /// The search field: in the navigation bar's drawer on iOS, in the window toolbar on the Mac.
+    @ViewBuilder func kitSearchable(text: Binding<String>, always: Bool = false, prompt: String) -> some View {
+        #if os(iOS)
+        searchable(text: text, placement: .navigationBarDrawer(displayMode: always ? .always : .automatic), prompt: prompt)
+        #else
+        searchable(text: text, prompt: prompt)
+        #endif
+    }
+
+    /// Codes are typed as they are (iOS would capitalise the first letter; the Mac never does).
+    @ViewBuilder func kitPlainTyping() -> some View {
+        #if os(iOS)
+        textInputAutocapitalization(.never).autocorrectionDisabled()
+        #else
+        autocorrectionDisabled()
+        #endif
+    }
+
+    /// A Mac sheet takes the size of its content: give forms and details a comfortable one. Nothing on iOS (detents do it).
+    @ViewBuilder func kitSheetFrame(width: CGFloat = 520, height: CGFloat = 460) -> some View {
+        #if os(macOS)
+        frame(minWidth: width, idealWidth: width, minHeight: height, idealHeight: height)
+        #else
+        self
+        #endif
     }
 }

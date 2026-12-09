@@ -45,7 +45,7 @@ Workspace routes need a signed-in account with the matching permission and scope
 | Demo sandbox | Isolated demo session with role switching | via the sign-in screen | [authRoutes.ts](src/server/routes/authRoutes.ts), [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) | يعمل |
 | Public pages | Landing page, presentation deck, privacy policy | [/landing/](https://schedule-kw.com/landing/), [/schedule-presentation.html](https://schedule-kw.com/schedule-presentation.html), [/privacy-policy.html](https://schedule-kw.com/privacy-policy.html) | [public/landing/index.html](public/landing/index.html), [public/schedule-presentation.html](public/schedule-presentation.html), [public/privacy-policy.html](public/privacy-policy.html) | يعمل |
 | Requirements document (SRS) | Bilingual SRS rebuilt on every build and served at a private URL | private (`/srs/<key>/`) | [srsDoc.ts](src/server/srsDoc.ts), [docs/srs/](docs/srs/) | يعمل |
-| Native iOS/iPadOS/Mac shell | Capacitor shell, store metadata and a release script; not part of the web deploy | — | [apple/](apple/), [apple/apple-release.sh](apple/apple-release.sh), [apple-release/](apple-release/) | تجريبي |
+| Native iOS/iPadOS/Mac apps | Capacitor shell with native SwiftUI screens (iOS/iPadOS), a standalone SwiftUI Mac app that shares those screens (not to be uploaded yet: see [apple/macos/README.md](apple/macos/README.md)), store metadata and a release script; not part of the web deploy | — | [apple/](apple/), [apple/macos/](apple/macos/), [apple/apple-release.sh](apple/apple-release.sh), [apple-release/](apple-release/) | تجريبي |
 
 ## Architecture
 

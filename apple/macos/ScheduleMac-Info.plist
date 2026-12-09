@@ -35,6 +35,10 @@
 	<string>public.app-category.education</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>يُستخدم الميكروفون عند اختيارك الإملاء الصوتي داخل التطبيق فقط.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>يُستخدم التعرّف على الكلام لتحويل صوتك إلى نص عندما تختار الإملاء الصوتي فقط.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSPrincipalClass</key>

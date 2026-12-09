@@ -4,32 +4,146 @@
 	classes = {};
 	objectVersion = 60;
 	objects = {
-		A10000000000000000000001 = {isa = PBXBuildFile; fileRef = A20000000000000000000001; };
-		A10000000000000000000002 = {isa = PBXBuildFile; fileRef = A20000000000000000000003; };
-		A10000000000000000000003 = {isa = PBXBuildFile; fileRef = A20000000000000000000005; };
-		A10000000000000000000004 = {isa = PBXBuildFile; fileRef = A20000000000000000000006; };
-		A10000000000000000000005 = {isa = PBXBuildFile; fileRef = A20000000000000000000007; };
-		A20000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleMacApp.swift; sourceTree = "<group>"; };
-		A20000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ScheduleMac.entitlements; sourceTree = "<group>"; };
-		A20000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
-		A20000000000000000000004 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ScheduleMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A20000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacScheduleData.swift; sourceTree = "<group>"; };
-		A20000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../ios/App/App/Screens/Logic/ScheduleModels.swift; sourceTree = "<group>"; };
-		A20000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../ios/App/App/Screens/Logic/TimetableLogic.swift; sourceTree = "<group>"; };
-		A20000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ScheduleMac-Info.plist; sourceTree = "<group>"; };
-		A30000000000000000000001 = {isa = PBXGroup; children = (A20000000000000000000001, A20000000000000000000002, A20000000000000000000003, A20000000000000000000005, A20000000000000000000006, A20000000000000000000007, A20000000000000000000008, A30000000000000000000002, ); sourceTree = "<group>"; };
-		A30000000000000000000002 = {isa = PBXGroup; name = Products; children = (A20000000000000000000004, ); sourceTree = "<group>"; };
-		A40000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000003, A10000000000000000000004, A10000000000000000000005, ); runOnlyForDeploymentPostprocessing = 0; };
-		A40000000000000000000002 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-		A40000000000000000000003 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000002, ); runOnlyForDeploymentPostprocessing = 0; };
-		A50000000000000000000001 = {isa = PBXNativeTarget; buildConfigurationList = A60000000000000000000002; buildPhases = (A40000000000000000000001, A40000000000000000000002, A40000000000000000000003, ); buildRules = (); dependencies = (); name = ScheduleMac; productName = ScheduleMac; productReference = A20000000000000000000004; productType = "com.apple.product-type.application"; };
-		A70000000000000000000001 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2700; TargetAttributes = {A50000000000000000000001 = {CreatedOnToolsVersion = 27.0; }; }; }; buildConfigurationList = A60000000000000000000001; compatibilityVersion = "Xcode 15.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base, ar, ); mainGroup = A30000000000000000000001; productRefGroup = A30000000000000000000002; projectDirPath = ""; projectRoot = ""; targets = (A50000000000000000000001, ); };
-		A60000000000000000000001 = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000001, A80000000000000000000002, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-		A60000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000003, A80000000000000000000004, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-		A80000000000000000000001 = {isa = XCBuildConfiguration; buildSettings = { MACOSX_DEPLOYMENT_TARGET = 13.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Debug; };
-		A80000000000000000000002 = {isa = XCBuildConfiguration; buildSettings = { MACOSX_DEPLOYMENT_TARGET = 13.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Release; };
-		A80000000000000000000003 = {isa = XCBuildConfiguration; buildSettings = { CODE_SIGN_ENTITLEMENTS = ScheduleMac.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 16; ENABLE_HARDENED_RUNTIME = YES; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = ScheduleMac-Info.plist; MACOSX_DEPLOYMENT_TARGET = 13.0; MARKETING_VERSION = 1.0.9; PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.schedule; PRODUCT_NAME = ScheduleMac; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Debug; };
-		A80000000000000000000004 = {isa = XCBuildConfiguration; buildSettings = { CODE_SIGN_ENTITLEMENTS = ScheduleMac.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 16; ENABLE_HARDENED_RUNTIME = YES; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = ScheduleMac-Info.plist; MACOSX_DEPLOYMENT_TARGET = 13.0; MARKETING_VERSION = 1.0.9; PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.schedule; PRODUCT_NAME = ScheduleMac; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Release; };
+		A1E000000000000000000002 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = A2E000000000000000000002 /* AppIcon.icns */; };
+		A2F000000000000000000001 /* ScheduleMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleMacApp.swift; path = ScheduleMacApp.swift; sourceTree = "<group>"; };
+		A1F000000000000000000002 /* ScheduleMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000001 /* ScheduleMacApp.swift */; };
+		A2F000000000000000000003 /* MacShellModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacShellModel.swift; path = MacShellModel.swift; sourceTree = "<group>"; };
+		A1F000000000000000000004 /* MacShellModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000003 /* MacShellModel.swift */; };
+		A2F000000000000000000005 /* MacRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacRootView.swift; path = MacRootView.swift; sourceTree = "<group>"; };
+		A1F000000000000000000006 /* MacRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000005 /* MacRootView.swift */; };
+		A2F000000000000000000007 /* MacWebController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacWebController.swift; path = MacWebController.swift; sourceTree = "<group>"; };
+		A1F000000000000000000008 /* MacWebController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000007 /* MacWebController.swift */; };
+		A2F000000000000000000009 /* MacToday.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacToday.swift; path = MacToday.swift; sourceTree = "<group>"; };
+		A1F000000000000000000010 /* MacToday.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000009 /* MacToday.swift */; };
+		A2F000000000000000000011 /* MacWebPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacWebPolicy.swift; path = Logic/MacWebPolicy.swift; sourceTree = "<group>"; };
+		A1F000000000000000000012 /* MacWebPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000011 /* MacWebPolicy.swift */; };
+		A2F000000000000000000013 /* KitAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KitAPI.swift; path = ../ios/App/App/NativeKit/KitAPI.swift; sourceTree = "<group>"; };
+		A1F000000000000000000014 /* KitAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000013 /* KitAPI.swift */; };
+		A2F000000000000000000015 /* KitConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KitConfig.swift; path = ../ios/App/App/NativeKit/KitConfig.swift; sourceTree = "<group>"; };
+		A1F000000000000000000016 /* KitConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000015 /* KitConfig.swift */; };
+		A2F000000000000000000017 /* KitContinuity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KitContinuity.swift; path = ../ios/App/App/NativeKit/KitContinuity.swift; sourceTree = "<group>"; };
+		A1F000000000000000000018 /* KitContinuity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000017 /* KitContinuity.swift */; };
+		A2F000000000000000000019 /* KitMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KitMotion.swift; path = ../ios/App/App/NativeKit/KitMotion.swift; sourceTree = "<group>"; };
+		A1F000000000000000000020 /* KitMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000019 /* KitMotion.swift */; };
+		A2F000000000000000000021 /* KitSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KitSession.swift; path = ../ios/App/App/NativeKit/KitSession.swift; sourceTree = "<group>"; };
+		A1F000000000000000000022 /* KitSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000021 /* KitSession.swift */; };
+		A2F000000000000000000023 /* KitStates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KitStates.swift; path = ../ios/App/App/NativeKit/KitStates.swift; sourceTree = "<group>"; };
+		A1F000000000000000000024 /* KitStates.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000023 /* KitStates.swift */; };
+		A2F000000000000000000025 /* KitStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KitStore.swift; path = ../ios/App/App/NativeKit/KitStore.swift; sourceTree = "<group>"; };
+		A1F000000000000000000026 /* KitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000025 /* KitStore.swift */; };
+		A2F000000000000000000027 /* KitTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KitTheme.swift; path = ../ios/App/App/NativeKit/KitTheme.swift; sourceTree = "<group>"; };
+		A1F000000000000000000028 /* KitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000027 /* KitTheme.swift */; };
+		A2F000000000000000000029 /* CatalogScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CatalogScreens.swift; path = ../ios/App/App/Screens/CatalogScreens.swift; sourceTree = "<group>"; };
+		A1F000000000000000000030 /* CatalogScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000029 /* CatalogScreens.swift */; };
+		A2F000000000000000000031 /* ChangesScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChangesScreen.swift; path = ../ios/App/App/Screens/ChangesScreen.swift; sourceTree = "<group>"; };
+		A1F000000000000000000032 /* ChangesScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000031 /* ChangesScreen.swift */; };
+		A2F000000000000000000033 /* HomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeScreen.swift; path = ../ios/App/App/Screens/HomeScreen.swift; sourceTree = "<group>"; };
+		A1F000000000000000000034 /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000033 /* HomeScreen.swift */; };
+		A2F000000000000000000035 /* NativeComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NativeComponents.swift; path = ../ios/App/App/Screens/NativeComponents.swift; sourceTree = "<group>"; };
+		A1F000000000000000000036 /* NativeComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000035 /* NativeComponents.swift */; };
+		A2F000000000000000000037 /* NotificationsSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NotificationsSearch.swift; path = ../ios/App/App/Screens/NotificationsSearch.swift; sourceTree = "<group>"; };
+		A1F000000000000000000038 /* NotificationsSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000037 /* NotificationsSearch.swift */; };
+		A2F000000000000000000039 /* ScheduleNative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleNative.swift; path = ../ios/App/App/Screens/ScheduleNative.swift; sourceTree = "<group>"; };
+		A1F000000000000000000040 /* ScheduleNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000039 /* ScheduleNative.swift */; };
+		A2F000000000000000000041 /* TimetableScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TimetableScreen.swift; path = ../ios/App/App/Screens/TimetableScreen.swift; sourceTree = "<group>"; };
+		A1F000000000000000000042 /* TimetableScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000041 /* TimetableScreen.swift */; };
+		A2F000000000000000000043 /* NotificationLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NotificationLogic.swift; path = ../ios/App/App/Screens/Logic/NotificationLogic.swift; sourceTree = "<group>"; };
+		A1F000000000000000000044 /* NotificationLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000043 /* NotificationLogic.swift */; };
+		A2F000000000000000000045 /* ScheduleModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleModels.swift; path = ../ios/App/App/Screens/Logic/ScheduleModels.swift; sourceTree = "<group>"; };
+		A1F000000000000000000046 /* ScheduleModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000045 /* ScheduleModels.swift */; };
+		A2F000000000000000000047 /* TimetableLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TimetableLogic.swift; path = ../ios/App/App/Screens/Logic/TimetableLogic.swift; sourceTree = "<group>"; };
+		A1F000000000000000000048 /* TimetableLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000047 /* TimetableLogic.swift */; };
+		A2F000000000000000000049 /* ShellCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ShellCore.swift; path = ../ios/App/App/ShellCore.swift; sourceTree = "<group>"; };
+		A1F000000000000000000050 /* ShellCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000049 /* ShellCore.swift */; };
+		A2F000000000000000000051 /* AppHandoffLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppHandoffLogic.swift; path = ../ios/App/App/AppHandoffLogic.swift; sourceTree = "<group>"; };
+		A1F000000000000000000052 /* AppHandoffLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000051 /* AppHandoffLogic.swift */; };
+		A2F000000000000000000053 /* ScheduleShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleShared.swift; path = ../ios/App/Shared/ScheduleShared.swift; sourceTree = "<group>"; };
+		A1F000000000000000000054 /* ScheduleShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000053 /* ScheduleShared.swift */; };
+		A2E000000000000000000001 /* ScheduleMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ScheduleMac.entitlements; sourceTree = "<group>"; };
+		A2E000000000000000000002 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		A2E000000000000000000003 /* ScheduleMac-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "ScheduleMac-Info.plist"; sourceTree = "<group>"; };
+		A2E000000000000000000005 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		A2E000000000000000000004 /* ScheduleMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ScheduleMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3E000000000000000000001 = {isa = PBXGroup; children = (
+			A2F000000000000000000001 /* ScheduleMacApp.swift */,
+			A2F000000000000000000003 /* MacShellModel.swift */,
+			A2F000000000000000000005 /* MacRootView.swift */,
+			A2F000000000000000000007 /* MacWebController.swift */,
+			A2F000000000000000000009 /* MacToday.swift */,
+			A3E000000000000000000004 /* Logic */,
+			A3E000000000000000000003 /* Shared with iOS */,
+			A2E000000000000000000001 /* ScheduleMac.entitlements */,
+			A2E000000000000000000003 /* ScheduleMac-Info.plist */,
+			A2E000000000000000000002 /* AppIcon.icns */,
+			A2E000000000000000000005 /* README.md */,
+			A3E000000000000000000002 /* Products */,
+		); sourceTree = "<group>"; };
+		A3E000000000000000000002 /* Products */ = {isa = PBXGroup; children = (A2E000000000000000000004 /* ScheduleMac.app */, ); name = Products; sourceTree = "<group>"; };
+		A3E000000000000000000003 /* Shared with iOS */ = {isa = PBXGroup; children = (
+			A2F000000000000000000013 /* KitAPI.swift */,
+			A2F000000000000000000015 /* KitConfig.swift */,
+			A2F000000000000000000017 /* KitContinuity.swift */,
+			A2F000000000000000000019 /* KitMotion.swift */,
+			A2F000000000000000000021 /* KitSession.swift */,
+			A2F000000000000000000023 /* KitStates.swift */,
+			A2F000000000000000000025 /* KitStore.swift */,
+			A2F000000000000000000027 /* KitTheme.swift */,
+			A2F000000000000000000029 /* CatalogScreens.swift */,
+			A2F000000000000000000031 /* ChangesScreen.swift */,
+			A2F000000000000000000033 /* HomeScreen.swift */,
+			A2F000000000000000000035 /* NativeComponents.swift */,
+			A2F000000000000000000037 /* NotificationsSearch.swift */,
+			A2F000000000000000000039 /* ScheduleNative.swift */,
+			A2F000000000000000000041 /* TimetableScreen.swift */,
+			A2F000000000000000000043 /* NotificationLogic.swift */,
+			A2F000000000000000000045 /* ScheduleModels.swift */,
+			A2F000000000000000000047 /* TimetableLogic.swift */,
+			A2F000000000000000000049 /* ShellCore.swift */,
+			A2F000000000000000000051 /* AppHandoffLogic.swift */,
+			A2F000000000000000000053 /* ScheduleShared.swift */,
+		); name = "Shared with iOS"; sourceTree = "<group>"; };
+		A3E000000000000000000004 /* Logic */ = {isa = PBXGroup; children = (
+			A2F000000000000000000011 /* MacWebPolicy.swift */,
+		); name = Logic; sourceTree = "<group>"; };
+		A4E000000000000000000001 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
+			A1F000000000000000000002 /* ScheduleMacApp.swift in Sources */,
+			A1F000000000000000000004 /* MacShellModel.swift in Sources */,
+			A1F000000000000000000006 /* MacRootView.swift in Sources */,
+			A1F000000000000000000008 /* MacWebController.swift in Sources */,
+			A1F000000000000000000010 /* MacToday.swift in Sources */,
+			A1F000000000000000000012 /* MacWebPolicy.swift in Sources */,
+			A1F000000000000000000014 /* KitAPI.swift in Sources */,
+			A1F000000000000000000016 /* KitConfig.swift in Sources */,
+			A1F000000000000000000018 /* KitContinuity.swift in Sources */,
+			A1F000000000000000000020 /* KitMotion.swift in Sources */,
+			A1F000000000000000000022 /* KitSession.swift in Sources */,
+			A1F000000000000000000024 /* KitStates.swift in Sources */,
+			A1F000000000000000000026 /* KitStore.swift in Sources */,
+			A1F000000000000000000028 /* KitTheme.swift in Sources */,
+			A1F000000000000000000030 /* CatalogScreens.swift in Sources */,
+			A1F000000000000000000032 /* ChangesScreen.swift in Sources */,
+			A1F000000000000000000034 /* HomeScreen.swift in Sources */,
+			A1F000000000000000000036 /* NativeComponents.swift in Sources */,
+			A1F000000000000000000038 /* NotificationsSearch.swift in Sources */,
+			A1F000000000000000000040 /* ScheduleNative.swift in Sources */,
+			A1F000000000000000000042 /* TimetableScreen.swift in Sources */,
+			A1F000000000000000000044 /* NotificationLogic.swift in Sources */,
+			A1F000000000000000000046 /* ScheduleModels.swift in Sources */,
+			A1F000000000000000000048 /* TimetableLogic.swift in Sources */,
+			A1F000000000000000000050 /* ShellCore.swift in Sources */,
+			A1F000000000000000000052 /* AppHandoffLogic.swift in Sources */,
+			A1F000000000000000000054 /* ScheduleShared.swift in Sources */,
+		); runOnlyForDeploymentPostprocessing = 0; };
+		A4E000000000000000000002 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A4E000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A1E000000000000000000002 /* AppIcon.icns in Resources */, ); runOnlyForDeploymentPostprocessing = 0; };
+		A5E000000000000000000001 /* ScheduleMac */ = {isa = PBXNativeTarget; buildConfigurationList = A6E000000000000000000002; buildPhases = (A4E000000000000000000001 /* Sources */, A4E000000000000000000002 /* Frameworks */, A4E000000000000000000003 /* Resources */, ); buildRules = (); dependencies = (); name = ScheduleMac; productName = ScheduleMac; productReference = A2E000000000000000000004 /* ScheduleMac.app */; productType = "com.apple.product-type.application"; };
+		A7E000000000000000000001 /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2700; TargetAttributes = {A5E000000000000000000001 = {CreatedOnToolsVersion = 27.0; }; }; }; buildConfigurationList = A6E000000000000000000001; compatibilityVersion = "Xcode 15.0"; developmentRegion = ar; hasScannedForEncodings = 0; knownRegions = (en, Base, ar, ); mainGroup = A3E000000000000000000001; productRefGroup = A3E000000000000000000002 /* Products */; projectDirPath = ""; projectRoot = ""; targets = (A5E000000000000000000001 /* ScheduleMac */, ); };
+		A6E000000000000000000001 = {isa = XCConfigurationList; buildConfigurations = (A8E000000000000000000001 /* Debug */, A8E000000000000000000002 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A6E000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (A8E000000000000000000003 /* Debug */, A8E000000000000000000004 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A8E000000000000000000001 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = { ENABLE_TESTABILITY = YES; GCC_OPTIMIZATION_LEVEL = 0; ONLY_ACTIVE_ARCH = YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; ALWAYS_SEARCH_USER_PATHS = NO; MACOSX_DEPLOYMENT_TARGET = 13.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Debug; };
+		A8E000000000000000000002 /* Release */ = {isa = XCBuildConfiguration; buildSettings = { SWIFT_COMPILATION_MODE = wholemodule; ALWAYS_SEARCH_USER_PATHS = NO; MACOSX_DEPLOYMENT_TARGET = 13.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Release; };
+		A8E000000000000000000003 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = { CODE_SIGN_ENTITLEMENTS = ScheduleMac.entitlements; CODE_SIGN_STYLE = Automatic; COMBINE_HIDPI_IMAGES = YES; CURRENT_PROJECT_VERSION = 16; ENABLE_HARDENED_RUNTIME = YES; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = "ScheduleMac-Info.plist"; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks"; MARKETING_VERSION = 1.0.9; PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.schedule; PRODUCT_NAME = ScheduleMac; ALWAYS_SEARCH_USER_PATHS = NO; MACOSX_DEPLOYMENT_TARGET = 13.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Debug; };
+		A8E000000000000000000004 /* Release */ = {isa = XCBuildConfiguration; buildSettings = { CODE_SIGN_ENTITLEMENTS = ScheduleMac.entitlements; CODE_SIGN_STYLE = Automatic; COMBINE_HIDPI_IMAGES = YES; CURRENT_PROJECT_VERSION = 16; ENABLE_HARDENED_RUNTIME = YES; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = "ScheduleMac-Info.plist"; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks"; MARKETING_VERSION = 1.0.9; PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.schedule; PRODUCT_NAME = ScheduleMac; ALWAYS_SEARCH_USER_PATHS = NO; MACOSX_DEPLOYMENT_TARGET = 13.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Release; };
 	};
-	rootObject = A70000000000000000000001;
+	rootObject = A7E000000000000000000001 /* Project object */;
 }

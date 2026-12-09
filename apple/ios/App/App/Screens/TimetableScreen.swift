@@ -51,7 +51,7 @@ struct NativeTimetableScreen: View {
             .navigationTitle("الجدول الدراسي")
             .navigationBarTitleDisplayModeInline()
             .toolbar { NativeToolbar(model: model, openWeb: openWeb) }
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "ابحث عن مقرر أو أستاذ أو قاعة")
+            .kitSearchable(text: $query, prompt: "ابحث عن مقرر أو أستاذ أو قاعة")
             .kitBackdrop()
         }
         .task(id: requestKey) { if requestKey != loadedKey { await load() } }
@@ -557,6 +557,7 @@ struct TimetableRowSheet: View {
             .navigationBarTitleDisplayModeInline()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } } }
         }
+        .kitSheetFrame()
         .presentationDetents([.medium, .large])
     }
 }

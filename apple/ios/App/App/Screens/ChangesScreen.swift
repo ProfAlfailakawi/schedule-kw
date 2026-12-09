@@ -467,6 +467,7 @@ struct ExtensionSheet: View {
                 Button("تراجع", role: .cancel) {}
             } message: { Text("يعود موعد القسم إلى موعد الفصل.") }
         }
+        .kitSheetFrame()
         .presentationDetents([.medium, .large])
     }
 
@@ -513,6 +514,7 @@ struct DeadlineSheet: View {
                 Button("تراجع", role: .cancel) {}
             } message: { Text("يُرفع القيد عن كل أقسام الفصل.") }
         }
+        .kitSheetFrame()
         .presentationDetents([.medium])
     }
 

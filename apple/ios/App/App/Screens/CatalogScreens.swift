@@ -210,6 +210,7 @@ struct TermEditor: View {
             }
             .interactiveDismissDisabled(busy)
         }
+        .kitSheetFrame()
         .presentationDetents([.large])
     }
 
@@ -337,7 +338,7 @@ struct CollegeEditor: View {
         NavigationStack {
             Form {
                 Section("بيانات الكلية") {
-                    TextField("رمز الكلية", text: $draft.code).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    TextField("رمز الكلية", text: $draft.code).kitPlainTyping()
                     TextField("اسم الكلية", text: $draft.name)
                 }
                 if draft.id == nil {
@@ -356,6 +357,7 @@ struct CollegeEditor: View {
             }
             .interactiveDismissDisabled(busy)
         }
+        .kitSheetFrame()
         .presentationDetents([.medium, .large])
     }
 
@@ -395,6 +397,7 @@ struct IssuedAccountsSheet: View {
             .navigationBarTitleDisplayModeInline()
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("تم") { dismiss() } } }
         }
+        .kitSheetFrame()
         .presentationDetents([.medium])
     }
 }

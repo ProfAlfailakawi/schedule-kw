@@ -13,7 +13,8 @@ const check = (ok: boolean, label: string) => {
   if (ok) { passed++; console.log(`\x1b[32m✓ ${label}\x1b[0m`); }
   else { failed++; console.log(`\x1b[31m✗ ${label}\x1b[0m`); }
 };
-const shell = fs.readFileSync("apple/ios/App/App/NativeShell.swift", "utf8");
+// الغلاف الأصلي ملفّان: NativeShell.swift (iOS) وShellCore.swift (سكربت الصفحة المشترك مع تطبيق الماك).
+const shell = fs.readFileSync("apple/ios/App/App/NativeShell.swift", "utf8") + "\n" + fs.readFileSync("apple/ios/App/App/ShellCore.swift", "utf8");
 const companion = fs.readFileSync("apple/ios/App/App/NativeCompanion.swift", "utf8");
 const widgets = fs.readFileSync("apple/ios/App/ScheduleWidgets/ScheduleWidgets.swift", "utf8");
 const css = fs.readFileSync("src/styles/98-refresh-bold.css", "utf8");
