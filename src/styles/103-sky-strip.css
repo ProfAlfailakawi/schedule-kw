@@ -171,3 +171,19 @@
   html .apex-login .apex-login-principles svg{width:15px!important;height:15px!important}
   html .apex-login .apex-login-principles b{font-size:12.5px!important;font-weight:600;white-space:nowrap;margin:0!important}
 }
+
+/* الهاتف: اليوم كلّه في نظرةٍ واحدة. السماء لا تتمرّر جانبياً ولا تُقصّ حافّتها بتلاشٍ: الساعات الاثنتا عشرة تتّسع
+   في عرض البطاقة (عمود ≈28px، فوق حدّ 24px للمس)، فلا يُقطع مبنىً ولا رقمه، وتحتها 08 و14 و20 مقروءةً عند الطرفين
+   والوسط، على الحشوة نفسها التي للمباني. */
+@media screen and (max-width:620px),screen and (min-width:721px) and (max-width:1000px) and (min-height:520px) and (max-height:960px) and (orientation:landscape){
+  .visual-minimal.dashboard-page .daybar.sky-strip{
+    overflow:visible;padding-bottom:0;
+    -webkit-mask-image:none;mask-image:none;animation:none;
+  }
+  .visual-minimal.dashboard-page .sky-strip .daybar-track{min-width:0;padding-inline:6px;grid-auto-columns:minmax(0,1fr)}
+  /* حدّ اللمس العام (--ix-tap = 44px) يجعل الساعات الاثنتي عشرة 528px فتنقصّ؛ عمود السماء ≈26×84px، فوق حدّ WCAG 2.5.8 (24px). */
+  .visual-minimal.dashboard-page .sky-strip button.daybar-hour.daybar-hour{min-width:0!important;min-inline-size:0!important}
+  .visual-minimal.dashboard-page .sky-strip .daybar-scale{min-width:0;margin-inline:6px;height:16px}
+  .visual-minimal.dashboard-page .sky-strip .daybar-scale span{font-size:12px;color:var(--muted)}
+  .visual-minimal.dashboard-page .sky-strip .daybar-hour>b{padding:0 4px;min-width:18px;text-align:center}
+}
