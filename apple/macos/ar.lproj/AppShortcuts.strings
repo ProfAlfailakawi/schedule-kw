@@ -1,0 +1,7 @@
+/* Arabic phrases for Siri and Shortcuts on the Mac (MacScheduleShortcuts in MacIntents.swift). */
+"Open today's timetable in ${applicationName}" = "افتح جدول اليوم في ${applicationName}";
+"Open my timetable in ${applicationName}" = "افتح جدولي في ${applicationName}";
+"My next lecture in ${applicationName}" = "محاضرتي القادمة في ${applicationName}";
+"Next lecture in ${applicationName}" = "المحاضرة التالية في ${applicationName}";
+"Open schedule changes in ${applicationName}" = "تغييرات الجدول في ${applicationName}";
+"Open approvals in ${applicationName}" = "افتح الموافقات في ${applicationName}";

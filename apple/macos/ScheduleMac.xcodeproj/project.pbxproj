@@ -55,6 +55,11 @@
 		A1F000000000000000000052 /* AppHandoffLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000051 /* AppHandoffLogic.swift */; };
 		A2F000000000000000000053 /* ScheduleShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleShared.swift; path = ../ios/App/Shared/ScheduleShared.swift; sourceTree = "<group>"; };
 		A1F000000000000000000054 /* ScheduleShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000053 /* ScheduleShared.swift */; };
+		A2F000000000000000000055 /* MacIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacIntents.swift; path = MacIntents.swift; sourceTree = "<group>"; };
+		A1F000000000000000000056 /* MacIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000055 /* MacIntents.swift */; };
+		A2E000000000000000000006 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A2E000000000000000000007 /* AppShortcuts.strings */ = {isa = PBXVariantGroup; children = (A2E000000000000000000006 /* ar */, ); name = AppShortcuts.strings; sourceTree = "<group>"; };
+		A1E000000000000000000008 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = A2E000000000000000000007 /* AppShortcuts.strings */; };
 		A2E000000000000000000001 /* ScheduleMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ScheduleMac.entitlements; sourceTree = "<group>"; };
 		A2E000000000000000000002 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		A2E000000000000000000003 /* ScheduleMac-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "ScheduleMac-Info.plist"; sourceTree = "<group>"; };
@@ -66,6 +71,8 @@
 			A2F000000000000000000005 /* MacRootView.swift */,
 			A2F000000000000000000007 /* MacWebController.swift */,
 			A2F000000000000000000009 /* MacToday.swift */,
+			A2F000000000000000000055 /* MacIntents.swift */,
+			A2E000000000000000000007 /* AppShortcuts.strings */,
 			A3E000000000000000000004 /* Logic */,
 			A3E000000000000000000003 /* Shared with iOS */,
 			A2E000000000000000000001 /* ScheduleMac.entitlements */,
@@ -125,9 +132,10 @@
 			A1F000000000000000000050 /* ShellCore.swift in Sources */,
 			A1F000000000000000000052 /* AppHandoffLogic.swift in Sources */,
 			A1F000000000000000000054 /* ScheduleShared.swift in Sources */,
+			A1F000000000000000000056 /* MacIntents.swift in Sources */,
 		); runOnlyForDeploymentPostprocessing = 0; };
 		A4E000000000000000000002 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-		A4E000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A1E000000000000000000002 /* AppIcon.icns in Resources */, ); runOnlyForDeploymentPostprocessing = 0; };
+		A4E000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A1E000000000000000000002 /* AppIcon.icns in Resources */, A1E000000000000000000008 /* AppShortcuts.strings in Resources */, ); runOnlyForDeploymentPostprocessing = 0; };
 		A5E000000000000000000001 /* ScheduleMac */ = {isa = PBXNativeTarget; buildConfigurationList = A6E000000000000000000002; buildPhases = (A4E000000000000000000001 /* Sources */, A4E000000000000000000002 /* Frameworks */, A4E000000000000000000003 /* Resources */, ); buildRules = (); dependencies = (); name = ScheduleMac; productName = ScheduleMac; productReference = A2E000000000000000000004 /* ScheduleMac.app */; productType = "com.apple.product-type.application"; };
 		A7E000000000000000000001 /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2700; TargetAttributes = {A5E000000000000000000001 = {CreatedOnToolsVersion = 27.0; }; }; }; buildConfigurationList = A6E000000000000000000001; compatibilityVersion = "Xcode 15.0"; developmentRegion = ar; hasScannedForEncodings = 0; knownRegions = (en, Base, ar, ); mainGroup = A3E000000000000000000001; productRefGroup = A3E000000000000000000002 /* Products */; projectDirPath = ""; projectRoot = ""; targets = (A5E000000000000000000001 /* ScheduleMac */, ); };
 		A6E000000000000000000001 = {isa = XCConfigurationList; buildConfigurations = (A8E000000000000000000001 /* Debug */, A8E000000000000000000002 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };

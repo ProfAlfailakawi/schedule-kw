@@ -224,6 +224,12 @@ struct MacTodayPopover: View {
     private var footer: some View {
         HStack {
             Button { showApp() } label: { Label("افتح SCHEDULE", systemImage: "macwindow") }
+            Button { showApp(IntentRoute.timetable) } label: { Image(systemName: "calendar") }
+                .help("جدول اليوم")
+                .accessibilityLabel("جدول اليوم")
+            Button { showApp(IntentRoute.changes) } label: { Image(systemName: "arrow.triangle.2.circlepath") }
+                .help("تغييرات الجدول")
+                .accessibilityLabel("تغييرات الجدول")
             Spacer()
             if today.loading { ProgressView().controlSize(.small) }
             Button { Task { await today.load(force: true) } } label: { Image(systemName: "arrow.clockwise") }
@@ -234,8 +240,38 @@ struct MacTodayPopover: View {
         .controlSize(.small)
     }
 
-    private func showApp() {
+    private func showApp() { showApp(nil) }
+
+    /// Brings the window forward, on a given section when one is named (the same ids as the sidebar).
+    private func showApp(_ id: String?) {
         openWindow(id: ScheduleMacApp.mainWindowID)
         NSApplication.shared.activate(ignoringOtherApps: true)
+        if let id, ShellModel.shared.signedIn { ShellModel.shared.open(id) }
+    }
+}
+
+// MARK: - The menu-bar label
+
+/// The icon, and beside it the one time that matters now: «حتى 11:45» while a lecture runs, the next
+/// start time before it, nothing on a quiet or finished day. Read once when the app starts (and on every
+/// open of the extra); the minute-by-minute change is the Mac's clock, not a new reading.
+struct MacMenuBarLabel: View {
+    @ObservedObject private var today = MacToday.shared
+    @ObservedObject private var session = ScheduleNative.session
+    @AppStorage(ScheduleMacApp.menuBarTimeKey) private var showsTime = true
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            let line = showsTime && today.data?.weekend != true
+                ? HomeLogic.menuBarLine(today.rows, nowMinutes: TimetableLogic.kuwaitClock(context.date).minutes) : nil
+            HStack(spacing: 4) {
+                Image(systemName: "calendar.day.timeline.left")
+                if let line { Text(line).monospacedDigit() }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(line.map { "محاضرات اليوم في SCHEDULE، \($0)" } ?? "محاضرات اليوم في SCHEDULE")
+        }
+        .task(id: session.identity ?? "-") { await today.load() }
+        .modifier(MacReopensWindowForIntents())
     }
 }

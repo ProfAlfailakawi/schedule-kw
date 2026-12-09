@@ -12,3 +12,5 @@
 "Open ${screen} in ${applicationName}" = "افتح ${screen} في ${applicationName}";
 "Open a screen in ${applicationName}" = "افتح شاشة في ${applicationName}";
 "Search ${applicationName}" = "ابحث في ${applicationName}";
+"Open today's timetable in ${applicationName}" = "افتح جدول اليوم في ${applicationName}";
+"Open my timetable in ${applicationName}" = "افتح جدولي في ${applicationName}";

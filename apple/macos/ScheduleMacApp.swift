@@ -11,7 +11,9 @@ import SwiftUI
 struct ScheduleMacApp: App {
     static let mainWindowID = "main"
     static let menuBarKey = "mac.menuBarToday"
+    static let menuBarTimeKey = "mac.menuBarTime"
 
+    @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var appDelegate
     @StateObject private var model: ShellModel
     @AppStorage(ScheduleMacApp.menuBarKey) private var showsMenuBarToday = true
 
@@ -27,6 +29,7 @@ struct ScheduleMacApp: App {
         Window("SCHEDULE", id: Self.mainWindowID) {
             MacRootView(model: model, web: model.web)
                 .frame(minWidth: 980, minHeight: 640)
+                .modifier(MacOpensPendingRoute(model: model))
                 .onOpenURL { model.openDeepLink($0) }
                 .onContinueUserActivity(KitContinuity.activityType(bundleID: Bundle.main.bundleIdentifier ?? "com.dralfailakawi.schedule")) {
                     model.continueActivity($0)
@@ -41,9 +44,21 @@ struct ScheduleMacApp: App {
         MenuBarExtra(isInserted: $showsMenuBarToday) {
             MacTodayPopover()
         } label: {
-            Image(systemName: "calendar.day.timeline.left").accessibilityLabel("محاضرات اليوم في SCHEDULE")
+            MacMenuBarLabel()
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+// MARK: - App delegate
+
+/// With the menu-bar extra on, the app keeps running after its window closes (the extra reopens the
+/// window, also for Siri). With it off nothing could reopen a closed window, so closing it quits the
+/// app: Siri then relaunches it and the requested section opens.
+final class MacAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        let menuBarOn = UserDefaults.standard.object(forKey: ScheduleMacApp.menuBarKey) as? Bool ?? true
+        return !menuBarOn
     }
 }
 
@@ -112,6 +127,7 @@ struct MacCommands: Commands {
 struct MacSettingsView: View {
     @ObservedObject var model: ShellModel
     @AppStorage(ScheduleMacApp.menuBarKey) private var showsMenuBarToday = true
+    @AppStorage(ScheduleMacApp.menuBarTimeKey) private var showsMenuBarTime = true
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -135,6 +151,8 @@ struct MacSettingsView: View {
             }
             Section {
                 Toggle("إظهار محاضرات اليوم في شريط القوائم", isOn: $showsMenuBarToday)
+                Toggle("إظهار وقت المحاضرة بجانب الرمز", isOn: $showsMenuBarTime)
+                    .disabled(!showsMenuBarToday)
             } header: {
                 Text("شريط القوائم")
             }

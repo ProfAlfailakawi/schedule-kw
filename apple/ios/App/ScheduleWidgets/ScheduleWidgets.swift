@@ -16,6 +16,7 @@ struct ScheduleWidgetsBundle: WidgetBundle {
         NextLectureLiveActivity()
         if #available(iOS 18.0, *) {
             TodayScheduleControl()
+            ScheduleChangesControl()
         }
     }
 }
@@ -37,15 +38,86 @@ struct TodayScheduleControl: ControlWidget {
     }
 }
 
+/// Opens «تغييرات الجدول» from Control Center or the Lock Screen. Nothing is decided there: it only opens the screen.
 @available(iOS 18.0, *)
+struct ScheduleChangesControl: ControlWidget {
+    static let kind = "com.schedulekw.changes-control"
+
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: Self.kind) {
+            ControlWidgetButton(action: OpenScheduleChangesIntent()) {
+                Label("تغييرات الجدول", systemImage: "arrow.triangle.2.circlepath")
+            }
+        }
+        .displayName("تغييرات الجدول")
+        .description("افتح تغييرات الجدول والموافقات في تطبيق SCHEDULE.")
+    }
+}
+
+// MARK: - Intents that open the app (shared by the app, its controls and Siri)
+//
+// Compiled into the app and the widget extension: the controls name them, and the app runs them.
+// iOS 26 and later read `supportedModes`; earlier systems read `openAppWhenRun`.
+
+/// «افتح جدول اليوم»: the timetable screen, from Siri, Shortcuts, Spotlight or Control Center.
+@available(iOS 16.0, *)
 struct OpenTodayScheduleIntent: AppIntent {
     static var title: LocalizedStringResource = "افتح جدول اليوم"
     static var description = IntentDescription("يفتح شاشة جدول اليوم في SCHEDULE.")
-    static var openAppWhenRun = true
+    @available(iOS, introduced: 16.0, deprecated: 26.0, message: "supportedModes")
+    static var openAppWhenRun: Bool = true
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground(.immediate) }
 
     func perform() async throws -> some IntentResult {
         #if !SCHEDULE_WIDGETS_EXTENSION
-        await MainActor.run { ShellModel.shared.open("schedules") }
+        await MainActor.run { ShellModel.shared.open(IntentRoute.timetable) }
+        #endif
+        return .result()
+    }
+}
+
+/// Opens «تغييرات الجدول» (requests and approvals). Nothing is decided from Siri: every approval
+/// stays a tap on the screen itself.
+@available(iOS 16.0, *)
+struct OpenScheduleChangesIntent: AppIntent {
+    static var title: LocalizedStringResource = "افتح تغييرات الجدول"
+    static var description = IntentDescription("تفتح شاشة تغييرات الجدول والموافقات إن كانت صفتك تتيحها.")
+    @available(iOS, introduced: 16.0, deprecated: 26.0, message: "supportedModes")
+    static var openAppWhenRun: Bool = true
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground(.immediate) }
+
+    func perform() async throws -> some IntentResult {
+        #if !SCHEDULE_WIDGETS_EXTENSION
+        await MainActor.run { ShellModel.shared.open(IntentRoute.changes) }
+        #endif
+        return .result()
+    }
+}
+
+/// The shell destinations the intents open (the web's own menu ids).
+enum IntentRoute {
+    static let timetable = "schedules"
+    static let changes = "scheduleChanges"
+}
+
+// MARK: - The Live Activity's own button (iOS 17)
+
+/// «إخفاء لليوم» on the Live Activity: ends it now, and the app starts none again until the next Kuwait day.
+/// Runs in the app's process (a Live Activity intent); touches nothing but the activity and that one day.
+@available(iOS 17.0, *)
+struct HideLiveLectureTodayIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "إخفاء محاضرة اليوم من شاشة القفل"
+    static var description = IntentDescription("يُخفي بطاقة المحاضرة التالية من شاشة القفل حتى الغد.")
+    static var isDiscoverable = false
+
+    func perform() async throws -> some IntentResult {
+        #if !SCHEDULE_WIDGETS_EXTENSION
+        UserDefaults.standard.set(LiveDismissal.day(Date()), forKey: LiveDismissal.key)
+        for activity in Activity<NextLectureAttributes>.activities {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
         #endif
         return .result()
     }
@@ -827,6 +899,9 @@ struct IslandBottom: View {
             }
             .font(.caption.weight(.medium))
             LectureBar(start: state.start, end: state.end)
+            if #available(iOS 17.0, *) {
+                HStack { Spacer(minLength: 0); HideTodayButton() }
+            }
         }
         .environment(\.layoutDirection, .rightToLeft)
     }
@@ -888,12 +963,32 @@ struct LockScreenLecture: View {
                 }
             }
             LectureBar(start: state.start, end: state.end)
-            if state.after > 0 {
-                Text("وبعدها \(ArabicText.lectures(state.after)) اليوم")
-                    .font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+            HStack(alignment: .center) {
+                if state.after > 0 {
+                    Text("وبعدها \(ArabicText.lectures(state.after)) اليوم")
+                        .font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                }
+                Spacer(minLength: 0)
+                if #available(iOS 17.0, *) { HideTodayButton() }
             }
         }
         .padding(16)
         .background(BrandField())
+    }
+}
+
+/// «إخفاء لليوم»: the activity's one button. It hides the card; the schedule itself is untouched.
+@available(iOS 17.0, *)
+struct HideTodayButton: View {
+    var body: some View {
+        Button(intent: HideLiveLectureTodayIntent()) {
+            Label("إخفاء لليوم", systemImage: "eye.slash")
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .padding(.horizontal, 8).frame(height: 24)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Brand.gold)
+        .background(.white.opacity(0.12), in: Capsule())
+        .accessibilityLabel("إخفاء المحاضرة التالية من شاشة القفل حتى الغد")
     }
 }
