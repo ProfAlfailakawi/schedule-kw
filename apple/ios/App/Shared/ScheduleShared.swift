@@ -334,6 +334,25 @@ enum ArabicText {
 
 // MARK: - Live Activity for the next lecture
 
+/// «إخفاء لليوم» on the Live Activity: the Kuwait day the person hid it on. The app starts no activity
+/// again on that day; the next Kuwait day it returns by itself.
+enum LiveDismissal {
+    static let key = "liveHiddenDay"
+
+    /// The Kuwait calendar day of `date`, as yyyy-MM-dd (Latin digits).
+    static func day(_ date: Date) -> String {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = ScheduleShared.kuwait
+        let c = cal.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
+    static func isHidden(storedDay: String?, at now: Date) -> Bool {
+        guard let storedDay, !storedDay.isEmpty else { return false }
+        return storedDay == day(now)
+    }
+}
+
 #if canImport(ActivityKit) && os(iOS)
 @available(iOS 16.1, *)
 struct NextLectureAttributes: ActivityAttributes {

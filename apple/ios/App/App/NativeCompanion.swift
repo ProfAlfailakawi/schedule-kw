@@ -184,7 +184,9 @@ final class Companion: ObservableObject {
               ActivityAuthorizationInfo().areActivitiesEnabled ? 1 : 0, briefing?.lectures.count ?? -1,
               briefing?.focus(at: Date()) == nil ? 0 : 1)
         #endif
-        guard liveEnabled, ActivityAuthorizationInfo().areActivitiesEnabled,
+        // «إخفاء لليوم» on the activity: nothing returns to the Lock Screen until the next Kuwait day.
+        let hiddenToday = LiveDismissal.isHidden(storedDay: UserDefaults.standard.string(forKey: LiveDismissal.key), at: Date())
+        guard liveEnabled, !hiddenToday, ActivityAuthorizationInfo().areActivitiesEnabled,
               let b = briefing, let focus = b.focus(at: Date()),
               focus.running || focus.lecture.start.timeIntervalSinceNow < 3 * 3600 || Self.previewLive else {
             endLive()
@@ -474,14 +476,18 @@ struct ReadinessIntent: AppIntent {
 struct OpenScreenIntent: AppIntent {
     static var title: LocalizedStringResource = "افتح شاشة في SCHEDULE"
     static var description = IntentDescription("تفتح أي شاشة تتيحها صفتك في التطبيق.")
-    static var openAppWhenRun = true
+    @available(iOS, introduced: 16.0, deprecated: 26.0, message: "supportedModes")
+    static var openAppWhenRun: Bool = true
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground(.immediate) }
 
-    @Parameter(title: "الشاشة") var screen: ScreenEntity
+    /// Optional: without a screen it opens the home screen.
+    @Parameter(title: "الشاشة") var screen: ScreenEntity?
 
     static var parameterSummary: some ParameterSummary { Summary("افتح \(\.$screen)") }
 
     func perform() async throws -> some IntentResult {
-        let id = screen.id
+        let id = screen?.id ?? "dashboard"
         await MainActor.run { ShellModel.shared.open(id) }
         return .result()
     }
@@ -491,15 +497,21 @@ struct OpenScreenIntent: AppIntent {
 struct FindInScheduleIntent: AppIntent {
     static var title: LocalizedStringResource = "ابحث في SCHEDULE"
     static var description = IntentDescription("تفتح البحث الشامل على مقرر أو أستاذ أو قاعة.")
-    static var openAppWhenRun = true
+    @available(iOS, introduced: 16.0, deprecated: 26.0, message: "supportedModes")
+    static var openAppWhenRun: Bool = true
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground(.immediate) }
 
-    @Parameter(title: "العنصر") var item: ScheduleItemEntity
+    /// Optional: without an item it opens the search itself.
+    @Parameter(title: "العنصر") var item: ScheduleItemEntity?
 
     static var parameterSummary: some ParameterSummary { Summary("ابحث عن \(\.$item)") }
 
     func perform() async throws -> some IntentResult {
-        let title = item.title
-        await MainActor.run { ShellModel.shared.search(for: title) }
+        let title = item?.title
+        await MainActor.run {
+            if let title { ShellModel.shared.search(for: title) } else { ShellModel.shared.openSearch() }
+        }
         return .result()
     }
 }
@@ -559,25 +571,6 @@ struct TodayLecturesIntent: AppIntent {
     }
 }
 
-/// Opens «تغييرات الجدول» (requests and approvals). Nothing is decided from Siri: every approval
-/// stays a tap on the screen itself.
-@available(iOS 16.0, *)
-struct OpenScheduleChangesIntent: AppIntent {
-    static var title: LocalizedStringResource = "افتح تغييرات الجدول"
-    static var description = IntentDescription("تفتح شاشة تغييرات الجدول والموافقات إن كانت صفتك تتيحها.")
-    static var openAppWhenRun = true
-
-    func perform() async throws -> some IntentResult {
-        await MainActor.run { ShellModel.shared.open(IntentRoute.changes) }
-        return .result()
-    }
-}
-
-/// The shell destinations the intents open (the web's own menu ids).
-enum IntentRoute {
-    static let changes = "scheduleChanges"
-}
-
 @available(iOS 16.0, *)
 struct ScheduleShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
@@ -591,6 +584,10 @@ struct ScheduleShortcuts: AppShortcutsProvider {
             "Today's schedule in \(.applicationName)",
             "Today's lectures in \(.applicationName)",
         ], shortTitle: "جدول اليوم", systemImageName: "calendar.day.timeline.left")
+        AppShortcut(intent: OpenTodayScheduleIntent(), phrases: [
+            "Open today's timetable in \(.applicationName)",
+            "Open my timetable in \(.applicationName)",
+        ], shortTitle: "افتح جدول اليوم", systemImageName: "calendar")
         AppShortcut(intent: OpenScheduleChangesIntent(), phrases: [
             "Open schedule changes in \(.applicationName)",
             "Open approvals in \(.applicationName)",

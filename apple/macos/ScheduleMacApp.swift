@@ -11,6 +11,7 @@ import SwiftUI
 struct ScheduleMacApp: App {
     static let mainWindowID = "main"
     static let menuBarKey = "mac.menuBarToday"
+    static let menuBarTimeKey = "mac.menuBarTime"
 
     @StateObject private var model: ShellModel
     @AppStorage(ScheduleMacApp.menuBarKey) private var showsMenuBarToday = true
@@ -41,7 +42,7 @@ struct ScheduleMacApp: App {
         MenuBarExtra(isInserted: $showsMenuBarToday) {
             MacTodayPopover()
         } label: {
-            Image(systemName: "calendar.day.timeline.left").accessibilityLabel("محاضرات اليوم في SCHEDULE")
+            MacMenuBarLabel()
         }
         .menuBarExtraStyle(.window)
     }
@@ -112,6 +113,7 @@ struct MacCommands: Commands {
 struct MacSettingsView: View {
     @ObservedObject var model: ShellModel
     @AppStorage(ScheduleMacApp.menuBarKey) private var showsMenuBarToday = true
+    @AppStorage(ScheduleMacApp.menuBarTimeKey) private var showsMenuBarTime = true
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -135,6 +137,8 @@ struct MacSettingsView: View {
             }
             Section {
                 Toggle("إظهار محاضرات اليوم في شريط القوائم", isOn: $showsMenuBarToday)
+                Toggle("إظهار وقت المحاضرة بجانب الرمز", isOn: $showsMenuBarTime)
+                    .disabled(!showsMenuBarToday)
             } header: {
                 Text("شريط القوائم")
             }

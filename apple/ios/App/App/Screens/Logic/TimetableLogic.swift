@@ -185,6 +185,31 @@ enum HomeLogic {
         return sorted.first { TimetableLogic.minutes($0.endTime) > nowMinutes }
     }
 
+    /// The short text beside the Mac menu-bar icon: «حتى 11:45» while a lecture runs, its start time
+    /// before the next one, nothing once the day is over (the icon stands alone).
+    static func menuBarLine(_ rows: [DashboardData.TodayRow], nowMinutes: Int) -> String? {
+        guard let row = current(rows, nowMinutes: nowMinutes) else { return nil }
+        switch phase(start: row.startTime, end: row.endTime, nowMinutes: nowMinutes) {
+        case .running: return "حتى \(row.endTime)"
+        case .upcoming: return row.startTime
+        case .done: return nil
+        }
+    }
+
+    /// One line for Siri and Shortcuts on the Mac: the running or next lecture, its time and room.
+    static func nextSentence(_ rows: [DashboardData.TodayRow], nowMinutes: Int) -> String {
+        guard let row = current(rows, nowMinutes: nowMinutes) else {
+            return rows.isEmpty ? "لا محاضرات اليوم." : "انتهت محاضرات اليوم."
+        }
+        let name = row.courseName ?? row.courseCode ?? "محاضرة"
+        let room = row.roomLabel.isEmpty ? "" : "، \(row.roomLabel)"
+        switch phase(start: row.startTime, end: row.endTime, nowMinutes: nowMinutes) {
+        case .running(let left): return "الجارية الآن: \(name)\(room)، تنتهي بعد \(spoken(minutes: left))."
+        case .upcoming(let left): return "التالية: \(name) الساعة \(row.startTime)\(room)، بعد \(spoken(minutes: left))."
+        case .done: return "انتهت محاضرات اليوم."
+        }
+    }
+
     /// «بعد ساعة و٢٥ دقيقة» style, in Arabic.
     static func spoken(minutes m: Int) -> String {
         if m <= 0 { return "الآن" }
