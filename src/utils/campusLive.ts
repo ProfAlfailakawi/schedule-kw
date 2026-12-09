@@ -45,15 +45,38 @@ const minutesOf = (value: string) => {
 /** ترتيبٌ طبيعي للرموز: «N2» قبل «N10». */
 const natural = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true, sensitivity: "base" });
 
-/** عدد أزواج المحاضرات المتداخلة في قاعةٍ واحدة. */
-function overlapsIn(rows: CampusTodayRow[]): number {
+/**
+ * قاعدة تعارض القاعة الواحدة (تُستعمل هنا وفي «سماء اليوم»): كل زوجٍ من محاضرات القاعة نفسها يتداخل وقتاهما،
+ * مع فترة تداخلهما. المتعاقبتان (تنتهي الأولى حين تبدأ الثانية) لا تتعارضان.
+ */
+export function hallOverlaps(rows: ReadonlyArray<{ startTime: string; endTime: string }>): Array<[number, number]> {
   const spans = rows.map(row => [minutesOf(row.startTime), Math.max(minutesOf(row.startTime) + 1, minutesOf(row.endTime))] as const)
     .sort((a, b) => a[0] - b[0]);
-  let pairs = 0;
+  const out: Array<[number, number]> = [];
   for (let i = 0; i < spans.length; i += 1) {
-    for (let j = i + 1; j < spans.length && spans[j][0] < spans[i][1]; j += 1) pairs += 1;
+    for (let j = i + 1; j < spans.length && spans[j][0] < spans[i][1]; j += 1) {
+      out.push([Math.max(spans[i][0], spans[j][0]), Math.min(spans[i][1], spans[j][1])]);
+    }
   }
-  return pairs;
+  return out;
+}
+
+/** محاضرات اليوم مجمّعةً بالقاعة (رمز المبنى + رقم القاعة)؛ ما لا قاعة له لا يدخل. */
+export function rowsByHall<T extends { roomCode?: string | null; roomHall?: string | null }>(rows: readonly T[]): Map<string, T[]> {
+  const halls = new Map<string, T[]>();
+  for (const row of rows || []) {
+    const code = String(row.roomCode || "").trim(), hall = String(row.roomHall || "").trim();
+    if (!code || !hall) continue;
+    const key = `${code}/${hall}`;
+    if (!halls.has(key)) halls.set(key, []);
+    halls.get(key)!.push(row);
+  }
+  return halls;
+}
+
+/** عدد أزواج المحاضرات المتداخلة في قاعةٍ واحدة. */
+function overlapsIn(rows: CampusTodayRow[]): number {
+  return hallOverlaps(rows).length;
 }
 
 export function campusFromToday(rows: CampusTodayRow[], nowMinutes: number | null): CampusBuilding[] {

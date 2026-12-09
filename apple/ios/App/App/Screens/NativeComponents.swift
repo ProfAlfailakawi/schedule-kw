@@ -247,7 +247,6 @@ enum NativeScreens {
     @ViewBuilder
     static func view(_ kind: NativeScreenKind, model: ShellModel, openWeb: @escaping () -> Void, embedded: Bool = false) -> some View {
         switch kind {
-        case .home: NativeHomeScreen(model: model, openWeb: openWeb, embedded: embedded)
         case .terms: NativeTermsScreen(model: model, openWeb: openWeb, embedded: embedded)
         case .colleges: NativeCollegesScreen(model: model, openWeb: openWeb, embedded: embedded)
         }

@@ -1,0 +1,189 @@
+/* ── سماء اليوم — توقيع SCHEDULE ─────────────────────────────────────────────────
+ *
+ * شريطُ «اليوم» في الرئيسية سماءٌ تتلوّن من الفجر (الثامنة، على اليمين) إلى الليل (الثامنة مساءً، على اليسار).
+ * أعمدةُ الساعات أفقٌ عليها كظلال مبانٍ، والشمسُ (أو القمر بعد الغروب) في الدقيقة الحالية،
+ * والاصطدام — محاضرتان في القاعة نفسها في الوقت نفسه — شرارةٌ على ساعته.
+ *
+ * ثابتٌ بلا صور ولا JavaScript للرسم: تدرّجٌ واحد ومتغيّران (--sun-x، --sun-y) من الرئيسية.
+ * الحركة الوحيدة: وهجُ الشرارة الهادئ، ويسقط مع تقليل الحركة.
+ */
+.dashboard-page .sky-strip{
+  --sky-dawn:#f6dcc4;--sky-morning:#dcecf1;--sky-noon:#c3e1ef;--sky-after:#f1dcb4;
+  --sky-dusk:#e8b298;--sky-eve:#7d7fae;--sky-night:#454c7c;
+  --sky-ground:color-mix(in srgb,var(--ink) 74%,var(--accent));
+  --sky-ground-soft:color-mix(in srgb,var(--sky-ground) 22%,transparent);
+  --sky-label-bg:rgb(255 255 255 / .74);
+  --sky-body:#22312c;--sky-roof:#3c5149;--sky-window:rgb(255 223 160 / .55);
+  position:relative;
+}
+:root[data-theme="dark"] .dashboard-page .sky-strip{
+  --sky-dawn:#4b362c;--sky-morning:#233c46;--sky-noon:#1f4152;--sky-after:#4a3a22;
+  --sky-dusk:#4c2c24;--sky-eve:#22264a;--sky-night:#0b0f22;
+  --sky-ground:color-mix(in srgb,var(--ink) 82%,var(--accent));
+  --sky-ground-soft:color-mix(in srgb,var(--sky-ground) 18%,transparent);
+  --sky-label-bg:rgb(8 12 11 / .6);
+  --sky-body:#16201d;--sky-roof:#46645a;--sky-window:rgb(255 214 140 / .62);
+}
+
+/* الجملة: سطرٌ واحد بشكل اليوم، خارج الشريط الذي يُمرَّر أفقياً على الهاتف. */
+.dashboard-page .sky-wrap{min-width:0}
+.dashboard-page .sky-sentence{
+  margin:0 0 var(--s2);
+  color:var(--ink-2);font-size:13px;font-weight:600;line-height:1.5;
+}
+
+.visual-minimal.dashboard-page .sky-strip .daybar-track{
+  height:100px;gap:4px;padding:8px 8px 0;
+  border:0;border-radius:var(--r-md);overflow:hidden;
+  background:linear-gradient(to left,
+    var(--sky-dawn) 0%,var(--sky-morning) 18%,var(--sky-noon) 38%,
+    var(--sky-after) 60%,var(--sky-dusk) 76%,var(--sky-eve) 90%,var(--sky-night) 100%);
+  box-shadow:inset 0 -1px 0 var(--sky-ground-soft);
+}
+/* نجومٌ قليلة في طرف الليل وحده، وبعد الغروب فقط (data-night من Dashboard.tsx). */
+.visual-minimal.dashboard-page .sky-strip[data-night] .daybar-track::after{
+  content:"";position:absolute;inset-block:0 40%;inset-inline:auto 0;left:0;width:16%;pointer-events:none;
+  background:
+    radial-gradient(1.4px 1.4px at 18% 30%,rgb(255 255 255 / .85),transparent 70%),
+    radial-gradient(1px 1px at 52% 18%,rgb(255 255 255 / .7),transparent 70%),
+    radial-gradient(1.2px 1.2px at 76% 44%,rgb(255 255 255 / .6),transparent 70%),
+    radial-gradient(1px 1px at 34% 58%,rgb(255 255 255 / .5),transparent 70%);
+}
+.visual-minimal.dashboard-page .sky-strip .daybar-hour{border-radius:8px 8px 0 0;padding-bottom:0}
+.visual-minimal.dashboard-page .sky-strip .daybar-hour::before{background:rgb(255 255 255 / .22)}
+/* أعمدةُ الساعات مبانٍ على الأفق: جسمٌ داكن ونوافذُ مضاءة بقدر ما في الساعة من محاضرات،
+   والرقمُ فوق سطح المبنى. مبنى الساعة الحالية نحاسيّ النوافذ. */
+.visual-minimal.dashboard-page .sky-strip .daybar-hour{flex-direction:column-reverse;justify-content:flex-start}
+.visual-minimal.dashboard-page .sky-strip .daybar-hour>i{
+  position:relative;
+  width:78%;align-self:center;
+  /* السقف دون حافة السماء: يبقى فوق أعلى مبنى متّسعٌ لرقمه. */
+  flex-basis:calc(var(--fill,0%) * .74);
+  border-radius:4px 4px 0 0;opacity:1;
+  background:
+    radial-gradient(circle at 50% 50%,var(--sky-window) 1.5px,transparent 2px) 0 5px/7px 8px,
+    linear-gradient(180deg,var(--sky-roof),var(--sky-body) 30%);
+  box-shadow:inset 1px 0 0 rgb(255 255 255 / .08),0 -1px 0 var(--sky-roof);
+}
+.visual-minimal.dashboard-page .sky-strip .daybar-hour.empty>i{
+  background:var(--sky-ground-soft);box-shadow:none;min-height:3px;width:60%;
+}
+.visual-minimal.dashboard-page .sky-strip .daybar-hour.now>i{
+  background:
+    radial-gradient(circle at 50% 50%,#ffd98f 1.6px,transparent 2.1px) 0 5px/7px 8px,
+    linear-gradient(180deg,color-mix(in srgb,var(--brass) 70%,white),color-mix(in srgb,var(--brass) 55%,var(--sky-body)) 30%);
+  box-shadow:0 0 18px 2px color-mix(in srgb,var(--brass) 40%,transparent);
+}
+.visual-minimal.dashboard-page .sky-strip .daybar-hour:hover>i{filter:brightness(1.12)}
+.visual-minimal.dashboard-page .sky-strip .daybar-hour.now::after{display:none}
+.visual-minimal.dashboard-page .sky-strip .daybar-hour>b{
+  align-self:center;padding:0 5px;border-radius:999px;
+  background:var(--sky-label-bg);color:var(--ink);font-size:12px;
+}
+.visual-minimal.dashboard-page .sky-strip .daybar-hour>b:empty{background:none}
+.visual-minimal.dashboard-page .sky-strip .daybar-hour.now>b{color:var(--brass)}
+/* الأفق: خطٌّ رفيع يقف عليه المبنى. */
+.visual-minimal.dashboard-page .sky-strip .daybar-track::before{
+  content:"";position:absolute;inset-inline:0;bottom:0;height:2px;z-index:1;pointer-events:none;
+  background:linear-gradient(to left,transparent,var(--sky-roof) 12%,var(--sky-roof) 88%,transparent);opacity:.7;
+}
+/* نجومُ طرف الليل تتلألأ ببطء. */
+@media (prefers-reduced-motion:no-preference){
+  .visual-minimal.dashboard-page .sky-strip[data-night] .daybar-track::after{animation:sky-twinkle 5s ease-in-out infinite alternate}
+  .dashboard-page .sky-sun{animation:sky-glow 6s ease-in-out infinite alternate}
+}
+@keyframes sky-twinkle{from{opacity:.45}to{opacity:1}}
+@keyframes sky-glow{from{box-shadow:0 0 0 5px rgb(244 196 109 / .18),0 0 22px 8px rgb(244 196 109 / .26)}to{box-shadow:0 0 0 8px rgb(244 196 109 / .26),0 0 34px 14px rgb(244 196 109 / .38)}}
+
+/* الشمس في دقيقتها: أفقياً على مقياس الساعات نفسه، وعمودياً على قوس النهار. */
+.dashboard-page .sky-sun{
+  position:absolute;z-index:1;pointer-events:none;
+  right:var(--sun-x,50%);
+  bottom:calc(14% + (var(--sun-y,0) * 58%));
+  width:18px;height:18px;margin-right:-9px;border-radius:50%;
+  background:radial-gradient(circle,#fff8e2 0 38%,#f4c46d 66%,#e9a23f 100%);
+  box-shadow:0 0 0 6px rgb(244 196 109 / .22),0 0 26px 10px rgb(244 196 109 / .32);
+}
+/* بعد الغروب: هلالٌ هادئ. */
+.dashboard-page .sky-sun.is-moon{
+  bottom:58%;animation:none;
+  background:transparent;
+  box-shadow:inset -5px 3px 0 0 #f2efe2,0 0 18px 4px rgb(242 239 226 / .18);
+}
+
+/* الاصطدام: شرارةٌ معيّنة بلون الخطر فوق الساعة. */
+.dashboard-page .sky-collision{
+  position:absolute;z-index:2;top:4px;left:50%;
+  width:10px;height:10px;margin-left:-5px;
+  background:var(--danger);transform:rotate(45deg);border-radius:2px;
+  box-shadow:0 0 0 2px var(--sky-label-bg),0 0 10px 2px color-mix(in srgb,var(--danger) 55%,transparent);
+  text-decoration:none;
+  animation:sky-spark 2.4s var(--ease) infinite;
+}
+@keyframes sky-spark{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.dashboard-page .sky-collision{animation:none}}
+
+@media (max-width:760px),screen and (min-width:721px) and (max-width:1000px) and (min-height:520px) and (max-height:960px) and (orientation:landscape){
+  .visual-minimal.dashboard-page .sky-strip .daybar-track{height:84px;padding-inline:6px}
+}
+@media print{
+  .visual-minimal.dashboard-page .sky-strip .daybar-track{background:none;border:1px solid #ccc}
+  .dashboard-page .sky-sun,.dashboard-page .sky-collision{display:none}
+}
+
+/* ── رأس الرئيسية على الهاتف: سطرٌ للتحية، وسطرٌ لشارتين صغيرتين ─────────────────
+   كان الرأس أربعة صفوفٍ بعرض الشاشة يدفع «سماء اليوم» تحت الطيّة. الآن: الصورة والتحية
+   ونقطة «محدّث» في سطر، والفصل والتاريخ شارتان متجاورتان، وطريق الفصل القادم سطرٌ رفيع. */
+@media screen and (max-width:760px),screen and (min-width:721px) and (max-width:1000px) and (min-height:520px) and (max-height:960px) and (orientation:landscape){
+  .dashboard-page .deck-bar{
+    display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;border-radius:22px;
+  }
+  .dashboard-page .deck-avatar{width:40px;height:40px;flex:none;order:0}
+  .dashboard-page .deck-identity{flex:1 1 calc(100% - 140px);min-width:0;order:1}
+  .dashboard-page .deck-identity strong{font-size:20px;line-height:1.2}
+  .dashboard-page .deck-identity small{margin-top:1px;font-size:12px}
+  .dashboard-page .deck-live{order:2;width:28px;height:28px;flex:none;border-radius:999px;background:var(--surface-2);display:grid;place-items:center}
+  .dashboard-page .install-dashboard{order:3;flex:none}
+  .dashboard-page .install-dashboard .install-trigger{width:36px;height:36px}
+  .dashboard-page> .deck-bar > span.deck-chip,
+  .dashboard-page> .deck-bar > time.deck-chip{
+    order:4;width:auto;flex:0 1 auto;min-width:0;min-height:30px;padding-inline:10px;font-size:12px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .dashboard-page> .deck-bar > time.deck-chip{order:5}
+  .dashboard-page> .deck-bar > button.deck-term-switch{
+    order:6;flex:1 1 100%;width:100%;min-height:34px;padding-inline:12px;font-size:12px;justify-content:flex-start;
+  }
+  .dashboard-page> .deck-bar > button.deck-term-switch svg{margin-inline-start:auto}
+}
+
+/* ── شاشة الدخول على الهاتف: المبادئ الثلاثة سطرٌ هادئ لا ثلاث كبسولات ─────────────
+   الكبسولات الثلاث كانت تلمس حافتي الشاشة على 375px (وتُقصّ في Safari) وتثقل أسفل الصفحة. */
+@media screen and (max-width:620px){
+  html .apex-login .apex-login-principles{
+    display:flex!important;flex-wrap:wrap;justify-content:center;align-items:center;
+    gap:6px 16px!important;margin-top:var(--s5)!important;padding:0 4px;overflow:visible;
+  }
+  html .apex-login .apex-login-principles>span{
+    display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px!important;
+    min-height:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
+  }
+  html .apex-login .apex-login-principles svg{width:15px!important;height:15px!important}
+  html .apex-login .apex-login-principles b{font-size:12.5px!important;font-weight:600;white-space:nowrap;margin:0!important}
+}
+
+/* الهاتف: اليوم كلّه في نظرةٍ واحدة. السماء لا تتمرّر جانبياً ولا تُقصّ حافّتها بتلاشٍ: الساعات الاثنتا عشرة تتّسع
+   في عرض البطاقة (عمود ≈28px، فوق حدّ 24px للمس)، فلا يُقطع مبنىً ولا رقمه، وتحتها 08 و14 و20 مقروءةً عند الطرفين
+   والوسط، على الحشوة نفسها التي للمباني. */
+@media screen and (max-width:620px),screen and (min-width:721px) and (max-width:1000px) and (min-height:520px) and (max-height:960px) and (orientation:landscape){
+  .visual-minimal.dashboard-page .daybar.sky-strip{
+    overflow:visible;padding-bottom:0;
+    -webkit-mask-image:none;mask-image:none;animation:none;
+  }
+  .visual-minimal.dashboard-page .sky-strip .daybar-track{min-width:0;padding-inline:6px;grid-auto-columns:minmax(0,1fr)}
+  /* حدّ اللمس العام (--ix-tap = 44px) يجعل الساعات الاثنتي عشرة 528px فتنقصّ؛ عمود السماء ≈26×84px، فوق حدّ WCAG 2.5.8 (24px). */
+  .visual-minimal.dashboard-page .sky-strip button.daybar-hour.daybar-hour{min-width:0!important;min-inline-size:0!important}
+  .visual-minimal.dashboard-page .sky-strip .daybar-scale{min-width:0;margin-inline:6px;height:16px}
+  .visual-minimal.dashboard-page .sky-strip .daybar-scale span{font-size:12px;color:var(--muted)}
+  .visual-minimal.dashboard-page .sky-strip .daybar-hour>b{padding:0 4px;min-width:18px;text-align:center}
+}

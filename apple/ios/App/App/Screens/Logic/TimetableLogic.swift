@@ -376,7 +376,13 @@ enum TimeZoneKuwait { static let zone = TimeZone(identifier: "Asia/Kuwait") ?? T
 enum NativeRouting {
     /// The web destinations that open a native screen. Every other one is the web page inside the shell —
     /// «الجدول الدراسي» and «تغييرات الجدول» included: the web's workspace and review are far richer.
-    static let native: Set<String> = ["dashboard", "terms", "colleges"]
+    ///
+    /// Web-first (owner, Dec 9 2026: «كل الويب جميل … التطبيقات تلوث بصري»): every content screen is now the
+    /// app's own web page inside the native chrome (tab bar, Duo rail, widgets, Siri, Live Activities).
+    /// «الرئيسية» carries «سماء اليوم», the term film, the fingerprint and the live campus; «الفصول» and
+    /// «الكليات» read the same on the web with its own toolbar and states. A destination returns here only
+    /// when its native screen is shown, side by side, to be more beautiful than the web page.
+    static let native: Set<String> = []
 
     /// The bare destination id when it has a native screen, else nil (the dock's id, or the menu's «page.» one).
     static func nativeDestination(_ id: String?) -> String? {
@@ -627,3 +633,31 @@ struct TermDraft: Identifiable {
     }
 }
 
+
+/// iPhone Duo closed: the system sets the tab bar down the side, and the selected web tab then shows its
+/// top capsule (`WebTabRail` in NativeShell.swift). Only positive evidence counts: a bar that is shown,
+/// in a window, with a real size, and taller than it is wide. A hidden, detached, zero-sized or wide bar
+/// is never "on the side", so an unknown state keeps the ordinary iPhone page (no extra band).
+enum TabsSide {
+    static func onSide(visible: Bool, inWindow: Bool, width: Double, height: Double) -> Bool {
+        visible && inWindow && width > 0 && height > 0 && height > width
+    }
+
+    /// While the rail bar is shown the web view starts below it, never under it: a transparent bar still takes
+    /// every tap across its frame. Hidden bar = the slot keeps the edges it asked for (unchanged).
+    static func ignoresTop(requested: Bool, railShown: Bool) -> Bool { requested && !railShown }
+
+    /// The one rule for `html[data-duo-rail]`: set only while the rail bar is shown, the web view sits in a
+    /// top-level web tab (not «المزيد», split, the bare signed-out root or a native screen's web layer), and the
+    /// person is signed in. Anything else clears it.
+    static func railAttribute(barShown: Bool, webInRailedTab: Bool, signedIn: Bool) -> Bool {
+        barShown && webInRailedTab && signedIn
+    }
+
+    /// The page's own hook (`html[data-duo-rail="1"]`): its CSS drops the Duo top-safe padding under it,
+    /// so the gap below the bar is not doubled.
+    static func railScript(_ shown: Bool) -> String {
+        shown ? "document.documentElement.setAttribute('data-duo-rail','1')"
+              : "document.documentElement.removeAttribute('data-duo-rail')"
+    }
+}

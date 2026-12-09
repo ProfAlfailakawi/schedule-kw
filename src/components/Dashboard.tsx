@@ -17,6 +17,7 @@ import type { TermFilmScope } from "./TermFilm";
 import { openInApp, pulseFocusHref, type PulseFocus } from "../utils/pulseLink";
 import { openingAllowed, openingDay, openingMode, openingReplayMode, readOpeningOff, readOpeningSeen, writeOpeningSeen, type OpeningMode } from "../utils/dayOpening";
 import DayOpeningReplay from "./DayOpeningReplay";
+import { kuwaitNow, kuwaitSun, skyCollisions, skyIsNight, skySentence, skySunHeight } from "../utils/dayScreen";
 import { homeMoment, markSealSeen, readSealSeen, sealMomentDue, sealMomentKey, sealMomentMode, type ApprovalSeal, type SealMomentMode } from "../utils/approvalSeal";
 import type { DeptFingerprintBrief } from "./DeptFingerprint";
 
@@ -206,6 +207,11 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
  const dayScope=useMotionScope<HTMLDivElement>({playKey:"dashboard:daybar",enabled:today.length>0,goMs:1300});
  const nowMinutes=now.getHours()*60+now.getMinutes();
  const nowVisible=nowMinutes>=SCHEDULE_DAY_START&&nowMinutes<=SCHEDULE_DAY_END;
+ /* سماء اليوم: ساعاتُ تعارض القاعات (محاضرتان في القاعة نفسها في الوقت نفسه). */
+ const skyCollisionHours=useMemo(()=>skyCollisions(today),[today]);
+ /* شروق اليوم وغروبه: يُعاد حسابهما إذا تغيّر اليوم (بعد منتصف الليل) والصفحة مفتوحة. */
+ const skyDay=kuwaitNow().day;
+ const skySun=useMemo(()=>kuwaitSun(skyDay),[skyDay]);
  const currentLecture=useMemo(()=>today.find(row=>minutesOf(row.startTime)<=nowMinutes&&minutesOf(row.endTime)>nowMinutes)||null,[today,nowMinutes]);
  const nextUp=useMemo(()=>currentLecture||today.find(row=>minutesOf(row.startTime)>=nowMinutes)||null,[today,currentLecture,nowMinutes]);
  /**
@@ -399,34 +405,6 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
     {primaryDecision&&canManageSchedule?<button type="button" aria-label={`معالجة: ${decisionTitle(primaryDecision)}`} onClick={()=>onNavigate?.("schedules")}><ArrowLeft aria-hidden="true"/></button>:null}
    </section>}
 
-   {!termEmpty&&signals.length>1?<section className="deck-signals" aria-label="مؤشرات الجاهزية">
-    {signals.map(item=><article key={item.key} className={[item.tone?`signal-${item.tone}`:"",item.awaiting?"is-awaiting":"",!item.awaiting&&awaitedSignals.current.has(item.key)?"signal-arrived":""].filter(Boolean).join(" ")||undefined} aria-busy={item.awaiting||undefined}>
-     {item.ring!=null?<div className="signal-ring-row"><MiniRing value={item.ring} size={60} label={item.label}>{item.value}</MiniRing></div>:<b>{item.count!=null?<Counted value={item.count} observe playKey={`dashboard:signal:${item.key}`} format={num}/>:item.value}</b>}
-     <span>{item.label}</span>
-    </article>)}
-   </section>:null}
-
-   {filmScope?<Suspense fallback={null}><TermFilmCard scope={filmScope} fingerprint={filmScope.version==="dept"}/></Suspense>:null}
-   {/* بصمة القسم (FR-DSH-032): لأصحاب جدول القسم أنفسهم، ففيها قاعاته. */}
-   {filmScope?.version==="dept"&&filmScope.sectionId?<Suspense fallback={null}><DeptFingerprintCard scope={{collegeId:filmScope.collegeId,sectionId:filmScope.sectionId,termId:filmScope.termId}} onOpenPulse={canManageSchedule?openPulse:undefined} external brief={sealRead}/></Suspense>:null}
-
-   {decisions.length>1?<section className={`dashboard-insights dashboard-attention ${attentionOpen?"open":""}`} aria-labelledby="dashboard-attention-title">
-    <button className="dashboard-insights-toggle" type="button" onClick={()=>setAttentionOpen(v=>!v)} aria-expanded={attentionOpen} aria-controls="dashboard-attention-list">
-     <span><ShieldAlert aria-hidden="true"/><strong id="dashboard-attention-title">يحتاج انتباهك</strong><small className="dashboard-attention-summary">{num(attentionItems.length-1)} إضافية</small></span>
-     <ChevronDown aria-hidden="true"/>
-    </button>
-    {attentionOpen?<div className="pulse-legacy-details" id="dashboard-attention-list">
-     <div className="pulse-decisions dashboard-attention-list" role="list">
-      {decisions.slice(1).map((item,index)=><article key={`${decisionTitle(item)}-${index}`} className={decisionTone(item)} role="listitem">
-       <span aria-hidden="true">{index+2}</span>
-       <div><strong>{decisionTitle(item)}</strong>{decisionDetail(item)?<p>{decisionDetail(item)}</p>:null}</div>
-       {canManageSchedule?<button type="button" aria-label={`معالجة: ${decisionTitle(item)}`} onClick={()=>onNavigate?.("schedules")}><ArrowLeft aria-hidden="true"/></button>:<span aria-hidden="true"/>}
-      </article>)}
-     </div>
-     {attentionItems.length>decisions.length?<button type="button" className="dashboard-attention-all" onClick={()=>onNavigate?.(canManageSchedule?"intelligence":"schedules")}>عرض الكل · {num(attentionItems.length)}<ArrowLeft aria-hidden="true"/></button>:null}
-    </div>:null}
-   </section>:null}
-
    {termEmpty?null:<section className={`deck-today${today.length?"":" is-empty"}`} aria-labelledby="dashboard-today-title">
     <h2 className="sr-only" id="dashboard-today-title">مسار محاضرات اليوم</h2>
     <div className="deck-today-lead">
@@ -434,7 +412,11 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
      <span>اليوم</span>
      {nextUp?<em dir="ltr" title={currentLecture?`المحاضرة الجارية حتى ${scheduleClockForDisplay(nextUp.endTime)}`:`المحاضرة التالية تبدأ ${scheduleClockForDisplay(nextUp.startTime)}`} aria-label={currentLecture?`المحاضرة الجارية حتى ${scheduleClockForDisplay(nextUp.endTime)}`:`المحاضرة التالية تبدأ ${scheduleClockForDisplay(nextUp.startTime)}`}>{scheduleClockForDisplay(currentLecture?nextUp.endTime:nextUp.startTime)}</em>:null}
     </div>
-    <div className="daybar">
+    {/* سماء اليوم (التوقيع): الشريط سماءٌ تتلوّن من الفجر إلى الليل، والشمس في ساعتها، والتعارض شرارة،
+        وفوقه جملةٌ واحدة بشكل اليوم. */}
+    <div className="sky-wrap">
+    {today.length&&!data?.weekend?<p className="sky-sentence">{skySentence(today)}</p>:null}
+    <div className="daybar sky-strip" data-night={nowVisible&&skyIsNight(nowMinutes,skySun)?"true":undefined} style={{["--sun-x" as any]:spot(nowMinutes),["--sun-y" as any]:String(skySunHeight(nowMinutes,skySun).toFixed(3))}}>
      <div className="daybar-track" ref={dayScope.ref} {...dayScope.motionProps} role="img" aria-label={`ضغط اليوم على ساعاته: ${
        Array.from({length:12},(_,k)=>8+k).map(h=>`${h} ${
          today.filter(r=>minutesOf(r.startTime)<(h+1)*60 && Math.max(minutesOf(r.startTime)+30,minutesOf(r.endTime))>h*60).length
@@ -469,16 +451,19 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
         key={hour}
         type="button"
         className={`daybar-hour${live?" now":""}${count?"":" empty"}`}
+        data-guide-ignore="مبنى ساعةٍ في «سماء اليوم» يفتح الجدول عند تلك الساعة فقط ولا يمسّ البيانات"
         style={{["--fill" as any]:`${Math.round((count/peak)*100)}%`}}
-        title={count?`${clockOf(from)} — ${countOf(count, AR.lecture)}`:`${clockOf(from)} — لا محاضرات`}
-        aria-label={count?`${clockOf(from)} — ${countOf(count, AR.lecture)}`:`${clockOf(from)} — لا محاضرات`}
+        title={count?`${clockOf(from)} — ${countOf(count, AR.lecture)}${skyCollisionHours.has(hour)?" — تعارض قاعة":""}`:`${clockOf(from)} — لا محاضرات`}
+        aria-label={count?`${clockOf(from)} — ${countOf(count, AR.lecture)}${skyCollisionHours.has(hour)?" — تعارض قاعة":""}`:`${clockOf(from)} — لا محاضرات`}
         onClick={()=>onNavigate?.("schedules")}
-       ><i aria-hidden="true"/><b>{count||""}</b></button>;
+       ><i aria-hidden="true"/><b>{count||""}</b>{skyCollisionHours.has(hour)?<s className="sky-collision" aria-hidden="true"/>:null}</button>;
       })}
+      {nowVisible&&!data?.weekend?<span className={`sky-sun${skyIsNight(nowMinutes,skySun)?" is-moon":""}`} aria-hidden="true"/>:null}
      </div>
      <div className="daybar-scale" aria-hidden="true">
       {[8,11,14,17,20].map(hour=><span key={hour} style={{right:spot(hour*60)}}>{String(hour).padStart(2,"0")}</span>)}
      </div>
+    </div>
     </div>
     {/* On a weekend the row below is Sunday's schedule, not today's — saying
      which day is being shown costs one line and prevents a reader from
@@ -490,6 +475,35 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
      {reportView||searchView?<button type="button" className="editorial-text-action" onClick={()=>onNavigate?.((reportView||searchView) as string)}>التقارير<ArrowLeft aria-hidden="true"/></button>:null}
     </div>
    </section>}
+
+   {!termEmpty&&signals.length>1?<section className="deck-signals" aria-label="مؤشرات الجاهزية">
+    {signals.map(item=><article key={item.key} className={[item.tone?`signal-${item.tone}`:"",item.awaiting?"is-awaiting":"",!item.awaiting&&awaitedSignals.current.has(item.key)?"signal-arrived":""].filter(Boolean).join(" ")||undefined} aria-busy={item.awaiting||undefined}>
+     {item.ring!=null?<div className="signal-ring-row"><MiniRing value={item.ring} size={60} label={item.label}>{item.value}</MiniRing></div>:<b>{item.count!=null?<Counted value={item.count} observe playKey={`dashboard:signal:${item.key}`} format={num}/>:item.value}</b>}
+     <span>{item.label}</span>
+    </article>)}
+   </section>:null}
+
+   {filmScope?<Suspense fallback={null}><TermFilmCard scope={filmScope} fingerprint={filmScope.version==="dept"}/></Suspense>:null}
+   {/* بصمة القسم (FR-DSH-032): لأصحاب جدول القسم أنفسهم، ففيها قاعاته. */}
+   {filmScope?.version==="dept"&&filmScope.sectionId?<Suspense fallback={null}><DeptFingerprintCard scope={{collegeId:filmScope.collegeId,sectionId:filmScope.sectionId,termId:filmScope.termId}} onOpenPulse={canManageSchedule?openPulse:undefined} external brief={sealRead}/></Suspense>:null}
+
+   {decisions.length>1?<section className={`dashboard-insights dashboard-attention ${attentionOpen?"open":""}`} aria-labelledby="dashboard-attention-title">
+    <button className="dashboard-insights-toggle" type="button" onClick={()=>setAttentionOpen(v=>!v)} aria-expanded={attentionOpen} aria-controls="dashboard-attention-list">
+     <span><ShieldAlert aria-hidden="true"/><strong id="dashboard-attention-title">يحتاج انتباهك</strong><small className="dashboard-attention-summary">{num(attentionItems.length-1)} إضافية</small></span>
+     <ChevronDown aria-hidden="true"/>
+    </button>
+    {attentionOpen?<div className="pulse-legacy-details" id="dashboard-attention-list">
+     <div className="pulse-decisions dashboard-attention-list" role="list">
+      {decisions.slice(1).map((item,index)=><article key={`${decisionTitle(item)}-${index}`} className={decisionTone(item)} role="listitem">
+       <span aria-hidden="true">{index+2}</span>
+       <div><strong>{decisionTitle(item)}</strong>{decisionDetail(item)?<p>{decisionDetail(item)}</p>:null}</div>
+       {canManageSchedule?<button type="button" aria-label={`معالجة: ${decisionTitle(item)}`} onClick={()=>onNavigate?.("schedules")}><ArrowLeft aria-hidden="true"/></button>:<span aria-hidden="true"/>}
+      </article>)}
+     </div>
+     {attentionItems.length>decisions.length?<button type="button" className="dashboard-attention-all" onClick={()=>onNavigate?.(canManageSchedule?"intelligence":"schedules")}>عرض الكل · {num(attentionItems.length)}<ArrowLeft aria-hidden="true"/></button>:null}
+    </div>:null}
+   </section>:null}
+
 
    {/* الحرم الحي: مباني محاضرات اليوم، والضغط على مبنى يفتح الجدول بالبحث السريع على رمزه. */}
    {termEmpty||roleId==="dean"||roleId==="viceDean"||power?null:openingControl}
