@@ -1,0 +1,14 @@
+/* Arabic phrases for Siri and Shortcuts (ScheduleShortcuts in NativeCompanion.swift). */
+"My next lecture in ${applicationName}" = "محاضرتي القادمة في ${applicationName}";
+"What's my next class in ${applicationName}" = "ما محاضرتي التالية في ${applicationName}";
+"Next lecture in ${applicationName}" = "المحاضرة التالية في ${applicationName}";
+"${applicationName} next lecture" = "${applicationName} المحاضرة التالية";
+"Today's schedule in ${applicationName}" = "جدول اليوم في ${applicationName}";
+"Today's lectures in ${applicationName}" = "محاضرات اليوم في ${applicationName}";
+"Open schedule changes in ${applicationName}" = "تغييرات الجدول في ${applicationName}";
+"Open approvals in ${applicationName}" = "افتح الموافقات في ${applicationName}";
+"Schedule readiness in ${applicationName}" = "جاهزية الجدول في ${applicationName}";
+"How many conflicts in ${applicationName}" = "كم التعارضات في ${applicationName}";
+"Open ${screen} in ${applicationName}" = "افتح ${screen} في ${applicationName}";
+"Open a screen in ${applicationName}" = "افتح شاشة في ${applicationName}";
+"Search ${applicationName}" = "ابحث في ${applicationName}";
