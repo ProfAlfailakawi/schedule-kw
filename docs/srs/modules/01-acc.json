@@ -3813,8 +3813,8 @@
         "en": "Opening card and invitation links directly in the app"
       },
       "text": {
-        "ar": "يجب أن يُقدّم الموقع ملف ربط الروابط العامة ‎/.well-known/apple-app-site-association‎ (JSON بلا إعادة توجيه) لمسارات بطاقة العضو ‎/k/*‎ ودعوة الرئيس ‎/i/*‎ والدعوة المعبّأة فقط، وأن يعلن التطبيق نطاق الموقع، فإذا مُسح رمز البطاقة أو لُمس رابط الدعوة والتطبيق مثبّتٌ على الجهاز فُتح التطبيق وحُمّل المسارُ نفسه داخله بالتدفق ذاته الذي في Safari، وإلا بقي الرابط في Safari مع شارة التطبيق في صفحة البطاقة. ولا يعترض التطبيق أي مسار آخر.",
-        "en": "The system shall serve the Universal Links association file /.well-known/apple-app-site-association (plain JSON, no redirect) for the member card path /k/*, the head invitation path /i/* and the prefilled invitation link only, and the app shall declare the site domain, so that when a card QR code is scanned or an invitation link is tapped on a device that has the app, the app opens and loads the same path inside its web view with the same flow as Safari; otherwise the link stays in Safari, with the app banner on the card page. The app shall not intercept any other path."
+        "ar": "يجب أن يُقدّم الموقع ملف ربط الروابط العامة ‎/.well-known/apple-app-site-association‎ (والملفَّ نفسه في الجذر ‎/apple-app-site-association‎، JSON بلا إعادة توجيه) لمسارات بطاقة العضو ‎/k/*‎ ودعوة الرئيس ‎/i/*‎ والدعوة المعبّأة فقط، وأن يعلن التطبيق نطاق الموقع، فإذا مُسح رمز البطاقة أو لُمس رابط الدعوة والتطبيق مثبّتٌ على الجهاز فُتح التطبيق وحُمّل المسارُ نفسه داخله بالتدفق ذاته الذي في Safari، وإلا بقي الرابط في Safari مع شارة التطبيق في صفحة البطاقة. ولا يعترض التطبيق أي مسار آخر.",
+        "en": "The system shall serve the Universal Links association file /.well-known/apple-app-site-association (and the same file at the root /apple-app-site-association; plain JSON, no redirect) for the member card path /k/*, the head invitation path /i/* and the prefilled invitation link only, and the app shall declare the site domain, so that when a card QR code is scanned or an invitation link is tapped on a device that has the app, the app opens and loads the same path inside its web view with the same flow as Safari; otherwise the link stays in Safari, with the app banner on the card page. The app shall not intercept any other path."
       },
       "rationale": {
         "ar": "من مسح بطاقته والتطبيق مثبّت لا ينبغي أن يُرمى إلى Safari ثم يُطلب منه الانتقال.",
@@ -3827,8 +3827,8 @@
       ],
       "acceptance": [
         {
-          "ar": "الملف يُقدَّم JSON بحالة 200 وفيه المسارات الثلاثة وحدها ومعرّف الفريق والتطبيق.",
-          "en": "The file is served as JSON with status 200 and contains only the three paths and the team and app identifiers."
+          "ar": "الملف يُقدَّم JSON بحالة 200 في الموضعين (‎/.well-known/‎ والجذر) وفيه المسارات الثلاثة وحدها ومعرّف الفريق والتطبيق.",
+          "en": "The file is served as JSON with status 200 at both locations (/.well-known/ and the root) and contains only the three paths and the team and app identifiers."
         },
         {
           "ar": "رابطٌ من نطاق آخر أو مسارٌ غير الثلاثة لا يُحمَّل داخل التطبيق.",
@@ -3850,12 +3850,12 @@
       "id": "FR-ACC-065",
       "kind": "functional",
       "title": {
-        "ar": "اختيار سمة العرض (تلقائي، فاتح، داكن)",
-        "en": "Choosing the display theme (auto, light, dark)"
+        "ar": "اختيار سمة العرض (تلقائي، نهاري، ليلي)",
+        "en": "Choosing the display theme (auto, day, night)"
       },
       "text": {
-        "ar": "يجب أن يتيح النظام من أزرار الحساب زرّاً واحداً يبدّل سمة العرض بين «تلقائي» (يتبع إعداد الجهاز، وهو الافتراضي) و«فاتح» و«داكن»، ويحفظ الاختيار على هذا الجهاز (schedule-theme-pref) ويطبّقه قبل أول رسم للصفحة فلا تومض السمة الأخرى، ويعرض اسم السمة الحالية في وصف الزر لقارئ الشاشة؛ وفي تطبيق آبل تتبع الواجهة الأصلية (الشريط الجانبي والقوائم) الاختيار نفسه، وتعود إلى إعداد الجهاز عند «تلقائي». ولا يُرسَل الاختيار إلى الخادم.",
-        "en": "The system shall offer, among the account buttons, a single button that cycles the display theme between «auto» (follows the device setting; the default), «light» and «dark», store the choice on this device (schedule-theme-pref), apply it before the first paint so the other theme does not flash, and expose the current theme name in the button's accessible label; in the Apple app the native chrome (sidebar and menus) follows the same choice and returns to the device setting under «auto». The choice is not sent to the server."
+        "ar": "يجب أن يتيح النظام في بطاقة الحساب منتقياً ثلاثياً لسمة العرض تظهر فيه الخيارات الثلاثة معاً: «تلقائي» (يتبع إعداد الجهاز، وهو الافتراضي) و«نهاري» و«ليلي»، كلٌّ منها زرٌّ يُختار بضغطةٍ واحدة ويعلن لقارئ الشاشة أنه المختار (aria-pressed) داخل مجموعةٍ مسمّاة «المظهر»، ويحفظ الاختيار على هذا الجهاز (schedule-theme-pref) ويطبّقه قبل أول رسم للصفحة فلا تومض السمة الأخرى؛ وفي تطبيق آبل تتبع الواجهة الأصلية (الشريط الجانبي والقوائم) الاختيار نفسه، وتعود إلى إعداد الجهاز عند «تلقائي». ولا يُرسَل الاختيار إلى الخادم.",
+        "en": "The system shall offer, in the account card, a three-way display theme picker showing all three choices at once: «auto» (follows the device setting; the default), «day» and «night», each a button chosen with one press that announces itself as selected (aria-pressed) inside a named «appearance» group, store the choice on this device (schedule-theme-pref), and apply it before the first paint so the other theme does not flash; in the Apple app the native chrome (sidebar and menus) follows the same choice and returns to the device setting under «auto». The choice is not sent to the server."
       },
       "rationale": {
         "ar": "بعض المستخدمين يفضّلون الفاتح دائماً أو الداكن دائماً مهما كان إعداد الجهاز.",
@@ -3868,8 +3868,8 @@
       ],
       "acceptance": [
         {
-          "ar": "الضغط على الزر ينقل السمة تلقائي ← فاتح ← داكن ← تلقائي، ويبقى الاختيار بعد إعادة التحميل.",
-          "en": "Pressing the button cycles auto → light → dark → auto, and the choice survives a reload."
+          "ar": "الخيارات الثلاثة تلقائي / نهاري / ليلي ظاهرة معاً، والضغط على أيٍّ منها يطبّقه مباشرةً ويجعله وحده aria-pressed، ويبقى الاختيار بعد إعادة التحميل.",
+          "en": "The three choices auto / day / night are visible together; pressing any of them applies it at once and makes it the only aria-pressed one, and the choice survives a reload."
         },
         {
           "ar": "في «تلقائي» يتبع العرض تغيّر إعداد الجهاز دون إعادة تحميل.",

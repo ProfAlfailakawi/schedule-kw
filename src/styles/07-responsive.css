@@ -1551,7 +1551,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:non
 }
 
 @media (pointer:coarse){
-  /* Sign-out and the theme toggle: 30×30, two pixels apart, in a card with 19px
+  /* Sign-out and the account tool beside it: 30×30, two pixels apart, in a card with 19px
      of unused height above and below them. The height is free, so take it.
      The width is NOT taken, deliberately — one of these two logs the user out,
      and the two pixels between them are the only thing standing between a

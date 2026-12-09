@@ -98,7 +98,7 @@ async function main() {
 
   const read = (f: string) => fs.readFileSync(f, "utf8");
   check(/<GetAppSheet\s*\/>/.test(read("src/components/Dashboard.tsx")), "H5 الدعوة في Dashboard");
-  check(/isAppleBrowser\(\)\) return null/.test(read("src/components/InstallApp.tsx")), "H5 InstallApp تُخفى على آبل");
+  check(/isAppleBrowser\(\) \|\| isNativeApp\(\)\) return null/.test(read("src/components/InstallApp.tsx")), "H5 InstallApp تُخفى على آبل");
   check(/startsWith\("\/app-handoff\/"\)/.test(read("public/sw.js")), "H5 SW لا يعترض /app-handoff/");
   check(!/AppHandoffEntry/.test(read("src/components/Login.tsx")), "H5 لا زرّ «دخلتُ من Safari» في شاشة الدخول (يفتح الرابطُ التطبيقَ مباشرة)");
 
