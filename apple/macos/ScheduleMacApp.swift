@@ -28,6 +28,7 @@ struct ScheduleMacApp: App {
         Window("SCHEDULE", id: Self.mainWindowID) {
             MacRootView(model: model, web: model.web)
                 .frame(minWidth: 980, minHeight: 640)
+                .modifier(MacOpensPendingRoute(model: model))
                 .onOpenURL { model.openDeepLink($0) }
                 .onContinueUserActivity(KitContinuity.activityType(bundleID: Bundle.main.bundleIdentifier ?? "com.dralfailakawi.schedule")) {
                     model.continueActivity($0)

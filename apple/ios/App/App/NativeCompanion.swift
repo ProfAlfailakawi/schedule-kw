@@ -82,6 +82,7 @@ final class Companion: ObservableObject {
         ShellContinuity.shared.stop()
         WidgetCenter.shared.reloadAllTimelines()
         endLive()
+        UserDefaults.standard.removeObject(forKey: LiveDismissal.key)   // «إخفاء لليوم» was the last person's choice
         lastCollect = .distantPast
     }
 

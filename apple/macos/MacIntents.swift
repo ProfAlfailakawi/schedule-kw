@@ -14,12 +14,65 @@ enum IntentRoute {
     static let changes = "scheduleChanges"
 }
 
+/// A section asked for by Siri or Shortcuts, waiting for the window and the signed-in shell.
+///
+/// An intent cannot open a SwiftUI window itself. It leaves the route here; the menu-bar label (alive
+/// while the app runs with no window) reopens the main window, and the window opens the section as
+/// soon as the shell knows the role (at once, or after a cold launch once the page has signed in).
+@MainActor
+final class MacIntentRouter: ObservableObject {
+    static let shared = MacIntentRouter()
+
+    @Published private(set) var pending: String?
+    /// Bumped on every request, so the same route asked twice still reopens a closed window.
+    @Published private(set) var windowRequests = 0
+
+    func request(_ id: String) {
+        pending = id
+        windowRequests &+= 1
+        NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+
+    /// The waiting route, once: nil when none waits.
+    func take() -> String? {
+        defer { pending = nil }
+        return pending
+    }
+}
+
 @MainActor
 private enum MacIntentWindow {
-    /// The app is already in front for a foreground intent; open the section once the shell knows the role.
-    static func show(_ id: String) {
-        NSApplication.shared.activate(ignoringOtherApps: true)
-        if ShellModel.shared.signedIn { ShellModel.shared.open(id) }
+    static func show(_ id: String) { MacIntentRouter.shared.request(id) }
+}
+
+/// On the menu-bar label: reopens the main window when an intent asks for a section.
+struct MacReopensWindowForIntents: ViewModifier {
+    @ObservedObject private var router = MacIntentRouter.shared
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+        content.onChange(of: router.windowRequests) { _ in
+            openWindow(id: ScheduleMacApp.mainWindowID)
+            NSApplication.shared.activate(ignoringOtherApps: true)
+        }
+    }
+}
+
+/// On the main window: opens the waiting section once the shell is signed in.
+struct MacOpensPendingRoute: ViewModifier {
+    @ObservedObject var model: ShellModel
+    @ObservedObject private var router = MacIntentRouter.shared
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear(perform: apply)
+            .onChange(of: router.windowRequests) { _ in apply() }
+            .onChange(of: model.signedIn) { _ in apply() }
+    }
+
+    private func apply() {
+        guard model.signedIn, router.pending != nil, let id = router.take() else { return }
+        model.open(id)
     }
 }
 

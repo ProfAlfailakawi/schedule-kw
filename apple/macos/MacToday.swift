@@ -272,5 +272,6 @@ struct MacMenuBarLabel: View {
             .accessibilityLabel(line.map { "محاضرات اليوم في SCHEDULE، \($0)" } ?? "محاضرات اليوم في SCHEDULE")
         }
         .task(id: session.identity ?? "-") { await today.load() }
+        .modifier(MacReopensWindowForIntents())
     }
 }
