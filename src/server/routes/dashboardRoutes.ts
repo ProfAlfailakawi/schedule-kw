@@ -14,8 +14,9 @@ import { DAY_FLAGS, DAY_LABELS, parseNaturalQuery } from "../../utils/naturalQue
 import { expandScopeSections } from "../readScope";
 import { AR, countOf } from "../../utils/arabicCount";
 import { withVisitingSuffix } from "../../utils/visitingText";
-import { formatScheduleTimeRange } from "../../utils/scheduleTime";
+import { formatScheduleTimeRange, normalizeClock } from "../../utils/scheduleTime";
 import { kuwaitClock } from "../../utils/roomNow";
+import { DAY_KEYS } from "../../utils/scheduleRegulations";
 import { type AuthenticatedRequest, requireAnyPermission, requireAuth } from "../core/auth";
 import { academicStartYear } from "../core/hallBarter";
 import { sortArabicNamed, sortCoursesByName, sortTermsNewestServer, verifiedRoomKey } from "../core/ordering";
@@ -105,9 +106,20 @@ app.get("/api/dashboard", requireAuth, async (req: AuthenticatedRequest, res: Re
    * reader trusts is the one that is wrong. A coordinator's view is unchanged.
    */
   const finalIds = readsFinalSchedulesOnly(req) ? new Set(latestScopedSchedules.map(row => Number(row.id))) : null;
-  const visibleTableRows = req.user.IsAdminUser
-    ? daySchedules
-    : daySchedules.filter(row => assignedSectionIds.has(Number(row.AdSectionId)) && (!finalIds || finalIds.has(Number(row.id))));
+  /* قاعدةٌ واحدة لما يراه القارئ من صفوف يومٍ ما: «اليوم» هنا، و«الغد» لسماء الليل تحتها. */
+  const visibleToReader = (row: FSchedule) => req.user.IsAdminUser
+    || (assignedSectionIds.has(Number(row.AdSectionId)) && (!finalIds || finalIds.has(Number(row.id))));
+  const visibleTableRows = daySchedules.filter(visibleToReader);
+  /* الغد (سماء الليل في الرئيسية بعد الثامنة مساءً): يومُ الكويت التالي بالقاعدة نفسها. الخميس يليه الجمعة
+     والجمعة يليها السبت — عطلةٌ بلا محاضرات — والسبت يليه الأحد. */
+  const tomorrowKey = DAY_KEYS[(weekday + 1) % 7] as (typeof DAY_KEYS)[number] | undefined;
+  const tomorrowRows = tomorrowKey
+    ? latestTermSchedules
+        .filter(row => Boolean(row[tomorrowKey]) && visibleToReader(row))
+        /* «أول» محاضرة: بالساعة المطبّعة (08:00 قبل 10:00 ولو خُزّنت «8:00» أو «08:00:00»). */
+        .sort((a, b) => normalizeClock(a.fstarttime).localeCompare(normalizeClock(b.fstarttime)))
+    : [];
+  const tomorrowFirst = tomorrowRows[0];
   const instructorIds = new Set(latestScopedSchedules.map(row => row.AdInstructorId));
   const coursesById = new Map(allCourses.map(course => [course.AdCourseId, course]));
   const instructorsById = new Map(allInstructors.map(instructor => [instructor.AdInstructorId, instructor]));
@@ -232,6 +244,18 @@ app.get("/api/dashboard", requireAuth, async (req: AuthenticatedRequest, res: Re
     // design — so the screen is told plainly, instead of stamping today's date
     // on another day's lectures.
     weekend,
+    // Kuwait's next day, for the home sky after 20:00: its first lecture in the same rows and scope as
+    // `today` (course and time only), or null — always null when tomorrow is Friday or Saturday.
+    tomorrow: {
+      weekend: !tomorrowKey,
+      count: tomorrowRows.length,
+      first: tomorrowFirst ? {
+        startTime: normalizeClock(tomorrowFirst.fstarttime),
+        endTime: normalizeClock(tomorrowFirst.fendtime),
+        courseCode: coursesById.get(tomorrowFirst.AdCourseId)?.CourseCode || "",
+        courseName: coursesById.get(tomorrowFirst.AdCourseId)?.CourseName || tomorrowFirst.AdCourseName || "",
+      } : null,
+    },
     // Legacy CountSchedule: admin = all rows for the selected day; non-admin = all scoped rows in latest term.
     dashboardTotal: req.user.IsAdminUser ? daySchedules.length : latestScopedSchedules.length,
     today: visibleTableRows.map(row => ({
