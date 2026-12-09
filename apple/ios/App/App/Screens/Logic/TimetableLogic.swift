@@ -642,4 +642,15 @@ enum TabsSide {
     static func onSide(visible: Bool, inWindow: Bool, width: Double, height: Double) -> Bool {
         visible && inWindow && width > 0 && height > 0 && height > width
     }
+
+    /// While the rail bar is shown the web view starts below it, never under it: a transparent bar still takes
+    /// every tap across its frame. Hidden bar = the slot keeps the edges it asked for (unchanged).
+    static func ignoresTop(requested: Bool, railShown: Bool) -> Bool { requested && !railShown }
+
+    /// The page's own hook (`html[data-duo-rail="1"]`): its CSS drops the Duo top-safe padding under it,
+    /// so the gap below the bar is not doubled.
+    static func railScript(_ shown: Bool) -> String {
+        shown ? "document.documentElement.setAttribute('data-duo-rail','1')"
+              : "document.documentElement.removeAttribute('data-duo-rail')"
+    }
 }

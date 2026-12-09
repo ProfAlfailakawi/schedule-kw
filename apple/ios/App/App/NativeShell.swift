@@ -61,6 +61,12 @@ final class ShellModel: ObservableObject {
     /// iPhone Duo closed: the system sets the tabs down the side (set by the web slot from the real tab bar).
     /// Web-first tab roots read it to keep the rail's top capsule there, and only there.
     @Published var tabsOnSide = false
+    /// The Duo-closed rail bar is on screen above the selected web tab (set by `WebTabRail`).
+    @Published private(set) var duoRailShown = false
+    func setDuoRail(_ on: Bool) {
+        if duoRailShown != on { duoRailShown = on }
+        run(TabsSide.railScript(on))
+    }
     /// Actions asked for before the web navigation existed (Siri, a widget, Spotlight on a cold start).
     private var pending: [() -> Void] = []
     private var savedDestinations: [String] = []
@@ -119,6 +125,7 @@ final class ShellModel: ObservableObject {
         if let kind = dict["kind"] as? String {
             if kind == "ready" {
                 if !pageReady { pageReady = true }
+                if duoRailShown { run(TabsSide.railScript(true)) }  // a reloaded page gets the hook again
                 // A page load can change who the (same) session cookie belongs to: the demo's role switcher
                 // reloads the page. Ask the server again so the native screens never keep the previous role.
                 Task { @MainActor in
@@ -470,6 +477,18 @@ private func selectionHaptic() {
 /// Web-first tab roots (owner, Dec 9 2026): the page fills the tab. On iPhone Duo closed (tabs down the side) the rail's
 /// top capsule stays, exactly where a native screen's toolbar used to put it; everywhere else the bar stays hidden, so
 /// nothing native sits over the page and there is no second header.
+/// The web slot's safe-area edges. While the Duo-closed rail bar is shown the page never runs under the top edge,
+/// so it starts below the bar (`TabsSide.ignoresTop`); otherwise the slot keeps the edges it asked for.
+struct WebSlotEdges: ViewModifier {
+    let edges: Edge.Set
+    @ObservedObject private var shell = ShellModel.shared
+    func body(content: Content) -> some View {
+        var e = edges
+        if !TabsSide.ignoresTop(requested: e.contains(.top), railShown: shell.duoRailShown) { e.remove(.top) }
+        return content.ignoresSafeArea(edges: e)
+    }
+}
+
 struct WebTabRail<Buttons: View>: ViewModifier {
     let active: Bool
     /// Read again on every change of the shell: the bar shows only when at least one button will be drawn,
@@ -492,8 +511,11 @@ struct WebTabRail<Buttons: View>: ViewModifier {
                     .toolbar(show ? .visible : .hidden, for: .navigationBar)
                     .toolbarBackground(.hidden, for: .navigationBar)
             }
+            .onAppear { shell.setDuoRail(show) }
+            .onChange(of: show) { on in shell.setDuoRail(on) }
         } else {
             content
+                .onAppear { shell.setDuoRail(false) }
         }
     }
 }
@@ -558,7 +580,7 @@ struct TabContent: View {
             }
         } else {
             WebSlot(placement: .tabs, stopsAtBottomBar: true)
-                .ignoresSafeArea(edges: [.top, .bottom])
+                .modifier(WebSlotEdges(edges: [.top, .bottom]))
                 .modifier(WebTabRail { ScheduleRailButtons(model: model) })
         }
     }

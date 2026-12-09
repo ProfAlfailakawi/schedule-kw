@@ -14,6 +14,15 @@ final class ScheduleLogicTests: XCTestCase {
         XCTAssertFalse(TabsSide.onSide(visible: true, inWindow: true, width: 90, height: 90), "square: no evidence")
     }
 
+    /// Rail shown: the page sits below the bar and is told so; rail hidden: nothing changes.
+    func testDuoRailInsetsThePageAndMarksIt() {
+        XCTAssertFalse(TabsSide.ignoresTop(requested: true, railShown: true), "never under the bar")
+        XCTAssertTrue(TabsSide.ignoresTop(requested: true, railShown: false), "hidden bar: unchanged")
+        XCTAssertFalse(TabsSide.ignoresTop(requested: false, railShown: false))
+        XCTAssertEqual(TabsSide.railScript(true), "document.documentElement.setAttribute('data-duo-rail','1')")
+        XCTAssertEqual(TabsSide.railScript(false), "document.documentElement.removeAttribute('data-duo-rail')")
+    }
+
     private func dec<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
         try JSONDecoder().decode(type, from: Data(json.utf8))
     }
