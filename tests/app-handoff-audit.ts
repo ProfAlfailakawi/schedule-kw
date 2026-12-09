@@ -12,7 +12,7 @@ import express from "express";
 import type { AddressInfo } from "node:net";
 import { createHash, randomBytes } from "node:crypto";
 import { Repository } from "../src/db/repository";
-import { registerAppHandoffRoutes } from "../src/server/appHandoff";
+import { appBannerMeta, registerAppHandoffRoutes } from "../src/server/appHandoff";
 
 let passed = 0, failed = 0;
 const check = (ok: boolean, label: string, extra?: unknown) => {
@@ -94,6 +94,9 @@ async function main() {
   const rootAasa = await get("/apple-app-site-association");
   check(rootAasa.status === 200 && (rootAasa.headers.get("content-type") || "").startsWith("application/json") && JSON.stringify(await rootAasa.json().catch(() => null)) === JSON.stringify(aasa), "H6 AASA: الملف نفسه في الجذر");
   check(/apple-itunes-app" content="app-id=6834584330"/.test(fs.readFileSync("src/server/seatTeamPage.ts", "utf8")), "H6 شارة التطبيق في صفحة البطاقة");
+  for (const f of ["index.html", "public/landing/index.html"]) {
+    check(fs.readFileSync(f, "utf8").includes(appBannerMeta), `H6 شارة التطبيق في ${f}`);
+  }
   server.close();
 
   const read = (f: string) => fs.readFileSync(f, "utf8");

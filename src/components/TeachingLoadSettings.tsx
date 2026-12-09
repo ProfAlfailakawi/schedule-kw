@@ -5,6 +5,7 @@ import { ExceptionBadge, HoursInput, LoadExceptionEditor, LoadMeter } from "./Lo
 import { evaluateTeachingLoad, emptyTeachingLoadConfig, hasLoadOverride, hoursLabel, loadTermContext, MAX_ACADEMIC_RANKS, MAX_OVERTIME_HOURS, teachingLoadProblem } from "../utils/teachingLoad";
 import { compareArabic } from "../utils/arabicText";
 import type { AcademicRank, TeachingLoadAssignment, TeachingLoadConfig } from "../types";
+import { hapticError, hapticSuccess } from "../utils/nativeHaptics";
 
 type Member = { id: number; name: string; retired: boolean; hours: number };
 type TermOption = { id: number; name: string };
@@ -109,7 +110,9 @@ export default function TeachingLoadSettings({ header, demoReadOnly = false }: {
       setConfig(data.config);
       setSaved(JSON.stringify(data.config));
       setNotice({ text: "حُفظت إعدادات النصاب.", type: "success" });
+      hapticSuccess();
     } catch (error: any) {
+      hapticError();
       setNotice({ text: error.message || "تعذّر حفظ إعدادات النصاب", type: "error" });
     } finally {
       setBusy(false);

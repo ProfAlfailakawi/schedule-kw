@@ -65,7 +65,7 @@ export function appleAppSiteAssociation() {
   };
 }
 
-/** شارةُ تطبيق Safari الذكيّة لصفحات البطاقة والدعوة فقط. */
+/** شارةُ تطبيق Safari الذكيّة: في صفحة البطاقة والدعوة، وفي الرئيسية (index.html) وصفحة التعريف (public/landing). تُفحص كلها في tests/app-handoff-audit.ts. */
 export const appBannerMeta = `<meta name="apple-itunes-app" content="app-id=${APP_STORE_ID}">`;
 
 export function registerAppHandoffRoutes(app: Express): void {

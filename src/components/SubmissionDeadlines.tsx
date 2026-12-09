@@ -38,6 +38,7 @@ import { currentTermId, termHasEnded, termPhase } from "../utils/termSequence";
 import StudentPhasesBlock from "./StudentPhasesBlock";
 import { hasStudentPhases, readStudentPhase } from "../utils/termStudentPhases";
 import type { AdTerm, ScheduleApprovalStatus } from "../types";
+import { hapticError, hapticSuccess } from "../utils/nativeHaptics";
 
 /** سطرُ قسمٍ كما يصل من الوارد (/api/approvals/inbox). */
 export interface DeadlineRow {
@@ -401,8 +402,9 @@ export default function SubmissionDeadlines({ terms, termId, onTermChange, rows,
       await request("/api/approvals/deadline", { termId, deadline: value });
       setEditing(false);
       setMessage(value ? `ثُبّت آخر موعد: ${deadlineDateLong(value)} — ظاهرٌ لكل الأقسام.` : "رُفع موعد التسليم.");
+      hapticSuccess();
       onChanged();
-    } catch (e: any) { setError(e.message); }
+    } catch (e: any) { hapticError(); setError(e.message); }
     finally { setBusy(null); }
   };
 
@@ -411,9 +413,9 @@ export default function SubmissionDeadlines({ terms, termId, onTermChange, rows,
     try {
       const data = await request("/api/approvals/extensions", { termId, ...body });
       const failed = (data.results || []).find((row: any) => !row.ok && !row.unchanged);
-      if (failed) setError(`${failed.sectionName}: ${failed.error}`); else setMessage(done);
+      if (failed) { hapticError(); setError(`${failed.sectionName}: ${failed.error}`); } else { hapticSuccess(); setMessage(done); }
       onChanged();
-    } catch (e: any) { setError(e.message); }
+    } catch (e: any) { hapticError(); setError(e.message); }
     finally { setBusy(null); }
   };
 
