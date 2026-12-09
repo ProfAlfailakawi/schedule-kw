@@ -46,18 +46,41 @@ struct NativeNotificationsSheet: View {
     @ViewBuilder
     private func content(_ d: NotificationsData) -> some View {
         let seen = seenSet(d)
-        let items = NotificationLogic.sorted(d.items)
-        if items.isEmpty {
-            KitEmptyView(symbol: "bell.slash", title: "لا إشعارات", message: "كل شيء على ما يرام الآن.")
+        let groups = NotificationLogic.groups(d.items)
+        if groups.isEmpty {
+            KitEmptyView(symbol: "checkmark.circle", title: "لا إشعارات", message: "كل شيءٍ على ما يرام — لا إشعارات.")
         } else {
             List {
-                if let term = d.termName, !term.isEmpty {
-                    Section {} header: { Text(term) }
+                // The web panel's header: what waits for this person, then the term it reads.
+                Section {
+                    HStack(spacing: 10) {
+                        Image(systemName: groups.first?.id == "mine" ? "bolt.circle.fill" : "checkmark.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(groups.first?.id == "mine" ? KitTheme.warning : KitTheme.success)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(NotificationLogic.mineSummary(d.items)).font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
+                            if let term = d.termName, !term.isEmpty { Text(term).font(.caption).foregroundStyle(KitTheme.textSecondary) }
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .listRowBackground(KitTheme.surface)
                 }
-                ForEach(items) { item in
-                    Button { open(item, d) } label: { NotificationRow(item: item, unread: !NotificationLogic.isSeen(item, seen: seen)) }
-                        .buttonStyle(.plain)
-                        .listRowBackground(KitTheme.surface)
+                ForEach(groups) { group in
+                    Section {
+                        ForEach(group.items) { item in
+                            Button { open(item, d) } label: { NotificationRow(item: item, unread: !NotificationLogic.isSeen(item, seen: seen)) }
+                                .buttonStyle(.plain)
+                                .listRowBackground(KitTheme.surface)
+                        }
+                    } header: {
+                        HStack(spacing: 6) {
+                            Text(group.label)
+                            Text("\(group.items.count)").monospacedDigit()
+                                .padding(.horizontal, 7).padding(.vertical, 1)
+                                .background(Capsule().fill(KitTheme.textSecondary.opacity(0.15)))
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
                 }
             }
             .scrollContentBackground(.hidden)
@@ -83,7 +106,11 @@ struct NativeNotificationsSheet: View {
         guard let view = item.view, !view.isEmpty else { return }
         let target = model.resolve(view)
         dismiss()
-        if target.tab != nil || target.menu != nil { model.open(view) } else { model.openWebBell() }
+        if target.tab != nil || target.menu != nil {
+            // As the web bell does: the screen opens on the notification's own department and term.
+            model.prepareWeb(WebHandoff.notifyFocus(item))
+            model.open(view)
+        } else { model.openWebBell() }
     }
 }
 
@@ -111,10 +138,18 @@ struct NotificationRow: View {
                 HStack(spacing: 6) {
                     let label = NotificationLogic.toneLabel(item.tone)
                     if !label.isEmpty { KitChip(text: label, tint: tint) }
-                    if let at = item.at, at.count >= 10 { Text(String(at.prefix(10))).font(.caption2.monospacedDigit()).foregroundStyle(KitTheme.textSecondary) }
+                    // «قبل ٥ دقائق» refreshes itself while the sheet is open.
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        let when = NotificationLogic.relativeTime(item.at, now: context.date)
+                        if !when.isEmpty { Text(when).font(.caption2.monospacedDigit()).foregroundStyle(KitTheme.textSecondary) }
+                    }
                 }
             }
             Spacer(minLength: 0)
+            if let view = item.view, !view.isEmpty {
+                Image(systemName: "chevron.forward").font(.caption).foregroundStyle(KitTheme.textSecondary)
+                    .accessibilityHidden(true)
+            }
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
@@ -211,14 +246,15 @@ struct NativeSearchSheet: View {
         }
     }
 
-    /// A hit opens the native timetable with that text already in its search field (or the web, for roles without one).
+    /// A hit opens the web timetable with that text already in its quick search (or the web search, for roles without one).
     private func open(_ hit: SearchHit) {
         KitHaptics.select()
-        let target = model.resolve(SearchLogic.destination(kind: hit.kind))
+        let destination = SearchLogic.destination(kind: hit.kind)
+        let target = model.resolve(destination)
         dismiss()
         if target.tab != nil || target.menu != nil {
-            NativeRouter.shared.timetableQuery = hit.title
-            model.open(SearchLogic.destination(kind: hit.kind))
+            model.prepareWeb(WebHandoff.timetableSearch(hit.title))
+            model.open(destination)
         } else { model.search(for: hit.title) }
     }
 }

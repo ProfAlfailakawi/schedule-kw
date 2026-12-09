@@ -4,6 +4,7 @@ import SwiftUI
 
 struct NativeHomeScreen: View {
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Stat cards sit side by side; at the accessibility text sizes they stack one under the other so no figure or label is cut.
     private var statColumns: [GridItem] {
         typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 150), spacing: KitTheme.Space.m)]
@@ -15,7 +16,9 @@ struct NativeHomeScreen: View {
     @ObservedObject private var me = ScheduleNative.me
     @StateObject private var dash = KitResource<DashboardData>()
     @StateObject private var pulse = KitResource<LivingPulse>()
+    @StateObject private var overview = KitResource<IntelligenceOverview>()
     @State private var termOverride: Int?
+    @State private var attentionOpen = false
 
     var body: some View {
         NativeNav(embedded: embedded) {
@@ -49,10 +52,14 @@ struct NativeHomeScreen: View {
             try await ScheduleNative.service.dashboard(termId: term)
         }
         if me.value?.canManageSchedule == true {
+            // The two enrichment reads the web home makes for a manager: each optional, neither blanks the screen.
             async let living: () = pulse.load(key: "pulse:\(term ?? 0)", store: store, force: force) {
                 try await ScheduleNative.service.pulse(termId: term)
             }
-            _ = await (main, living)
+            async let facts: () = overview.load(key: "overview:\(term ?? 0)", store: store, force: force) {
+                try await ScheduleNative.service.overview(termId: term)
+            }
+            _ = await (main, living, facts)
         } else { await main }
     }
 
@@ -62,21 +69,27 @@ struct NativeHomeScreen: View {
     private func content(_ d: DashboardData) -> some View {
         let personal = d.workspace?.mode == "personal"
         let rows: [DashboardData.TodayRow] = personal ? (d.workspace?.personalToday ?? []) : (d.today ?? [])
+        let termEmpty = d.home?.empty == true
         VStack(alignment: .leading, spacing: KitTheme.Space.l) {
             header(d)
             termNotice(d)
-            if me.value?.canManageSchedule == true, d.home?.empty != true { decisionCard }
-            TodayHero(dayName: d.dayName ?? "", weekend: d.weekend == true, rows: rows, total: d.dashboardTotal ?? rows.count, personal: personal)
-                .kitReveal()
+            if me.value?.canManageSchedule == true, !termEmpty { decisionCard }
+            Button { KitHaptics.select(); model.open("schedules") } label: {
+                TodayHero(dayName: d.dayName ?? "", weekend: d.weekend == true, rows: rows, total: d.dashboardTotal ?? rows.count, personal: personal)
+            }
+            .buttonStyle(KitPress())
+            .accessibilityHint("يفتح الجدول الدراسي")
+            .kitReveal()
+            if !termEmpty { signals(d, rows: rows) }
+            if !termEmpty, d.weekend != true { dayStrip(rows) }
             if !rows.isEmpty { todayList(rows, personal: personal) }
+            if !termEmpty { healthRibbon(d.workspace) }
             metrics(d)
-            if let ws = d.workspace, d.home?.empty != true { workspace(ws, previous: d.previous) }
+            if !termEmpty { compareNote(d) }
+            if let ws = d.workspace, !termEmpty { workspace(ws, previous: d.previous, history: d.history ?? []) }
             if let history = d.history, history.count > 1 { trend(history) }
             shortcuts
-            Text("الرسوم الحيّة والافتتاحية اليومية ولوحات القرار الكاملة تبقى في الويب.")
-                .font(.footnote).foregroundStyle(KitTheme.textSecondary)
-            Button { openWeb() } label: { Label("افتح الرئيسية في الويب", systemImage: "safari") }
-                .buttonStyle(.bordered).tint(KitTheme.accent)
+            webBoards
         }
     }
 
@@ -86,6 +99,7 @@ struct NativeHomeScreen: View {
             Text(hour < 12 ? "صباح الخير" : "مساء الخير").font(.subheadline).foregroundStyle(KitTheme.textSecondary)
             if let name = me.value?.user?.Name, !name.isEmpty { Text(name).font(KitTheme.title()) }
             HStack(spacing: 6) {
+                KitChip(text: HomeLogic.dateLabel(), tint: KitTheme.textSecondary)
                 if let role = me.value?.role?.label { KitChip(text: role) }
                 if let term = d.latestTermName, !term.isEmpty { KitChip(text: term, tint: KitTheme.info) }
                 if me.value?.user?.IsDemo == true { KitChip(text: "بيئة تجريبية", tint: KitTheme.warning) }
@@ -146,26 +160,261 @@ struct NativeHomeScreen: View {
                     Text(primary?.detail ?? "لا توجد أمور تتطلب قراراً في القراءة الحالية.")
                         .font(.subheadline).foregroundStyle(KitTheme.textSecondary).fixedSize(horizontal: false, vertical: true)
                 }
-                if items.count > 1 {
-                    ForEach(items.dropFirst().prefix(2)) { item in
-                        Label(item.title ?? "", systemImage: "circle.fill").font(.footnote).foregroundStyle(KitTheme.textSecondary)
-                            .labelStyle(DotLabel())
+                if primary != nil {
+                    Button { KitHaptics.select(); model.open("schedules") } label: {
+                        Label("معالجة", systemImage: "arrow.backward.circle")
                     }
+                    .font(.footnote.weight(.semibold)).buttonStyle(.bordered).tint(tone).controlSize(.small)
+                    .accessibilityLabel("معالجة: \(primary?.title ?? "")")
+                    .padding(.top, 2)
                 }
             }
             Spacer(minLength: 0)
-            if let health = pulse.value?.pulse?.health?.score {
-                VStack(spacing: 0) {
-                    Text("\(health)").font(KitTheme.number(.title3)).foregroundStyle(tone)
-                    Text("الصحة").font(.caption2).foregroundStyle(KitTheme.textSecondary)
+            VStack(alignment: .trailing, spacing: 6) {
+                if let health = pulse.value?.pulse?.health?.score {
+                    VStack(spacing: 0) {
+                        Text("\(health)").font(KitTheme.number(.title3)).foregroundStyle(tone)
+                        Text("الصحة").font(.caption2).foregroundStyle(KitTheme.textSecondary)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
-                .accessibilityElement(children: .combine)
+                if min(3, items.count) > 1 {
+                    Text("\(min(3, items.count))").font(.caption.weight(.bold).monospacedDigit())
+                        .foregroundStyle(.white).frame(minWidth: 22, minHeight: 22)
+                        .background(Circle().fill(tone))
+                        .accessibilityLabel("\(min(3, items.count)) أمور تستحق الانتباه")
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .kitCard()
         .overlay(alignment: .leading) { Rectangle().fill(tone).frame(width: 3).clipShape(RoundedRectangle(cornerRadius: 2)) }
         .kitReveal(delay: 0.03)
+        if items.count > 1 { attentionList(items) }
+    }
+
+    /// «يحتاج انتباهك»: the next two matters, each with «معالجة», and «عرض الكل» when there are more (the web's list).
+    private func attentionList(_ items: [LivingPulse.Item]) -> some View {
+        let shown = Array(items.prefix(3).dropFirst())
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                KitHaptics.select()
+                withAnimation(KitMotion.animation(.easeInOut(duration: 0.25), reduce: reduceMotion)) { attentionOpen.toggle() }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.shield").foregroundStyle(KitTheme.warning)
+                    Text("يحتاج انتباهك").font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
+                    Text("\(items.count - 1) إضافية").font(.caption).foregroundStyle(KitTheme.textSecondary)
+                    Spacer()
+                    Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(KitTheme.textSecondary)
+                        .rotationEffect(.degrees(attentionOpen ? 180 : 0))
+                }
+                .padding(KitTheme.Space.m)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(attentionOpen ? "مفتوحة" : "مطوية")
+            if attentionOpen {
+                ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
+                    Divider().overlay(KitTheme.separator)
+                    HStack(alignment: .top, spacing: 10) {
+                        Text("\(index + 2)").font(.caption.weight(.bold).monospacedDigit())
+                            .foregroundStyle(.white).frame(width: 22, height: 22)
+                            .background(Circle().fill(item.tone == .critical ? KitTheme.danger : item.tone == .warning ? KitTheme.warning : KitTheme.info))
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.title ?? "").font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
+                            if let detail = item.detail, !detail.isEmpty {
+                                Text(detail).font(.caption).foregroundStyle(KitTheme.textSecondary).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        Button { KitHaptics.select(); model.open("schedules") } label: { Image(systemName: "arrow.backward.circle") }
+                            .font(.title3).foregroundStyle(KitTheme.accent)
+                            .accessibilityLabel("معالجة: \(item.title ?? "")")
+                    }
+                    .padding(.horizontal, KitTheme.Space.m).padding(.vertical, 10)
+                }
+                if items.count > 3 {
+                    Divider().overlay(KitTheme.separator)
+                    Button { KitHaptics.select(); model.open("intelligence") } label: {
+                        Text("عرض الكل · \(items.count)").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 10)
+                    }
+                    .foregroundStyle(KitTheme.accent)
+                }
+            }
+        }
+        .kitCard(padding: 0)
+    }
+
+    // MARK: Readiness signals (the web's «مؤشرات الجاهزية»)
+
+    @ViewBuilder
+    private func signals(_ d: DashboardData, rows: [DashboardData.TodayRow]) -> some View {
+        let manager = me.value?.canManageSchedule == true
+        let items = pulse.value?.pulse?.items?.filter { !($0.title ?? "").isEmpty } ?? []
+        let critical = manager ? items.filter { $0.tone == .critical }.count : 0
+        let peakRooms = d.workspace?.peakOccupiedRooms ?? 0
+        let gap = overview.value?.metrics?.avgInstructorGap
+        let ready = HomeLogic.percent(pulse.value?.pulse?.health?.quality)
+        let count = 1 + (critical > 0 ? 1 : 0) + (peakRooms > 0 ? 1 : 0) + (gap != nil ? 1 : 0) + (ready != nil ? 1 : 0)
+        if count > 1 {
+            LazyVGrid(columns: typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 104), spacing: KitTheme.Space.s)],
+                      spacing: KitTheme.Space.s) {
+                signal("محاضرات اليوم", "\(rows.count)")
+                if critical > 0 { signal("تعارضات حرجة", "\(critical)", tint: KitTheme.danger) }
+                if peakRooms > 0 { signal("قاعات مشغولة", "\(peakRooms)") }
+                if let gap { signal("متوسط الفراغ", HomeLogic.compactDuration(minutes: gap)) }
+                if let ready {
+                    VStack(spacing: 6) {
+                        NativeRing(percent: ready, tint: ready >= 85 ? KitTheme.success : ready < 30 ? KitTheme.danger : KitTheme.accent, label: "الجاهزية")
+                        Text("الجاهزية").font(.caption).foregroundStyle(KitTheme.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 96)
+                    .kitCard(padding: KitTheme.Space.s)
+                }
+            }
+            .kitReveal(delay: 0.05)
+        }
+    }
+
+    private func signal(_ title: String, _ value: String, tint: Color = KitTheme.textPrimary) -> some View {
+        VStack(spacing: 4) {
+            Text(value).font(KitTheme.number(.title2)).foregroundStyle(tint).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .contentTransition(.numericText())
+            Text(title).font(.caption).foregroundStyle(KitTheme.textSecondary).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, minHeight: 96)
+        .kitCard(padding: KitTheme.Space.s)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Today's shape, hour by hour (the web's day strip)
+
+    private func dayStrip(_ rows: [DashboardData.TodayRow]) -> some View {
+        let load = HomeLogic.hourLoad(rows)
+        let peak = max(1, load.map(\.count).max() ?? 1)
+        return TimelineView(.periodic(from: .now, by: 60)) { context in
+            let live = HomeLogic.liveHour(nowMinutes: TimetableLogic.kuwaitClock(context.date).minutes)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("\(rows.count)").font(KitTheme.number(.title2))
+                    Text("اليوم").font(.subheadline).foregroundStyle(KitTheme.textSecondary)
+                    Spacer()
+                    Text("ضغط اليوم على ساعاته").font(.caption).foregroundStyle(KitTheme.textSecondary)
+                }
+                HStack(alignment: .bottom, spacing: 4) {
+                    ForEach(load, id: \.hour) { slot in
+                        let now = slot.hour == live
+                        Button { KitHaptics.select(); model.open("schedules") } label: {
+                            VStack(spacing: 2) {
+                                Text(slot.count > 0 ? "\(slot.count)" : " ").font(.caption2.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(now ? KitTheme.accent : KitTheme.textSecondary)
+                                GeometryReader { g in
+                                    VStack(spacing: 0) {
+                                        Spacer(minLength: 0)
+                                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                            .fill(now ? KitTheme.accent : KitTheme.accent.opacity(slot.count > 0 ? 0.45 : 0.12))
+                                            .frame(height: max(3, g.size.height * CGFloat(slot.count) / CGFloat(peak)))
+                                    }
+                                }
+                                .frame(height: 56)
+                            }
+                            .overlay(alignment: .bottom) {
+                                if now { Capsule().fill(KitTheme.accent).frame(height: 2).offset(y: 4) }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityLabel(slot.count > 0 ? "\(String(format: "%02d:00", slot.hour)) — \(ArabicCount.countOf(slot.count, ArabicCount.lecture))" : "\(String(format: "%02d:00", slot.hour)) — لا محاضرات")
+                        .accessibilityValue(now ? "الآن" : "")
+                    }
+                }
+                .environment(\.layoutDirection, .rightToLeft)
+                HStack {
+                    ForEach([8, 11, 14, 17, 20], id: \.self) { h in
+                        Text(String(format: "%02d", h)).font(.caption2.monospacedDigit()).foregroundStyle(KitTheme.textSecondary)
+                        if h != 20 { Spacer() }
+                    }
+                }
+                .accessibilityHidden(true)
+                if rows.isEmpty {
+                    Label("لا محاضرات", systemImage: "checkmark.circle").font(.footnote).foregroundStyle(KitTheme.textSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .kitCard()
+        }
+    }
+
+    // MARK: The schedule's health (the web's «صحة الجدول»)
+
+    @ViewBuilder
+    private func healthRibbon(_ ws: DashboardData.Workspace?) -> some View {
+        let h = pulse.value?.pulse?.health
+        let loading = me.value?.canManageSchedule == true && h == nil && pulse.value == nil && { if case .loading = pulse.state { return true } else { return false } }()
+        if h != nil || loading {
+            let lines: [(String, Int?)] = [
+                ("جودة", HomeLogic.percent(h?.quality)),
+                ("مرونة", HomeLogic.percent(h?.resilience)),
+                ("عدالة", HomeLogic.percent(h?.fairness)),
+            ] + (ws.map { [("إشغال", Optional($0.roomOccupancyPeak ?? 0))] } ?? [])
+            VStack(alignment: .leading, spacing: 10) {
+                Label("صحة الجدول", systemImage: "checkmark.circle").font(.subheadline.weight(.semibold))
+                ForEach(lines, id: \.0) { label, value in
+                    HStack(spacing: 10) {
+                        Text(label).font(.footnote).foregroundStyle(KitTheme.textSecondary).frame(width: 52, alignment: .leading)
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(KitTheme.separator.opacity(0.6))
+                                if let value {
+                                    Capsule().fill(healthTint(value, occupancy: label == "إشغال"))
+                                        .frame(width: max(4, g.size.width * CGFloat(value) / 100))
+                                }
+                            }
+                        }
+                        .frame(height: 8)
+                        Text(value.map { "\($0)٪" } ?? "—").font(.footnote.weight(.semibold).monospacedDigit()).frame(minWidth: 40, alignment: .trailing)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("مؤشر \(label)")
+                    .accessibilityValue(value.map { "\($0) بالمئة" } ?? "قيد القراءة")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .kitCard()
+        }
+    }
+
+    private func healthTint(_ value: Int, occupancy: Bool) -> Color {
+        switch HomeLogic.healthTone(value, occupancy: occupancy) {
+        case "bad": return KitTheme.danger
+        case "good": return KitTheme.success
+        case "calm": return KitTheme.info
+        default: return KitTheme.warning
+        }
+    }
+
+    /// «الخط يغطي X ← Y · n فصول»: what the sparklines span.
+    @ViewBuilder
+    private func compareNote(_ d: DashboardData) -> some View {
+        if let h = d.history, h.count > 1, let first = h.first?.termName, let last = h.last?.termName {
+            Text("الخط يغطي \(first) ← \(last) · \(ArabicCount.countOf(h.count, ArabicCount.term))")
+                .font(.caption).foregroundStyle(KitTheme.textSecondary)
+        } else if let prev = d.previous?.termName, !prev.isEmpty {
+            Text("المقارنة مع \(prev)").font(.caption).foregroundStyle(KitTheme.textSecondary)
+        }
+    }
+
+    /// What stays on the web home: the live boards, the opening and the decision cards — one tap away.
+    private var webBoards: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("في الرئيسية على الويب أيضاً: الحرم الحي، الإنذار المبكر للفصل، نبض القاعات، فيلم الفصل وبصمة القسم، وافتتاحية اليوم.")
+                .font(.footnote).foregroundStyle(KitTheme.textSecondary).fixedSize(horizontal: false, vertical: true)
+            Button { openWeb() } label: { Label("افتح الرئيسية في الويب", systemImage: "safari") }
+                .buttonStyle(.bordered).tint(KitTheme.accent)
+        }
     }
 
     // MARK: Today's lectures
@@ -198,14 +447,18 @@ struct NativeHomeScreen: View {
             NativeSectionHeader(title: "النظام في أرقام")
             LazyVGrid(columns: statColumns, spacing: KitTheme.Space.m) {
                 NativeStatTile(title: "مقرر", value: m.courses, symbol: "books.vertical")
-                NativeStatTile(title: "موعد", value: m.schedules, symbol: "calendar")
+                NativeStatTile(title: "موعد", value: m.schedules, symbol: "calendar",
+                               delta: HomeLogic.delta(m.schedules, d.previous?.schedules),
+                               series: (d.history ?? []).map(\.schedules), seriesLabel: "مواعيد آخر الفصول")
                 NativeStatTile(title: "فصل", value: m.terms, symbol: "calendar.badge.clock")
-                NativeStatTile(title: "عضو هيئة تدريس", value: m.instructors, symbol: "person.2")
+                NativeStatTile(title: "عضو هيئة تدريس", value: m.instructors, symbol: "person.2",
+                               delta: HomeLogic.delta(m.instructors, d.previous?.instructors),
+                               series: (d.history ?? []).map(\.instructors), seriesLabel: "أساتذة آخر الفصول")
             }
         }
     }
 
-    private func workspace(_ ws: DashboardData.Workspace, previous: DashboardData.TermPoint?) -> some View {
+    private func workspace(_ ws: DashboardData.Workspace, previous: DashboardData.TermPoint?, history: [DashboardData.TermPoint]) -> some View {
         let days = ws.weekdayLoad ?? []
         let maxDay = max(1, days.map(\.count).max() ?? 1)
         return VStack(alignment: .leading, spacing: KitTheme.Space.m) {
@@ -214,7 +467,8 @@ struct NativeHomeScreen: View {
                 NativeStatTile(title: "موعد", value: ws.activeSchedules ?? 0, symbol: "calendar",
                                delta: HomeLogic.delta(ws.activeSchedules ?? 0, previous?.schedules))
                 NativeStatTile(title: "قاعة", value: ws.uniqueRooms ?? 0, symbol: "building.2",
-                               delta: HomeLogic.delta(ws.uniqueRooms ?? 0, previous?.rooms))
+                               delta: HomeLogic.delta(ws.uniqueRooms ?? 0, previous?.rooms),
+                               series: history.map(\.rooms), seriesLabel: "قاعات آخر الفصول")
                 NativeStatTile(title: "أستاذ", value: ws.uniqueInstructors ?? 0, symbol: "person.2",
                                delta: HomeLogic.delta(ws.uniqueInstructors ?? 0, previous?.instructors))
                 if let peak = ws.roomOccupancyPeak {
@@ -297,15 +551,6 @@ struct NativeHomeScreen: View {
 }
 
 // MARK: - Pieces
-
-private struct DotLabel: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 6) {
-            configuration.icon.font(.system(size: 5))
-            configuration.title
-        }
-    }
-}
 
 struct TodayRowView: View {
     let row: DashboardData.TodayRow

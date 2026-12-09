@@ -171,6 +171,10 @@ final class ShellModel: ObservableObject {
         whenSignedIn { self.revealWeb(); self.run("window.__nativeShell && window.__nativeShell.searchFor(\(Self.quote(query)))") }
     }
 
+    /// Leaves in the page what the next destination should open on (a department, a quick search):
+    /// a script from `WebHandoff`, run before the destination is pressed.
+    func prepareWeb(_ script: String?) { if let script { run(script) } }
+
     func openDock(_ id: String) { run("window.__nativeShell && window.__nativeShell.dock(\(Self.quote(id)))") }
     func openMenuItem(_ id: String) { run("window.__nativeShell && window.__nativeShell.menu(\(Self.quote(id)))") }
 
