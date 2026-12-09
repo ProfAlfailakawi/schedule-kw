@@ -13,6 +13,7 @@ struct ScheduleMacApp: App {
     static let menuBarKey = "mac.menuBarToday"
     static let menuBarTimeKey = "mac.menuBarTime"
 
+    @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var appDelegate
     @StateObject private var model: ShellModel
     @AppStorage(ScheduleMacApp.menuBarKey) private var showsMenuBarToday = true
 
@@ -46,6 +47,18 @@ struct ScheduleMacApp: App {
             MacMenuBarLabel()
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+// MARK: - App delegate
+
+/// With the menu-bar extra on, the app keeps running after its window closes (the extra reopens the
+/// window, also for Siri). With it off nothing could reopen a closed window, so closing it quits the
+/// app: Siri then relaunches it and the requested section opens.
+final class MacAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        let menuBarOn = UserDefaults.standard.object(forKey: ScheduleMacApp.menuBarKey) as? Bool ?? true
+        return !menuBarOn
     }
 }
 
