@@ -456,7 +456,6 @@ struct TabsShell: View {
         TabView(selection: Binding(get: { selection }, set: choose)) {
             ForEach(model.tabs) { item in
                 TabContent(model: model, id: item.id)
-                    .modifier(AppQuickAccessTipModifier(hidden: model.nativeSheet != nil))
                     .tabItem { Label(item.label, systemImage: ShellSymbols.symbol(for: item.id)) }
                     .tag(item.id)
                     .badge(item.badge)
@@ -477,7 +476,6 @@ struct TabsShell: View {
                 morePath = [menu]
             }
         }
-        .onChange(of: selection) { tab in if tab == ShellScript.moreID { AppQuickAccessTipModifier.done() } }
     }
 
     private func choose(_ new: String) {
@@ -522,6 +520,9 @@ struct MoreView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                // The first-use hint is an ordinary row at the top of this list: it never covers a page,
+                // a bar, a button or the tab bar.
+                AppQuickAccessTipRow()
                 TodaySection(model: model)
                 ForEach(model.groups) { group in
                     Section(group.title) {
@@ -543,6 +544,10 @@ struct MoreView: View {
                 LiveToggleSection()
             }
             .navigationTitle("المزيد")
+            // Shown once (MaxDisplayCount 1), and done for good once the list has been seen. onAppear also
+            // covers an app that reopens with «المزيد» already selected, where no tab change fires.
+            .onAppear { AppQuickAccessTipRow.markSeen() }
+            .onDisappear { AppQuickAccessTipRow.done() }
             .navigationDestination(for: String.self) { id in
                 if let kind = NativeScreenKind.kind(for: id) {
                     NativeHost(placement: .stack, stopsAtBottomBar: true) { openWeb in
@@ -1112,44 +1117,39 @@ enum ShellMenu {
 
 // MARK: - First-use hint for «المزيد»
 //
-// The hint is an inline card inside a tab's own content, resting just above the tab bar with its
-// arrow towards it. It is not a popover: it never covers or dims the bar, never takes a touch meant
-// for it, and — not being a presentation — can never stand in the way of a `.sheet`. It is shown
-// once (`MaxDisplayCount(1)`), and is retired for good when closed or when «المزيد» is opened.
+// The hint is an inline row at the top of «المزيد»: it never covers a page, a bar, a button or the tab bar,
+// and — not being a presentation — can never stand in the way of a `.sheet`. It is shown once
+// (`MaxDisplayCount(1)`), and is retired for good when closed, tapped, or once the list has been seen.
 
 @available(iOS 17.0, *)
 private struct AppQuickAccessTip: Tip {
     var title: Text { Text("أقسام إضافية") }
-    var message: Text? { Text("بقية الشاشات والحساب في تبويب «المزيد».") }
+    var message: Text? { Text("هنا بقية الشاشات والحساب.") }
     var image: Image? { Image(systemName: "ellipsis.circle") }
     var options: [TipOption] { [Tips.MaxDisplayCount(1)] }
 }
 
-private struct AppQuickAccessTipModifier: ViewModifier {
-    /// A native sheet is up: the hint steps aside rather than sit behind it.
-    var hidden = false
+struct AppQuickAccessTipRow: View {
+    private static let seenKey = "AppQuickAccessTipSeen"
 
-    /// The hinted destination was opened (or the hint closed): never show it again.
-    static func done() {
-        if #available(iOS 17.0, *) { AppQuickAccessTip().invalidate(reason: .actionPerformed) }
+    var body: some View {
+        if #available(iOS 17.0, *) {
+            TipView(AppQuickAccessTip())
+                .onTapGesture { Self.done() }
+                .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
+                .listRowBackground(Color.clear)
+        }
     }
 
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 17.0, *) {
-            // The tab's content ends where the tab bar begins (its bottom safe area), so the card sits
-            // above the bar, on the side of the last tab («المزيد»: trailing).
-            content.overlay(alignment: .bottomTrailing) {
-                if !hidden {
-                    TipView(AppQuickAccessTip(), arrowEdge: .bottom)
-                        .tipBackground(.regularMaterial)
-                        .frame(maxWidth: 320)
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 8)
-                }
-            }
-        } else {
-            content
-        }
+    /// The list is on screen. If it was already seen in an earlier run (the app reopened with «المزيد»
+    /// selected), the hint is finished now; otherwise this first showing is its one display.
+    static func markSeen() {
+        if UserDefaults.standard.bool(forKey: seenKey) { done() }
+        UserDefaults.standard.set(true, forKey: seenKey)
+    }
+
+    /// Closed, tapped or seen: never show it again.
+    static func done() {
+        if #available(iOS 17.0, *) { AppQuickAccessTip().invalidate(reason: .actionPerformed) }
     }
 }

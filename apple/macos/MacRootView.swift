@@ -29,11 +29,19 @@ struct MacRootView: View {
         .environment(\.layoutDirection, .rightToLeft)
         .environment(\.locale, Locale(identifier: "ar-u-nu-latn"))
         .task {
-            // The sidebar card and the menu-bar extra keep up with the day.
+            // The sidebar card and the menu-bar extra keep up with the day. A reading from an earlier Kuwait
+            // day is never shown (MacToday.data), and this loop reads the new day within minutes.
             while !Task.isCancelled {
                 await MacToday.shared.load()
                 try? await Task.sleep(nanoseconds: 300 * 1_000_000_000)
             }
+        }
+        // A sleeping Mac's timers stop: read again as soon as it wakes, and when the calendar day changes.
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in
+            Task { await MacToday.shared.load(force: true) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            Task { await MacToday.shared.load(force: true) }
         }
     }
 }

@@ -9,11 +9,18 @@ import Foundation
 
 enum MacWebPolicy {
     static let appHost = "schedule-kw.com"
+    /// The exact hosts the site is served from. No other subdomain, no blanket Google or Firebase domains.
+    static let appHosts: Set<String> = [appHost, "www." + appHost]
 
-    /// The app's own host, or a subdomain of it. Nothing else: no blanket Google or Firebase domains.
     static func isAppHost(_ host: String?) -> Bool {
         guard let host = host?.lowercased(), !host.isEmpty else { return false }
-        return host == appHost || host.hasSuffix("." + appHost)
+        return appHosts.contains(host)
+    }
+
+    /// A message from the page (print) is answered only from the main frame of the window's own web view,
+    /// on the app's host over https: never from a frame inside the page, a popup or another origin.
+    static func acceptsMessage(isMainFrame: Bool, fromMainView: Bool, scheme: String, host: String?) -> Bool {
+        isMainFrame && fromMainView && scheme.lowercased() == "https" && isAppHost(host)
     }
 
     /// https on the app's host, without credentials in the address and on the default port.

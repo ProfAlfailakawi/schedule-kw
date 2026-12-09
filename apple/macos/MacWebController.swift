@@ -105,11 +105,16 @@ final class MacWebController: NSObject, ObservableObject {
         self.handoff = handoff
         controller.add(handoff, name: AppHandoffLogic.handlerName)
         // `window.print()` does nothing in a WKWebView on its own: hand it to the Mac's print panel.
-        let printer = PrintHandler { [weak self] view in self?.printPage(view) }
+        // Main frame only, and answered only for the main frame of this window's web view on the app's host.
+        let printer = PrintHandler { [weak self] sender in
+            guard let self, MacWebPolicy.acceptsMessage(isMainFrame: sender.isMainFrame, fromMainView: sender.view === self.webView,
+                                                        scheme: sender.scheme, host: sender.host) else { return }
+            self.printPage(self.webView)
+        }
         printHandler = printer
         controller.add(printer, name: PrintHandler.name)
         let js = "window.print = function () { try { window.webkit.messageHandlers.\(PrintHandler.name).postMessage(1); } catch (e) {} };"
-        controller.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        controller.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 
     // MARK: Driving the page
@@ -345,12 +350,14 @@ extension MacWebController: WKDownloadDelegate {
 
 private final class PrintHandler: NSObject, WKScriptMessageHandler {
     static let name = "nativePrint"
-    private let action: @MainActor (WKWebView?) -> Void
-    init(action: @escaping @MainActor (WKWebView?) -> Void) { self.action = action }
+    struct Sender { let view: WKWebView?; let isMainFrame: Bool; let scheme: String; let host: String }
+    private let action: @MainActor (Sender) -> Void
+    init(action: @escaping @MainActor (Sender) -> Void) { self.action = action }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        let view = message.webView
-        Task { @MainActor in action(view) }
+        let origin = message.frameInfo.securityOrigin
+        let sender = Sender(view: message.webView, isMainFrame: message.frameInfo.isMainFrame, scheme: origin.protocol, host: origin.host)
+        Task { @MainActor in action(sender) }
     }
 }
 

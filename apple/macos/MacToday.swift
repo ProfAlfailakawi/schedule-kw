@@ -11,11 +11,19 @@ import SwiftUI
 final class MacToday: ObservableObject {
     static let shared = MacToday()
 
-    @Published private(set) var data: DashboardData?
+    /// The reading, tagged with the Kuwait day it was read on.
+    @Published private var stored: (day: String, value: DashboardData)?
     @Published private(set) var failure: KitError?
     @Published private(set) var loading = false
     private var loadedAt: Date?
     private var loadedFor: String?
+
+    /// Today's reading only: one taken on an earlier Kuwait day (a Mac that slept overnight) is never shown,
+    /// so yesterday's lectures can never appear as the next one.
+    var data: DashboardData? {
+        guard let stored, stored.day == TimetableLogic.kuwaitDay(Date()) else { return nil }
+        return stored.value
+    }
 
     var signedIn: Bool { ScheduleNative.session.identity != nil }
     var personal: Bool { data?.workspace?.mode == "personal" }
@@ -29,8 +37,10 @@ final class MacToday: ObservableObject {
 
     func load(force: Bool = false) async {
         let who = ScheduleNative.session.identity
-        guard let who else { data = nil; failure = nil; loadedAt = nil; loadedFor = nil; return }
-        if who != loadedFor { data = nil; loadedAt = nil }
+        guard let who else { stored = nil; failure = nil; loadedAt = nil; loadedFor = nil; return }
+        if who != loadedFor { stored = nil; loadedAt = nil }
+        let day = TimetableLogic.kuwaitDay(Date())
+        if stored?.day != day { stored = nil; loadedAt = nil }   // a new day in Kuwait: read again now
         if !force, let loadedAt, Date().timeIntervalSince(loadedAt) < 120 { return }
         guard !loading else { return }
         loading = true
@@ -38,10 +48,10 @@ final class MacToday: ObservableObject {
         do {
             let fresh = try await ScheduleNative.service.dashboard(termId: nil)
             guard ScheduleNative.session.identity == who else { return }
-            data = fresh; failure = nil; loadedAt = Date(); loadedFor = who
+            stored = (day, fresh); failure = nil; loadedAt = Date(); loadedFor = who
         } catch let error as KitError where error != .cancelled {
             failure = error
-            if error == .unauthorized { data = nil }
+            if error == .unauthorized { stored = nil }
         } catch {}
     }
 }

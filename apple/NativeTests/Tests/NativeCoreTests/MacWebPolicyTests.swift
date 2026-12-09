@@ -10,6 +10,9 @@ final class MacWebPolicyTests: XCTestCase {
         XCTAssertTrue(MacWebPolicy.isAppHost("schedule-kw.com"))
         XCTAssertTrue(MacWebPolicy.isAppHost("WWW.Schedule-KW.com"))
         XCTAssertFalse(MacWebPolicy.isAppHost("evilschedule-kw.com"))
+        // Only the exact hosts the site uses, not any subdomain.
+        XCTAssertFalse(MacWebPolicy.isAppHost("uploads.schedule-kw.com"))
+        XCTAssertFalse(MacWebPolicy.isAppHost("a.www.schedule-kw.com"))
         XCTAssertFalse(MacWebPolicy.isAppHost("schedule-kw.com.evil.example"))
         XCTAssertFalse(MacWebPolicy.isAppHost("accounts.google.com"))
         XCTAssertFalse(MacWebPolicy.isAppHost("x.firebaseapp.com"))
@@ -145,5 +148,14 @@ final class MacWebPolicyTests: XCTestCase {
         XCTAssertEqual(MacWebPolicy.resolve("schedules", in: groups), "dashboard")
         XCTAssertEqual(MacWebPolicy.resolve("intelligence", in: groups), "dashboard")
         XCTAssertNil(MacWebPolicy.resolve("colleges", in: groups))
+    }
+
+    func testPrintMessagesOnlyFromTheWindowsOwnMainFrame() {
+        XCTAssertTrue(MacWebPolicy.acceptsMessage(isMainFrame: true, fromMainView: true, scheme: "https", host: "schedule-kw.com"))
+        XCTAssertFalse(MacWebPolicy.acceptsMessage(isMainFrame: false, fromMainView: true, scheme: "https", host: "schedule-kw.com"))
+        XCTAssertFalse(MacWebPolicy.acceptsMessage(isMainFrame: true, fromMainView: false, scheme: "https", host: "schedule-kw.com"))
+        XCTAssertFalse(MacWebPolicy.acceptsMessage(isMainFrame: true, fromMainView: true, scheme: "http", host: "schedule-kw.com"))
+        XCTAssertFalse(MacWebPolicy.acceptsMessage(isMainFrame: true, fromMainView: true, scheme: "https", host: "evil.example.com"))
+        XCTAssertFalse(MacWebPolicy.acceptsMessage(isMainFrame: true, fromMainView: true, scheme: "https", host: "x.schedule-kw.com"))
     }
 }
