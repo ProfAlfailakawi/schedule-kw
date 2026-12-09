@@ -75,6 +75,11 @@ struct ScheduleService {
         return try await api.get("/api/intelligence/living", query: q)
     }
 
+    func overview(termId: Int?) async throws -> IntelligenceOverview {
+        var q = ["home": "1"]; if let termId { q["termId"] = String(termId) }
+        return try await api.get("/api/intelligence/overview", query: q)
+    }
+
     func workspace(collegeId: Int, sectionId: Int, termId: Int) async throws -> ScheduleWorkspace {
         var q: [String: String] = [:]
         if collegeId > 0 { q["collegeId"] = String(collegeId) }
@@ -129,13 +134,15 @@ enum NativeScreenKind: String, CaseIterable {
     case home, timetable, changes, terms, colleges
 
     /// The web destination id (the dock's, or the menu's with its «page.» prefix).
+    ///
+    /// «الجدول الدراسي» (schedules) and «تغييرات الجدول» (scheduleChanges) are the web pages inside the
+    /// shell: the web is the authoring workspace and the line-by-line review, far richer than a native
+    /// reading of them (hybrid parity). Their native screens stay in the code (and in `-NativePreview`)
+    /// but no destination routes to them.
     static func kind(for id: String?) -> NativeScreenKind? {
-        guard let id else { return nil }
-        let bare = id.hasPrefix("page.") ? String(id.dropFirst(5)) : id
+        guard let bare = NativeRouting.nativeDestination(id) else { return nil }
         switch bare {
         case "dashboard": return .home
-        case "schedules": return .timetable
-        case "scheduleChanges": return .changes
         case "terms": return .terms
         case "colleges": return .colleges
         default: return nil

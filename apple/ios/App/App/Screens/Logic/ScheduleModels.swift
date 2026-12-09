@@ -331,6 +331,8 @@ struct DashboardData: Codable {
         var uniqueRooms: Int?
         var uniqueInstructors: Int?
         var roomOccupancyPeak: Int?
+        /// Rooms busy at the peak hour (the web's «قاعات مشغولة» signal).
+        var peakOccupiedRooms: Int?
         var weekdayLoad: [DayLoad]?
         var busiestHours: [HourLoad]?
         var busiestRooms: [RoomLoad]?
@@ -367,9 +369,19 @@ struct LivingPulse: Codable {
         }
     }
     enum Tone: String { case critical, warning, info }
-    struct Health: Codable { var score: Int?; var descriptor: String? }
+    /// The schedule's health: the composite score and its three factors (0–100), as the web's «صحة الجدول» reads them.
+    struct Health: Codable {
+        var score: Int?; var descriptor: String?
+        var quality: Double?; var resilience: Double?; var fairness: Double?
+    }
     struct Pulse: Codable { var items: [Item]?; var health: Health?; var message: String? }
     var pulse: Pulse?
+}
+
+/// `GET /api/intelligence/overview` → only what the home's signals read (the average gap between an instructor's lectures).
+struct IntelligenceOverview: Codable {
+    struct Metrics: Codable { var avgInstructorGap: Double? }
+    var metrics: Metrics?
 }
 
 // MARK: Approvals (changes)
@@ -498,13 +510,16 @@ struct NotificationItem: Codable, Identifiable, Hashable {
     var collegeId: Int?
     var sectionId: Int?
     var termId: Int?
-    private enum CodingKeys: String, CodingKey { case id, tone, title, detail, view, at, termName, collegeId, sectionId, termId }
+    /// A panel of the screen to open on («deadlines»), as the web's notification carries it.
+    var panel: String?
+    private enum CodingKeys: String, CodingKey { case id, tone, title, detail, view, at, termName, collegeId, sectionId, termId, panel }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = c.lenientString(.id) ?? UUID().uuidString
         tone = c.lenientString(.tone); title = c.lenientString(.title) ?? ""; detail = c.lenientString(.detail)
         view = c.lenientString(.view); at = c.lenientString(.at); termName = c.lenientString(.termName)
         collegeId = c.lenientInt(.collegeId); sectionId = c.lenientInt(.sectionId); termId = c.lenientInt(.termId)
+        panel = c.lenientString(.panel)
     }
 }
 

@@ -202,6 +202,60 @@ enum HomeLogic {
 
     /// Peak room occupancy as a tone (a full house is a warning, not a celebration).
     static func occupancyTone(_ pct: Int) -> String { pct >= 90 ? "warning" : "ok" }
+
+    // MARK: The web home's charts (Dashboard.tsx), read on Kuwait's clock
+
+    /// The twelve teaching hours of the day strip: 08:00 … 19:00.
+    static let dayHours = Array(8..<20)
+
+    /// How many of the day's lectures touch each teaching hour (a lecture counts at least half an hour).
+    static func hourLoad(_ rows: [DashboardData.TodayRow]) -> [(hour: Int, count: Int)] {
+        dayHours.map { hour in
+            let from = hour * 60, to = from + 60
+            let count = rows.filter { r in
+                let s = TimetableLogic.minutes(r.startTime)
+                let e = max(s + 30, TimetableLogic.minutes(r.endTime))
+                return s < to && e > from
+            }.count
+            return (hour, count)
+        }
+    }
+
+    /// The hour column that is «now» (Kuwait minutes), or nil outside the teaching day.
+    static func liveHour(nowMinutes: Int) -> Int? {
+        guard nowMinutes >= 8 * 60, nowMinutes <= 20 * 60 else { return nil }
+        let h = nowMinutes / 60
+        return dayHours.contains(h) ? h : nil
+    }
+
+    /// «1س 20د» — the web's compact duration.
+    static func compactDuration(minutes: Double) -> String {
+        let total = max(0, Int(minutes.rounded()))
+        let h = total / 60, m = total % 60
+        var parts: [String] = []
+        if h > 0 { parts.append("\(h)س") }
+        if m > 0 || h == 0 { parts.append("\(m)د") }
+        return parts.joined(separator: " ")
+    }
+
+    /// «الأربعاء 9 ديسمبر» — today's date in Kuwait, Arabic with Latin digits.
+    static func dateLabel(_ date: Date = Date()) -> String {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "ar_KW@numbers=latn")
+        f.timeZone = TimeZoneKuwait.zone
+        f.dateFormat = "EEEE d MMMM"
+        return f.string(from: date)
+    }
+
+    /// A health factor's tone as the web colours it: under 30 is bad (a quiet occupancy is calm), 85 and over good.
+    static func healthTone(_ value: Int, occupancy: Bool) -> String {
+        if value < 30 { return occupancy ? "calm" : "bad" }
+        return value >= 85 ? "good" : "mid"
+    }
+
+    /// A 0–100 reading, rounded and clamped (the web's `percent`).
+    static func percent(_ v: Double?) -> Int? { v.map { min(100, max(0, Int($0.rounded()))) } }
 }
 
 // MARK: - Changes (approvals) maths
@@ -291,3 +345,201 @@ enum ChangesLogic {
 }
 
 enum TimeZoneKuwait { static let zone = TimeZone(identifier: "Asia/Kuwait") ?? TimeZone(secondsFromGMT: 3 * 3600)! }
+
+// MARK: - Which destinations are native (hybrid parity)
+
+enum NativeRouting {
+    /// The web destinations that open a native screen. Every other one is the web page inside the shell —
+    /// «الجدول الدراسي» and «تغييرات الجدول» included: the web's workspace and review are far richer.
+    static let native: Set<String> = ["dashboard", "terms", "colleges"]
+
+    /// The bare destination id when it has a native screen, else nil (the dock's id, or the menu's «page.» one).
+    static func nativeDestination(_ id: String?) -> String? {
+        guard let id else { return nil }
+        let bare = id.hasPrefix("page.") ? String(id.dropFirst(5)) : id
+        return native.contains(bare) ? bare : nil
+    }
+}
+
+// MARK: - Terms (src/utils/termSequence.ts, the rules the web's «الفصول الدراسية» shows)
+//
+// Day maths in Kuwait: a term's window runs from its first day's midnight in Kuwait to the midnight after
+// its last day, and «which term is due now» reads Kuwait's calendar month.
+
+enum TermLogic {
+    static let seasons = ["الأول", "الثاني", "الصيفي"]
+
+    /// Latin digits for Arabic-Indic and Persian ones (the web's `toEnglishDigits`).
+    static func latinDigits(_ s: String) -> String {
+        String(s.unicodeScalars.map { u -> Character in
+            switch u.value {
+            case 0x0660...0x0669: return Character(String(u.value - 0x0660))
+            case 0x06F0...0x06F9: return Character(String(u.value - 0x06F0))
+            default: return Character(u)
+            }
+        })
+    }
+
+    /// The two four-digit years of «YYYY/YYYY» (ASCII digits only, as the web's `\d`).
+    private static func years(_ name: String) -> (Int, Int)? {
+        guard let r = name.range(of: #"([0-9]{4})\s*/\s*([0-9]{4})"#, options: .regularExpression) else { return nil }
+        let parts = name[r].components(separatedBy: "/").map { $0.trimmingCharacters(in: .whitespaces) }
+        guard parts.count == 2, let a = Int(parts[0]), let b = Int(parts[1]) else { return nil }
+        return (a, b)
+    }
+
+    static func season(of name: String?) -> String? {
+        let text = name ?? ""
+        return seasons.first { text.contains($0) }
+    }
+
+    /// الأول → الثاني → الصيفي → الأول of the next year; "" when the name does not parse (a wrong guess is worse).
+    static func suggestNextName(_ latest: String?) -> String {
+        let name = (latest ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let s = season(of: name), let index = seasons.firstIndex(of: s), let y = years(name) else { return "" }
+        var (from, to) = y
+        var next = index + 1
+        if next >= seasons.count { next = 0; from += 1; to += 1 }
+        return "الفصل \(seasons[next]) \(from)/\(to)"
+    }
+
+    /// Loose equality for term names (ignores spacing).
+    static func sameName(_ a: String?, _ b: String?) -> Bool {
+        let norm: (String?) -> String = { ($0 ?? "").components(separatedBy: .whitespacesAndNewlines).joined() }
+        return !norm(a).isEmpty && norm(a) == norm(b)
+    }
+
+    /// Chronological rank; higher is newer.
+    static func chronology(_ t: ScheduleTerm) -> Int {
+        let name = t.AdTermName ?? ""
+        let latin = latinDigits(name)
+        let season = name.contains("الصيفي") ? 2 : name.contains("الثاني") ? 1 : 0
+        if let r = latin.range(of: #"[0-9]{4}\s*[/\\\-–—]\s*[0-9]{2,4}"#, options: .regularExpression),
+           let y = Int(latin[r].prefix(4)) { return y * 10 + season }
+        return t.AdTermId
+    }
+
+    static func sortedNewest(_ terms: [ScheduleTerm]) -> [ScheduleTerm] {
+        terms.sorted { a, b in
+            let ca = chronology(a), cb = chronology(b)
+            return ca != cb ? ca > cb : a.AdTermId > b.AdTermId
+        }
+    }
+
+    // Calendar dates without a zone: computed on UTC days, written yyyy-MM-dd.
+    private static let utc: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }()
+    private static func ymd(_ d: Date) -> String {
+        let c = utc.dateComponents([.year, .month, .day], from: d)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+    private static func utcDate(_ s: String) -> Date? {
+        guard s.range(of: #"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"#, options: .regularExpression) != nil else { return nil }
+        let p = s.split(separator: "-").compactMap { Int($0) }
+        return utc.date(from: DateComponents(year: p[0], month: p[1], day: p[2]))
+    }
+
+    /// The Sunday nearest a date (Wednesday and before go back, Thursday and after go forward).
+    static func sundayNearest(year: Int, month: Int, day: Int) -> String {
+        guard let at = utc.date(from: DateComponents(year: year, month: month, day: day)) else { return "" }
+        let dow = utc.component(.weekday, from: at) - 1
+        let shift = dow <= 3 ? -dow : 7 - dow
+        return ymd(utc.date(byAdding: .day, value: shift, to: at) ?? at)
+    }
+
+    /// The last day of teaching: the Thursday of the last week of a term that starts on a Sunday.
+    static func endDate(start: String, weeks: Int) -> String? {
+        guard let s = utcDate(start) else { return nil }
+        return ymd(utc.date(byAdding: .day, value: (max(1, weeks) - 1) * 7 + 4, to: s) ?? s)
+    }
+
+    /// The usual calendar of a term from its name alone (الأول/الثاني 14 weeks, الصيفي 7).
+    static func defaultDates(_ name: String?) -> (start: String, weeks: Int, end: String)? {
+        guard let s = season(of: name), let y1 = years(name ?? "")?.0 else { return nil }
+        let shape: (month: Int, day: Int, weeks: Int, offset: Int) =
+            s == "الأول" ? (9, 13, 14, 0) : s == "الثاني" ? (1, 31, 14, 1) : (6, 13, 7, 1)
+        let start = sundayNearest(year: y1 + shape.offset, month: shape.month, day: shape.day)
+        guard let end = endDate(start: start, weeks: shape.weeks) else { return nil }
+        return (start, shape.weeks, end)
+    }
+
+    /// The term the server's automatic task creates now (Kuwait's month): from October الثاني Y/Y+1,
+    /// January–March الصيفي (Y−1)/Y, from April الأول Y/Y+1.
+    static func autoTermDueName(now: Date = Date()) -> String {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZoneKuwait.zone
+        let c = cal.dateComponents([.year, .month], from: now)
+        let year = c.year ?? 2000, month = c.month ?? 1
+        if month >= 10 { return "الفصل الثاني \(year)/\(year + 1)" }
+        if month <= 3 { return "الفصل الصيفي \(year - 1)/\(year)" }
+        return "الفصل الأول \(year)/\(year + 1)"
+    }
+
+    struct Window: Equatable { let from: Date; let to: Date; let declared: Bool }
+
+    private static func kuwaitMidnight(_ ymdString: String) -> Date? {
+        guard utcDate(ymdString) != nil else { return nil }
+        let p = ymdString.split(separator: "-").compactMap { Int($0) }
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZoneKuwait.zone
+        return cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2]))
+    }
+
+    /// What the coordinator entered (start + weeks) first, then the usual calendar, then nothing.
+    static func window(_ t: ScheduleTerm) -> Window? {
+        func make(_ start: String, _ weeks: Int, _ declared: Bool) -> Window? {
+            guard let end = endDate(start: start, weeks: weeks), let from = kuwaitMidnight(start), let last = kuwaitMidnight(end) else { return nil }
+            return Window(from: from, to: last.addingTimeInterval(86_400), declared: declared)
+        }
+        let start = t.AdTermStart ?? "", weeks = t.AdTermWeeks ?? 0
+        if weeks > 0, utcDate(start) != nil { return make(start, weeks, true) }
+        if let d = defaultDates(t.AdTermName) { return make(d.start, d.weeks, false) }
+        return nil
+    }
+
+    static func hasEnded(_ t: ScheduleTerm, now: Date = Date()) -> Bool { window(t).map { now >= $0.to } ?? false }
+    static func isRunning(_ t: ScheduleTerm, now: Date = Date()) -> Bool { window(t).map { now >= $0.from && now < $0.to } ?? false }
+
+    /// The operational «current» term — the web's `currentTermId`, rule for rule.
+    static func currentTermId(_ terms: [ScheduleTerm], now: Date = Date()) -> Int {
+        let ordered = sortedNewest(terms)
+        let declaredOpen = ordered.filter { $0.AdTermClosed == false }
+        if let running = declaredOpen.first(where: { isRunning($0, now: now) }) { return running.AdTermId }
+        if let oldest = declaredOpen.sorted(by: { a, b in
+            let ca = chronology(a), cb = chronology(b)
+            return ca != cb ? ca < cb : a.AdTermId < b.AdTermId
+        }).first { return oldest.AdTermId }
+        let ascending = Array(ordered.reversed())
+        let lastClosed = ascending.lastIndex { $0.AdTermClosed == true } ?? -1
+        let pool = ascending[(lastClosed + 1)...].filter { $0.AdTermClosed != true }
+        if let started = pool.reversed().first(where: { window($0).map { $0.from <= now } ?? false }) { return started.AdTermId }
+        let next = lastClosed >= 0 ? pool.first : pool.last
+        return next?.AdTermId ?? 0
+    }
+
+    enum Status: String { case closed, current, ended, open }
+
+    static func status(_ t: ScheduleTerm, in terms: [ScheduleTerm], now: Date = Date()) -> Status {
+        if t.AdTermClosed == true { return .closed }
+        if t.AdTermId == currentTermId(terms, now: now) { return .current }
+        if hasEnded(t, now: now) { return .ended }
+        return .open
+    }
+
+    static func pill(_ s: Status) -> String {
+        switch s { case .closed, .ended: return "منتهٍ"; case .current: return "جارٍ"; case .open: return "غير منتهٍ" }
+    }
+
+    static func line(_ s: Status) -> String {
+        switch s {
+        case .closed: return "فصل منتهٍ · للقراءة والتقارير"
+        case .current: return "الفصل الجاري · مرجع الجداول"
+        case .ended: return "انقضى تاريخ نهايته · منتهٍ تلقائياً"
+        case .open: return "فصل غير منتهٍ · جاهز للتخطيط"
+        }
+    }
+
+    /// The calendar a term reads: what was entered, else the usual one (flagged as a guess).
+    static func calendar(_ t: ScheduleTerm) -> (start: String, end: String, weeks: Int, guess: Bool)? {
+        if let s = t.AdTermStart, let w = t.AdTermWeeks, w > 0, let e = endDate(start: s, weeks: w) { return (s, e, w, false) }
+        if let d = defaultDates(t.AdTermName) { return (d.start, d.end, d.weeks, true) }
+        return nil
+    }
+}

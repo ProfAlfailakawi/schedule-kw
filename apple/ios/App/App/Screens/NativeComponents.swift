@@ -112,6 +112,9 @@ struct NativeStatTile: View {
     let value: Int
     var symbol: String
     var delta: Int?
+    /// The last terms' figures, oldest first: drawn as the web's sparkline under the number.
+    var series: [Int] = []
+    var seriesLabel: String = ""
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -127,6 +130,7 @@ struct NativeStatTile: View {
             Text("\(value)").font(KitTheme.number(.title)).foregroundStyle(KitTheme.textPrimary)
                 .contentTransition(.numericText())
             Text(title).font(.footnote).foregroundStyle(KitTheme.textSecondary)
+            if series.count > 1 { NativeSparkline(series: series, label: seriesLabel).frame(height: 22) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .kitCard(padding: KitTheme.Space.m)
@@ -157,9 +161,43 @@ struct NativeBarRow: View {
     }
 }
 
+/// The web's `Spark`: a line through the last terms, its end marked; green when it rose, amber when it fell.
+struct NativeSparkline: View {
+    let series: [Int]
+    var label: String = ""
+    var body: some View {
+        let lo = series.min() ?? 0, hi = series.max() ?? 0, span = CGFloat(max(1, hi - lo))
+        let rising = (series.last ?? 0) >= (series.first ?? 0)
+        let tint = rising ? KitTheme.success : KitTheme.warning
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            let point: (Int, Int) -> CGPoint = { i, v in
+                CGPoint(x: series.count > 1 ? w * CGFloat(i) / CGFloat(series.count - 1) : 0,
+                        y: h - 2 - (CGFloat(v - lo) / span) * (h - 4))
+            }
+            ZStack(alignment: .topLeading) {
+                Path { p in
+                    for (i, v) in series.enumerated() { i == 0 ? p.move(to: point(i, v)) : p.addLine(to: point(i, v)) }
+                }
+                .stroke(tint, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                if let last = series.last {
+                    let end = point(series.count - 1, last)
+                    Circle().fill(tint).frame(width: 5, height: 5).position(end)
+                }
+            }
+        }
+        // The line reads oldest → newest left to right, as a time axis, whatever the layout direction.
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(series.map(String.init).joined(separator: "، "))
+    }
+}
+
 struct NativeRing: View {
     let percent: Int
     var tint: Color = KitTheme.accent
+    var label: String = "الذروة"
     var body: some View {
         ZStack {
             Circle().stroke(KitTheme.separator.opacity(0.7), lineWidth: 8)
@@ -170,7 +208,7 @@ struct NativeRing: View {
         }
         .frame(width: 64, height: 64)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("الذروة \(percent) بالمئة")
+        .accessibilityLabel("\(label) \(percent) بالمئة")
     }
 }
 

@@ -8,19 +8,19 @@ import SwiftUI
 /// Asks the server what depends on a record before deleting it, then deletes (or says why not).
 @MainActor
 final class CatalogDeleteFlow: ObservableObject {
-    struct Ask: Identifiable { let id = UUID(); let name: String; let entity: String; let recordId: Int; let impact: DeleteImpact; let path: String }
+    struct Ask: Identifiable { let id = UUID(); let name: String; let entity: String; let recordId: Int; let impact: DeleteImpact; let path: String; var note: String? = nil }
     @Published var ask: Ask?
     @Published var blocked: String?
     @Published var checking = false
     @Published var deleting = false
 
-    func start(entity: String, path: String, id: Int, name: String) async {
+    func start(entity: String, path: String, id: Int, name: String, note: String? = nil) async {
         guard !checking else { return }
         checking = true; defer { checking = false }
         do {
             let impact = try await ScheduleNative.service.deleteImpact(entity: entity, id: id)
             if let b = impact.blockers.first { KitHaptics.warning(); blocked = b.message; return }
-            ask = Ask(name: name, entity: entity, recordId: id, impact: impact, path: path)
+            ask = Ask(name: name, entity: entity, recordId: id, impact: impact, path: path, note: note)
         } catch let e as KitError { blocked = e.message }
         catch { blocked = KitAPI.classify(error).message }
     }
@@ -48,7 +48,7 @@ private struct DeleteDialogs: ViewModifier {
                 Button("احذف", role: .destructive) { onConfirm(ask) }
                 Button("تراجع", role: .cancel) {}
             } message: { ask in
-                Text(ask.impact.total > 0 ? "يرتبط به \(ask.impact.total) عنصراً. \(ask.impact.warnings.first?.message ?? "") لا يمكن التراجع عن الحذف." : "لا شيء مرتبط به. لا يمكن التراجع عن الحذف.")
+                Text((ask.impact.total > 0 ? "يرتبط به \(ask.impact.total) عنصراً. \(ask.impact.warnings.first?.message ?? "") لا يمكن التراجع عن الحذف." : "لا شيء مرتبط به. لا يمكن التراجع عن الحذف.") + (ask.note.map { " \($0)" } ?? ""))
             }
     }
 }
@@ -82,7 +82,7 @@ struct NativeTermsScreen: View {
             .toolbar {
                 NativeToolbar(model: model, openWeb: openWeb)
                 ToolbarItem(placement: .primaryAction) {
-                    Button { KitHaptics.select(); editing = TermDraft() } label: { Image(systemName: "plus") }
+                    Button { KitHaptics.select(); editing = TermDraft(suggestedAfter: TermLogic.sortedNewest(items.value ?? []).first) } label: { Image(systemName: "plus") }
                         .accessibilityLabel("فصل جديد")
                         .disabled(me.value?.can(5) != true)
                 }
@@ -91,7 +91,9 @@ struct NativeTermsScreen: View {
             .kitBackdrop()
         }
         .task(id: session.identity ?? "-") { await load() }
-        .sheet(item: $editing) { draft in TermEditor(draft: draft) { await afterSave(draft.id == nil ? "أُنشئ الفصل" : "حُفظ الفصل") } }
+        .sheet(item: $editing) { draft in
+            TermEditor(draft: draft, existing: items.value ?? []) { await afterSave(draft.id == nil ? "أُنشئ الفصل" : "حُفظ الفصل") }
+        }
         .modifier(DeleteDialogs(flow: flow) { ask in Task { await finishDelete(ask) } })
     }
 
@@ -108,21 +110,43 @@ struct NativeTermsScreen: View {
 
     private func content(_ all: [ScheduleTerm]) -> some View {
         let q = TimetableLogic.fold(query)
-        let list = all.sorted { $0.AdTermId > $1.AdTermId }.filter { q.isEmpty || TimetableLogic.fold($0.name).contains(q) }
+        // Newest first by the academic calendar (الأول → الثاني → الصيفي), not by record id — as the web lists them.
+        let list = TermLogic.sortedNewest(all).filter { q.isEmpty || TimetableLogic.fold($0.name).contains(q) }
+        let now = Date()
         return VStack(spacing: 0) {
             if let notice { NativeActionBanner(message: notice, tone: KitTheme.success).padding(KitTheme.Space.l) }
             if list.isEmpty {
-                KitEmptyView(symbol: "calendar.badge.clock", title: query.isEmpty ? "لا فصول بعد" : "لا نتائج", message: query.isEmpty ? "أضف أول فصل بزر +." : nil)
+                KitEmptyView(symbol: "calendar.badge.clock", title: query.isEmpty ? "لا فصول بعد" : "لا فصل مطابق",
+                             message: query.isEmpty ? "أنشئ الفصل الأول ليظهر في الجداول والتقارير." : "جرّب عبارة أخرى أو امسح البحث.")
             } else {
                 List {
-                    ForEach(list) { t in
-                        Button { KitHaptics.select(); editing = TermDraft(t) } label: { TermRow(term: t) }
-                            .buttonStyle(.plain)
-                            .listRowBackground(KitTheme.surface)
-                            .swipeActions(edge: .trailing) {
-                                Button(role: .destructive) { Task { await flow.start(entity: "term", path: "/api/terms", id: t.id, name: t.name) } } label: { Label("حذف", systemImage: "trash") }
-                                Button { editing = TermDraft(t) } label: { Label("تعديل", systemImage: "pencil") }.tint(KitTheme.info)
-                            }
+                    Section {
+                        ForEach(list) { t in
+                            Button { KitHaptics.select(); editing = TermDraft(t) } label: { TermRow(term: t, status: TermLogic.status(t, in: all, now: now)) }
+                                .buttonStyle(.plain)
+                                .listRowBackground(KitTheme.surface)
+                                .swipeActions(edge: .trailing) {
+                                    Button(role: .destructive) { Task { await flow.start(entity: "term", path: "/api/terms", id: t.id, name: t.name, note: autoTermNote(t)) } } label: { Label("حذف", systemImage: "trash") }
+                                    Button { editing = TermDraft(t) } label: { Label("تعديل", systemImage: "pencil") }.tint(KitTheme.info)
+                                }
+                                .contextMenu {
+                                    Button { editing = TermDraft(t) } label: { Label("تعديل", systemImage: "pencil") }
+                                    Button(role: .destructive) { Task { await flow.start(entity: "term", path: "/api/terms", id: t.id, name: t.name, note: autoTermNote(t)) } } label: { Label("حذف", systemImage: "trash") }
+                                }
+                        }
+                    } header: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "calendar")
+                            Text("الخط الزمني الأكاديمي")
+                            Spacer()
+                            Text(ArabicCount.countOf(list.count, ArabicCount.term)).monospacedDigit()
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                    if me.value?.user?.IsRootAdmin == true {
+                        Section {
+                            Button { openWeb() } label: { Label("سقف وحدات الطالب في «مساري»", systemImage: "safari") }
+                        } footer: { Text("سقف الوحدات للجامعة كلها يُضبط في صفحة الفصول على الويب.") }
                     }
                 }
                 .scrollContentBackground(.hidden)
@@ -130,23 +154,47 @@ struct NativeTermsScreen: View {
             }
         }
     }
+
+    /// The term the automatic task creates now comes back after it is deleted: say so before deleting (as the web does).
+    private func autoTermNote(_ t: ScheduleTerm) -> String? {
+        TermLogic.sameName(TermLogic.autoTermDueName(), t.AdTermName)
+            ? "هذا هو الفصل الذي تنشئه المهمة التلقائية الآن، فسيُعاد إنشاؤه في دورتها التالية." : nil
+    }
 }
 
 struct TermRow: View {
     let term: ScheduleTerm
+    var status: TermLogic.Status = .open
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var tint: Color {
+        switch status { case .current: return KitTheme.success; case .open: return KitTheme.info; case .closed, .ended: return KitTheme.textSecondary }
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(term.name).font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
-                Spacer()
-                if term.AdTermClosed == true { KitChip(text: "منتهٍ", tint: KitTheme.textSecondary) }
+        HStack(alignment: .top, spacing: 12) {
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: status == .current ? "calendar.circle.fill" : "calendar")
+                    .font(.title3).foregroundStyle(tint).frame(width: 28)
+                    .accessibilityHidden(true)
             }
-            HStack(spacing: 10) {
-                if let s = term.AdTermStart, !s.isEmpty { Label(s, systemImage: "play.circle") }
-                if let w = term.AdTermWeeks, w > 0 { Label("\(w) أسبوعاً", systemImage: "clock") }
-                if let d = term.AdTermSubmissionDeadline, !d.isEmpty { Label(d, systemImage: "flag.checkered") }
+            VStack(alignment: .leading, spacing: 4) {
+                let header = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+                header {
+                    Text(term.name).font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                    KitChip(text: TermLogic.pill(status), tint: tint, filled: status == .current)
+                }
+                Text(TermLogic.line(status)).font(.caption).foregroundStyle(KitTheme.textSecondary)
+                HStack(spacing: 10) {
+                    if let cal = TermLogic.calendar(term) {
+                        Label("\u{2066}\(cal.start) ← \(cal.end)\u{2069} · \(ArabicCount.countOf(cal.weeks, ArabicCount.week))\(cal.guess ? " (التقويم المعتاد)" : "")",
+                              systemImage: "calendar.badge.clock")
+                    }
+                    if let d = term.AdTermSubmissionDeadline, !d.isEmpty { Label(d, systemImage: "flag.checkered") }
+                }
+                .font(.caption.monospacedDigit()).foregroundStyle(KitTheme.textSecondary)
             }
-            .font(.caption.monospacedDigit()).foregroundStyle(KitTheme.textSecondary)
         }
         .padding(.vertical, 3)
         .accessibilityElement(children: .combine)
@@ -159,16 +207,47 @@ struct TermDraft: Identifiable {
     var hasStart = false
     var start = Date()
     var weeks = 14
+    /// A term saved without a length keeps having none unless one is chosen (editing never invents 14 weeks).
+    var hasWeeks = true
     var closed = false
+    /// The name was proposed after this term («اقتُرح تلقائياً بعد …»); nil when typed or edited.
+    var suggestedAfter: String?
+    /// The dates follow the name until the person touches them (الصيفي takes 7 weeks, not 14).
+    var datesTouched = false
 
     init() { id = nil }
+    /// A new term: the next one in sequence after the newest, with the usual calendar — the web's one-click case.
+    init(suggestedAfter newest: ScheduleTerm?) {
+        id = nil
+        let suggestion = TermLogic.suggestNextName(newest?.AdTermName)
+        name = suggestion
+        if !suggestion.isEmpty { suggestedAfter = newest?.AdTermName }
+        applyDefaultDates()
+    }
     init(_ t: ScheduleTerm) {
         id = t.id; name = t.name; closed = t.AdTermClosed == true
         if let d = ChangesLogic.parseISODate(t.AdTermStart) { hasStart = true; start = d }
+        hasWeeks = (t.AdTermWeeks ?? 0) > 0
         weeks = t.AdTermWeeks ?? 14
+        datesTouched = true
     }
+
+    mutating func applyDefaultDates() {
+        guard let d = TermLogic.defaultDates(name), let date = ChangesLogic.parseISODate(d.start) else { return }
+        hasStart = true; start = date; weeks = d.weeks; hasWeeks = true
+    }
+
+    /// «ينتهي التدريس يوم …» — the last Thursday, from the start and the weeks.
+    var endLine: String {
+        guard hasStart, let end = TermLogic.endDate(start: ChangesLogic.isoDate(start), weeks: weeks) else {
+            return "بدون تاريخ بداية، التقويم المُشترَك يقدّر الفصل — ويعلن ذلك للمشترك."
+        }
+        return "ينتهي التدريس يوم \u{2066}\(end)\u{2069} — التقويم المُشترَك يبدأ وينتهي بهذين التاريخين بالضبط."
+    }
+
     var body: [String: Any] {
-        var b: [String: Any] = ["AdTermName": name.trimmingCharacters(in: .whitespacesAndNewlines), "AdTermWeeks": weeks]
+        var b: [String: Any] = ["AdTermName": name.trimmingCharacters(in: .whitespacesAndNewlines)]
+        if hasWeeks || hasStart { b["AdTermWeeks"] = weeks }
         if hasStart { b["AdTermStart"] = ChangesLogic.isoDate(start) }
         // Creating a future term never announces it as ended; editing writes the state explicitly.
         if id != nil || closed { b["AdTermClosed"] = closed }
@@ -178,26 +257,45 @@ struct TermDraft: Identifiable {
 
 struct TermEditor: View {
     @State var draft: TermDraft
+    let existing: [ScheduleTerm]
     var saved: () async -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var busy = false
     @State private var error: String?
 
-    init(draft: TermDraft, saved: @escaping () async -> Void) { _draft = State(initialValue: draft); self.saved = saved }
+    init(draft: TermDraft, existing: [ScheduleTerm] = [], saved: @escaping () async -> Void) {
+        _draft = State(initialValue: draft); self.existing = existing; self.saved = saved
+    }
+
+    private var weeksBinding: Binding<Int> {
+        Binding(get: { draft.weeks }, set: { draft.weeks = $0; draft.hasWeeks = true; draft.datesTouched = true })
+    }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("اسم الفصل") { TextField("مثال: الفصل الأول 2027/2028", text: $draft.name) }
-                Section("التقويم") {
-                    Toggle("تاريخ بدء", isOn: $draft.hasStart)
+                Section {
+                    TextField("مثال: الفصل الأول 2027/2028", text: $draft.name)
+                        .onChange(of: draft.name) { _ in
+                            // On create, the usual calendar follows the name until a date is touched.
+                            if draft.id == nil, !draft.datesTouched { draft.applyDefaultDates() }
+                        }
+                } header: { Text("اسم الفصل") } footer: {
+                    if draft.id == nil, let after = draft.suggestedAfter, draft.name == TermLogic.suggestNextName(after) {
+                        Label("اقتُرح تلقائياً بعد «\(after)» — عدّله إن رغبت.", systemImage: "sparkles")
+                    }
+                }
+                Section {
+                    Toggle("تاريخ بدء", isOn: Binding(get: { draft.hasStart }, set: { draft.hasStart = $0; draft.datesTouched = true }))
                     if draft.hasStart {
-                        DatePicker("يبدأ في", selection: $draft.start, displayedComponents: .date)
+                        DatePicker("يبدأ في", selection: Binding(get: { draft.start }, set: { draft.start = $0; draft.datesTouched = true }), displayedComponents: .date)
                             .environment(\.calendar, Calendar(identifier: .gregorian)).environment(\.timeZone, TimeZoneKuwait.zone)
                     }
-                    Stepper(value: $draft.weeks, in: 1...30) { Text("المدة: \(draft.weeks) أسبوعاً").monospacedDigit() }
-                }
-                Section { Toggle("انتهى هذا الفصل", isOn: $draft.closed) } footer: { Text("الفصل المنتهي لا يُوضع له موعد تسليم ويُقرأ للأرشيف.") }
+                    Stepper(value: weeksBinding, in: 1...30) {
+                        Text(draft.hasWeeks || draft.hasStart ? "المدة: \(ArabicCount.countOf(draft.weeks, ArabicCount.week))" : "المدة: غير محدّدة").monospacedDigit()
+                    }
+                } header: { Text("التقويم") } footer: { Text(draft.endLine) }
+                Section { Toggle("انتهى هذا الفصل", isOn: $draft.closed) } footer: { Text("تُخفى أدوات استعارة القاعات بين الأقسام، والفصل المنتهي لا يُوضع له موعد تسليم ويُقرأ للأرشيف والتقارير.") }
                 if let error { Section { NativeActionBanner(message: error) } }
             }
             .navigationTitle(draft.id == nil ? "فصل جديد" : "تعديل الفصل")
@@ -215,6 +313,10 @@ struct TermEditor: View {
     }
 
     private func save() async {
+        // The same name twice is refused before it is sent, as the web refuses it.
+        if let clash = existing.first(where: { $0.AdTermId != draft.id && TermLogic.sameName($0.AdTermName, draft.name) }) {
+            KitHaptics.error(); error = "الفصل «\(clash.name)» مسجّلٌ من قبل."; return
+        }
         busy = true; error = nil; defer { busy = false }
         do {
             try await ScheduleNative.service.save(path: "/api/terms", id: draft.id, body: draft.body)

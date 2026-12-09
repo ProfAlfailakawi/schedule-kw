@@ -213,6 +213,9 @@ final class ShellModel: ObservableObject {
     func openGuide() { run("window.__nativeShell && window.__nativeShell.guide()") }
     func collect() { run("window.__nativeShell && window.__nativeShell.collect()") }
     func search(for query: String) { whenSignedIn { self.run("window.__nativeShell && window.__nativeShell.searchFor(\(Self.quote(query)))") } }
+    /// Leaves in the page what the next destination should open on (a department, a quick search):
+    /// a script from `WebHandoff`, run before the destination is pressed.
+    func prepareWeb(_ script: String?) { if let script { run(script) } }
 
     /// A native sheet over the shell (notifications, search).
     @Published var nativeSheet: NativeSheet?
