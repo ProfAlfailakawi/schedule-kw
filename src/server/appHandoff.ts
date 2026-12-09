@@ -65,10 +65,11 @@ export function appleAppSiteAssociation() {
   };
 }
 
-/** تطبيق Google Play الرسمي: حزمته وبصمة SHA-256 لشهادة مفتاح الرفع (عامة، ليست سراً). */
+/** تطبيق Google Play الرسمي: حزمته وبصمتا SHA-256 لشهادتَي مفتاح الرفع ومفتاح توقيع Google Play (عامتان، ليستا سراً). */
 export const ANDROID_PACKAGE = "kw.edu.schedule.app";
 export const ANDROID_CERT_SHA256 = [
-  "84:B4:B2:04:3A:AC:FD:91:13:64:57:24:1C:DB:7E:3C:CE:38:8C:B4:B8:02:78:12:E0:04:E8:30:6C:33:39:C8",
+  "84:B4:B2:04:3A:AC:FD:91:13:64:57:24:1C:DB:7E:3C:CE:38:8C:B4:B8:02:78:12:E0:04:E8:30:6C:33:39:C8", // مفتاح الرفع
+  "D6:BF:4E:60:75:A5:6D:54:97:25:6D:C1:7F:0D:01:0E:39:3C:CB:41:CE:39:A8:93:24:E4:C2:AA:C4:A8:9E:CA", // مفتاح توقيع Google Play
 ];
 
 /**
