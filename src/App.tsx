@@ -171,10 +171,12 @@ import { canProactivelyHint, allAllowedGuideFeatures, guideUnreadSummary, featur
 
 type ThemePref = "auto" | "light" | "dark";
 const THEME_PREF_LABEL: Record<ThemePref, string> = { auto: "تلقائي", light: "نهاري", dark: "ليلي" };
+/* منتقٍ ثلاثي لا زرٌّ دوّار: يرى القارئ الخيارات الثلاثة معاً ويختار واحداً بضغطة. */
+const THEME_PREF_ORDER: ThemePref[] = ["auto", "light", "dark"];
 const THEME_PREF_TITLE: Record<ThemePref, string> = {
-  auto: "السمة: تلقائي، تتبع وضع الجهاز. اضغط للنهاري",
-  light: "السمة: نهاري دائماً. اضغط لليلي",
-  dark: "السمة: ليلي دائماً. اضغط للتلقائي",
+  auto: "تلقائي: يتبع وضع الجهاز",
+  light: "نهاري دائماً على هذا الجهاز",
+  dark: "ليلي دائماً على هذا الجهاز",
 };
 
 type View =
@@ -1185,8 +1187,8 @@ export default function App() {
     const saved = safeStorage.get("schedule-theme-pref");
     return saved === "light" || saved === "dark" ? saved : "auto";
   });
-  const cycleThemePref = () => {
-    const next: ThemePref = themePref === "auto" ? "light" : themePref === "light" ? "dark" : "auto";
+  const chooseThemePref = (next: ThemePref) => {
+    if (next === themePref) return;
     safeStorage.set("schedule-theme-pref", next);
     setThemePref(next);
   };
@@ -2928,17 +2930,6 @@ export default function App() {
               ) : null}
               <button
                 type="button"
-                className="theme-pref-toggle"
-                data-theme-pref={themePref}
-                onClick={cycleThemePref}
-                title={THEME_PREF_TITLE[themePref]}
-                aria-label={`السمة: ${THEME_PREF_LABEL[themePref]}`}
-                data-guide-ignore="يبدّل سمة مساحة العمل على هذا الجهاز: تلقائي (وضع الجهاز) ثم نهاري ثم ليلي؛ تفضيلٌ محلي لا يغيّر بيانات"
-              >
-                {themePref === "light" ? <Sun /> : themePref === "dark" ? <Moon /> : <SunMoon />}
-              </button>
-              <button
-                type="button"
                 onClick={() => setPasskeysOpen(true)}
                 title="الدخول بالبصمة"
                 aria-label="الدخول بالبصمة"
@@ -2965,6 +2956,23 @@ export default function App() {
               >
                 <LogOut />
               </button>
+            </div>
+            {/* المظهر: تلقائي / نهاري / ليلي، منتقٍ ثلاثي في سطرٍ تحت الأدوات. */}
+            <div className="theme-pref-picker" role="group" aria-label="المظهر" data-theme-pref={themePref}>
+              {THEME_PREF_ORDER.map(option => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={themePref === option}
+                  className={themePref === option ? "is-active" : undefined}
+                  onClick={() => chooseThemePref(option)}
+                  title={THEME_PREF_TITLE[option]}
+                  data-guide-ignore="يختار سمة مساحة العمل على هذا الجهاز: تلقائي (وضع الجهاز) أو نهاري أو ليلي؛ تفضيلٌ محلي لا يغيّر بيانات"
+                >
+                  {option === "light" ? <Sun aria-hidden="true" /> : option === "dark" ? <Moon aria-hidden="true" /> : <SunMoon aria-hidden="true" />}
+                  <span>{THEME_PREF_LABEL[option]}</span>
+                </button>
+              ))}
             </div>
           </div>
         </div>

@@ -115,9 +115,9 @@ motion: { ease: "cubic-bezier(.22,.7,.24,1)", ease-out: "cubic-bezier(.16,1,.3,1
 **الشريط الجانبي** (`#app-sidebar` / `.side-nav`، عرض `--sidebar-w` 266px): نهاراً أبيض بحدّ `--line`؛ الوجهة النشطة
 حبّة `#e3f1ea` بنص `#1f6b52` وزوايا 12px (`100-world.css:90-92`). ليلاً `--nav`. في أسفله `.user-card` وأدواتها.
 
-**زرّ المظهر** `.theme-pref-toggle` (`src/App.tsx:2929-2939`، داخل `.user-card-tools`): **زرّ واحد دوّار** لا قائمة:
-تلقائي ← نهاري ← ليلي، بأيقونات `SunMoon` / `Sun` / `Moon`. التخزين `localStorage["schedule-theme-pref"]`،
-والتطبيق قبل أول رسم من `index.html:60-62` على `html[data-theme]`.
+**منتقي المظهر** `.theme-pref-picker` (`src/App.tsx`، سطرٌ كامل تحت `.user-card-tools`): **منتقٍ ثلاثي** لا زرّ دوّار:
+تلقائي / نهاري / ليلي، ثلاثة أزرار `aria-pressed` بأيقونات `SunMoon` / `Sun` / `Moon` واسمٍ مكتوب. التخزين
+`localStorage["schedule-theme-pref"]`، والتطبيق قبل أول رسم من `index.html` على `html[data-theme]`.
 
 **ترويسة الهاتف** `.mobile-topbar` (`src/App.tsx:2557`): `sticky top:0 z-index:50`، ارتفاع `--topbar-h` 64px، شبكة
 `44px minmax(0,1fr) 44px` (قائمة · شعار/عنوان الشاشة · فعل). **زجاج:** `color-mix(in srgb,var(--canvas) 94%,transparent)`

@@ -3,7 +3,7 @@ import SwiftUI
 #if DEBUG
 // MARK: - Debug-only: one native screen on its own, against a local demo server
 //
-// Launch with:  -NativePreview home|timetable|changes|terms|colleges|notifications|search
+// Launch with:  -NativePreview home|terms|colleges|notifications|search
 //               -KitBaseURL http://localhost:<port>   (localhost only)
 //               -PreviewRole <demo role>              (optional: dean, registrarHead, departmentHead …)
 // The app signs in to the demo sandbox itself (`POST /api/auth/demo`): no real account, no real data.

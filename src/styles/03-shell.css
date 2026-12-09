@@ -1635,3 +1635,27 @@ html[data-schedule-workspace="presentation"] .scope-context{display:none}
   .notify-panel>header button::after{content:"";position:absolute;inset:-5px}
 }
 .practice-approval-paused{margin:6px 0;padding:8px 12px;border:1px dashed var(--line-2,#c9c2b4);border-radius:12px;color:var(--muted,#5f6964);font-size:.86rem;background:var(--surface,#fff)}
+
+/* ── المظهر: منتقٍ ثلاثي (تلقائي / نهاري / ليلي) ─────────────────────────────
+   سطرٌ كامل تحت أدوات البطاقة: ثلاثة أجزاء متساوية، المختار بخلفية خفيفة من
+   لون العلامة. يحلّ محلّ الزرّ الدوّار الذي كان يخفي الخيارين الآخرين. */
+.theme-pref-picker{
+  grid-column:1/-1;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;
+  padding:2px;border:1px solid var(--nav-line);border-radius:var(--r-xs);
+}
+.theme-pref-picker>button{
+  min-height:30px;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  border-radius:calc(var(--r-xs) - 2px);
+  color:var(--nav-muted);font-size:var(--t-xs);font-weight:500;
+}
+.theme-pref-picker>button svg{width:14px;height:14px;flex:none}
+.theme-pref-picker>button:hover{color:var(--nav-ink)}
+.theme-pref-picker>button.is-active{
+  color:var(--nav-ink);font-weight:600;
+  background:color-mix(in srgb,var(--accent) 14%,transparent);
+}
+.theme-pref-picker>button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (pointer:coarse){
+  .theme-pref-picker>button{min-height:44px}
+}

@@ -131,14 +131,13 @@ struct ScheduleService {
 // MARK: - Which web destination each native screen replaces
 
 enum NativeScreenKind: String, CaseIterable {
-    case home, timetable, changes, terms, colleges
+    case home, terms, colleges
 
     /// The web destination id (the dock's, or the menu's with its «page.» prefix).
     ///
     /// «الجدول الدراسي» (schedules) and «تغييرات الجدول» (scheduleChanges) are the web pages inside the
     /// shell: the web is the authoring workspace and the line-by-line review, far richer than a native
-    /// reading of them (hybrid parity). Their native screens stay in the code (and in `-NativePreview`)
-    /// but no destination routes to them.
+    /// reading of them (hybrid parity), so they have no native screen.
     static func kind(for id: String?) -> NativeScreenKind? {
         guard let bare = NativeRouting.nativeDestination(id) else { return nil }
         switch bare {
@@ -152,8 +151,6 @@ enum NativeScreenKind: String, CaseIterable {
     var title: String {
         switch self {
         case .home: return "الرئيسية"
-        case .timetable: return "الجدول الدراسي"
-        case .changes: return "تغييرات الجدول"
         case .terms: return "الفصول الدراسية"
         case .colleges: return "الكليات"
         }
@@ -163,8 +160,6 @@ enum NativeScreenKind: String, CaseIterable {
     var webID: String {
         switch self {
         case .home: return "dashboard"
-        case .timetable: return "schedules"
-        case .changes: return "scheduleChanges"
         case .terms: return "terms"
         case .colleges: return "colleges"
         }

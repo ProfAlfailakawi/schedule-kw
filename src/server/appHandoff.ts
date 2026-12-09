@@ -69,7 +69,8 @@ export function appleAppSiteAssociation() {
 export const appBannerMeta = `<meta name="apple-itunes-app" content="app-id=${APP_STORE_ID}">`;
 
 export function registerAppHandoffRoutes(app: Express): void {
-  app.get("/.well-known/apple-app-site-association", (_req: Request, res: Response) => {
+  /* iOS يقرأ ‎/.well-known/‎ أولاً، وأدوات الفحص القديمة تطلب الجذر: الملف نفسه في الموضعين. */
+  app.get(["/.well-known/apple-app-site-association", "/apple-app-site-association"], (_req: Request, res: Response) => {
     res.setHeader("Cache-Control", "public, max-age=3600");
     res.type("application/json").send(JSON.stringify(appleAppSiteAssociation()));
   });

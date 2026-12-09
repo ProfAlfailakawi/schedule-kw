@@ -43,7 +43,6 @@
 		7803254EA2F36CD8DD60488F /* KitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFCDDA58F07BD28491C89DDC /* KitStore.swift */; };
 		84DA826C63D423C25A7F3167 /* KitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E4CD13E3F6DFE12DE6CFCBA /* KitTheme.swift */; };
 		E6C494E813FBB5504B002C87 /* CatalogScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49A8D82AD86873FF4BFBEAEC /* CatalogScreens.swift */; };
-		BA71D4CB986B59265478CD2D /* ChangesScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3545FF33A0211D6FECD32488 /* ChangesScreen.swift */; };
 		C3918781493739315E70AB79 /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C6DDB630F46522486F86191 /* HomeScreen.swift */; };
 		9A6E5E67927EFD496072F98E /* NotificationLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A492C430E42E0C09E0DB6DAF /* NotificationLogic.swift */; };
 		31AD080B12E13D3B148D4724 /* ScheduleModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B4FE9C2AC26E0CD7DC6FC9 /* ScheduleModels.swift */; };
@@ -51,7 +50,6 @@
 		8A43F453B41A1F0AD3E0FD3E /* NativeComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200C3613DA5E05CE8EF5A84A /* NativeComponents.swift */; };
 		2F2D02B531D88F8873A6B3A4 /* NotificationsSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0476798E582FEF83A7A7A4B /* NotificationsSearch.swift */; };
 		E33CFB805F2A412F18533E0F /* ScheduleNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE850204A2EC954E9B700151 /* ScheduleNative.swift */; };
-		0C1B53C7D87EC61F1984BE4E /* TimetableScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F85DA38567B6D493980B2266 /* TimetableScreen.swift */; };
 		D8520AD5111AF4D46F24C032 /* NativePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 309BB6758E7627845953473A /* NativePreview.swift */; };
 		D52B3DE3D660CD77E8A3D3D8 /* KitContinuity.swift in Sources */ = {isa = PBXBuildFile; fileRef = D349E8164F6B83BC524E7817 /* KitContinuity.swift */; };
 		0DB4ED3BCBB48C42ECAC2446 /* ShellContinuity.swift in Sources */ = {isa = PBXBuildFile; fileRef = E07217ADEE763D2937961006 /* ShellContinuity.swift */; };
@@ -123,7 +121,6 @@
 		CFCDDA58F07BD28491C89DDC /* KitStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitStore.swift; sourceTree = "<group>"; };
 		0E4CD13E3F6DFE12DE6CFCBA /* KitTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitTheme.swift; sourceTree = "<group>"; };
 		49A8D82AD86873FF4BFBEAEC /* CatalogScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogScreens.swift; sourceTree = "<group>"; };
-		3545FF33A0211D6FECD32488 /* ChangesScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangesScreen.swift; sourceTree = "<group>"; };
 		7C6DDB630F46522486F86191 /* HomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeScreen.swift; sourceTree = "<group>"; };
 		A492C430E42E0C09E0DB6DAF /* NotificationLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationLogic.swift; sourceTree = "<group>"; };
 		A6B4FE9C2AC26E0CD7DC6FC9 /* ScheduleModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleModels.swift; sourceTree = "<group>"; };
@@ -131,7 +128,6 @@
 		200C3613DA5E05CE8EF5A84A /* NativeComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeComponents.swift; sourceTree = "<group>"; };
 		B0476798E582FEF83A7A7A4B /* NotificationsSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsSearch.swift; sourceTree = "<group>"; };
 		BE850204A2EC954E9B700151 /* ScheduleNative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleNative.swift; sourceTree = "<group>"; };
-		F85DA38567B6D493980B2266 /* TimetableScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimetableScreen.swift; sourceTree = "<group>"; };
 		309BB6758E7627845953473A /* NativePreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativePreview.swift; sourceTree = "<group>"; };
 		D349E8164F6B83BC524E7817 /* KitContinuity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitContinuity.swift; sourceTree = "<group>"; };
 		E07217ADEE763D2937961006 /* ShellContinuity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellContinuity.swift; sourceTree = "<group>"; };
@@ -272,13 +268,11 @@
 			isa = PBXGroup;
 			children = (
 				49A8D82AD86873FF4BFBEAEC /* CatalogScreens.swift */,
-				3545FF33A0211D6FECD32488 /* ChangesScreen.swift */,
 				7C6DDB630F46522486F86191 /* HomeScreen.swift */,
 				1E22AEDB55AB812C457E8E27 /* Logic */,
 				200C3613DA5E05CE8EF5A84A /* NativeComponents.swift */,
 				B0476798E582FEF83A7A7A4B /* NotificationsSearch.swift */,
 				BE850204A2EC954E9B700151 /* ScheduleNative.swift */,
-				F85DA38567B6D493980B2266 /* TimetableScreen.swift */,
 				309BB6758E7627845953473A /* NativePreview.swift */,
 			);
 			path = Screens;
@@ -439,7 +433,6 @@
 				0DB4ED3BCBB48C42ECAC2446 /* ShellContinuity.swift in Sources */,
 				3F9707C327D7A8A12A59F665 /* ShellNotifications.swift in Sources */,
 				E6C494E813FBB5504B002C87 /* CatalogScreens.swift in Sources */,
-				BA71D4CB986B59265478CD2D /* ChangesScreen.swift in Sources */,
 				C3918781493739315E70AB79 /* HomeScreen.swift in Sources */,
 				9A6E5E67927EFD496072F98E /* NotificationLogic.swift in Sources */,
 				31AD080B12E13D3B148D4724 /* ScheduleModels.swift in Sources */,
@@ -447,7 +440,6 @@
 				8A43F453B41A1F0AD3E0FD3E /* NativeComponents.swift in Sources */,
 				2F2D02B531D88F8873A6B3A4 /* NotificationsSearch.swift in Sources */,
 				E33CFB805F2A412F18533E0F /* ScheduleNative.swift in Sources */,
-				0C1B53C7D87EC61F1984BE4E /* TimetableScreen.swift in Sources */,
 				D8520AD5111AF4D46F24C032 /* NativePreview.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
