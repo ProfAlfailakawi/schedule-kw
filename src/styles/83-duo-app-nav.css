@@ -21,9 +21,6 @@
    y≈200–230 تحت الودجت). فالكبسولة الأولى تبدأ بعد 244pt على الأقل، أو بعد ارتفاع الودجت الذي يبلغه التطبيق الأصلي
    (--duo-widget-h من publishDuoGeometry) إن كان أكبر. */
 html[data-device="duo"]{--duo-clock-end:max(244px,calc(var(--duo-widget-h) + 8px));--duo-clock-end-wide:110px}
-/* تطبيق Apple، الدوو المغلق: الغلاف الأصلي يضع الصفحة تحت كبسولة الشريط الجانبي ويكتب data-duo-rail="1"
-   (TabsSide.railScript في NativeShell.swift)، فلا تحجز الصفحة أعلاها لركن الودجت مرةً ثانية. */
-html[data-device="duo"][data-duo-rail="1"]{--duo-widget-h:0px}
 /* لون الكبسولات (صقل 2026-11-26، المرجع كبسولة مِراس): زجاجٌ أخضر داكن من هوية الجدول (--accent أعمق) لا رماديٌّ
    شبه أسود، بخطٍّ رفيع فاتح وظلٍّ خفيف؛ الأيقونات بيضاء ناعمة، والنشط دائرةٌ فاتحة هادئة؛ «+ موعد» يبقى بلون --accent. */
 html[data-device="duo"]{

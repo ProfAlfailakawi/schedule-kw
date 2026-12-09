@@ -53,6 +53,8 @@ check(dash.indexOf("deck-today") < dash.indexOf('className="deck-signals"'), "س
 const css = read("src/styles/103-sky-strip.css");
 check(/prefers-reduced-motion:reduce/.test(css) && /prefers-reduced-motion:no-preference/.test(css), "الحركة تحترم تقليل الحركة");
 check(read("src/index.css").includes('@import "./styles/103-sky-strip.css";'), "ملف السماء محمَّل");
+check(/\.sky-strip\[data-night\] \.daybar-track::after\{/.test(css) && !/\.sky-strip \.daybar-track::after\{/.test(css), "النجوم بعد الغروب وحده (data-night)");
+check(/const skySun=useMemo\(\(\)=>kuwaitSun\(skyDay\),\[skyDay\]\)/.test(dash), "الشروق والغروب يتبعان اليوم بعد منتصف الليل");
 for (const page of ["about", "contact", "terms", "privacy-policy"]) {
   const html = read(`public/${page}.html`);
   check(html.includes('href="/edge-pages.css"') && html.includes('class="edge-sky"') && html.includes("schedule-theme-pref"), `صفحة ${page} بهوية التطبيق وتتبع اختيار المظهر`);

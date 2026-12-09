@@ -209,7 +209,9 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
  const nowVisible=nowMinutes>=SCHEDULE_DAY_START&&nowMinutes<=SCHEDULE_DAY_END;
  /* سماء اليوم: ساعاتُ تعارض القاعات (محاضرتان في القاعة نفسها في الوقت نفسه). */
  const skyCollisionHours=useMemo(()=>skyCollisions(today),[today]);
- const skySun=useMemo(()=>kuwaitSun(kuwaitNow().day),[]);
+ /* شروق اليوم وغروبه: يُعاد حسابهما إذا تغيّر اليوم (بعد منتصف الليل) والصفحة مفتوحة. */
+ const skyDay=kuwaitNow().day;
+ const skySun=useMemo(()=>kuwaitSun(skyDay),[skyDay]);
  const currentLecture=useMemo(()=>today.find(row=>minutesOf(row.startTime)<=nowMinutes&&minutesOf(row.endTime)>nowMinutes)||null,[today,nowMinutes]);
  const nextUp=useMemo(()=>currentLecture||today.find(row=>minutesOf(row.startTime)>=nowMinutes)||null,[today,currentLecture,nowMinutes]);
  /**

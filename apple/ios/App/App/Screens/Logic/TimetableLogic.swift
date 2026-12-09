@@ -647,6 +647,13 @@ enum TabsSide {
     /// every tap across its frame. Hidden bar = the slot keeps the edges it asked for (unchanged).
     static func ignoresTop(requested: Bool, railShown: Bool) -> Bool { requested && !railShown }
 
+    /// The one rule for `html[data-duo-rail]`: set only while the rail bar is shown, the web view sits in a
+    /// top-level web tab (not «المزيد», split, the bare signed-out root or a native screen's web layer), and the
+    /// person is signed in. Anything else clears it.
+    static func railAttribute(barShown: Bool, webInRailedTab: Bool, signedIn: Bool) -> Bool {
+        barShown && webInRailedTab && signedIn
+    }
+
     /// The page's own hook (`html[data-duo-rail="1"]`): its CSS drops the Duo top-safe padding under it,
     /// so the gap below the bar is not doubled.
     static func railScript(_ shown: Bool) -> String {
