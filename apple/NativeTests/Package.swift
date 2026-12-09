@@ -10,6 +10,8 @@ let package = Package(
     targets: [
         .target(name: "NativeKit", path: "Sources/NativeKit"),
         .target(name: "ScheduleLogic", dependencies: ["NativeKit"], path: "Sources/ScheduleLogic"),
-        .testTarget(name: "NativeCoreTests", dependencies: ["NativeKit", "ScheduleLogic"], path: "Tests/NativeCoreTests"),
+        // The Mac window's own rules (what its web view may open, save or hand to the browser).
+        .target(name: "MacLogic", path: "Sources/MacLogic"),
+        .testTarget(name: "NativeCoreTests", dependencies: ["NativeKit", "ScheduleLogic", "MacLogic"], path: "Tests/NativeCoreTests"),
     ]
 )

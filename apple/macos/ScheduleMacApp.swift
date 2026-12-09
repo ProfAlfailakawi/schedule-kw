@@ -1,275 +1,155 @@
 import AppKit
 import SwiftUI
-import WebKit
 
-@MainActor
-final class ScheduleWebModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate {
-    static let homeURL = URL(string: "https://schedule-kw.com")!
-
-    @Published private(set) var isLoading = true
-    @Published private(set) var canGoBack = false
-    @Published private(set) var canGoForward = false
-    @Published private(set) var failed = false
-    @Published var showsNativeSchedule = false
-
-    let webView: WKWebView
-
-    override init() {
-        let configuration = WKWebViewConfiguration()
-        #if DEBUG
-        configuration.websiteDataStore = .nonPersistent()
-        #else
-        configuration.websiteDataStore = .default()
-        #endif
-        webView = WKWebView(frame: .zero, configuration: configuration)
-        super.init()
-        webView.navigationDelegate = self
-        webView.uiDelegate = self
-        webView.allowsBackForwardNavigationGestures = true
-        webView.setValue(false, forKey: "drawsBackground")
-        loadHome()
-    }
-
-    func loadHome() {
-        failed = false
-        webView.load(URLRequest(url: Self.homeURL))
-    }
-
-    func reload() { webView.reload() }
-    func back() { if webView.canGoBack { webView.goBack() } }
-    func forward() { if webView.canGoForward { webView.goForward() } }
-
-    func openDeepLink(_ url: URL) {
-        guard url.scheme == "schedulekw" else { return }
-        let destination = url.pathComponents.dropFirst().first ?? ""
-        if destination == "schedules" {
-            showsNativeSchedule = true
-        } else {
-            showsNativeSchedule = false
-            loadHome()
-        }
-    }
-
-    func continueActivity(_ activity: NSUserActivity) {
-        guard activity.activityType == "com.dralfailakawi.schedule.browsing",
-              let safeURL = safeHandoffURL(activity.webpageURL) else { return }
-        showsNativeSchedule = false
-        webView.load(URLRequest(url: safeURL))
-    }
-
-    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        isLoading = true
-        failed = false
-        updateHistory()
-    }
-
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        isLoading = false
-        failed = false
-        updateHistory()
-    }
-
-    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        isLoading = false
-        failed = true
-        updateHistory()
-    }
-
-    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        isLoading = false
-        failed = true
-        updateHistory()
-    }
-
-    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        guard let url = action.request.url else { decisionHandler(.cancel); return }
-        if action.targetFrame == nil, url.scheme == "https", Self.isInAppHost(url.host) {
-            webView.load(action.request)
-            decisionHandler(.cancel)
-            return
-        }
-        if url.scheme == "https", Self.isInAppHost(url.host) {
-            decisionHandler(.allow)
-            return
-        }
-        if url.scheme == "mailto" || url.scheme == "tel" {
-            NSWorkspace.shared.open(url)
-        } else if url.scheme == "https" {
-            NSWorkspace.shared.open(url)
-        }
-        decisionHandler(.cancel)
-    }
-
-    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        nil
-    }
-
-    private func updateHistory() {
-        canGoBack = webView.canGoBack
-        canGoForward = webView.canGoForward
-    }
-
-    private static func isInAppHost(_ host: String?) -> Bool {
-        guard let host = host?.lowercased() else { return false }
-        return host == "schedule-kw.com"
-            || host.hasSuffix(".schedule-kw.com")
-    }
-
-    private func safeHandoffURL(_ url: URL?) -> URL? {
-        guard let url, var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              components.scheme == "https", components.host == Self.homeURL.host,
-              components.user == nil, components.password == nil, components.query == nil else { return nil }
-        let blocked = ["token", "secret", "password", "/share/", "/s/", "/board"]
-        guard !blocked.contains(where: { components.path.localizedCaseInsensitiveContains($0) }) else { return nil }
-        if let fragment = components.fragment {
-            guard fragment.count <= 80,
-                  fragment.range(of: #"^[A-Za-z0-9/_.\-]+$"#, options: .regularExpression) != nil,
-                  !blocked.contains(where: { fragment.localizedCaseInsensitiveContains($0) }) else { return nil }
-        }
-        components.port = nil
-        return components.url
-    }
-}
+// MARK: - SCHEDULE for macOS
+//
+// One window: a sidebar of the signed-in role's sections, native SwiftUI screens for the sections that
+// have them (shared with the iPhone and iPad app), and the web app itself for everything else. A menu-bar
+// extra shows today's lectures. See README.md in this folder.
 
 @main
 struct ScheduleMacApp: App {
-    @StateObject private var browser = ScheduleWebModel()
+    static let mainWindowID = "main"
+    static let menuBarKey = "mac.menuBarToday"
+
+    @StateObject private var model: ShellModel
+    @AppStorage(ScheduleMacApp.menuBarKey) private var showsMenuBarToday = true
+
+    init() {
+        // The native screens' identity (address, colours, cache) before anything draws.
+        _ = ScheduleNative.session
+        _model = StateObject(wrappedValue: ShellModel.shared)
+    }
 
     var body: some Scene {
-        WindowGroup {
-            ScheduleMacWindow(browser: browser)
-                .frame(minWidth: 960, minHeight: 640)
-                .background(Color(nsColor: .windowBackgroundColor))
-                .onOpenURL { browser.openDeepLink($0) }
-                .onContinueUserActivity("com.dralfailakawi.schedule.browsing") { browser.continueActivity($0) }
+        // One window, on purpose: the web session lives in a single web view, so a second window would
+        // either take the page away from the first or sign in twice. There is no «New Window».
+        Window("SCHEDULE", id: Self.mainWindowID) {
+            MacRootView(model: model, web: model.web)
+                .frame(minWidth: 980, minHeight: 640)
+                .onOpenURL { model.openDeepLink($0) }
+                .onContinueUserActivity(KitContinuity.activityType(bundleID: Bundle.main.bundleIdentifier ?? "com.dralfailakawi.schedule")) {
+                    model.continueActivity($0)
+                }
         }
         .defaultSize(width: 1320, height: 860)
-        .commands {
-            CommandMenu("التنقّل") {
-                Button("الرئيسية") { browser.loadHome() }
-                    .keyboardShortcut("0", modifiers: .command)
-                Button("السابق") { browser.back() }
-                    .keyboardShortcut("[", modifiers: .command)
-                Button("التالي") { browser.forward() }
-                    .keyboardShortcut("]", modifiers: .command)
-                Divider()
-                Button("إعادة التحميل") { browser.reload() }
-                    .keyboardShortcut("r", modifiers: .command)
+        .windowToolbarStyle(.unified)
+        .commands { MacCommands(model: model, web: model.web) }
+
+        Settings { MacSettingsView(model: model) }
+
+        MenuBarExtra(isInserted: $showsMenuBarToday) {
+            MacTodayPopover()
+        } label: {
+            Image(systemName: "calendar.day.timeline.left").accessibilityLabel("محاضرات اليوم في SCHEDULE")
+        }
+        .menuBarExtraStyle(.window)
+    }
+}
+
+// MARK: - Menu bar commands
+
+struct MacCommands: Commands {
+    @ObservedObject var model: ShellModel
+    @ObservedObject var web: MacWebController
+
+    var body: some Commands {
+        SidebarCommands()
+
+        CommandGroup(replacing: .printItem) {
+            Button("طباعة…") { web.printPage() }
+                .keyboardShortcut("p", modifiers: .command)
+                .disabled(!model.webIsShown && web.popup == nil)
+        }
+
+        CommandGroup(after: .toolbar) {
+            Button("تحديث") { model.refresh() }
+                .keyboardShortcut("r", modifiers: .command)
+            if model.hasNativeForm {
+                Button(model.showsWebVersion ? "الشاشة الأصلية" : "افتح هذه الشاشة في الويب") {
+                    model.showWebVersion(!model.showsWebVersion)
+                }
+                .keyboardShortcut("u", modifiers: [.command, .shift])
             }
+            Divider()
+        }
+
+        CommandMenu("انتقال") {
+            ForEach(Array(model.shortcutRows.enumerated()), id: \.element.id) { index, item in
+                Button(item.label) { model.select(item.id) }
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+            }
+            if !model.shortcutRows.isEmpty { Divider() }
+            Button("بحث شامل") { model.openSearch() }
+                .keyboardShortcut("f", modifiers: .command)
+                .disabled(!model.signedIn)
+            Button("الإشعارات") { model.openBell() }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+                .disabled(model.bell == nil)
+            if model.guide != nil {
+                Button("المرشد الذكي") { model.openGuide() }
+            }
+            Divider()
+            Button("السابق") { web.back() }
+                .keyboardShortcut("[", modifiers: .command)
+                .disabled(!(model.webIsShown && web.canGoBack))
+            Button("التالي") { web.forward() }
+                .keyboardShortcut("]", modifiers: .command)
+                .disabled(!(model.webIsShown && web.canGoForward))
+            Divider()
+            Button("القائمة الكاملة والحساب") { model.openFullMenu() }
+                .disabled(!model.signedIn)
+        }
+
+        CommandGroup(replacing: .help) {
+            Button("موقع SCHEDULE") { NSWorkspace.shared.open(ScheduleNative.baseURL) }
         }
     }
 }
 
-private struct ScheduleMacWindow: View {
-    @ObservedObject var browser: ScheduleWebModel
-    @StateObject private var schedule: MacScheduleWorkspaceModel
-    private let green = Color(red: 0.12, green: 0.34, blue: 0.29)
+// MARK: - Settings
 
-    init(browser: ScheduleWebModel) {
-        self.browser = browser
-        _schedule = StateObject(wrappedValue: MacScheduleWorkspaceModel(webView: browser.webView))
+struct MacSettingsView: View {
+    @ObservedObject var model: ShellModel
+    @AppStorage(ScheduleMacApp.menuBarKey) private var showsMenuBarToday = true
+
+    private var version: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? ""
+        let build = info?["CFBundleVersion"] as? String ?? ""
+        return build.isEmpty ? short : "\(short) (\(build))"
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Image(systemName: "calendar.badge.clock")
-                    .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(green)
-                    .frame(width: 40, height: 40)
-                    .background(green.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("القرار الأكاديمي")
-                        .font(.system(size: 14, weight: .semibold))
-                    Text("SCHEDULE")
-                        .font(.system(size: 10, weight: .medium, design: .rounded))
-                        .tracking(1.2)
-                        .foregroundStyle(.secondary)
+        Form {
+            Section {
+                Picker("السمة", selection: Binding(get: { model.theme }, set: { model.setTheme($0) })) {
+                    ForEach(KitThemeMode.allCases) { mode in Text(mode.title).tag(mode) }
                 }
-
-                Spacer(minLength: 24)
-
-                Button {
-                    browser.showsNativeSchedule = false
-                } label: {
-                    Label("الموقع", systemImage: "globe")
-                }
-                .buttonStyle(.bordered)
-                .background(!browser.showsNativeSchedule ? green.opacity(0.10) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .tint(green)
-
-                Button {
-                    browser.showsNativeSchedule = true
-                    Task { await schedule.refresh() }
-                } label: {
-                    Label("جدولي", systemImage: "calendar.day.timeline.left")
-                }
-                .buttonStyle(.bordered)
-                .background(browser.showsNativeSchedule ? green.opacity(0.10) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .tint(green)
-
-                if browser.isLoading && !browser.showsNativeSchedule {
-                    ProgressView().controlSize(.small).accessibilityLabel("جارٍ تحميل الجدول")
-                }
-
-                Button {
-                    if browser.showsNativeSchedule { Task { await schedule.refresh() } }
-                    else { browser.back() }
-                } label: { Image(systemName: browser.showsNativeSchedule ? "arrow.clockwise" : "chevron.right") }
-                    .disabled(!browser.showsNativeSchedule && !browser.canGoBack)
-                    .help("السابق")
-                Button(action: browser.forward) { Image(systemName: "chevron.left") }
-                    .disabled(!browser.canGoForward)
-                    .help("التالي")
-                Button(action: browser.reload) { Image(systemName: "arrow.clockwise") }
-                    .help("إعادة التحميل")
-                Button {
-                    browser.showsNativeSchedule = false
-                    browser.loadHome()
-                } label: { Image(systemName: "house") }
-                    .help("الرئيسية")
+                .pickerStyle(.segmented)
+            } header: {
+                Text("المظهر")
+            } footer: {
+                Text("«تلقائي» يتبع مظهر الماك. الاختيار نفسه يُطبَّق على صفحات الموقع داخل النافذة، وقد تُعاد قراءة الصفحة المفتوحة لتأخذه.")
+                    .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.regular)
-            .padding(.horizontal, 22)
-            .padding(.vertical, 14)
-            .background(.regularMaterial)
-
-            Rectangle().fill(green.opacity(0.16)).frame(height: 1)
-
-            ZStack {
-                if browser.showsNativeSchedule {
-                    MacScheduleDataView(model: schedule)
-                } else {
-                    ScheduleWebView(webView: browser.webView)
-                        .opacity(browser.failed ? 0 : 1)
-                }
-
-                if browser.failed && !browser.showsNativeSchedule {
-                    VStack(spacing: 14) {
-                        Image(systemName: "wifi.exclamationmark")
-                            .font(.system(size: 34, weight: .medium))
-                            .foregroundStyle(green)
-                        Text("تعذّر الاتصال")
-                            .font(.system(size: 20, weight: .semibold))
-                        Text("تحقق من اتصال الإنترنت ثم حاول مرة أخرى.")
-                            .foregroundStyle(.secondary)
-                        Button("إعادة المحاولة", action: browser.loadHome)
-                            .buttonStyle(.borderedProminent)
-                            .tint(green)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(nsColor: .windowBackgroundColor))
-                }
+            Section {
+                Toggle("إظهار محاضرات اليوم في شريط القوائم", isOn: $showsMenuBarToday)
+            } header: {
+                Text("شريط القوائم")
+            }
+            Section {
+                LabeledContent("الإصدار", value: version)
+                LabeledContent("الموقع") { Link("schedule-kw.com", destination: ScheduleNative.baseURL) }
+            } header: {
+                Text("حول")
             }
         }
+        .formStyle(.grouped)
+        .frame(width: 480)
+        .fixedSize(horizontal: false, vertical: true)
+        .tint(KitTheme.accent)
         .environment(\.layoutDirection, .rightToLeft)
+        .environment(\.locale, Locale(identifier: "ar-u-nu-latn"))
     }
-}
-
-private struct ScheduleWebView: NSViewRepresentable {
-    let webView: WKWebView
-    func makeNSView(context: Context) -> WKWebView { webView }
-    func updateNSView(_ nsView: WKWebView, context: Context) {}
 }

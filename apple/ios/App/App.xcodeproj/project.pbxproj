@@ -29,6 +29,7 @@
 		A1B2C3D4E5F6A7B8C9D0E1F2 /* NativeShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2E1D0C9B8A7F6E5D4C3B2A1 /* NativeShell.swift */; };
 		A1D0C0DE0000000000000002 /* AppHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C0DE0000000000000001 /* AppHandoff.swift */; };
 		A1D0C0DE0000000000000004 /* AppHandoffLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C0DE0000000000000003 /* AppHandoffLogic.swift */; };
+		A1D0C0DE0000000000000C02 /* ShellCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C0DE0000000000000C01 /* ShellCore.swift */; };
 		A1D0C0DE0000000000000006 /* AppLinkLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C0DE0000000000000005 /* AppLinkLogic.swift */; };
 		BEAFD0AEF1A6E7B1F998DC1B /* ScheduleWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D71D704FDDA31B4C7372E4 /* ScheduleWidgets.swift */; };
 		BED86A6F05E4EA98FF599AC8 /* OfflineBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CEE3A01CC0DC2267B3D9593 /* OfflineBanner.swift */; };
@@ -106,6 +107,7 @@
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		A1D0C0DE0000000000000001 /* AppHandoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppHandoff.swift; sourceTree = "<group>"; };
 		A1D0C0DE0000000000000003 /* AppHandoffLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppHandoffLogic.swift; sourceTree = "<group>"; };
+		A1D0C0DE0000000000000C01 /* ShellCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellCore.swift; sourceTree = "<group>"; };
 		A1D0C0DE0000000000000005 /* AppLinkLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLinkLogic.swift; sourceTree = "<group>"; };
 		A1D0C0DE0000000000000007 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		B5D71D704FDDA31B4C7372E4 /* ScheduleWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduleWidgets.swift; sourceTree = "<group>"; };
@@ -204,6 +206,7 @@
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				2047B674A9A0E164288AD79D /* MainViewController.swift */,
 				A1D0C0DE0000000000000003 /* AppHandoffLogic.swift */,
+				A1D0C0DE0000000000000C01 /* ShellCore.swift */,
 				A1D0C0DE0000000000000005 /* AppLinkLogic.swift */,
 				A1D0C0DE0000000000000007 /* App.entitlements */,
 				A1D0C0DE0000000000000001 /* AppHandoff.swift */,
@@ -412,6 +415,7 @@
 				A1B2C3D4E5F6A7B8C9D0E1F2 /* NativeShell.swift in Sources */,
 				6CA183D59E46AD669B8E7186 /* MainViewController.swift in Sources */,
 				A1D0C0DE0000000000000004 /* AppHandoffLogic.swift in Sources */,
+				A1D0C0DE0000000000000C02 /* ShellCore.swift in Sources */,
 				A1D0C0DE0000000000000006 /* AppLinkLogic.swift in Sources */,
 				A1D0C0DE0000000000000002 /* AppHandoff.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,

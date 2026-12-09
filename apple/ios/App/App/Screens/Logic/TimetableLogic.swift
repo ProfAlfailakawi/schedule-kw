@@ -152,6 +152,13 @@ enum TimetableLogic {
         return (((c.weekday ?? 1) - 1), (c.hour ?? 0) * 60 + (c.minute ?? 0))
     }
 
+    /// The calendar day in Kuwait as «yyyy-MM-dd»: what a day's reading (today's lectures) belongs to.
+    static func kuwaitDay(_ date: Date) -> String {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = kuwait
+        let c = cal.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
     /// Friday and Saturday are not teaching days.
     static func isWeekend(_ weekday: Int) -> Bool { weekday == 5 || weekday == 6 }
 }

@@ -219,7 +219,7 @@ enum ArabicText {
 
 // MARK: - Live Activity for the next lecture
 
-#if canImport(ActivityKit)
+#if canImport(ActivityKit) && os(iOS)
 @available(iOS 16.1, *)
 struct NextLectureAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {

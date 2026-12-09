@@ -38,6 +38,18 @@ final class ScheduleLogicTests: XCTestCase {
         XCTAssertEqual(k.minutes, 30)
     }
 
+    func testKuwaitDayTurnsAtKuwaitMidnight() {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        func utc(_ d: Int, _ h: Int, _ m: Int) -> Date {
+            var c = DateComponents(); c.year = 2026; c.month = 12; c.day = d; c.hour = h; c.minute = m
+            return cal.date(from: c)!
+        }
+        // 20:59 UTC is still 23:59 on the 6th in Kuwait; 21:00 UTC is already the 7th.
+        XCTAssertEqual(TimetableLogic.kuwaitDay(utc(6, 20, 59)), "2026-12-06")
+        XCTAssertEqual(TimetableLogic.kuwaitDay(utc(6, 21, 0)), "2026-12-07")
+        XCTAssertNotEqual(TimetableLogic.kuwaitDay(utc(6, 20, 59)), TimetableLogic.kuwaitDay(utc(6, 21, 0)))
+    }
+
     func testHomePhaseAndSpoken() {
         XCTAssertEqual(HomeLogic.phase(start: "10:00", end: "11:00", nowMinutes: 590), .upcoming(minutesLeft: 10))
         XCTAssertEqual(HomeLogic.phase(start: "10:00", end: "11:00", nowMinutes: 630), .running(minutesLeft: 30))

@@ -7,7 +7,10 @@ struct NativeNotificationsSheet: View {
     @ObservedObject private var session = ScheduleNative.session
     @StateObject private var data = KitResource<NotificationsData>()
     @State private var locallySeen: Set<String> = []
-    @Environment(\.dismiss) private var dismiss
+    /// Set by a host that is not a sheet (the Mac shows this screen in its detail column): how to leave it.
+    var close: (() -> Void)? = nil
+    @Environment(\.dismiss) private var dismissSheet
+    private func dismiss() { if let close { close() } else { dismissSheet() } }
 
     var body: some View {
         NavigationStack {
@@ -128,7 +131,10 @@ struct NativeSearchSheet: View {
     @State private var results: SearchResults?
     @State private var searching = false
     @State private var failure: KitError?
-    @Environment(\.dismiss) private var dismiss
+    /// Set by a host that is not a sheet (the Mac shows this screen in its detail column): how to leave it.
+    var close: (() -> Void)? = nil
+    @Environment(\.dismiss) private var dismissSheet
+    private func dismiss() { if let close { close() } else { dismissSheet() } }
 
     var body: some View {
         NavigationStack {
@@ -148,7 +154,7 @@ struct NativeSearchSheet: View {
             }
             .navigationTitle("بحث شامل")
             .navigationBarTitleDisplayModeInline()
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "مقرر، أستاذ، قاعة…")
+            .kitSearchable(text: $query, always: true, prompt: "مقرر، أستاذ، قاعة…")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } }
                 ToolbarItem(placement: .primaryAction) {
