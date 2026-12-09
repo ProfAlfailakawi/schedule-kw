@@ -57,6 +57,8 @@ struct OpenTodayScheduleIntent: AppIntent {
 struct BriefEntry: TimelineEntry {
     let date: Date
     let briefing: Briefing?
+    /// The lecture the person stepped to with the widget's buttons (iOS 17), while that choice is fresh.
+    var pin: WidgetFocus? = nil
 }
 
 @available(iOS 16.1, *)
@@ -65,18 +67,22 @@ struct BriefProvider: TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (BriefEntry) -> Void) {
         let stored = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)
-        completion(BriefEntry(date: Date(), briefing: stored ?? (context.isPreview ? .placeholder : nil)))
+        completion(BriefEntry(date: Date(), briefing: stored ?? (context.isPreview ? .placeholder : nil), pin: WidgetFocusStore.read()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<BriefEntry>) -> Void) {
         let now = Date()
         let stored = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)
-        // A new entry at every start and end today, so «التالية» moves on by itself.
+        let pin = WidgetFocusStore.read()
+        // A new entry at every start and end today, so «التالية» moves on by itself,
+        // and one when a chosen lecture fades back to «الآن».
         var dates = [now]
         if let stored {
             dates += stored.changePoints.filter { $0 > now }.prefix(40)
         }
-        let entries = dates.map { BriefEntry(date: $0, briefing: stored) }
+        if let pin, pin.isFresh(at: now) { dates.append(pin.expires) }
+        dates = Array(Set(dates)).sorted()
+        let entries = dates.map { BriefEntry(date: $0, briefing: stored, pin: pin) }
         // Ask again at the next Kuwait midnight: a new day has new rows.
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = ScheduleShared.kuwait
@@ -143,8 +149,8 @@ struct NextLectureWidget: Widget {
             NextLectureView(entry: entry)
         }
         .configurationDisplayName("المحاضرة التالية")
-        .description("محاضرة اليوم التالية من لوحة SCHEDULE، وعدٌّ تنازلي حتى بدئها.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline, .accessoryCircular])
+        .description("محاضرة اليوم التالية وعدٌّ تنازلي حتى بدئها. في الحجمين المتوسط والكبير تنقّل بين محاضرات يومك بالأزرار.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline, .accessoryCircular])
     }
 }
 
@@ -200,7 +206,9 @@ struct NextLectureView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .systemMedium:
-            medium(focus)
+            if #available(iOS 17.0, *) { BrowsingMedium(entry: entry) } else { medium(focus) }
+        case .systemLarge:
+            DayBoard(entry: entry)
         default:
             small(focus)
         }
@@ -346,6 +354,293 @@ private struct EmptyDay: View {
                 .foregroundStyle(.white)
                 .lineLimit(3)
         }
+    }
+}
+
+// MARK: - Browsing today from the widget (iOS 17 buttons)
+//
+// The buttons only move which of today's lectures the widget shows. They read the same snapshot the
+// widget already has (the shared keychain item), store the choice beside it, and touch nothing else:
+// no network, no account, no change to the schedule.
+
+enum WidgetFocusStore {
+    static func read() -> WidgetFocus? {
+        ScheduleShared.read(WidgetFocus.self, from: ScheduleShared.widgetFocusFile)
+    }
+
+    static func write(_ focus: WidgetFocus?) {
+        if let focus { ScheduleShared.write(focus, to: ScheduleShared.widgetFocusFile) }
+        else { ScheduleShared.remove(ScheduleShared.widgetFocusFile) }
+    }
+}
+
+/// «السابقة» / «التالية» on the widget.
+@available(iOS 17.0, *)
+struct StepLectureIntent: AppIntent {
+    static var title: LocalizedStringResource = "تنقّل بين محاضرات اليوم"
+    static var description = IntentDescription("يعرض في الودجت المحاضرة السابقة أو التالية من محاضرات اليوم.")
+    static var isDiscoverable = false
+
+    @Parameter(title: "الخطوة") var delta: Int
+
+    init() { delta = 1 }
+    init(delta: Int) { self.delta = delta }
+
+    func perform() async throws -> some IntentResult {
+        let now = Date()
+        if let b = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile) {
+            WidgetFocusStore.write(b.step(delta, at: now, pin: WidgetFocusStore.read()))
+        }
+        return .result()
+    }
+}
+
+/// A tapped row of «يومي», or «الآن» (an empty key) to follow the clock again.
+@available(iOS 17.0, *)
+struct FocusLectureIntent: AppIntent {
+    static var title: LocalizedStringResource = "اعرض محاضرة في الودجت"
+    static var description = IntentDescription("يعرض في الودجت محاضرةً من محاضرات اليوم، أو يعود إلى الآن.")
+    static var isDiscoverable = false
+
+    @Parameter(title: "المحاضرة") var key: String
+
+    init() { key = "" }
+    init(key: String) { self.key = key }
+
+    func perform() async throws -> some IntentResult {
+        let now = Date()
+        let b = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)
+        WidgetFocusStore.write(key.isEmpty ? nil : b?.pin(key: key, at: now))
+        return .result()
+    }
+}
+
+extension LectureFocus {
+    /// The small label above the lecture's name.
+    var eyebrow: (text: String, symbol: String) {
+        switch phase {
+        case .running: return ("الجارية الآن", "dot.radiowaves.left.and.right")
+        case .done: return ("انتهت", "checkmark.circle")
+        case .upcoming: return (pinned ? "لاحقاً اليوم" : "التالية", "clock")
+        }
+    }
+}
+
+/// ‹ 2 / 5 › and «الآن» when the person has stepped away from the clock.
+@available(iOS 17.0, *)
+private struct LectureControls: View {
+    let focus: LectureFocus
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button(intent: StepLectureIntent(delta: -1)) {
+                Image(systemName: "chevron.backward").font(.system(size: 12, weight: .bold))
+                    .frame(width: 28, height: 26)
+            }
+            .disabled(!focus.hasPrevious)
+            .accessibilityLabel("المحاضرة السابقة")
+            Text("\(focus.index + 1) / \(focus.count)")
+                .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(.white.opacity(0.8))
+                .environment(\.layoutDirection, .leftToRight)
+                .contentTransition(.numericText())
+                .accessibilityLabel("المحاضرة \(focus.index + 1) من \(focus.count)")
+            Button(intent: StepLectureIntent(delta: 1)) {
+                Image(systemName: "chevron.forward").font(.system(size: 12, weight: .bold))
+                    .frame(width: 28, height: 26)
+            }
+            .disabled(!focus.hasNext)
+            .accessibilityLabel("المحاضرة التالية")
+            if focus.pinned {
+                Spacer(minLength: 2)
+                Button(intent: FocusLectureIntent(key: "")) {
+                    Label("الآن", systemImage: "scope").font(.system(size: 11, weight: .bold, design: .rounded))
+                        .padding(.horizontal, 6).frame(height: 26)
+                }
+                .accessibilityLabel("عد إلى المحاضرة الجارية أو التالية")
+            }
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Brand.gold)
+        .background(Capsule().fill(.white.opacity(0.08)))
+    }
+}
+
+/// The left half of the medium widget and the head of «يومي»: the shown lecture with its clock.
+@available(iOS 16.1, *)
+private struct ShownLecture: View {
+    let focus: LectureFocus
+    var titleSize: CGFloat = 17
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Eyebrow(text: focus.eyebrow.text, symbol: focus.eyebrow.symbol, color: focus.phase == .done ? .white.opacity(0.6) : Brand.gold)
+            Text(focus.lecture.title)
+                .font(.system(size: titleSize, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .contentTransition(.opacity)
+            Spacer(minLength: 0)
+            if focus.phase == .done {
+                Text("\(ArabicText.clock(focus.lecture.start)) – \(ArabicText.clock(focus.lecture.end))")
+                    .font(.system(size: 15, weight: .heavy, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.6))
+                    .environment(\.layoutDirection, .leftToRight)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Countdown(lecture: focus.lecture, running: focus.phase == .running, size: 22)
+            }
+            Label(focus.lecture.room.isEmpty ? focus.lecture.courseCode : focus.lecture.room, systemImage: "mappin.and.ellipse")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white.opacity(0.75))
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// Medium on iOS 17: the shown lecture, what follows it, and the buttons to move through the day.
+@available(iOS 17.0, *)
+private struct BrowsingMedium: View {
+    let entry: BriefEntry
+
+    var body: some View {
+        if let b = entry.briefing, let focus = b.shown(at: entry.date, pin: entry.pin) {
+            HStack(alignment: .top, spacing: 14) {
+                ShownLecture(focus: focus)
+                Rectangle().fill(Brand.gold.opacity(0.25)).frame(width: 1)
+                VStack(alignment: .leading, spacing: 7) {
+                    Eyebrow(text: "بعدها", symbol: "list.bullet", color: Brand.jade)
+                    let rest = Array(b.ordered.dropFirst(focus.index + 1))
+                    if rest.isEmpty {
+                        Text("لا شيء بعدها اليوم").font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.7))
+                    } else {
+                        ForEach(rest.prefix(2), id: \.key) { lecture in
+                            HStack(spacing: 8) {
+                                Text(ArabicText.clock(lecture.start))
+                                    .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+                                    .foregroundStyle(Brand.gold)
+                                    .environment(\.layoutDirection, .leftToRight)
+                                Text(lecture.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                            }
+                        }
+                        if rest.count > 2 {
+                            Text("و\(ArabicText.lectures(rest.count - 2)) أخرى").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if focus.count > 1 { LectureControls(focus: focus) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            EmptyDay(briefing: entry.briefing)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+}
+
+/// «يومي» (large): the whole day as a line of stations. The shown lecture sits on top with its clock;
+/// every row below can be tapped (iOS 17) to bring it up there.
+@available(iOS 16.1, *)
+private struct DayBoard: View {
+    let entry: BriefEntry
+    private static let rows = 6
+
+    var body: some View {
+        if let b = entry.briefing, let focus = b.shown(at: entry.date, pin: pinIfInteractive) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    Eyebrow(text: "يومي", symbol: "calendar.day.timeline.left")
+                    Spacer(minLength: 4)
+                    Text(ArabicText.lectures(focus.count))
+                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
+                }
+                ShownLecture(focus: focus, titleSize: 19)
+                    .frame(height: 112)
+                if #available(iOS 17.0, *) {
+                    if focus.count > 1 { LectureControls(focus: focus) }
+                }
+                Rectangle().fill(Brand.gold.opacity(0.22)).frame(height: 1)
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(window(b.ordered, around: focus.index), id: \.key) { lecture in
+                        row(lecture, selected: lecture.key == focus.lecture.key)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        } else {
+            EmptyDay(briefing: entry.briefing)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+
+    private var pinIfInteractive: WidgetFocus? {
+        if #available(iOS 17.0, *) { return entry.pin }
+        return nil
+    }
+
+    /// Up to six rows, keeping the shown lecture in view.
+    private func window(_ list: [BriefLecture], around index: Int) -> [BriefLecture] {
+        guard list.count > Self.rows else { return list }
+        let start = min(max(index - 2, 0), list.count - Self.rows)
+        return Array(list[start..<(start + Self.rows)])
+    }
+
+    @ViewBuilder private func row(_ lecture: BriefLecture, selected: Bool) -> some View {
+        let content = StationRow(lecture: lecture, phase: lecture.phase(at: entry.date), selected: selected)
+        if #available(iOS 17.0, *) {
+            Button(intent: FocusLectureIntent(key: lecture.key)) { content }.buttonStyle(.plain)
+        } else {
+            content
+        }
+    }
+}
+
+@available(iOS 16.1, *)
+private struct StationRow: View {
+    let lecture: BriefLecture
+    let phase: BriefLecture.Phase
+    let selected: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ZStack {
+                Rectangle().fill(.white.opacity(0.16)).frame(width: 2)
+                Circle()
+                    .fill(phase == .running ? Brand.jade : (phase == .done ? Color.white.opacity(0.35) : Color.clear))
+                    .overlay(Circle().strokeBorder(phase == .upcoming ? Brand.gold : .clear, lineWidth: 2))
+                    .frame(width: 10, height: 10)
+            }
+            .frame(width: 12)
+            Text(ArabicText.clock(lecture.start))
+                .font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(phase == .done ? .white.opacity(0.45) : Brand.gold)
+                .environment(\.layoutDirection, .leftToRight)
+                .frame(width: 40, alignment: .leading)
+            Text(lecture.title)
+                .font(.system(size: 13, weight: selected ? .bold : .semibold))
+                .foregroundStyle(.white.opacity(phase == .done ? 0.55 : 1))
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            if !lecture.room.isEmpty {
+                Text(lecture.room).font(.system(size: 11)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+            }
+        }
+        .padding(.horizontal, 6)
+        .frame(height: 30)
+        .background(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(selected ? Brand.gold.opacity(0.14) : .clear)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .strokeBorder(selected ? Brand.gold.opacity(0.45) : .clear, lineWidth: 1)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

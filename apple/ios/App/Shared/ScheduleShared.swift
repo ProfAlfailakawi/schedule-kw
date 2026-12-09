@@ -33,7 +33,11 @@ enum ScheduleShared {
     }
 
     /// Only the snapshot crosses into the widget extension; it goes through the keychain.
-    private static func usesKeychain(_ name: String) -> Bool { name == snapshotFile }
+    private static func usesKeychain(_ name: String) -> Bool { name == snapshotFile || name == widgetFocusFile }
+
+    /// Which of today's lectures the interactive widget is showing (written by the widget's own buttons).
+    /// Kept in the same shared keychain item family as the snapshot, so the app and the widget agree on it.
+    static let widgetFocusFile = "widget-focus.json"
 
     private static func keychainQuery(_ name: String) -> [String: Any] {
         var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
@@ -116,6 +120,62 @@ struct BriefLecture: Codable, Hashable, Identifiable {
     var title: String { courseName.isEmpty ? courseCode : courseName }
 }
 
+extension BriefLecture {
+    /// Stable across readings of the same day: the timetable row and its start (a row id alone may be 0).
+    var key: String { "\(id)@\(Int(start.timeIntervalSince1970))" }
+
+    enum Phase: String, Codable { case done, running, upcoming }
+    func phase(at date: Date) -> Phase { date >= end ? .done : (date >= start ? .running : .upcoming) }
+}
+
+/// The plain lines Siri and Shortcuts return (silently: they are values and cards, never spoken dialog).
+enum BriefingText {
+    static let signedOut = "افتح SCHEDULE مرةً وسجّل الدخول لأعرف جدولك."
+
+    /// «محاضرتي القادمة»: the running lecture, else the next one today.
+    static func next(_ b: Briefing?, at now: Date) -> String {
+        guard let b else { return signedOut }
+        guard let f = b.focus(at: now) else {
+            return b.weekend ? "عطلة نهاية الأسبوع، لا محاضرات اليوم." : "لا محاضرات باقية اليوم."
+        }
+        let place = f.lecture.room.isEmpty ? "" : " في \(f.lecture.room)"
+        return f.running
+            ? "الجارية الآن \(f.lecture.title)\(place)، حتى \(ArabicText.clock(f.lecture.end))."
+            : "التالية \(f.lecture.title)\(place)، \(ArabicText.when(f.lecture.start, now: now))."
+    }
+
+    /// «جدول اليوم»: how many lectures today, how many are left.
+    static func day(_ b: Briefing?, at now: Date) -> String {
+        guard let b else { return signedOut }
+        if b.lectures.isEmpty { return b.weekend ? "عطلة نهاية الأسبوع، لا محاضرات اليوم." : "لا محاضرات اليوم." }
+        let left = b.lectures.filter { $0.end > now }.count
+        if left == 0 { return "\(ArabicText.lectures(b.lectures.count)) اليوم، وانتهت كلها." }
+        return "\(ArabicText.lectures(b.lectures.count)) اليوم، باقٍ منها \(ArabicText.lectures(left))."
+    }
+}
+
+/// A lecture as the interactive widget presents it: where it sits in the day and whether the person chose it.
+struct LectureFocus: Equatable {
+    let lecture: BriefLecture
+    let index: Int
+    let count: Int
+    let phase: BriefLecture.Phase
+    /// True when the person stepped to it with the widget's buttons (the widget offers «الآن» to return).
+    let pinned: Bool
+    var hasPrevious: Bool { index > 0 }
+    var hasNext: Bool { index < count - 1 }
+}
+
+/// The widget's own choice of lecture. It fades back to «الآن» after a few minutes, so a widget glanced at
+/// later never shows an old choice as if it were the next lecture.
+struct WidgetFocus: Codable, Equatable {
+    static let lifetime: TimeInterval = 10 * 60
+    var key: String
+    var setAt: Date
+    var expires: Date { setAt.addingTimeInterval(Self.lifetime) }
+    func isFresh(at date: Date) -> Bool { date >= setAt.addingTimeInterval(-60) && date < expires }
+}
+
 /// The last reading of the home screen.
 struct Briefing: Codable, Equatable {
     var updatedAt: Date
@@ -143,6 +203,48 @@ struct Briefing: Codable, Equatable {
     /// Times at which what a widget should say changes.
     var changePoints: [Date] {
         Array(Set(lectures.flatMap { [$0.start, $0.end] })).sorted()
+    }
+
+    /// Today's lectures in time order (the widgets and the intents number them the same way).
+    var ordered: [BriefLecture] { lectures.sorted { ($0.start, $0.id) < ($1.start, $1.id) } }
+
+    /// What the interactive widget shows at `date`: the lecture the person stepped to (while that choice is
+    /// fresh, see `WidgetFocus.lifetime`), otherwise the running or next one. `index` counts from 0 in `ordered`.
+    func shown(at date: Date, pin: WidgetFocus?) -> LectureFocus? {
+        let list = ordered
+        if let pin, pin.isFresh(at: date), let i = list.firstIndex(where: { $0.key == pin.key }) {
+            let l = list[i]
+            return LectureFocus(lecture: l, index: i, count: list.count, phase: l.phase(at: date), pinned: true)
+        }
+        guard let f = focus(at: date), let i = list.firstIndex(where: { $0.key == f.lecture.key }) else { return nil }
+        return LectureFocus(lecture: f.lecture, index: i, count: list.count, phase: f.lecture.phase(at: date), pinned: false)
+    }
+
+    /// One step back or forward through today's lectures from what is shown now. Landing back on the
+    /// running/next lecture clears the choice (nil), so the widget follows the clock again by itself.
+    func step(_ delta: Int, at date: Date, pin: WidgetFocus?) -> WidgetFocus? {
+        let list = ordered
+        guard !list.isEmpty else { return nil }
+        let from: Int
+        if let current = shown(at: date, pin: pin) {
+            from = current.index
+        } else {
+            // The day is over: «السابقة» starts from the last lecture, «التالية» has nowhere to go.
+            from = list.count
+        }
+        let to = min(max(from + delta, 0), list.count - 1)
+        return pinOrFollow(list[to], at: date)
+    }
+
+    /// Show this lecture (a tapped row); nil if it is the one the widget would show anyway.
+    func pin(key: String, at date: Date) -> WidgetFocus? {
+        guard let l = lectures.first(where: { $0.key == key }) else { return nil }
+        return pinOrFollow(l, at: date)
+    }
+
+    private func pinOrFollow(_ l: BriefLecture, at date: Date) -> WidgetFocus? {
+        if let f = focus(at: date), f.lecture.key == l.key { return nil }
+        return WidgetFocus(key: l.key, setAt: date)
     }
 
     static let placeholder = Briefing(
