@@ -1,14 +1,12 @@
 name: Deploy SCHEDULE
 
+# Manual only (owner's decision, 2026-12-09): every site deploys by hand, so a
+# push or a green CI run never releases by itself. Run:
+#   gh workflow run deploy-schedule.yml --ref main
+# The job below still enforces the repository kill switch and refuses any commit
+# whose full CI run on main has not passed.
 on:
   workflow_dispatch:
-  # Release only the exact main-branch commit that completed comprehensive CI.
-  # The deploy job below still enforces the repository kill switch and rechecks
-  # the full main-branch CI verdict before touching the official service.
-  workflow_run:
-    workflows: ["Comprehensive CI"]
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: read
@@ -28,7 +26,7 @@ jobs:
     # The same file lives in the previous repository, where this condition is always
     # false, so a push or a re-enabled workflow there can never release to production.
     # PRODUCTION_DEPLOY_ENABLED is the owner's kill switch (repository variable).
-    if: github.repository == 'ProfAlfailakawi/schedule-kw' && vars.PRODUCTION_DEPLOY_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success'))
+    if: github.repository == 'ProfAlfailakawi/schedule-kw' && vars.PRODUCTION_DEPLOY_ENABLED == 'true' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     steps:
       # Pull requests run CI without the slowest tests (tests/slow.txt); the full
       # suite runs on every push to main. So the release is the commit that full
@@ -37,7 +35,7 @@ jobs:
       - name: Refuse a commit the full CI on main has not passed
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          SHA: ${{ github.sha }}
         run: |
           for attempt in $(seq 1 60); do
             found=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --event push --limit 1 \
@@ -58,7 +56,7 @@ jobs:
       - name: Check out SCHEDULE
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
 
       - name: Authenticate (identity lives in schedule-863eb, which only builds images)
         id: auth
@@ -73,7 +71,7 @@ jobs:
 
       - name: Build and publish one immutable image
         env:
-          IMAGE: europe-west1-docker.pkg.dev/schedule-863eb/schedule/schedule:${{ github.event.workflow_run.head_sha || github.sha }}
+          IMAGE: europe-west1-docker.pkg.dev/schedule-863eb/schedule/schedule:${{ github.sha }}
         run: |
           gcloud auth configure-docker europe-west1-docker.pkg.dev --quiet
           docker build --tag "$IMAGE" .
@@ -92,7 +90,7 @@ jobs:
       # every request on the same rules.
       - name: Deploy the release to the official service (Belgium)
         env:
-          IMAGE: europe-west1-docker.pkg.dev/schedule-863eb/schedule/schedule:${{ github.event.workflow_run.head_sha || github.sha }}
+          IMAGE: europe-west1-docker.pkg.dev/schedule-863eb/schedule/schedule:${{ github.sha }}
         run: |
           gcloud run deploy schedule \
             --project=gen-lang-client-0379571946 \
