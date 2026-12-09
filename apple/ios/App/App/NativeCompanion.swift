@@ -582,34 +582,29 @@ enum IntentRoute {
 struct ScheduleShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: NextLectureIntent(), phrases: [
-            "محاضرتي القادمة في \(.applicationName)",
-            "ما محاضرتي التالية في \(.applicationName)",
-            "المحاضرة التالية في \(.applicationName)",
-            "\(.applicationName) المحاضرة التالية",
             "My next lecture in \(.applicationName)",
-            "What's my next class in \(.applicationName)"
+            "What's my next class in \(.applicationName)",
+            "Next lecture in \(.applicationName)",
+            "\(.applicationName) next lecture",
         ], shortTitle: "محاضرتي القادمة", systemImageName: "clock")
         AppShortcut(intent: TodayLecturesIntent(), phrases: [
-            "جدول اليوم في \(.applicationName)",
-            "محاضرات اليوم في \(.applicationName)",
-            "Today's schedule in \(.applicationName)"
+            "Today's schedule in \(.applicationName)",
+            "Today's lectures in \(.applicationName)",
         ], shortTitle: "جدول اليوم", systemImageName: "calendar.day.timeline.left")
         AppShortcut(intent: OpenScheduleChangesIntent(), phrases: [
-            "تغييرات الجدول في \(.applicationName)",
-            "افتح الموافقات في \(.applicationName)",
-            "Open schedule changes in \(.applicationName)"
+            "Open schedule changes in \(.applicationName)",
+            "Open approvals in \(.applicationName)",
         ], shortTitle: "تغييرات الجدول", systemImageName: "arrow.triangle.2.circlepath")
         AppShortcut(intent: ReadinessIntent(), phrases: [
-            "جاهزية الجدول في \(.applicationName)",
-            "كم التعارضات في \(.applicationName)"
+            "Schedule readiness in \(.applicationName)",
+            "How many conflicts in \(.applicationName)",
         ], shortTitle: "جاهزية الجدول", systemImageName: "checkmark.shield")
         AppShortcut(intent: OpenScreenIntent(), phrases: [
-            "افتح \(\.$screen) في \(.applicationName)",
-            "افتح شاشة في \(.applicationName)"
+            "Open \(\.$screen) in \(.applicationName)",
+            "Open a screen in \(.applicationName)",
         ], shortTitle: "افتح شاشة", systemImageName: "rectangle.stack")
         AppShortcut(intent: FindInScheduleIntent(), phrases: [
-            "ابحث في \(.applicationName)",
-            "Search \(.applicationName)"
+            "Search \(.applicationName)",
         ], shortTitle: "ابحث في الجدول", systemImageName: "magnifyingglass")
     }
 }
