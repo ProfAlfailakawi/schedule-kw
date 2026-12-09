@@ -2,13 +2,6 @@ import SwiftUI
 
 // MARK: - Shared pieces of the native screens
 
-/// Tells a native screen to open with something prefilled (a search result, a Spotlight hit).
-@MainActor
-final class NativeRouter: ObservableObject {
-    static let shared = NativeRouter()
-    @Published var timetableQuery: String?
-}
-
 #if canImport(UIKit)
 /// A native screen laid over the web view that still sits underneath it.
 ///
@@ -255,8 +248,6 @@ enum NativeScreens {
     static func view(_ kind: NativeScreenKind, model: ShellModel, openWeb: @escaping () -> Void, embedded: Bool = false) -> some View {
         switch kind {
         case .home: NativeHomeScreen(model: model, openWeb: openWeb, embedded: embedded)
-        case .timetable: NativeTimetableScreen(model: model, openWeb: openWeb, embedded: embedded)
-        case .changes: NativeChangesScreen(model: model, openWeb: openWeb, embedded: embedded)
         case .terms: NativeTermsScreen(model: model, openWeb: openWeb, embedded: embedded)
         case .colleges: NativeCollegesScreen(model: model, openWeb: openWeb, embedded: embedded)
         }
@@ -288,6 +279,19 @@ extension View {
     @ViewBuilder func kitSheetFrame(width: CGFloat = 520, height: CGFloat = 460) -> some View {
         #if os(macOS)
         frame(minWidth: width, idealWidth: width, minHeight: height, idealHeight: height)
+        #else
+        self
+        #endif
+    }
+}
+
+// MARK: - Small cross-version helpers
+
+extension View {
+    /// `.navigationBarTitleDisplayMode(.inline)` where it exists (not on macOS).
+    @ViewBuilder func navigationBarTitleDisplayModeInline() -> some View {
+        #if os(iOS)
+        navigationBarTitleDisplayMode(.inline)
         #else
         self
         #endif

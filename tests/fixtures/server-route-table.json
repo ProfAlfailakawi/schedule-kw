@@ -4785,11 +4785,14 @@
    "methods": [
     "get"
    ],
-   "path": "/.well-known/apple-app-site-association",
+   "path": [
+    "/.well-known/apple-app-site-association",
+    "/apple-app-site-association"
+   ],
    "name": "bound dispatch",
-   "call": "00d96ab7b8d12cd5",
-   "site": "src/server/appHandoff.ts:72",
-   "regexp": "/^\\/\\.well-known\\/apple-app-site-association\\/?$/i",
+   "call": "3a84a77e0c9a86ea",
+   "site": "src/server/appHandoff.ts:73",
+   "regexp": "/^\\/\\.well-known\\/apple-app-site-association\\/?$|^\\/apple-app-site-association\\/?$/i",
    "end": true
   },
   {
@@ -4800,7 +4803,7 @@
    "path": "/app-handoff/start",
    "name": "bound dispatch",
    "call": "08eb6ba12969ce4a",
-   "site": "src/server/appHandoff.ts:79",
+   "site": "src/server/appHandoff.ts:80",
    "regexp": "/^\\/app-handoff\\/start\\/?$/i",
    "end": true
   },
@@ -4812,7 +4815,7 @@
    "path": "/app-handoff/redeem",
    "name": "bound dispatch",
    "call": "0fab819d053141e1",
-   "site": "src/server/appHandoff.ts:98",
+   "site": "src/server/appHandoff.ts:99",
    "regexp": "/^\\/app-handoff\\/redeem\\/?$/i",
    "end": true
   },

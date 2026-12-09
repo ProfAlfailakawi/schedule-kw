@@ -91,12 +91,14 @@ async function main() {
   const comps: any[] = aasa.applinks?.details?.[0]?.components || [];
   check(comps.some(c => c["/"] === "/k/*") && comps.some(c => c["/"] === "/i/*") && comps.some(c => c["/"] === "/" && c["#"] === "invite*"), "H6 AASA: /k/* و/i/* والدعوة المعبّأة", comps);
   check(comps.length === 3, "H6 AASA: لا مسارات أخرى");
+  const rootAasa = await get("/apple-app-site-association");
+  check(rootAasa.status === 200 && (rootAasa.headers.get("content-type") || "").startsWith("application/json") && JSON.stringify(await rootAasa.json().catch(() => null)) === JSON.stringify(aasa), "H6 AASA: الملف نفسه في الجذر");
   check(/apple-itunes-app" content="app-id=6834584330"/.test(fs.readFileSync("src/server/seatTeamPage.ts", "utf8")), "H6 شارة التطبيق في صفحة البطاقة");
   server.close();
 
   const read = (f: string) => fs.readFileSync(f, "utf8");
   check(/<GetAppSheet\s*\/>/.test(read("src/components/Dashboard.tsx")), "H5 الدعوة في Dashboard");
-  check(/isAppleBrowser\(\)\) return null/.test(read("src/components/InstallApp.tsx")), "H5 InstallApp تُخفى على آبل");
+  check(/isAppleBrowser\(\) \|\| isNativeApp\(\)\) return null/.test(read("src/components/InstallApp.tsx")), "H5 InstallApp تُخفى على آبل");
   check(/startsWith\("\/app-handoff\/"\)/.test(read("public/sw.js")), "H5 SW لا يعترض /app-handoff/");
   check(!/AppHandoffEntry/.test(read("src/components/Login.tsx")), "H5 لا زرّ «دخلتُ من Safari» في شاشة الدخول (يفتح الرابطُ التطبيقَ مباشرة)");
 

@@ -35,8 +35,6 @@
 		A1F000000000000000000028 /* KitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000027 /* KitTheme.swift */; };
 		A2F000000000000000000029 /* CatalogScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CatalogScreens.swift; path = ../ios/App/App/Screens/CatalogScreens.swift; sourceTree = "<group>"; };
 		A1F000000000000000000030 /* CatalogScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000029 /* CatalogScreens.swift */; };
-		A2F000000000000000000031 /* ChangesScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChangesScreen.swift; path = ../ios/App/App/Screens/ChangesScreen.swift; sourceTree = "<group>"; };
-		A1F000000000000000000032 /* ChangesScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000031 /* ChangesScreen.swift */; };
 		A2F000000000000000000033 /* HomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeScreen.swift; path = ../ios/App/App/Screens/HomeScreen.swift; sourceTree = "<group>"; };
 		A1F000000000000000000034 /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000033 /* HomeScreen.swift */; };
 		A2F000000000000000000035 /* NativeComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NativeComponents.swift; path = ../ios/App/App/Screens/NativeComponents.swift; sourceTree = "<group>"; };
@@ -45,8 +43,6 @@
 		A1F000000000000000000038 /* NotificationsSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000037 /* NotificationsSearch.swift */; };
 		A2F000000000000000000039 /* ScheduleNative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleNative.swift; path = ../ios/App/App/Screens/ScheduleNative.swift; sourceTree = "<group>"; };
 		A1F000000000000000000040 /* ScheduleNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000039 /* ScheduleNative.swift */; };
-		A2F000000000000000000041 /* TimetableScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TimetableScreen.swift; path = ../ios/App/App/Screens/TimetableScreen.swift; sourceTree = "<group>"; };
-		A1F000000000000000000042 /* TimetableScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000041 /* TimetableScreen.swift */; };
 		A2F000000000000000000043 /* NotificationLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NotificationLogic.swift; path = ../ios/App/App/Screens/Logic/NotificationLogic.swift; sourceTree = "<group>"; };
 		A1F000000000000000000044 /* NotificationLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000043 /* NotificationLogic.swift */; };
 		A2F000000000000000000045 /* ScheduleModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleModels.swift; path = ../ios/App/App/Screens/Logic/ScheduleModels.swift; sourceTree = "<group>"; };
@@ -89,12 +85,10 @@
 			A2F000000000000000000025 /* KitStore.swift */,
 			A2F000000000000000000027 /* KitTheme.swift */,
 			A2F000000000000000000029 /* CatalogScreens.swift */,
-			A2F000000000000000000031 /* ChangesScreen.swift */,
 			A2F000000000000000000033 /* HomeScreen.swift */,
 			A2F000000000000000000035 /* NativeComponents.swift */,
 			A2F000000000000000000037 /* NotificationsSearch.swift */,
 			A2F000000000000000000039 /* ScheduleNative.swift */,
-			A2F000000000000000000041 /* TimetableScreen.swift */,
 			A2F000000000000000000043 /* NotificationLogic.swift */,
 			A2F000000000000000000045 /* ScheduleModels.swift */,
 			A2F000000000000000000047 /* TimetableLogic.swift */,
@@ -121,12 +115,10 @@
 			A1F000000000000000000026 /* KitStore.swift in Sources */,
 			A1F000000000000000000028 /* KitTheme.swift in Sources */,
 			A1F000000000000000000030 /* CatalogScreens.swift in Sources */,
-			A1F000000000000000000032 /* ChangesScreen.swift in Sources */,
 			A1F000000000000000000034 /* HomeScreen.swift in Sources */,
 			A1F000000000000000000036 /* NativeComponents.swift in Sources */,
 			A1F000000000000000000038 /* NotificationsSearch.swift in Sources */,
 			A1F000000000000000000040 /* ScheduleNative.swift in Sources */,
-			A1F000000000000000000042 /* TimetableScreen.swift in Sources */,
 			A1F000000000000000000044 /* NotificationLogic.swift in Sources */,
 			A1F000000000000000000046 /* ScheduleModels.swift in Sources */,
 			A1F000000000000000000048 /* TimetableLogic.swift in Sources */,
