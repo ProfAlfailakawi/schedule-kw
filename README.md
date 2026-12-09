@@ -93,7 +93,7 @@ Each `test:*` script in [package.json](package.json) runs one audit under [tests
 ## Deployment
 
 - **Workflow:** [.github/workflows/deploy-schedule.yml](.github/workflows/deploy-schedule.yml) ("Deploy SCHEDULE").
-- **Deploy (manual):** `gh workflow run deploy-schedule.yml --repo ProfAlfailakawi/schedule-kw --ref main`
+- **Deploy (manual):** `gh workflow run deploy-schedule.yml --ref main` (from a clone of this repository)
 - **Trigger:** manual `workflow_dispatch` only. A push to `main` or a green CI run never deploys by itself. It runs only in the production repository and only when the repository variable `PRODUCTION_DEPLOY_ENABLED` is `true` (the owner's kill switch).
 - **What it does:** refuses any commit whose full CI run on `main` has not passed, builds one immutable Docker image ([Dockerfile](Dockerfile)), deploys it to the official Cloud Run service in `europe-west1`, then checks that <https://schedule-kw.com/sw.js> serves the same `BUILD` stamp as the service.
 - **No path filter:** CI has no `paths` / `paths-ignore`, so a documentation-only merge to `main` (including this README) runs the full CI; nothing is deployed until someone dispatches the deploy.
