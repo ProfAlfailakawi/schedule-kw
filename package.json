@@ -16,6 +16,7 @@
     "test:proposal-open-row": "tsx tests/proposal-open-row-audit.ts",
     "test:term-film": "tsx tests/term-film-audit.ts",
     "test:visual-wave-1": "tsx tests/visual-wave-1-audit.ts",
+    "test:sky-strip": "tsx tests/sky-strip-audit.ts",
     "test:dept-fingerprint": "tsx tests/dept-fingerprint-audit.ts",
     "test:term-timeline": "tsx tests/term-timeline-audit.ts",
     "test:approval-seal": "tsx tests/approval-seal-audit.ts",

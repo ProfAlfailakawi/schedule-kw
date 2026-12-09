@@ -17,13 +17,17 @@ final class HybridParityTests: XCTestCase {
 
     // MARK: Routing
 
-    func testTimetableAndChangesAreTheWebPage() {
+    func testEveryContentScreenIsTheWebPage() {
         XCTAssertNil(NativeRouting.nativeDestination("schedules"))
         XCTAssertNil(NativeRouting.nativeDestination("page.schedules"))
         XCTAssertNil(NativeRouting.nativeDestination("scheduleChanges"))
-        XCTAssertEqual(NativeRouting.nativeDestination("dashboard"), "dashboard")
-        XCTAssertEqual(NativeRouting.nativeDestination("page.terms"), "terms")
-        XCTAssertEqual(NativeRouting.nativeDestination("colleges"), "colleges")
+        // «الرئيسية» is the web home inside the shell (it carries «سماء اليوم» and the boards).
+        XCTAssertNil(NativeRouting.nativeDestination("dashboard"))
+        XCTAssertNil(NativeRouting.nativeDestination("page.dashboard"))
+        // Web-first: «الفصول» and «الكليات» are the web pages too.
+        XCTAssertNil(NativeRouting.nativeDestination("page.terms"))
+        XCTAssertNil(NativeRouting.nativeDestination("colleges"))
+        XCTAssertTrue(NativeRouting.native.isEmpty)
         XCTAssertNil(NativeRouting.nativeDestination(nil))
     }
 

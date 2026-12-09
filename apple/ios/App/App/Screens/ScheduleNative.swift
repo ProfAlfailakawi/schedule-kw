@@ -131,7 +131,7 @@ struct ScheduleService {
 // MARK: - Which web destination each native screen replaces
 
 enum NativeScreenKind: String, CaseIterable {
-    case home, terms, colleges
+    case terms, colleges
 
     /// The web destination id (the dock's, or the menu's with its «page.» prefix).
     ///
@@ -141,7 +141,6 @@ enum NativeScreenKind: String, CaseIterable {
     static func kind(for id: String?) -> NativeScreenKind? {
         guard let bare = NativeRouting.nativeDestination(id) else { return nil }
         switch bare {
-        case "dashboard": return .home
         case "terms": return .terms
         case "colleges": return .colleges
         default: return nil
@@ -150,7 +149,6 @@ enum NativeScreenKind: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .home: return "الرئيسية"
         case .terms: return "الفصول الدراسية"
         case .colleges: return "الكليات"
         }
@@ -159,7 +157,6 @@ enum NativeScreenKind: String, CaseIterable {
     /// The web destination to hand over to («افتح في الويب»).
     var webID: String {
         switch self {
-        case .home: return "dashboard"
         case .terms: return "terms"
         case .colleges: return "colleges"
         }

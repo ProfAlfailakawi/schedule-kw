@@ -105,3 +105,107 @@ export function burnInDrift(minute: number, second = 0, amplitude = 6): { x: num
 export const SCREEN_REFRESH_MS = 60_000;
 /** بعد كم يختفي المؤشر الساكن (مللي ثانية). */
 export const SCREEN_CURSOR_IDLE_MS = 2_500;
+
+// ── «سماء اليوم» في الرئيسية (شريط اليوم سماءً من الفجر إلى الليل) ─────────────────────────────────────
+/**
+ * ── سماء اليوم: النموذج (نقيّ بلا React) ─────────────────────────────────────
+ *
+ * توقيع SCHEDULE: شريطُ «اليوم» سماءٌ تتلوّن من الفجر (الثامنة) إلى الليل (الثامنة مساءً)،
+ * وأعمدةُ الساعات أفقُ مدينةٍ عليها، والشمسُ تمشي فوقها في الساعة الحالية،
+ * والتعارضُ (محاضرتان في القاعة نفسها في الوقت نفسه) شرارةُ اصطدامٍ على ساعته.
+ *
+ * لا يكتب شيئاً ولا يطلب شيئاً: قراءةٌ لصفوف «اليوم» التي في الشاشة أصلاً.
+ */
+
+export interface SkyRow {
+  startTime: string;
+  endTime: string;
+  roomCode?: string | null;
+  roomHall?: string | null;
+}
+
+export const SKY_FROM = 8;
+export const SKY_TO = 20;
+export const SKY_HOURS: readonly number[] = Array.from({ length: SKY_TO - SKY_FROM }, (_, k) => SKY_FROM + k);
+
+const minutesOf = (value: string) => {
+  const [h, m] = String(value || "0:0").split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+};
+const span = (row: SkyRow) => {
+  const s = minutesOf(row.startTime);
+  return [s, Math.max(s + 30, minutesOf(row.endTime))] as const;
+};
+
+/** عددُ المحاضرات التي تلمس كلَّ ساعةٍ من ساعات اليوم. */
+export function skyLoad(rows: readonly SkyRow[]): number[] {
+  return SKY_HOURS.map(hour => {
+    const from = hour * 60, to = from + 60;
+    return rows.filter(row => { const [s, e] = span(row); return s < to && e > from; }).length;
+  });
+}
+
+/**
+ * ساعاتُ الاصطدام: كلُّ ساعةٍ يتداخل فيها وقتا محاضرتين في القاعة نفسها (رمز المبنى + رقم القاعة).
+ * المتعاقبتان (تنتهي الأولى حين تبدأ الثانية) لا تصطدمان. ما لا قاعة له لا يُحسب.
+ */
+export function skyCollisions(rows: readonly SkyRow[]): Set<number> {
+  const byHall = new Map<string, Array<readonly [number, number]>>();
+  for (const row of rows) {
+    const code = String(row.roomCode || "").trim(), hall = String(row.roomHall || "").trim();
+    if (!code || !hall) continue;
+    const key = `${code}/${hall}`;
+    const s = minutesOf(row.startTime);
+    const e = Math.max(s + 1, minutesOf(row.endTime));
+    if (!byHall.has(key)) byHall.set(key, []);
+    byHall.get(key)!.push([s, e]);
+  }
+  const hours = new Set<number>();
+  for (const spans of byHall.values()) {
+    spans.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < spans.length; i += 1) {
+      for (let j = i + 1; j < spans.length && spans[j][0] < spans[i][1]; j += 1) {
+        const from = Math.max(spans[i][0], spans[j][0]);
+        const to = Math.min(spans[i][1], spans[j][1]);
+        for (const hour of SKY_HOURS) if (from < (hour + 1) * 60 && to > hour * 60) hours.add(hour);
+      }
+    }
+  }
+  return hours;
+}
+
+/** موضع لحظةٍ على الشريط 0..1 (0 = الثامنة صباحاً على حافّة البداية). */
+export function skyPosition(nowMinutes: number): number {
+  return Math.min(1, Math.max(0, (nowMinutes - SKY_FROM * 60) / ((SKY_TO - SKY_FROM) * 60)));
+}
+
+/** شروق الكويت وغروبها لليوم المعروض (`kuwaitSun` في dayScreen.ts)؛ القيمة الافتراضية يومٌ من ديسمبر. */
+export interface SkySun { sunrise: number; sunset: number }
+export const SKY_DEFAULT_SUN: SkySun = { sunrise: 6 * 60 + 33, sunset: 16 * 60 + 50 };
+
+/**
+ * ارتفاعُ الشمس 0..1 فوق الأفق: قوسٌ من شروق الكويت الحقيقي إلى غروبها (كما في افتتاحية اليوم ووضع الشاشة)،
+ * يعلو قرب الظهر ويهبط عند الغروب. بعد الغروب يظهر القمر بدل الشمس.
+ */
+export function skySunHeight(nowMinutes: number, sun: SkySun = SKY_DEFAULT_SUN): number {
+  if (nowMinutes <= sun.sunrise || nowMinutes >= sun.sunset) return 0;
+  return Math.sin(Math.PI * (nowMinutes - sun.sunrise) / (sun.sunset - sun.sunrise));
+}
+export const skyIsNight = (nowMinutes: number, sun: SkySun = SKY_DEFAULT_SUN) => nowMinutes >= sun.sunset || nowMinutes < sun.sunrise;
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * جملةُ السماء: سطرٌ واحد يقول شكلَ اليوم — أثقلُ ساعة، وعددُ ساعات الاصطدام إن وُجدت.
+ * الأرقام لاتينية كبقية الواجهة.
+ */
+export function skySentence(rows: readonly SkyRow[]): string {
+  if (!rows.length) return "سماءٌ صافية — لا محاضرات اليوم";
+  const load = skyLoad(rows);
+  const peak = Math.max(...load);
+  const peakHour = SKY_HOURS[load.indexOf(peak)];
+  const collisions = skyCollisions(rows).size;
+  const head = `الذروة ${pad(peakHour)}:00`;
+  if (collisions) return `${head} · ${collisions === 1 ? "اصطدامٌ في ساعةٍ واحدة" : collisions === 2 ? "اصطدامٌ في ساعتين" : `اصطدامٌ في ${collisions} ${collisions <= 10 ? "ساعات" : "ساعة"}`}`;
+  return `${head} · لا اصطدام في القاعات`;
+}

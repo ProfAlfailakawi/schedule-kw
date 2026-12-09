@@ -376,7 +376,13 @@ enum TimeZoneKuwait { static let zone = TimeZone(identifier: "Asia/Kuwait") ?? T
 enum NativeRouting {
     /// The web destinations that open a native screen. Every other one is the web page inside the shell —
     /// «الجدول الدراسي» and «تغييرات الجدول» included: the web's workspace and review are far richer.
-    static let native: Set<String> = ["dashboard", "terms", "colleges"]
+    ///
+    /// Web-first (owner, Dec 9 2026: «كل الويب جميل … التطبيقات تلوث بصري»): every content screen is now the
+    /// app's own web page inside the native chrome (tab bar, Duo rail, widgets, Siri, Live Activities).
+    /// «الرئيسية» carries «سماء اليوم», the term film, the fingerprint and the live campus; «الفصول» and
+    /// «الكليات» read the same on the web with its own toolbar and states. A destination returns here only
+    /// when its native screen is shown, side by side, to be more beautiful than the web page.
+    static let native: Set<String> = []
 
     /// The bare destination id when it has a native screen, else nil (the dock's id, or the menu's «page.» one).
     static func nativeDestination(_ id: String?) -> String? {
