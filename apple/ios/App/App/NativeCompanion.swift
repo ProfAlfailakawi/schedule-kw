@@ -73,6 +73,7 @@ final class Companion: ObservableObject {
     private func forget() {
         briefing = nil
         ScheduleShared.remove(ScheduleShared.snapshotFile)
+        ScheduleShared.remove(ScheduleShared.widgetFocusFile)
         ScheduleShared.remove(ScheduleShared.indexFile)
         ScheduleShared.remove(Destinations.file)
         CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [SpotlightIndex.domain]) { _ in }
@@ -356,6 +357,8 @@ enum SpotlightIndex {
             a.keywords = [item.kind.noun, item.subtitle, "SCHEDULE", "الجدول"].filter { !$0.isEmpty }
             let searchableItem = CSSearchableItem(uniqueIdentifier: item.key, domainIdentifier: domain, attributeSet: a)
             searchableItem.expirationDate = Date().addingTimeInterval(14 * 24 * 3600)
+            // iOS 18: the result is also the Shortcuts entity, so Spotlight offers «ابحث في SCHEDULE» on it.
+            if #available(iOS 18.0, *) { searchableItem.associateAppEntity(ScheduleItemEntity(item), priority: 0) }
             return searchableItem
         }
         let index = CSSearchableIndex.default()
@@ -443,19 +446,7 @@ struct NextLectureIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ShowsSnippetView {
         let b = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)
         let now = Date()
-        guard let b else {
-            return .result(value: "افتح SCHEDULE مرةً وسجّل الدخول لأعرف جدولك.", view: IntentCard(briefing: nil, now: now))
-        }
-        let text: String
-        if let f = b.focus(at: now) {
-            let place = f.lecture.room.isEmpty ? "" : " في \(f.lecture.room)"
-            text = f.running
-                ? "الجارية الآن \(f.lecture.title)\(place)، حتى \(ArabicText.clock(f.lecture.end))."
-                : "التالية \(f.lecture.title)\(place)، \(ArabicText.when(f.lecture.start))."
-        } else {
-            text = b.weekend ? "عطلة نهاية الأسبوع، لا محاضرات اليوم." : "لا محاضرات باقية اليوم."
-        }
-        return .result(value: text, view: IntentCard(briefing: b, now: now))
+        return .result(value: BriefingText.next(b, at: now), view: NextLectureSnippet(briefing: b, now: now))
     }
 }
 
@@ -513,14 +504,101 @@ struct FindInScheduleIntent: AppIntent {
     }
 }
 
+/// One of today's lectures, from the home screen's last reading (no instructor names: the list can be a
+/// whole department's for some roles, and a person's name never leaves the app through Shortcuts).
+@available(iOS 16.0, *)
+struct LectureEntity: AppEntity {
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "محاضرة اليوم"
+    static var defaultQuery = LectureQuery()
+
+    let id: String
+    @Property(title: "المقرر") var course: String
+    @Property(title: "رمز المقرر") var code: String
+    @Property(title: "القاعة") var room: String
+    @Property(title: "تبدأ") var start: Date
+    @Property(title: "تنتهي") var end: Date
+
+    init(_ l: BriefLecture) {
+        id = l.key
+        course = l.title
+        code = l.courseCode
+        room = l.room
+        start = l.start
+        end = l.end
+    }
+
+    var displayRepresentation: DisplayRepresentation {
+        let time = "\(ArabicText.clock(start)) – \(ArabicText.clock(end))"
+        return DisplayRepresentation(title: "\(course)",
+                                     subtitle: "\([time, room].filter { !$0.isEmpty }.joined(separator: " · "))",
+                                     image: .init(systemName: "book.closed"))
+    }
+}
+
+@available(iOS 16.0, *)
+struct LectureQuery: EntityQuery {
+    private var today: [BriefLecture] { ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)?.today(at: Date()).ordered ?? [] }
+    func entities(for identifiers: [String]) async throws -> [LectureEntity] {
+        let wanted = Set(identifiers)
+        return today.filter { wanted.contains($0.key) }.map(LectureEntity.init)
+    }
+    func suggestedEntities() async throws -> [LectureEntity] { today.map(LectureEntity.init) }
+}
+
+/// «جدول اليوم»: today's lectures as a card and as values for Shortcuts. Silent, read-only.
+@available(iOS 16.0, *)
+struct TodayLecturesIntent: AppIntent {
+    static var title: LocalizedStringResource = "جدول اليوم"
+    static var description = IntentDescription("محاضرات اليوم كما تعرضها لوحة SCHEDULE، مع ما بقي منها.")
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    func perform() async throws -> some IntentResult & ReturnsValue<[LectureEntity]> & ShowsSnippetView {
+        let now = Date()
+        let b = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)?.today(at: now)
+        return .result(value: (b?.ordered ?? []).map(LectureEntity.init), view: DaySnippet(briefing: b, now: now))
+    }
+}
+
+/// Opens «تغييرات الجدول» (requests and approvals). Nothing is decided from Siri: every approval
+/// stays a tap on the screen itself.
+@available(iOS 16.0, *)
+struct OpenScheduleChangesIntent: AppIntent {
+    static var title: LocalizedStringResource = "افتح تغييرات الجدول"
+    static var description = IntentDescription("تفتح شاشة تغييرات الجدول والموافقات إن كانت صفتك تتيحها.")
+    static var openAppWhenRun = true
+
+    func perform() async throws -> some IntentResult {
+        await MainActor.run { ShellModel.shared.open(IntentRoute.changes) }
+        return .result()
+    }
+}
+
+/// The shell destinations the intents open (the web's own menu ids).
+enum IntentRoute {
+    static let changes = "scheduleChanges"
+}
+
 @available(iOS 16.0, *)
 struct ScheduleShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: NextLectureIntent(), phrases: [
+            "محاضرتي القادمة في \(.applicationName)",
             "ما محاضرتي التالية في \(.applicationName)",
             "المحاضرة التالية في \(.applicationName)",
-            "\(.applicationName) المحاضرة التالية"
-        ], shortTitle: "المحاضرة التالية", systemImageName: "clock")
+            "\(.applicationName) المحاضرة التالية",
+            "My next lecture in \(.applicationName)",
+            "What's my next class in \(.applicationName)"
+        ], shortTitle: "محاضرتي القادمة", systemImageName: "clock")
+        AppShortcut(intent: TodayLecturesIntent(), phrases: [
+            "جدول اليوم في \(.applicationName)",
+            "محاضرات اليوم في \(.applicationName)",
+            "Today's schedule in \(.applicationName)"
+        ], shortTitle: "جدول اليوم", systemImageName: "calendar.day.timeline.left")
+        AppShortcut(intent: OpenScheduleChangesIntent(), phrases: [
+            "تغييرات الجدول في \(.applicationName)",
+            "افتح الموافقات في \(.applicationName)",
+            "Open schedule changes in \(.applicationName)"
+        ], shortTitle: "تغييرات الجدول", systemImageName: "arrow.triangle.2.circlepath")
         AppShortcut(intent: ReadinessIntent(), phrases: [
             "جاهزية الجدول في \(.applicationName)",
             "كم التعارضات في \(.applicationName)"
@@ -530,7 +608,8 @@ struct ScheduleShortcuts: AppShortcutsProvider {
             "افتح شاشة في \(.applicationName)"
         ], shortTitle: "افتح شاشة", systemImageName: "rectangle.stack")
         AppShortcut(intent: FindInScheduleIntent(), phrases: [
-            "ابحث في \(.applicationName)"
+            "ابحث في \(.applicationName)",
+            "Search \(.applicationName)"
         ], shortTitle: "ابحث في الجدول", systemImageName: "magnifyingglass")
     }
 }
@@ -543,6 +622,130 @@ struct IntentCard: View {
         TodayCard(briefing: briefing, now: now, compact: true)
             .padding(12)
             .environment(\.layoutDirection, .rightToLeft)
+    }
+}
+
+/// «محاضرتي القادمة»: the lecture with its clock — a countdown before it, a bar through it — its room
+/// and what follows. Drawn silently under Siri / in Shortcuts; nothing is spoken.
+struct NextLectureSnippet: View {
+    let briefing: Briefing?
+    let now: Date
+
+    var body: some View {
+        Group {
+            if let b = briefing, let f = b.focus(at: now) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Label(f.running ? "الجارية الآن" : "محاضرتي القادمة",
+                              systemImage: f.running ? "dot.radiowaves.left.and.right" : "clock")
+                            .font(.caption.weight(.bold)).foregroundStyle(Brand.gold)
+                        Spacer()
+                        Text("SCHEDULE").font(.caption2.weight(.heavy)).foregroundStyle(.white.opacity(0.45))
+                    }
+                    HStack(alignment: .center, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(f.lecture.title)
+                                .font(.system(.title3, design: .rounded).weight(.bold))
+                                .foregroundStyle(.white).lineLimit(2)
+                            if !f.lecture.courseCode.isEmpty, !f.lecture.courseName.isEmpty {
+                                Text(f.lecture.courseCode).font(.footnote.weight(.medium)).foregroundStyle(.white.opacity(0.7))
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(timerInterval: f.running ? f.lecture.start...f.lecture.end : min(now, f.lecture.start)...f.lecture.start,
+                                 countsDown: true)
+                                .font(.system(size: 30, weight: .heavy, design: .rounded).monospacedDigit())
+                                .foregroundStyle(Brand.gold)
+                                .multilineTextAlignment(.trailing)
+                                .environment(\.layoutDirection, .leftToRight)
+                                .frame(maxWidth: 130)
+                            Text(f.running ? "حتى \(ArabicText.clock(f.lecture.end))" : "تبدأ \(ArabicText.when(f.lecture.start, now: now))")
+                                .font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
+                        }
+                    }
+                    if #available(iOS 16.1, *) { LectureBar(start: f.lecture.start, end: f.lecture.end) }
+                    HStack(spacing: 10) {
+                        if !f.lecture.room.isEmpty {
+                            Label(f.lecture.room, systemImage: "mappin.and.ellipse")
+                                .padding(.horizontal, 8).padding(.vertical, 4)
+                                .background(Capsule().fill(Brand.jade.opacity(0.22)))
+                        }
+                        Text("\(ArabicText.clock(f.lecture.start)) – \(ArabicText.clock(f.lecture.end))")
+                            .monospacedDigit().environment(\.layoutDirection, .leftToRight)
+                        Spacer(minLength: 0)
+                        let after = b.lectures.filter { $0.start > f.lecture.start }.count
+                        if after > 0 { Text("وبعدها \(ArabicText.lectures(after))") }
+                    }
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.8))
+                }
+                .padding(16)
+                .background(snippetField)
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .accessibilityElement(children: .combine)
+            } else {
+                TodayCard(briefing: briefing, now: now, compact: true)
+            }
+        }
+        .padding(12)
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+}
+
+/// «جدول اليوم»: the day as a column of stations — done, running, still to come.
+struct DaySnippet: View {
+    let briefing: Briefing?
+    let now: Date
+
+    var body: some View {
+        Group {
+            if let b = briefing?.today(at: now), !b.lectures.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Label("جدول اليوم", systemImage: "calendar.day.timeline.left")
+                            .font(.caption.weight(.bold)).foregroundStyle(Brand.gold)
+                        Spacer()
+                        Text(BriefingText.day(b, at: now)).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
+                    }
+                    ForEach(b.ordered.prefix(8), id: \.key) { l in
+                        let phase = l.phase(at: now)
+                        HStack(spacing: 10) {
+                            Image(systemName: phase == .done ? "checkmark.circle.fill" : (phase == .running ? "largecircle.fill.circle" : "circle"))
+                                .foregroundStyle(phase == .done ? Color.white.opacity(0.4) : (phase == .running ? Brand.jade : Brand.gold))
+                            Text(ArabicText.clock(l.start))
+                                .font(.system(.footnote, design: .rounded).weight(.bold).monospacedDigit())
+                                .foregroundStyle(phase == .done ? Color.white.opacity(0.45) : Brand.gold)
+                                .environment(\.layoutDirection, .leftToRight)
+                            Text(l.title).font(.subheadline.weight(phase == .running ? .bold : .semibold))
+                                .foregroundStyle(.white.opacity(phase == .done ? 0.55 : 1)).lineLimit(1)
+                            Spacer(minLength: 4)
+                            if !l.room.isEmpty {
+                                Text(l.room).font(.caption).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                            }
+                        }
+                    }
+                    if b.lectures.count > 8 {
+                        Text("و\(ArabicText.lectures(b.lectures.count - 8)) أخرى").font(.caption2).foregroundStyle(.white.opacity(0.6))
+                    }
+                }
+                .padding(16)
+                .background(snippetField)
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            } else {
+                TodayCard(briefing: briefing, now: now, compact: true)
+            }
+        }
+        .padding(12)
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+}
+
+private var snippetField: some View {
+    ZStack {
+        Brand.field
+        RadialGradient(colors: [Brand.jade.opacity(0.35), .clear], center: .topTrailing, startRadius: 4, endRadius: 240)
+        RadialGradient(colors: [Brand.gold.opacity(0.14), .clear], center: .bottomLeading, startRadius: 2, endRadius: 200)
     }
 }
 
@@ -865,3 +1068,6 @@ private struct ExpandedIsland: View {
     }
 }
 #endif
+
+@available(iOS 18.0, *)
+extension ScheduleItemEntity: IndexedEntity {}
