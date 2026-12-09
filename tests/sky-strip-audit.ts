@@ -1,6 +1,7 @@
 /**
  * ── سماء اليوم (توقيع الرئيسية) ──
- *  U  المنطق النقيّ (src/utils/skyStrip.ts): ضغط الساعات، ساعات الاصطدام، موضع الشمس وارتفاعها، والجملة.
+ *  U  المنطق النقيّ («سماء اليوم» في src/utils/dayScreen.ts، وقاعدة التعارض من campusLive.ts): ضغط الساعات،
+ *     ساعات التعارض، موضع الشمس وارتفاعها، والجملة.
  *  S  التوصيل: الرئيسية ترسم الشريط سماءً والصفحات الطرفية بهوية التطبيق.
  */
 import fs from "node:fs";
@@ -37,8 +38,13 @@ check(skyIsNight(18 * 60) && !skyIsNight(10 * 60), "الليل بعد الغرو
   check(skySunHeight(16 * 60, dec) < skySunHeight(16 * 60, jun), "شمس الرابعة أخفض شتاءً منها صيفاً");
 }
 check(skySentence([]) === "سماءٌ صافية — لا محاضرات اليوم", "جملة اليوم الخالي");
-check(skySentence(rows) === "الذروة 09:00 · اصطدامٌ في ساعةٍ واحدة", "جملة الذروة والاصطدام بأرقام لاتينية");
-check(skySentence([rows[0]]) === "الذروة 08:00 · لا اصطدام في القاعات", "جملة يومٍ بلا اصطدام");
+check(skySentence(rows) === "الذروة 09:00 · تعارض قاعةٍ في ساعةٍ واحدة", "جملة الذروة والتعارض بأرقام لاتينية");
+check(skySentence([rows[0]]) === "الذروة 08:00 · لا تعارض في قاعات نطاقك", "يومٌ بلا تعارض: الطمأنة محصورةٌ في نطاق القارئ");
+check(skySentence([{ startTime: "06:00", endTime: "07:30" }, { startTime: "20:30", endTime: "21:30" }]) === "محاضرات اليوم خارج 08:00–20:00", "محاضراتٌ كلها خارج الشريط: لا «ذروة 08:00» كاذبة");
+{
+  const campus = fs.readFileSync(path.join(process.cwd(), "src/utils/dayScreen.ts"), "utf8");
+  check(/import \{ hallOverlaps, rowsByHall \} from "\.\/campusLive"/.test(campus), "قاعدة التعارض واحدة: من campusLive.ts");
+}
 
 const dash = read("src/components/Dashboard.tsx");
 check(/className="daybar sky-strip"/.test(dash) && /sky-sun/.test(dash) && /sky-collision/.test(dash), "الرئيسية ترسم السماء والشمس وشرارة الاصطدام");

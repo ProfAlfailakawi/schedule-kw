@@ -6,6 +6,7 @@
  * DayScreen.tsx؛ والأرقام من openingNumbers نفسها. لا اسم أستاذٍ ولا اسم قاعة.
  */
 import { OPENING_DAWN, OPENING_DUSK, openingNightSky, openingSky } from "./dayOpeningScene";
+import { hallOverlaps, rowsByHall } from "./campusLive";
 
 /** مدينة الكويت: خط العرض والطول، وتوقيتها (UTC+3 طوال العام، بلا توقيتٍ صيفي). */
 const KW_LAT = 29.3759, KW_LON = 47.9774, KW_UTC_OFFSET_MIN = 180;
@@ -150,25 +151,11 @@ export function skyLoad(rows: readonly SkyRow[]): number[] {
  * المتعاقبتان (تنتهي الأولى حين تبدأ الثانية) لا تصطدمان. ما لا قاعة له لا يُحسب.
  */
 export function skyCollisions(rows: readonly SkyRow[]): Set<number> {
-  const byHall = new Map<string, Array<readonly [number, number]>>();
-  for (const row of rows) {
-    const code = String(row.roomCode || "").trim(), hall = String(row.roomHall || "").trim();
-    if (!code || !hall) continue;
-    const key = `${code}/${hall}`;
-    const s = minutesOf(row.startTime);
-    const e = Math.max(s + 1, minutesOf(row.endTime));
-    if (!byHall.has(key)) byHall.set(key, []);
-    byHall.get(key)!.push([s, e]);
-  }
+  // القاعدة نفسها التي يعدّ بها «الحرم الحي» تعارض القاعة (campusLive.ts)، موزّعةً على ساعات الشريط.
   const hours = new Set<number>();
-  for (const spans of byHall.values()) {
-    spans.sort((a, b) => a[0] - b[0]);
-    for (let i = 0; i < spans.length; i += 1) {
-      for (let j = i + 1; j < spans.length && spans[j][0] < spans[i][1]; j += 1) {
-        const from = Math.max(spans[i][0], spans[j][0]);
-        const to = Math.min(spans[i][1], spans[j][1]);
-        for (const hour of SKY_HOURS) if (from < (hour + 1) * 60 && to > hour * 60) hours.add(hour);
-      }
+  for (const lectures of rowsByHall(rows).values()) {
+    for (const [from, to] of hallOverlaps(lectures)) {
+      for (const hour of SKY_HOURS) if (from < (hour + 1) * 60 && to > hour * 60) hours.add(hour);
     }
   }
   return hours;
@@ -203,9 +190,12 @@ export function skySentence(rows: readonly SkyRow[]): string {
   if (!rows.length) return "سماءٌ صافية — لا محاضرات اليوم";
   const load = skyLoad(rows);
   const peak = Math.max(...load);
-  const peakHour = SKY_HOURS[load.indexOf(peak)];
   const collisions = skyCollisions(rows).size;
-  const head = `الذروة ${pad(peakHour)}:00`;
-  if (collisions) return `${head} · ${collisions === 1 ? "اصطدامٌ في ساعةٍ واحدة" : collisions === 2 ? "اصطدامٌ في ساعتين" : `اصطدامٌ في ${collisions} ${collisions <= 10 ? "ساعات" : "ساعة"}`}`;
-  return `${head} · لا اصطدام في القاعات`;
+  const clash = collisions === 1 ? "تعارض قاعةٍ في ساعةٍ واحدة" : collisions === 2 ? "تعارض قاعةٍ في ساعتين" : `تعارض قاعةٍ في ${collisions} ${collisions <= 10 ? "ساعات" : "ساعة"}`;
+  // كل محاضرات اليوم خارج الشريط (08:00–20:00): لا ذروة تُقال.
+  if (!peak) return "محاضرات اليوم خارج 08:00–20:00";
+  const head = `الذروة ${pad(SKY_HOURS[load.indexOf(peak)])}:00`;
+  if (collisions) return `${head} · ${clash}`;
+  // القاعات التي يراها القارئ هي قاعات نطاقه (FR-DSH-024)، فلا يُطمأن إلى ما وراءه.
+  return `${head} · لا تعارض في قاعات نطاقك`;
 }

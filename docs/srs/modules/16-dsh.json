@@ -54,7 +54,7 @@
     "tests/visual-wave-1-audit.ts"
   ],
   "screens": [
-    { "name": { "ar": "لوحة البداية", "en": "Home dashboard" }, "file": "src/components/Dashboard.tsx", "note": { "ar": "شريط الحساب والنطاق، بطاقة القرار، مؤشرات الجاهزية، مسار محاضرات اليوم، أرقام النطاق، وقراءة حمل الأسبوع.", "en": "Account and scope bar, decision card, readiness signals, today's lecture track, scope figures and the week-load reading." } },
+    { "name": { "ar": "لوحة البداية", "en": "Home dashboard" }, "file": "src/components/Dashboard.tsx", "note": { "ar": "شريط الحساب والنطاق، بطاقة القرار، مسار محاضرات اليوم («سماء اليوم»)، مؤشرات الجاهزية، أرقام النطاق، وقراءة حمل الأسبوع.", "en": "Account and scope bar, decision card, today's lecture track («Today's sky»), readiness signals, scope figures and the week-load reading." } },
     { "name": { "ar": "قصة الفصل", "en": "Term story" }, "file": "src/components/TermStory.tsx", "note": { "ar": "بطاقة في شاشة تغييرات الجدول: المواعيد وما تحرّك والجولات والملاحظات والموانع، مع نسخ جملة للعميد.", "en": "A card in the schedule-changes screen: appointments, what moved, rounds, notes and blockers, with a copy-as-sentence button for the dean." } },
     { "name": { "ar": "جاهزية الفصل", "en": "Semester readiness" }, "file": "src/components/SemesterReadiness.tsx", "note": { "ar": "حلقة ورقم في أعلى رادار التسجيل وثلاثة أرقام وشريط أسباب النقص.", "en": "A ring and number at the top of the registration radar, three explanatory figures and a shortfall-cause bar." } },
     { "name": { "ar": "نسبة الفترتين", "en": "Period balance" }, "file": "src/components/PeriodBalanceInfographic.tsx", "note": { "ar": "شريط قطع بحسب المادة 7/2 ومقياسان للصباح والمساء.", "en": "A strip of cells per rule 7/2 with a gauge for morning and one for evening." } },
@@ -360,17 +360,20 @@
       "kind": "interface",
       "title": { "ar": "مسار محاضرات اليوم", "en": "Today's lecture track" },
       "text": {
-        "ar": "يجب على اللوحة أن ترسم محاضرات اليوم على محور ساعات الدوام مع تمييز المحاضرة الجارية أو التالية بوقتها، وأن تعطي كل عمود ساعة وصفاً مقروءاً (عدد المحاضرات أو «لا محاضرات»)، وأن تعدّ أرقامها بالأرقام اللاتينية المنسّقة بالعربية الكويتية (ar-KW-u-nu-latn).",
-        "en": "The dashboard shall draw today's lectures over the working-hours axis, mark the current or next lecture with its time, give each hour column a readable description (lecture count or no lectures), and format its numbers as Latin digits in Kuwaiti Arabic locale (ar-KW-u-nu-latn)."
+        "ar": "يجب على اللوحة أن ترسم محاضرات اليوم على محور ساعات الدوام (08:00–20:00) سماءً تتلوّن من الفجر إلى الليل («سماء اليوم»): كل ساعةٍ مبنى تعلو نوافذه المضيئة بعدد محاضراتها، والشمس في دقيقتها على قوس شروق الكويت وغروبها الحقيقيين ثم هلالٌ ونجوم بعد الغروب، وأن تميّز المحاضرة الجارية أو التالية بوقتها، وأن تعطي كل عمود ساعة وصفاً مقروءاً (عدد المحاضرات أو «لا محاضرات»، ويُضاف «تعارض قاعة» لساعةٍ فيها محاضرتان في القاعة نفسها يتداخل وقتاهما)، وأن تكتب فوق الشريط جملةً واحدة: ساعة الذروة، ثم ساعات تعارض القاعات أو «لا تعارض في قاعات نطاقك»، وأن تعدّ أرقامها بالأرقام اللاتينية المنسّقة بالعربية الكويتية (ar-KW-u-nu-latn).",
+        "en": "The dashboard shall draw today's lectures over the working-hours axis (08:00–20:00) as a sky shading from dawn to night («Today's sky»): each hour a building whose lit windows rise with its lecture count, the sun at its minute on the real Kuwait sunrise-to-sunset arc and a crescent with stars after sunset; mark the current or next lecture with its time; give each hour column a readable description (lecture count or no lectures, plus «hall clash» for an hour in which two lectures in the same hall overlap); write one sentence above the strip: the peak hour, then the hours with a hall clash or «no clash in your scope's halls»; and format its numbers as Latin digits in Kuwaiti Arabic locale (ar-KW-u-nu-latn)."
       },
       "priority": "should",
       "status": "implemented",
       "actors": ["committeeChair", "departmentHead", "instructor"],
       "acceptance": [
         { "ar": "المحاضرة الجارية هي ما بدأ ولم ينته عند الدقيقة الحالية؛ وإلا أول محاضرة لاحقة.", "en": "The current lecture is the one started and not ended at the current minute; otherwise the first later lecture." },
-        { "ar": "وصف المسار يقول ضغط اليوم على ساعاته.", "en": "The track's description states the day's pressure over its hours." }
+        { "ar": "وصف المسار يقول ضغط اليوم على ساعاته.", "en": "The track's description states the day's pressure over its hours." },
+        { "ar": "التعارض بقاعدة «الحرم الحي» نفسها: محاضرتان في القاعة نفسها (رمز المبنى ورقم القاعة) يتداخل وقتاهما؛ المتعاقبتان لا تتعارضان، وما لا قاعة له لا يُحسب. محاضرات 08:00–09:15 و09:00–09:50 في القاعة نفسها تجعل التعارض في ساعة 09:00 وحدها.", "en": "A clash follows the «Live campus» rule: two lectures in the same hall (building code and hall number) whose times overlap; back-to-back lectures do not clash and a lecture without a hall is not counted. Lectures 08:00–09:15 and 09:00–09:50 in the same hall put the clash in the 09:00 hour only." },
+        { "ar": "الطمأنة محصورةٌ في نطاق القارئ: «لا تعارض في قاعات نطاقك» لا «لا تعارض في القاعات»؛ وإن وقعت محاضرات اليوم كلها خارج 08:00–20:00 قالت الجملة ذلك ولم تذكر ذروة.", "en": "Reassurance is limited to the reader's scope: «no clash in your scope's halls», never «no clash in the halls»; when all of today's lectures fall outside 08:00–20:00 the sentence says so and names no peak." },
+        { "ar": "على الهاتف تتّسع الساعات الاثنتا عشرة في عرض البطاقة بلا تمريرٍ جانبي ولا قصّ، وتحتها 08 و14 و20؛ ومع تقليل الحركة يبقى الشريط ساكناً.", "en": "On a phone the twelve hours fit the card's width with no sideways scroll or clipping, labelled 08, 14 and 20; with reduced motion the strip stays still." }
       ],
-      "evidence": { "code": ["src/components/Dashboard.tsx", "src/utils/scheduleTime.ts"] },
+      "evidence": { "code": ["src/components/Dashboard.tsx", "src/utils/scheduleTime.ts", "src/utils/dayScreen.ts", "src/utils/campusLive.ts", "src/styles/103-sky-strip.css"], "tests": ["tests/sky-strip-audit.ts"] },
       "inferred": true
     },
     {

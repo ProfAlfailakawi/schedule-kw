@@ -297,17 +297,21 @@ final class WebSlotController: UIViewController {
     }
     private var lastWebSize: CGSize = .zero
 
-    /// The page stops above the tab bar only while that bar runs along the bottom. When the
-    /// system sets the tabs down the side (iPhone Duo closed), the page reaches the bottom edge.
-    /// Where the tabs are right now: along the bottom (iPhone) or down the side (iPhone Duo closed).
+    /// Where the tabs are right now: down the side (iPhone Duo closed) only on positive evidence
+    /// (`TabsSide.onSide`); no bar, a hidden one or one not laid out yet is not "side".
     private func noteTabsSide() {
-        guard stopsAtBottomBar, view.window != nil, let bar = tabBarController?.tabBar else { return }
-        let frame = bar.convert(bar.bounds, to: view)
-        let bottom = !bar.isHidden && bar.window != nil && frame.width > frame.height && frame.minY > view.bounds.midY
-        let side = !bottom
+        guard stopsAtBottomBar, view.window != nil else { return }
+        var side = false
+        if let bar = tabBarController?.tabBar {
+            let frame = bar.convert(bar.bounds, to: view)
+            side = TabsSide.onSide(visible: !bar.isHidden && bar.alpha > 0.01, inWindow: bar.window != nil,
+                                   width: Double(frame.width), height: Double(frame.height))
+        }
         if ShellModel.shared.tabsOnSide != side { DispatchQueue.main.async { ShellModel.shared.tabsOnSide = side } }
     }
 
+    /// The page stops above the tab bar only while that bar runs along the bottom. When the
+    /// system sets the tabs down the side (iPhone Duo closed), the page reaches the bottom edge.
     private var bottomOverBar: Bool {
         guard stopsAtBottomBar, let bar = tabBarController?.tabBar, !bar.isHidden, bar.window != nil else { return false }
         let frame = bar.convert(bar.bounds, to: view)
@@ -468,18 +472,24 @@ private func selectionHaptic() {
 /// nothing native sits over the page and there is no second header.
 struct WebTabRail<Buttons: View>: ViewModifier {
     let active: Bool
+    /// Read again on every change of the shell: the bar shows only when at least one button will be drawn,
+    /// so a person with nothing for the capsule (no search, the bell already a tab) gets no empty band.
+    let hasButtons: @MainActor () -> Bool
     let buttons: () -> Buttons
     @ObservedObject private var shell = ShellModel.shared
-    init(active: Bool = true, @ViewBuilder buttons: @escaping () -> Buttons) { self.active = active; self.buttons = buttons }
+    init(active: Bool = true, hasButtons: @escaping @MainActor () -> Bool = { true }, @ViewBuilder buttons: @escaping () -> Buttons) {
+        self.active = active; self.hasButtons = hasButtons; self.buttons = buttons
+    }
 
     func body(content: Content) -> some View {
         if active {
+            let show = shell.tabsOnSide && hasButtons()
             NavigationStack {
                 content
                     .toolbar {
-                        if shell.tabsOnSide { ToolbarItemGroup(placement: .primaryAction) { buttons() } }
+                        if show { ToolbarItemGroup(placement: .primaryAction) { buttons() } }
                     }
-                    .toolbar(shell.tabsOnSide ? .visible : .hidden, for: .navigationBar)
+                    .toolbar(show ? .visible : .hidden, for: .navigationBar)
                     .toolbarBackground(.hidden, for: .navigationBar)
             }
         } else {

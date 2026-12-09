@@ -17,7 +17,7 @@ import type { TermFilmScope } from "./TermFilm";
 import { openInApp, pulseFocusHref, type PulseFocus } from "../utils/pulseLink";
 import { openingAllowed, openingDay, openingMode, openingReplayMode, readOpeningOff, readOpeningSeen, writeOpeningSeen, type OpeningMode } from "../utils/dayOpening";
 import DayOpeningReplay from "./DayOpeningReplay";
-import { kuwaitNow, kuwaitSun, skyCollisions, skyIsNight, skyPosition, skySentence, skySunHeight } from "../utils/dayScreen";
+import { kuwaitNow, kuwaitSun, skyCollisions, skyIsNight, skySentence, skySunHeight } from "../utils/dayScreen";
 import { homeMoment, markSealSeen, readSealSeen, sealMomentDue, sealMomentKey, sealMomentMode, type ApprovalSeal, type SealMomentMode } from "../utils/approvalSeal";
 import type { DeptFingerprintBrief } from "./DeptFingerprint";
 
@@ -207,7 +207,7 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
  const dayScope=useMotionScope<HTMLDivElement>({playKey:"dashboard:daybar",enabled:today.length>0,goMs:1300});
  const nowMinutes=now.getHours()*60+now.getMinutes();
  const nowVisible=nowMinutes>=SCHEDULE_DAY_START&&nowMinutes<=SCHEDULE_DAY_END;
- /* سماء اليوم: ساعاتُ اصطدام القاعات (محاضرتان في القاعة نفسها في الوقت نفسه). */
+ /* سماء اليوم: ساعاتُ تعارض القاعات (محاضرتان في القاعة نفسها في الوقت نفسه). */
  const skyCollisionHours=useMemo(()=>skyCollisions(today),[today]);
  const skySun=useMemo(()=>kuwaitSun(kuwaitNow().day),[]);
  const currentLecture=useMemo(()=>today.find(row=>minutesOf(row.startTime)<=nowMinutes&&minutesOf(row.endTime)>nowMinutes)||null,[today,nowMinutes]);
