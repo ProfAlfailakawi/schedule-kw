@@ -205,6 +205,11 @@ final class ShellModel: ObservableObject {
         if newDock != dock { dock = newDock }
         if newGroups != groups { groups = newGroups }
         if wasSignedIn && !signedIn { Companion.shared.maybeSignedOut() }
+        if signedIn {
+            // The Apple Watch shows «تغييرات الجدول» with the same count as the menu (none for a role without that screen).
+            let changes = (newDock + newGroups.flatMap(\.items)).first { $0.id == "page.scheduleChanges" || $0.id == "scheduleChanges" }
+            WatchLink.shared.changesBadge(changes?.badge)
+        }
         let destinations = tabs + groups.flatMap(\.items)
         if destinations.map(\.id) != savedDestinations {
             savedDestinations = destinations.map(\.id)
