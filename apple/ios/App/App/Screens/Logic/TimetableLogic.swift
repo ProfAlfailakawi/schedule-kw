@@ -543,3 +543,62 @@ enum TermLogic {
         return nil
     }
 }
+
+// MARK: - A term being created or edited (what the native editor sends: the web's rule)
+
+struct TermDraft: Identifiable {
+    let id: Int?
+    var name = ""
+    var hasStart = false
+    var start = Date()
+    var weeks = 14
+    /// Whether a length is sent at all. Only the stepper or the usual calendar of a parsed name sets it, so a
+    /// new term with an unparsed name, or a saved term with a start but no weeks, never gets an invented 14.
+    var hasWeeks = false
+    var closed = false
+    /// The name was proposed after this term («اقتُرح تلقائياً بعد …»); nil when typed or edited.
+    var suggestedAfter: String?
+    /// The dates follow the name until the person touches them (الصيفي takes 7 weeks, not 14).
+    var datesTouched = false
+
+    init() { id = nil }
+    /// A new term: the next one in sequence after the newest, with the usual calendar — the web's one-click case.
+    init(suggestedAfter newest: ScheduleTerm?) {
+        id = nil
+        let suggestion = TermLogic.suggestNextName(newest?.AdTermName)
+        name = suggestion
+        if !suggestion.isEmpty { suggestedAfter = newest?.AdTermName }
+        applyDefaultDates()
+    }
+    init(_ t: ScheduleTerm) {
+        id = t.id; name = t.name; closed = t.AdTermClosed == true
+        if let d = ChangesLogic.parseISODate(t.AdTermStart) { hasStart = true; start = d }
+        hasWeeks = (t.AdTermWeeks ?? 0) > 0
+        weeks = t.AdTermWeeks ?? 14
+        datesTouched = true
+    }
+
+    mutating func applyDefaultDates() {
+        guard let d = TermLogic.defaultDates(name), let date = ChangesLogic.parseISODate(d.start) else { return }
+        hasStart = true; start = date; weeks = d.weeks; hasWeeks = true
+    }
+
+    /// «ينتهي التدريس يوم …» — the last Thursday, from the start and the weeks.
+    var endLine: String {
+        guard hasStart else { return "بدون تاريخ بداية، التقويم المُشترَك يقدّر الفصل — ويعلن ذلك للمشترك." }
+        guard hasWeeks, let end = TermLogic.endDate(start: ChangesLogic.isoDate(start), weeks: weeks) else {
+            return "حدّد عدد الأسابيع ليُحسب آخر يوم في الفصل."
+        }
+        return "ينتهي التدريس يوم \u{2066}\(end)\u{2069} — التقويم المُشترَك يبدأ وينتهي بهذين التاريخين بالضبط."
+    }
+
+    var body: [String: Any] {
+        var b: [String: Any] = ["AdTermName": name.trimmingCharacters(in: .whitespacesAndNewlines)]
+        if hasWeeks { b["AdTermWeeks"] = weeks }
+        if hasStart { b["AdTermStart"] = ChangesLogic.isoDate(start) }
+        // Creating a future term never announces it as ended; editing writes the state explicitly.
+        if id != nil || closed { b["AdTermClosed"] = closed }
+        return b
+    }
+}
+

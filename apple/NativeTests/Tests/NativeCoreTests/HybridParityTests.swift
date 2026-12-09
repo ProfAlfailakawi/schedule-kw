@@ -200,4 +200,31 @@ final class HybridParityTests: XCTestCase {
         XCTAssertEqual(HomeLogic.percent(p.pulse?.health?.resilience), 73)
         XCTAssertEqual(p.pulse?.health?.score, 81)
     }
+
+    // MARK: What the term editor sends
+
+    func testNewTermWithUnparsedNameSendsNoWeeks() {
+        var draft = TermDraft(suggestedAfter: term(1, "دورة خاصة"))
+        draft.name = "دورة صيفية مكثفة"
+        XCTAssertNil(draft.body["AdTermWeeks"], "no invented 14 weeks")
+        XCTAssertNil(draft.body["AdTermStart"])
+        XCTAssertNil(draft.body["AdTermClosed"], "a new term is not announced as ended")
+    }
+
+    func testEditingTermWithStartButNoWeeksSendsNoWeeks() {
+        let draft = TermDraft(term(4, "الفصل الأول 2026/2027", start: "2026-09-13", weeks: nil, closed: false))
+        XCTAssertNil(draft.body["AdTermWeeks"])
+        XCTAssertEqual(draft.body["AdTermStart"] as? String, "2026-09-13")
+        XCTAssertEqual(draft.body["AdTermClosed"] as? Bool, false)
+    }
+
+    func testWeeksAreSentWhenKnownOrChosen() {
+        let suggested = TermDraft(suggestedAfter: term(1, "الفصل الثاني 2026/2027"))
+        XCTAssertEqual(suggested.name, "الفصل الصيفي 2026/2027")
+        XCTAssertEqual(suggested.body["AdTermWeeks"] as? Int, 7)
+        XCTAssertEqual(TermDraft(term(5, "الفصل الأول 2026/2027", weeks: 12)).body["AdTermWeeks"] as? Int, 12)
+        var chosen = TermDraft(term(6, "قديم"))
+        chosen.weeks = 10; chosen.hasWeeks = true
+        XCTAssertEqual(chosen.body["AdTermWeeks"] as? Int, 10)
+    }
 }
