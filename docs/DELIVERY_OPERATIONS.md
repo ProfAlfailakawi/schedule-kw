@@ -19,7 +19,7 @@ A release is not finished until a person has walked the ten-minute checklist in 
 - A normal release changes the image only. Do not alter the official service account, environment, secrets, or memory settings as part of deployment.
 - Do not create a second regional service or delete cloud services/projects or move production data without explicit owner direction.
 - Before any script writes to production data, run its preview mode first and review its changes.
-- Releases flow through the repository's main branch, CI, and the `Deploy SCHEDULE` workflow. A successful deployment must be verified on `https://schedule-kw.com` and `https://schedule-34704073784.europe-west1.run.app`; both must serve the same build identifier from `/sw.js`.
+- Releases flow through the repository's main branch, CI, and the `Deploy SCHEDULE` workflow, which runs only when dispatched by hand (`gh workflow run deploy-schedule.yml --ref main`); merging to `main` does not deploy. A successful deployment must be verified on `https://schedule-kw.com` and `https://schedule-34704073784.europe-west1.run.app`; both must serve the same build identifier from `/sw.js`.
 
 ## Firestore target selection (project and database)
 
