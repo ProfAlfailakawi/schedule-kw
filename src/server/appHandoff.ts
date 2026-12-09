@@ -65,6 +65,23 @@ export function appleAppSiteAssociation() {
   };
 }
 
+/** تطبيق Google Play الرسمي: حزمته وبصمة SHA-256 لشهادة مفتاح الرفع (عامة، ليست سراً). */
+export const ANDROID_PACKAGE = "kw.edu.schedule.app";
+export const ANDROID_CERT_SHA256 = [
+  "84:B4:B2:04:3A:AC:FD:91:13:64:57:24:1C:DB:7E:3C:CE:38:8C:B4:B8:02:78:12:E0:04:E8:30:6C:33:39:C8",
+];
+
+/**
+ * ملفُّ Android App Links (‎/.well-known/assetlinks.json‎): يتحقّق منه Android ليفتح التطبيقُ
+ * مسارَي البطاقة ‎/k/*‎ والدعوة ‎/i/*‎ مباشرةً كما تفعل الروابط العامة في iOS (المسارات في AndroidManifest).
+ */
+export function androidAssetLinks() {
+  return [{
+    relation: ["delegate_permission/common.handle_all_urls"],
+    target: { namespace: "android_app", package_name: ANDROID_PACKAGE, sha256_cert_fingerprints: ANDROID_CERT_SHA256 },
+  }];
+}
+
 /** شارةُ تطبيق Safari الذكيّة: في صفحة البطاقة والدعوة، وفي الرئيسية (index.html) وصفحة التعريف (public/landing). تُفحص كلها في tests/app-handoff-audit.ts. */
 export const appBannerMeta = `<meta name="apple-itunes-app" content="app-id=${APP_STORE_ID}">`;
 
@@ -73,6 +90,11 @@ export function registerAppHandoffRoutes(app: Express): void {
   app.get(["/.well-known/apple-app-site-association", "/apple-app-site-association"], (_req: Request, res: Response) => {
     res.setHeader("Cache-Control", "public, max-age=3600");
     res.type("application/json").send(JSON.stringify(appleAppSiteAssociation()));
+  });
+
+  app.get("/.well-known/assetlinks.json", (_req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.type("application/json").send(JSON.stringify(androidAssetLinks()));
   });
 
   const limiter = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: true, legacyHeaders: false, message: "محاولات كثيرة، أعد المحاولة بعد قليل." });

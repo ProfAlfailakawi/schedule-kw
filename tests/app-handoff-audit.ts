@@ -93,6 +93,13 @@ async function main() {
   check(comps.length === 3, "H6 AASA: لا مسارات أخرى");
   const rootAasa = await get("/apple-app-site-association");
   check(rootAasa.status === 200 && (rootAasa.headers.get("content-type") || "").startsWith("application/json") && JSON.stringify(await rootAasa.json().catch(() => null)) === JSON.stringify(aasa), "H6 AASA: الملف نفسه في الجذر");
+  /* H6: ملفُّ Android App Links */
+  const alRes = await get("/.well-known/assetlinks.json");
+  const al: any = await alRes.json().catch(() => null);
+  check(alRes.status === 200 && (alRes.headers.get("content-type") || "").startsWith("application/json"), "H6 assetlinks: 200 وJSON بلا تحويل");
+  check(Array.isArray(al) && al.length === 1 && al[0].relation?.[0] === "delegate_permission/common.handle_all_urls" && al[0].target?.namespace === "android_app" && al[0].target?.package_name === "kw.edu.schedule.app" && /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(al[0].target?.sha256_cert_fingerprints?.[0] || ""), "H6 assetlinks: الحزمة والبصمة", al);
+  const manifest = fs.readFileSync("google/android/app/src/main/AndroidManifest.xml", "utf8");
+  check(/android:autoVerify="true"/.test(manifest) && /android:host="schedule-kw.com"/.test(manifest) && /android:pathPrefix="\/k\/"/.test(manifest) && /android:pathPrefix="\/i\/"/.test(manifest) && (manifest.match(/android:path(Prefix|Pattern)?=/g) || []).length === 2, "H6 Android: /k/ و/i/ فقط بتحقّق تلقائي");
   check(/apple-itunes-app" content="app-id=6834584330"/.test(fs.readFileSync("src/server/seatTeamPage.ts", "utf8")), "H6 شارة التطبيق في صفحة البطاقة");
   for (const f of ["index.html", "public/landing/index.html"]) {
     check(fs.readFileSync(f, "utf8").includes(appBannerMeta), `H6 شارة التطبيق في ${f}`);

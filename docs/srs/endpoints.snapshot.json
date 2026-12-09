@@ -1,6 +1,6 @@
 {
  "note": "لقطة مسارات الخادم. تُحدَّث بـ npm run srs:sync عند إضافة مسار أو إزالته، وبعدها يُحدَّث متطلبه.",
- "count": 662,
+ "count": 663,
  "endpoints": [
   "DELETE /api/admin/ads/campaigns/:id",
   "DELETE /api/admin/ads/campaigns/:id/creatives/:crid",
@@ -35,6 +35,7 @@
   "DELETE /api/users/:id",
   "GET *",
   "GET /.well-known/apple-app-site-association",
+  "GET /.well-known/assetlinks.json",
   "GET /_ads/ad.js",
   "GET /_ads/c/:cid/:crid",
   "GET /_ads/coupon",
