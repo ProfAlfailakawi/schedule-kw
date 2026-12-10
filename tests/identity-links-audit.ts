@@ -166,6 +166,21 @@ async function main() {
     await Repository.saveFeatureDoc("identityState", "u1", { ...(await Repository.getFeatureDoc<any>("identityState", "u1")), wrongPassword: { count: 5, at: Date.now() - 61_000 } });
     const ok = await begin(owner, "link", "google", { password: PASSWORD });
     check(ok.res.status === 200 && !!ok.state, "B بكلمة السر الصحيحة يبدأ الربط");
+    check(!(await Repository.getFeatureDoc<any>("identityState", "u1"))?.wrongPassword, "B الكلمةُ الصحيحة تمسح العدّاد");
+    /* محاولاتٌ متوازية: الفحصُ والحجزُ في معاملةٍ واحدة قبل التحقق، فلا تتجاوز خمسٌ في الدقيقة ولو تزامنت. */
+    addUser(9);
+    const racer = browser(origin);
+    await racer.signIn(9, 11 * 60_000);
+    /* قراءةُ Firestore رحلةُ شبكة: نؤخّر القراءةَ هنا لتتداخل الطلبات كما تتداخل في الإنتاج. */
+    const realGet = Repository.getFeatureDoc;
+    (Repository as any).getFeatureDoc = async (...args: any[]) => { const row = await (realGet as any)(...args); await new Promise(r => setTimeout(r, 25)); return row; };
+    const burst = await Promise.all(Array.from({ length: 12 }, () => begin(racer, "link", "google", { password: "nope-nope-1" })));
+    (Repository as any).getFeatureDoc = realGet;
+    const judged = burst.filter(r => r.res.json?.code === "password-wrong").length, held = burst.filter(r => r.res.status === 429).length;
+    check(judged === 5 && held === 7, "B اثنتا عشرة محاولةً متوازية: خمسٌ تُفحص والباقي يُردّ 429", { judged, held });
+    check((await Repository.getFeatureDoc<any>("identityState", "u9"))?.wrongPassword?.count === 5, "B العدّادُ لا يتجاوز الحدّ تحت التزامن");
+    const afterBurst = await begin(racer, "link", "google", { password: PASSWORD });
+    check(afterBurst.res.status === 429, "B بعد الدفعة المتوازية تُردّ حتى الصحيحة", afterBurst.res.json);
     const linked = await finish(owner, "google", { state: ok.state, id_token: await googleToken("g-owner", ok.nonce) });
     check(linked.json?.redirect === "/?idp=linked&provider=google", "B رُبط حسابُ قوقل", linked.json);
     check(lastAudit()?.action === "ربط حساب" && lastAudit()?.SystemUserId === 1 && lastAudit()?.changes === "ربط حساب قوقل", "B الربطُ سطرٌ في السجلّ", lastAudit());
@@ -313,7 +328,7 @@ async function main() {
     const authorize = start.location ? paramsOf(start.location) : null;
     check(start.status === 302 && start.location.startsWith("https://idp.test/apple") && !!authorize?.get("state"), "H الورقةُ تبدأ تدفّقَ المزوّد بلا جلسة Safari", start.location);
     const done = await finish(sheet, "apple", { state: authorize!.get("state"), id_token: await idToken({ iss: "https://appleid.apple.com", aud: APPLE_ID, sub: "a-user2", nonce: authorize!.get("nonce") }) });
-    const code = new RegExp(`^${origin}/app-handoff/done\\?code=([A-Za-z0-9_-]{43})$`).exec(done.json?.redirect || "")?.[1] || "";
+    const code = new RegExp(`^${origin}/app-handoff/done#code=([A-Za-z0-9_-]{43})$`).exec(done.json?.redirect || "")?.[1] || "";
     check(!!code && !done.setCookie.some(c => c.startsWith("session_id=")), "H الورقةُ تعود إلى عنوان https في نطاقنا (لا schedulekw://) برمزٍ لا بجلسة", done.json);
     const thief = await browser(origin).call("GET", `/app-handoff/redeem?code=${code}&verifier=${verifier()}`);
     check(thief.location === "/?handoff=expired", "H رمزٌ بلا الـverifier الصحيح لا يُبدَّل");
@@ -335,11 +350,13 @@ async function main() {
     const vstart = await victim.call("GET", `/app-handoff/start?challenge=${ac}&via=identity`);
     const va = paramsOf(vstart.location);
     const vdone = await finish(victim, "apple", { state: va.get("state"), id_token: await idToken({ iss: "https://appleid.apple.com", aud: APPLE_ID, sub: "a-user2", nonce: va.get("nonce") }) });
-    check(String(vdone.json?.redirect || "").startsWith(`${origin}/app-handoff/done?`) && !String(vdone.json?.redirect).startsWith("schedulekw:"), "H لا رمزَ هويةٍ إلى schedulekw:// أبداً", vdone.json);
+    check(String(vdone.json?.redirect || "").startsWith(`${origin}/app-handoff/done#`) && !String(vdone.json?.redirect).startsWith("schedulekw:"), "H لا رمزَ هويةٍ إلى schedulekw:// أبداً", vdone.json);
     const donePage = await victim.call("GET", `/app-handoff/done?code=${"q".repeat(43)}`);
     check(donePage.status === 200 && !donePage.text.includes("q".repeat(43)) && !/<script/.test(donePage.text), "H صفحةُ النهاية في متصفحٍ عادي لا تعرض الرمز ولا تشغّل شيئاً");
     const stale = await browser(origin).call("GET", `/app-handoff/start?challenge=${challengeOf(verifier())}&via=identity`);
-    check(stale.location === `${origin}/app-handoff/done?error=expired`, "H ورقةُ هويةٍ بلا نيّة: انتهت المهلة إلى https لا إلى المخطط", stale.location);
+    check(stale.location === `${origin}/app-handoff/done#error=expired`, "H ورقةُ هويةٍ بلا نيّة: انتهت المهلة إلى https لا إلى المخطط", stale.location);
+    const anyDone = [done.json?.redirect, vdone.json?.redirect, stale.location].map(String);
+    check(anyDone.every(u => { const parsed = new URL(u); return parsed.search === "" && /^#(code|error)=/.test(parsed.hash); }), "H النتيجةُ في «#» لا في الاستعلام: الرمزُ لا يصل خادماً ولا سجلَّ وصول", anyDone);
 
     /* الربطُ في الورقة يؤكَّد من التطبيق نفسه وحده */
     const holder = browser(origin); await holder.signIn(8);
@@ -349,7 +366,7 @@ async function main() {
     const ls = await victimSheet.call("GET", `/app-handoff/start?challenge=${lc}&via=identity`);
     const la = paramsOf(ls.location);
     const pending = await finish(victimSheet, "google", { state: la.get("state"), id_token: await googleToken("g-holder8", la.get("nonce")!) });
-    const pcode = /\/app-handoff\/done\?code=([A-Za-z0-9_-]{43})$/.exec(pending.json?.redirect || "")?.[1] || "";
+    const pcode = /\/app-handoff\/done#code=([A-Za-z0-9_-]{43})$/.exec(pending.json?.redirect || "")?.[1] || "";
     check(!!pcode && (await countUserIdentityLinks(8)) === 0, "H الورقةُ لا تربط بنفسها", pending.json);
     const otherSession = browser(origin); await otherSession.signIn(8);
     const wrongSession = await otherSession.call("POST", "/api/auth/identity/link/confirm", { code: pcode, verifier: lv });
@@ -424,9 +441,12 @@ async function main() {
   {
     const ask = (method: string, p: string, role: string) => roleWriteDecision({ method, path: p, authenticated: true, powerUser: false, role }).allowed;
     for (const role of ["dean", "viceDean", "registrarDean", "registrarHead", "advisor", "departmentHead"]) {
-      const own = [["POST", "/auth/identity/link/start"], ["POST", "/auth/identity/link/confirm"], ["POST", "/auth/identity/google/complete"], ["DELETE", "/auth/identity/links/apple"], ["POST", "/passkeys/register/options"], ["POST", "/passkeys/register/verify"], ["DELETE", "/passkeys/abc"]];
+      const own = [["POST", "/auth/identity/signin/start"], ["POST", "/auth/identity/link/start"], ["POST", "/auth/identity/link/confirm"], ["POST", "/auth/identity/google/complete"], ["POST", "/auth/identity/apple/complete"], ["DELETE", "/auth/identity/links/apple"], ["DELETE", "/auth/identity/links/google"], ["POST", "/passkeys/register/options"], ["POST", "/passkeys/register/verify"], ["DELETE", "/passkeys/0123456789abcdef"], ["POST", "/auth/change-password"]];
       check(own.every(([m, p]) => ask(m, p, role)), `K ${role}: ربطُ أبل وقوقل وتسجيلُ البصمة وإزالتُها تمرّ`);
       check(!ask("POST", "/courses", role) && !ask("POST", "/passkeys", role) && !ask("DELETE", "/passkeys/a/b", role) && !ask("POST", "/auth/identityx", role), `K ${role}: ولا يتّسع البابُ لغيرها`);
+      const near = [["POST", "/auth/identity/links/google"], ["DELETE", "/auth/identity/links/facebook"], ["POST", "/auth/identity/signin/start/x"], ["POST", "/auth/identity/facebook/complete"], ["POST", "/auth/identity/google/return"], ["PUT", "/auth/identity/link/start"], ["DELETE", "/auth/identity/link/confirm"], ["POST", "/passkeys/register/other"], ["PUT", "/passkeys/register/verify"], ["DELETE", "/passkeys/register"], ["DELETE", "/passkeys/abc"], ["POST", "/passkeys/0123456789abcdef"], ["POST", "/auth/change-password/x"]];
+      const leaked = near.filter(([m, p]) => ask(m, p, role));
+      check(leaked.length === 0, `K ${role}: قائمةٌ حرفية بالفعل والمسار — لا بادئةَ تفتح جاراً`, leaked);
     }
   }
 

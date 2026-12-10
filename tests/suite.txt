@@ -288,6 +288,7 @@ test:passkey-seat-revoke
 test:identity-links
 test:identity-links-ui
 test:identity-links-http
+test:change-password-roles
 test:colleague-guard-measure
 test:actual-demand
 test:actual-demand-supply
