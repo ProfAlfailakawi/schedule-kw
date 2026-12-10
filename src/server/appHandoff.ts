@@ -22,7 +22,14 @@ import { getCookies, SERVER_IDLE_SESSION_MS } from "./core/auth";
 export const APP_HANDOFF_SCHEME = "schedulekw";
 export const APP_HANDOFF_TTL_MS = 2 * 60 * 1000;
 
-type Handoff = { userId: number; memberId?: string; sourceSessionId: string; challenge: string; expiresAt: number; usedAt?: number };
+/** رمزُ تسليم. ومع via:"identity" صدر من الدخول بحساب أبل أو قوقل داخل الورقة (src/server/identityLinks.ts) لا من جلسة Safari. */
+export type Handoff = { userId: number; memberId?: string; sourceSessionId?: string; challenge: string; expiresAt: number; usedAt?: number; via?: "identity"; provider?: string; linkKey?: string };
+
+/** «حسابٌ واحد» (src/server/identityLinks.ts): تبدأ الورقةُ تدفّقَ أبل أو قوقل إن سجّل التطبيقُ للتحدّي نيّة، ويُتحقَّق من رمزها عند التبديل. */
+export type HandoffHooks = {
+  identityStart?: (req: Request, res: Response, challenge: string) => Promise<boolean>;
+  identityRedeem?: (req: Request, row: Handoff) => Promise<boolean>;
+};
 
 const secure = () => (process.env.NODE_ENV === "production" ? "; Secure" : "");
 const CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
@@ -36,7 +43,7 @@ const sameText = (a: string, b: string) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-const back = (res: Response, query: string) => { res.setHeader("Cache-Control", "no-store"); res.redirect(302, `${APP_HANDOFF_SCHEME}://handoff?${query}`); };
+export const backToApp = (res: Response, query: string) => { res.setHeader("Cache-Control", "no-store"); res.redirect(302, `${APP_HANDOFF_SCHEME}://handoff?${query}`); };
 
 /** التطبيق الرسمي في App Store: يفتح رابطُ البطاقة والدعوة داخله إن كان مثبّتاً. */
 export const APP_STORE_ID = "6834584330";
@@ -86,7 +93,7 @@ export function androidAssetLinks() {
 /** شارةُ تطبيق Safari الذكيّة: في صفحة البطاقة والدعوة، وفي الرئيسية (index.html) وصفحة التعريف (public/landing). تُفحص كلها في tests/app-handoff-audit.ts. */
 export const appBannerMeta = `<meta name="apple-itunes-app" content="app-id=${APP_STORE_ID}">`;
 
-export function registerAppHandoffRoutes(app: Express): void {
+export function registerAppHandoffRoutes(app: Express, hooks: HandoffHooks = {}): void {
   /* iOS يقرأ ‎/.well-known/‎ أولاً، وأدوات الفحص القديمة تطلب الجذر: الملف نفسه في الموضعين. */
   app.get(["/.well-known/apple-app-site-association", "/apple-app-site-association"], (_req: Request, res: Response) => {
     res.setHeader("Cache-Control", "public, max-age=3600");
@@ -103,20 +110,22 @@ export function registerAppHandoffRoutes(app: Express): void {
   app.get("/app-handoff/start", limiter, async (req: Request, res: Response) => {
     res.setHeader("Referrer-Policy", "no-referrer");
     const challenge = String(req.query.challenge || "");
-    if (!CHALLENGE.test(challenge)) { back(res, "error=bad-request"); return; }
-    if (Repository.isDemoRequest()) { back(res, "error=no-session"); return; }
+    if (!CHALLENGE.test(challenge)) { backToApp(res, "error=bad-request"); return; }
+    /* الدخولُ أو الربطُ بحساب أبل أو قوقل من التطبيق: نيّةٌ سجّلها التطبيق لهذا التحدّي للتوّ، فلا تُطلب جلسةُ Safari. */
+    if (hooks.identityStart && (await hooks.identityStart(req, res, challenge))) return;
+    if (Repository.isDemoRequest()) { backToApp(res, "error=no-session"); return; }
     const sessionId = getCookies(req)["session_id"];
     const session = sessionId?.startsWith("sess_") ? await Repository.getSession(sessionId) : undefined;
-    if (!session) { back(res, "error=no-session"); return; }
+    if (!session) { backToApp(res, "error=no-session"); return; }
     /* من لم يغيّر كلمته الأولى يغيّرها في المتصفح أولاً: لا تنتقل جلسةٌ مؤقتة. */
     if (!session.memberId) {
       const user = await Repository.getUserById(session.userId);
-      if (!user || user.MustChangePassword) { back(res, "error=password-first"); return; }
+      if (!user || user.MustChangePassword) { backToApp(res, "error=password-first"); return; }
     }
     const code = randomBytes(32).toString("base64url");
     const row: Handoff = { userId: session.userId, sourceSessionId: sessionId, ...(session.memberId ? { memberId: session.memberId } : {}), challenge, expiresAt: Date.now() + APP_HANDOFF_TTL_MS };
     await Repository.saveFeatureDoc("appHandoffs", code, row);
-    back(res, `code=${code}`);
+    backToApp(res, `code=${code}`);
   });
 
   app.get("/app-handoff/redeem", limiter, async (req: Request, res: Response) => {
@@ -131,7 +140,10 @@ export function registerAppHandoffRoutes(app: Express): void {
     if (!out.ok) { res.redirect(302, "/?handoff=expired"); return; }
     const row = out.next;
     /* أُلغيت الجلسة الأصلية (إعادة تعيين، خروج، حذف) بعد إصدار الرمز ← لا جلسة جديدة منه. */
-    if (!(await Repository.getSession(row.sourceSessionId))) { res.redirect(302, "/?handoff=expired"); return; }
+    const stillValid = row.via === "identity"
+      ? Boolean(hooks.identityRedeem && (await hooks.identityRedeem(req, row)))
+      : Boolean(row.sourceSessionId && (await Repository.getSession(row.sourceSessionId)));
+    if (!stillValid) { res.redirect(302, "/?handoff=expired"); return; }
     const sessionId = `sess_${randomBytes(32).toString("hex")}`;
     await Repository.createSession(sessionId, row.userId, SERVER_IDLE_SESSION_MS, row.memberId ? { memberId: row.memberId } : {});
     res.setHeader("Set-Cookie", `session_id=${sessionId}; Path=/; HttpOnly; SameSite=Lax${secure()}`);

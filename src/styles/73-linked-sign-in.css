@@ -1,0 +1,31 @@
+/* ── «حسابٌ واحد»: الدخولُ والربطُ بحساب أبل أو قوقل ─────────────────────────────
+   الزرّان بألوان صاحبيهما كما تطلبه إرشاداتُهما (أبل: أسود على الفاتح وأبيض على الداكن؛ قوقل: أبيض بحدّ،
+   وداكنٌ في الوضع الداكن)، وما حولهما من رموز النظام. كلُّ هدفٍ لمسيّ لا يقلّ عن 44px. */
+.linked-signin{display:grid;gap:var(--s2);margin-top:var(--s3)}
+.linked-signin-or{display:flex;align-items:center;gap:var(--s3);color:var(--ink-2);font-size:var(--t-sm)}
+.linked-signin-or::before,.linked-signin-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.linked-signin-btn{
+  min-height:44px;width:100%;padding:0 var(--s4);display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);
+  border-radius:var(--r-full,999px);font-size:var(--t-sm);font-weight:700;cursor:pointer;transition:filter .15s ease;
+}
+.linked-signin-btn:disabled{opacity:.7;cursor:progress}
+.linked-signin-btn:hover:not(:disabled){filter:brightness(1.08)}
+.linked-signin-btn--apple{background:#000;color:#fff;border:1px solid #000}
+.linked-signin-btn--google{background:#fff;color:#1f1f1f;border:1px solid #747775}
+.provider-mark{width:18px;height:18px;flex:none}
+.linked-signin-btn--apple .provider-mark{width:17px;height:17px;margin-block-start:-2px}
+:root[data-theme="dark"] .linked-signin-btn--apple{background:#fff;color:#000;border-color:#fff}
+:root[data-theme="dark"] .linked-signin-btn--google{background:#131314;color:#e3e3e3;border-color:#8e918f}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .linked-signin-btn--apple{background:#fff;color:#000;border-color:#fff}
+  :root:not([data-theme="light"]) .linked-signin-btn--google{background:#131314;color:#e3e3e3;border-color:#8e918f}
+}
+.linked-signin .notice{margin:0}
+
+.linked-accounts-list li{align-items:center}
+.linked-accounts-name{display:flex;align-items:center;gap:var(--s3);min-width:0}
+.linked-accounts-name .provider-mark{width:22px;height:22px;color:var(--ink)}
+.linked-accounts-password{display:grid;gap:var(--s2);font-size:var(--t-sm);color:var(--ink-2)}
+.linked-accounts-password input{min-height:44px;width:100%;box-sizing:border-box}
+.linked-accounts-note{margin:0;color:var(--ink-2);font-size:var(--t-sm);line-height:1.8}
+@media (prefers-reduced-motion:reduce){.linked-signin-btn{transition:none}}

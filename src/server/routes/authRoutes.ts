@@ -46,6 +46,7 @@ import { placeholderInstructorIds } from "../core/smartImport";
 import { graduateThreshold, sealStudentIdentity, surveyFingerprint } from "../core/studentIdentity";
 import { loadCapOf } from "../../utils/teachingLoad";
 import { registerPasskeyRoutes, revokeUserPasskeys } from "../passkeys";
+import { registerIdentityLinkRoutes, revokeUserIdentityLinks } from "../identityLinks";
 
 // Rate limiting for login (simple in-memory)
 const loginAttempts = new Map<string, { count: number; lastAttempt: number }>();
@@ -759,6 +760,8 @@ app.post("/api/auth/change-password", rateLimitLogin, requireAuth, async (req: A
   const outcome = decidePasswordChange({ user, session, current, next, verify: Repository.verifyPassword, hash: Repository.hashPassword, vault: Repository.encryptPasswordForVault });
   if ("error" in outcome) { res.status(outcome.status).json({ error: outcome.error, ...(outcome.code ? { code: outcome.code } : {}) }); return; }
   /* من عرف الكلمة القديمة وسجّل بصمةً بها لا تبقى له بعد تغييرها (تُسقط قبل الكتابة وبلا ابتلاع للخطأ). */
+  /* وكذلك ربطُ حساب أبل أو قوقل (src/server/identityLinks.ts). */
+  await revokeUserIdentityLinks(Number(user!.SystemUserId));
   await revokeUserPasskeys(Number(user!.SystemUserId));
   await Repository.updateUser(Number(user!.SystemUserId), {
     SystemUserPass: outcome.hash,
@@ -919,4 +922,17 @@ app.post("/api/auth/presence", requireAuth, (req: AuthenticatedRequest, res: Res
 
 /* «الدخول بالبصمة» (src/server/passkeys.ts): يفتح الجلسةَ نفسَها بالدالة نفسها، ويرفض ما ترفضه كلمةُ السر. */
 registerPasskeyRoutes(app, { signIn: (req, res, user, memberId) => signInSession(req, res, user, false, memberId), startDemo: startDemoSession });
+
+/* «حسابٌ واحد» (src/server/identityLinks.ts): الدخولُ بحساب أبل أو قوقل المربوط يفتح الجلسةَ نفسَها —
+   المعرّفُ والمدّةُ وهويةُ الكرسي — ويرفض ما ترفضه كلمةُ السر. الكوكي والتوجيهُ عند المستدعي. */
+registerIdentityLinkRoutes(app, {
+  openSession: async user => {
+    const sessionId = `sess_${randomBytes(32).toString("hex")}`;
+    await Repository.createSession(sessionId, user.SystemUserId, SERVER_IDLE_SESSION_MS, {});
+    const userPerms = await Repository.getSecurityByUser(user.SystemUserId);
+    const seated = await seatIdentity(user, undefined, await Repository.getUserAssigns(user.SystemUserId), userPerms.map(p => Number(p.FormNameId)));
+    if (!seated) { await Repository.deleteSession(sessionId).catch(() => undefined); return null; }
+    return sessionId;
+  },
+});
 }

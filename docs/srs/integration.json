@@ -743,6 +743,33 @@
         }
       },
       {
+        "name": "IDENTITY_GOOGLE_CLIENT_ID",
+        "group": "services",
+        "default": "—",
+        "effect": {
+          "ar": "معرّف عميل الويب في قوقل للدخول بحساب قوقل المربوط؛ ليس سرّاً. بدونه لا يظهر زرّ قوقل ولا يعمل مساره.",
+          "en": "The Google web client ID for sign-in with a linked Google account; not a secret. Without it the Google button does not appear and its routes do not work."
+        }
+      },
+      {
+        "name": "IDENTITY_APPLE_SERVICES_ID",
+        "group": "services",
+        "default": "—",
+        "effect": {
+          "ar": "معرّف Services ID في أبل للدخول بحساب أبل المربوط؛ ليس سرّاً. بدونه لا يظهر زرّ أبل ولا يعمل مساره.",
+          "en": "The Apple Services ID for sign-in with a linked Apple account; not a secret. Without it the Apple button does not appear and its routes do not work."
+        }
+      },
+      {
+        "name": "IDENTITY_EXTRA_ORIGINS",
+        "group": "services",
+        "default": "—",
+        "effect": {
+          "ar": "أصولُ https إضافية مفصولة بفواصل (بيئة تجربة) يُقبل عليها الرجوع من أبل وقوقل، بعد تسجيلها عندهما.",
+          "en": "Extra comma-separated https origins (a staging host) on which the Apple/Google return is accepted, once registered with them."
+        }
+      },
+      {
         "name": "AD_MAIL_API_KEY",
         "group": "services",
         "default": "—",

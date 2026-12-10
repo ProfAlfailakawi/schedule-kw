@@ -7,6 +7,7 @@ import { authCache, isPowerUser, ROOT_ADMIN_USER_ID } from "./core/auth";
 import { pushHooks, type PushAccount } from "./pushRoutes";
 import { readSeatLedger } from "./seats";
 import { revokeUserPasskeys } from "./passkeys";
+import { revokeUserIdentityLinks } from "./identityLinks";
 import { civilTailOf } from "../utils/seats";
 import { recoveryNotifications, type RecoveryAccount, type RecoveryDeps, type RecoveryEvent } from "./staffRecovery";
 
@@ -37,7 +38,7 @@ export function staffRecoveryDeps(): RecoveryDeps {
     vault: password => Repository.encryptPasswordForVault(password),
     verify: (password, stored) => Repository.verifyPassword(password, stored),
     /* من استعاد كلمته فقد جهازَه غالباً: تسقط معها مفاتيحُ الدخول بالبصمة (قبل الكتابة وبلا ابتلاع للخطأ) فيسجّل جهازَه من جديد. */
-    setPassword: async (userId, fields) => { await revokeUserPasskeys(userId); return Repository.updateUser(userId, fields as any); },
+    setPassword: async (userId, fields) => { await revokeUserPasskeys(userId); await revokeUserIdentityLinks(userId); return Repository.updateUser(userId, fields as any); },
     endSessions: async userId => { await Repository.deleteOtherSessionsForUser(userId, undefined); authCache.clear(); },
     audit: entry => Repository.createAuditLog({
       SystemUserId: entry.userId, userName: entry.name, method: "POST", path: "/api/auth/recover",

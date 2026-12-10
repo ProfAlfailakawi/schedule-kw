@@ -16,6 +16,7 @@
 import type { Express, NextFunction, Request, Response } from "express";
 import { randomBytes } from "crypto";
 import { countMemberPasskeys, countUserPasskeys, revokeMemberPasskeys, revokeSeatMembersPasskeys, revokeUserPasskeys } from "./passkeys";
+import { revokeUserIdentityLinks } from "./identityLinks";
 import { rateLimit } from "express-rate-limit";
 import { Repository } from "../db/repository";
 import { type AuthenticatedRequest, getCookies, isPowerUser, requireAuth, requirePermission, requirePowerAdmin, SERVER_IDLE_SESSION_MS, DEMO_SESSION_TTL_MS, authCache } from "./core/auth";
@@ -239,10 +240,13 @@ const firstPasswordState = (seat: any) => ({
  * فلا يبقى بابٌ فتحه الهاتفُ بين الخطوتين، ولا مفتاحٌ سجّلته جلسةٌ قائمة (التسجيلُ يتحقّق بعد الكتابة).
  * الرئيس: memberId = null (جلساته وحده، ويبقى الأعضاء بروابطهم).
  */
-async function dropPasskeysAndSessions(seatId: number, memberId: string | null): Promise<number> {
+/** ما سقط من ربط أبل وقوقل في سجلّ الكرسي (اثنان على الأكثر: حسابُ أبل وحسابُ قوقل). */
+const linksDroppedText = (links: number) => (links >= 2 ? "، وأُلغي ربطُ حسابَي أبل وقوقل" : links === 1 ? "، وأُلغي ربطُ حساب أبل أو قوقل" : "");
+async function dropPasskeysAndSessions(seatId: number, memberId: string | null): Promise<{ devices: number; links: number }> {
+  /* الهاتفُ الضائع قد يحمل حسابَ أبل أو قوقل المربوط بالكرسي: يسقط الربطُ مع البصمة (src/server/identityLinks.ts). */
   await Repository.deleteSessionsForUser(seatId, memberId);
   authCache.clear();
-  const dropped = memberId ? await revokeMemberPasskeys(seatId, memberId) : await revokeUserPasskeys(seatId);
+  const dropped = memberId ? { devices: await revokeMemberPasskeys(seatId, memberId), links: 0 } : { links: await revokeUserIdentityLinks(seatId), devices: await revokeUserPasskeys(seatId) };
   await Repository.deleteSessionsForUser(seatId, memberId);
   authCache.clear();
   return dropped;
@@ -251,6 +255,7 @@ async function dropPasskeysAndSessions(seatId: number, memberId: string | null):
 async function resetSeatCredentials(seat: any, instructorId?: number) {
   const password = DEFAULT_FIRST_PASSWORD;
   /* الشاغلُ السابق لا تبقى له بصمةٌ على الكرسي (تُسقط قبل الكتابة وبلا ابتلاع للخطأ). */
+  await revokeUserIdentityLinks(Number(seat.SystemUserId));
   await revokeUserPasskeys(Number(seat.SystemUserId));
   await Repository.updateUser(Number(seat.SystemUserId), {
     ...firstPasswordFields(),
@@ -608,6 +613,7 @@ app.post("/api/seats/:id/password-reset", requirePowerAdmin, resetLimit, seatAdm
   const fields = temporaryPasswordFields(hash);
   const by = byName(req);
   /* في البيئة التجريبية لا دخولَ بكلمة ولا تغييرَ لها: تُعرض البطاقة، ولا تُقفل صفةٌ لا مخرج لها. */
+  await revokeUserIdentityLinks(Number(seat.SystemUserId));
   await revokeUserPasskeys(Number(seat.SystemUserId));
   if (!Repository.isDemoRequest()) await Repository.applyPasswordReset(Number(seat.SystemUserId), fields as any, passwordResetRecord(seat.SystemUserId, hash, fields.InitialPasswordExpiresAt, by), passwordResetId(seat.SystemUserId));
   await Repository.deleteOtherSessionsForUser(Number(seat.SystemUserId), undefined);
@@ -627,8 +633,8 @@ app.post("/api/seats/:id/passkeys/revoke", requirePowerAdmin, resetLimit, seatAd
   if (!seat) { res.status(404).json({ error: "الفريق غير موجود." }); return; }
   const by = byName(req);
   const dropped = await dropPasskeysAndSessions(Number(seat.SystemUserId), null);
-  await updateSeatLedger(Number(seat.SystemUserId), ledger => ({ next: withSeatEvent(ledger, { at: new Date().toISOString(), kind: "passkeys-revoked", by, detail: `${dropped ? `أُسقط ${countOf(dropped, AR.device)}` : "لا أجهزة مسجّلة"}، وخرج الرئيس من كل جهاز` }), result: true }));
-  res.locals.auditChanges = `إسقاط البصمة: ${seat.Name}`;
+  await updateSeatLedger(Number(seat.SystemUserId), ledger => ({ next: withSeatEvent(ledger, { at: new Date().toISOString(), kind: "passkeys-revoked", by, detail: `${dropped.devices ? `أُسقط ${countOf(dropped.devices, AR.device)}` : "لا أجهزة مسجّلة"}${linksDroppedText(dropped.links)}، وخرج الرئيس من كل جهاز` }), result: true }));
+  res.locals.auditChanges = `إسقاط البصمة: ${seat.Name}${linksDroppedText(dropped.links)}`;
   res.json({ passkeys: await countUserPasskeys(Number(seat.SystemUserId)) });
 });
 
@@ -646,7 +652,7 @@ app.post("/api/seats/:id/members/:mid/passkeys/revoke", requirePowerAdmin, reset
   if (!member) { res.status(404).json({ error: "العضو غير موجود." }); return; }
   const by = byName(req);
   const dropped = await dropPasskeysAndSessions(seatId, memberId);
-  await updateSeatLedger(seatId, ledger => ({ next: withSeatEvent(ledger, { at: new Date().toISOString(), kind: "passkeys-revoked", by, detail: `${member.name}: ${dropped ? `أُسقط ${countOf(dropped, AR.device)}` : "لا أجهزة مسجّلة"}، وخرج من كل جهاز` }), result: true }));
+  await updateSeatLedger(seatId, ledger => ({ next: withSeatEvent(ledger, { at: new Date().toISOString(), kind: "passkeys-revoked", by, detail: `${member.name}: ${dropped.devices ? `أُسقط ${countOf(dropped.devices, AR.device)}` : "لا أجهزة مسجّلة"}، وخرج من كل جهاز` }), result: true }));
   res.locals.auditChanges = `إسقاط بصمة ${member.name} في ${seat.Name}`;
   res.json({ passkeys: await countMemberPasskeys(seatId, memberId) });
 });

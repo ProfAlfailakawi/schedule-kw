@@ -5,6 +5,12 @@ import AuthenticationServices
 /// they can be unit-tested with a plain `swiftc` run (see apple/tests).
 enum AppHandoffLogic {
     static let handlerName = "appHandoff"
+    /// Apple/Google sign-in and linking in the sheet. Registered only on iOS 17.4+, where the sheet can
+    /// finish on an https URL of our own domain (webcredentials), which no other app can claim. The page
+    /// shows those buttons only when this handler exists, so older iOS never uses a custom-scheme callback
+    /// for this flow.
+    static let identityHandlerName = "appIdentityHandoff"
+    static let identityCallbackPath = "/app-handoff/done"
     static let startBase = "https://schedule-kw.com/app-handoff/start"
     static let callbackScheme = "schedulekw"
     static let allowedHost = "schedule-kw.com"
@@ -30,10 +36,16 @@ enum AppHandoffLogic {
         }
     }
 
-    static func startURL(challenge: String) -> URL? {
+    static func startURL(challenge: String, identity: Bool = false) -> URL? {
         guard isValidChallenge(challenge), var c = URLComponents(string: startBase) else { return nil }
-        c.queryItems = [URLQueryItem(name: "challenge", value: challenge)]
+        c.queryItems = [URLQueryItem(name: "challenge", value: challenge)] + (identity ? [URLQueryItem(name: "via", value: "identity")] : [])
         return c.url
+    }
+
+    /// The https callback the identity sheet must finish on: our host and exact path, nothing else.
+    static func isIdentityCallback(_ url: URL?) -> Bool {
+        guard let url, url.scheme == "https", url.host == allowedHost, url.path == identityCallbackPath else { return false }
+        return true
     }
 
     /// error=… wins over code=… if both are present; no usable parameter is a failure.

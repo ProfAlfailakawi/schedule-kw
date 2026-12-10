@@ -110,6 +110,9 @@ final class MainViewController: CAPBridgeViewController {
         let handler = AppHandoffHandler(webView: webView)
         appHandoff = handler
         controller.add(handler, name: AppHandoffLogic.handlerName)
+        /* Apple/Google sign-in in the sheet needs an https callback (iOS 17.4+); its absence hides those buttons. */
+        controller.removeScriptMessageHandler(forName: AppHandoffLogic.identityHandlerName)
+        if #available(iOS 17.4, *) { controller.add(handler, name: AppHandoffLogic.identityHandlerName) }
     }
 
     override func viewDidLayoutSubviews() {

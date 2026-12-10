@@ -3428,6 +3428,9 @@ export type FeatureCollection =
   | "appHandoffs"
   /* «الدخول بالبصمة» (src/server/passkeys.ts): مفتاحٌ عامّ لكل جهاز `<userId>.<credentialId>` بلا أيّ سرّ، وتحدٍّ لمرةٍ واحدةٍ وخمس دقائق. */
   | "passkeys" | "passkeyChallenges" | "passkeyState"
+  /* «حسابٌ واحد» (src/server/identityLinks.ts): هويةُ أبل أو قوقل المربوطة `<provider>.<sha256>` ← حساب، وحالةُ ربط الحساب `u<id>`،
+     وتدفّقاتٌ لمرةٍ واحدةٍ وعشر دقائق. لا رمزَ من المزوّد ولا بريدَ كاملاً. */
+  | "identityLinks" | "identityState" | "identityFlows"
   /* «نسيت كلمة السر؟» للموظفين (src/server/staffRecovery.ts): حارسٌ على بصمة الاسم، وتذكرةٌ لمرةٍ واحدة، وأثرٌ لمدير النظام. */
   | "staffRecovery"
   /* طلبُ حذف الحساب من التطبيق (src/server/accountDeletion.ts): وثيقةٌ لكل حساب `u<id>`، بلا كلمة سر. */
