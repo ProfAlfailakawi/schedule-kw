@@ -48,3 +48,12 @@ export const syncLinkedProviders = (links: ReadonlyArray<{ provider?: unknown }>
 /** ما يُعرض على شاشة الدخول: مزوّدٌ مفعَّلٌ في الخادم وموجودٌ في علامة هذا الجهاز معاً. */
 export const visibleSignInProviders = (switches: Partial<Record<IdentityProvider, boolean>> | null, flag: readonly IdentityProvider[]): IdentityProvider[] =>
   IDENTITY_PROVIDERS.filter(provider => switches?.[provider] === true && flag.includes(provider));
+
+/**
+ * من يُعرض له ربطُ حساب أبل أو قوقل أصلاً (قرارُ المالك): لا التجريبي ولا عضوُ الفريق (الخادمُ يرفضهما)
+ * ولا حسابُ مديرٍ (المديرُ الجذر أو حسابٌ إداري). فمن لا يحقّ له الربط لا يرى زرَّ القائمة ولا النافذةَ ولا صفوفَ المزوّدين،
+ * ولا يُعرض له زرُّ «اربط» باهتاً أو معطّلاً أبداً.
+ */
+export type LinkingUser = { IsDemo?: boolean; IsRootAdmin?: boolean; IsAdminUser?: boolean; SeatActor?: { kind?: string } | null } | null | undefined;
+export const linkingAllowedFor = (user: LinkingUser): boolean =>
+  Boolean(user) && !user!.IsDemo && !user!.IsRootAdmin && !user!.IsAdminUser && !(user!.SeatActor && user!.SeatActor.kind !== "holder");

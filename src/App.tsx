@@ -74,7 +74,7 @@ import AccountDeletion from "./components/AccountDeletion";
 import PasskeyManager from "./components/PasskeyManager";
 import LinkedAccountsManager from "./components/LinkedAccountsManager";
 import { fetchLinkedAccounts, LINK_OUTCOMES, linkedSignInHere, takeIdentityOutcome } from "./utils/linkedSignInClient";
-import { addLinkedProvider, clearLinkedProviders, syncLinkedProviders } from "./utils/linkedProvidersFlag";
+import { addLinkedProvider, clearLinkedProviders, linkingAllowedFor, syncLinkedProviders } from "./utils/linkedProvidersFlag";
 import PasskeyOffer from "./components/PasskeyOffer";
 import { suppressPasskeyAuto } from "./components/PasskeyEntry";
 import SeatDrawer from "./components/seats/SeatDrawer";
@@ -2871,7 +2871,7 @@ export default function App() {
           <SeatDrawer onClose={() => setSeatDrawerOpen(false)} canManage={!seatActor || seatActor.kind === "holder"} trail={sessionRole.id !== "viceDean"} />
         ) : null}
         {passkeysOpen ? <PasskeyManager onClose={() => setPasskeysOpen(false)} /> : null}
-        {linkedOpen && user && !user.IsDemo ? <LinkedAccountsManager onClose={() => setLinkedOpen(false)} /> : null}
+        {linkedOpen && linkingAllowedFor(user as any) ? <LinkedAccountsManager onClose={() => setLinkedOpen(false)} /> : null}
         {deletionOpen ? (
           <AccountDeletion onClose={() => setDeletionOpen(false)} onDone={() => { setDeletionOpen(false); clearLinkedProviders(); void logout(); }} />
         ) : null}
@@ -2956,7 +2956,7 @@ export default function App() {
               >
                 <Fingerprint />
               </button>
-              {!user.IsDemo && !(user.SeatActor && user.SeatActor.kind !== "holder") ? (
+              {linkingAllowedFor(user as any) ? (
                 <button
                   type="button"
                   onClick={() => setLinkedOpen(true)}

@@ -3964,8 +3964,8 @@
         "en": "Linking and unlinking an Apple or Google account from the account"
       },
       "text": {
-        "ar": "يجب أن يتيح النظام لصاحب الحساب (لا لعضو الفريق ولا في البيئة التجريبية) من بطاقة الحساب «اربط حساب أبل» و«اربط حساب قوقل» وإلغاء الربط بخطوتي تأكيد، وأن يطلب الربطُ جلسةً عمرُها أقلّ من عشر دقائق أو كلمةَ السر (خمس محاولاتٍ في الدقيقة لكل حساب، يُحفظ عدّادها في وثيقة حالة الحساب ويُفحص ويُحجز في معاملةٍ واحدة قبل التحقق من الكلمة، ويُمسح عند نجاحها)، وألّا تُربط هويةٌ بأكثر من حساب، ولا أكثرُ من هويةٍ لكل مزوّد في الحساب الواحد، وأن يسقط الربطُ حيث تسقط البصمة: تغييرُ كلمة السر أو إعادةُ تعيينها، والإيقاف، والقفل، والحذف، وتسليمُ الكرسي، وضياعُ الهاتف، والاستعادة، وطلبُ حذف الحساب. وكلُّ ربطٍ وإلغاءٍ ورفضٍ سطرٌ في سجلّ العمليات.",
-        "en": "The system shall let the account owner (not a team member, and not in the demo environment) choose «Link Apple account» or «Link Google account» from the account card and unlink with a two-step confirmation; linking shall require a session younger than ten minutes or the password (five tries per minute per account, counted in the account's state document, checked and reserved in one transaction before the password is verified, and cleared when it succeeds); an identity shall be linked to at most one account and an account to at most one identity per provider; a link shall be dropped wherever passkeys are dropped: password change or reset, deactivation, lock, deletion, seat hand-over, lost phone, staff recovery and account-deletion request. Every link, unlink and refusal is an audit-log line."
+        "ar": "يجب أن يتيح النظام لصاحب الحساب (لا لعضو الفريق ولا لحساب المدير ولا في البيئة التجريبية؛ ولهؤلاء لا يُرسم زرُّ بطاقة الحساب ولا النافذةُ ولا صفوفُ المزوّدين أصلاً، ولا يُعرض زرُّ «اربط» باهتاً أو معطّلاً أبداً) من بطاقة الحساب «اربط حساب أبل» و«اربط حساب قوقل» وإلغاء الربط بخطوتي تأكيد، وأن يطلب الربطُ جلسةً عمرُها أقلّ من عشر دقائق أو كلمةَ السر (خمس محاولاتٍ في الدقيقة لكل حساب، يُحفظ عدّادها في وثيقة حالة الحساب ويُفحص ويُحجز في معاملةٍ واحدة قبل التحقق من الكلمة، ويُمسح عند نجاحها)، وألّا تُربط هويةٌ بأكثر من حساب، ولا أكثرُ من هويةٍ لكل مزوّد في الحساب الواحد، وأن يسقط الربطُ حيث تسقط البصمة: تغييرُ كلمة السر أو إعادةُ تعيينها، والإيقاف، والقفل، والحذف، وتسليمُ الكرسي، وضياعُ الهاتف، والاستعادة، وطلبُ حذف الحساب. وكلُّ ربطٍ وإلغاءٍ ورفضٍ سطرٌ في سجلّ العمليات.",
+        "en": "The system shall let the account owner (not a team member, not an administrator account, and not in the demo environment; for those the account-card entry, the drawer and the provider rows are not rendered at all, and a «Link» button is never shown faded or disabled) choose «Link Apple account» or «Link Google account» from the account card and unlink with a two-step confirmation; linking shall require a session younger than ten minutes or the password (five tries per minute per account, counted in the account's state document, checked and reserved in one transaction before the password is verified, and cleared when it succeeds); an identity shall be linked to at most one account and an account to at most one identity per provider; a link shall be dropped wherever passkeys are dropped: password change or reset, deactivation, lock, deletion, seat hand-over, lost phone, staff recovery and account-deletion request. Every link, unlink and refusal is an audit-log line."
       },
       "priority": "should",
       "status": "implemented",
@@ -4003,7 +4003,8 @@
         "tests": [
           "tests/identity-links-audit.ts",
           "tests/identity-links-http-audit.ts",
-          "tests/identity-links-ui-audit.ts"
+          "tests/identity-links-ui-audit.ts",
+          "tests/linked-providers-flag-audit.ts"
         ]
       },
       "inferred": false

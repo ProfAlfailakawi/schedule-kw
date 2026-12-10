@@ -47,6 +47,8 @@ export default function LinkedAccountsManager({ onClose }: { onClose: () => void
 
   const link = async (provider: IdentityProvider) => {
     if (busy) return;
+    /* لا زرَّ «اربط» معطّلاً: يبقى قابلاً للضغط، ويطلب كلمةَ السر بجملةٍ واضحة إن كانت فارغة. */
+    if (needPassword === provider && !password) { setMessage({ text: identityMessage("password-required", provider), good: false }); return; }
     setBusy(true); setMessage(null);
     try {
       const outcome = await linkProvider(provider, needPassword === provider ? password : undefined);
@@ -107,7 +109,7 @@ export default function LinkedAccountsManager({ onClose }: { onClose: () => void
                       <button type="button" className="passkey-plain" onClick={() => setConfirming(provider)} disabled={busy} aria-label={`إلغاء ربط حساب ${name}`} data-guide-ignore="يطلب تأكيد إلغاء الربط؛ لا يغيّر شيئاً قبل التأكيد">إلغاء الربط</button>
                     )
                   ) : here && data.providers[provider] ? (
-                    <button type="button" className="passkey-primary" onClick={() => { void link(provider); }} disabled={busy || (needPassword === provider && !password)} data-guide-ignore="يفتح صفحة أبل أو قوقل لربط حسابك بها؛ لا يمسّ بيانات الجدول">
+                    <button type="button" className="passkey-primary" onClick={() => { void link(provider); }} aria-busy={busy || undefined} data-guide-ignore="يفتح صفحة أبل أو قوقل لربط حسابك بها؛ لا يمسّ بيانات الجدول">
                       {busy ? <span className="button-spinner" /> : <>اربط حساب {name}</>}
                     </button>
                   ) : null}

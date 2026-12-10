@@ -5,6 +5,7 @@
  *  F3 إلغاءُ الربط: يختفي الزر، وتُمحى العلامةُ إذا فرغت، وحذفُ الحساب يمحوها
  *  F4 المحفوظُ أسماءُ المزوّدين وحدها (لا uid ولا بريد ولا رمز)
  *  F5 التوصيل: شاشةُ الدخول وبطاقةُ الحسابات وApp تقرأ العلامةَ وتكتبها
+ *  F6 من لا يحقّ له الربط (مدير، تجريبي، عضو فريق): لا زرَّ قائمة ولا نافذة ولا صفوف، ولا «اربط» معطّلٌ أبداً
  */
 import fs from "node:fs";
 let passed = 0, failed = 0;
@@ -62,6 +63,16 @@ check(/syncLinkedProviders\(next\.links\)/.test(manager) && /addLinkedProvider\(
 check(/fetchLinkedAccounts\(\)[\s\S]{0,120}syncLinkedProviders\(data\.links\)/.test(app) && /\}, \[user\?\.SystemUserId\]\);/.test(app), "F5 بعد كلِّ دخولٍ تُزامن العلامةُ من الحسابات المربوطة");
 check(/back\?\.outcome === "signed-in" && back\.provider\) addLinkedProvider\(back\.provider\)/.test(app), "F5 الدخولُ بالمزوّد يضيفه");
 check(/clearLinkedProviders\(\); void logout\(\);/.test(app), "F5 طلبُ حذف الحساب يمحو العلامة");
+const allowed = flag.linkingAllowedFor;
+check(allowed({ IsAdminUser: false, IsRootAdmin: false, IsDemo: false }) && allowed({ SeatActor: { kind: "holder" } }), "F6 صاحبُ حسابٍ عادي (أو صاحبُ الكرسي) يُعرض له الربط");
+check(!allowed({ IsRootAdmin: true }) && !allowed({ IsAdminUser: true }), "F6 المدير (الجذر أو الإداري): لا ربط");
+check(!allowed({ IsDemo: true }) && !allowed({ SeatActor: { kind: "member" } }) && !allowed(null), "F6 التجريبي وعضو الفريق وبلا جلسة: لا ربط");
+check(/\{linkingAllowedFor\(user as any\) \? \(\s*<button[\s\S]{0,80}setLinkedOpen\(true\)/.test(app), "F6 زرُّ القائمة لا يُرسم لمن لا يحقّ له الربط");
+check(/\{linkedOpen && linkingAllowedFor\(user as any\) \? <LinkedAccountsManager/.test(app), "F6 النافذةُ (ومعها صفوفُ المزوّدين) لا تُفتح لمن لا يحقّ له الربط، ولو بالرجوع من المزوّد");
+const linkButtons = manager.split("<button").slice(1).map(b => b.split("</button>")[0]).filter(b => b.includes("void link(provider)"));
+check(linkButtons.length === 1 && !/disabled=/.test(linkButtons[0]), "F6 زرُّ «اربط» لا يُعطَّل ولا يبهت أبداً");
+check(/needPassword === provider && !password\) \{ setMessage\(\{ text: identityMessage\("password-required"/.test(manager), "F6 كلمةُ سرٍّ فارغة: جملةٌ واضحة بدل زرٍّ معطّل");
+
 const others = [login, manager, app, read("src/utils/linkedSignInClient.ts")].join("\n");
 check(!/schedule\.linkedProviders/.test(others), "F5 لا يكتب العلامةَ إلا وحدتُها");
 console.log(`\n${passed} passed, ${failed} failed`);
