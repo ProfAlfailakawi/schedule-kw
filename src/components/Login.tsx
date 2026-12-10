@@ -28,12 +28,12 @@ interface LoginProps {
 }
 /** The username field takes the focus on launch only where a keyboard does not then cover the page: never inside the
  * app or a home-screen app (iPhone, the closed iPhone Duo raised the keyboard over half the screen at launch), and not
- * in a short window. A desktop browser keeps the focus, as before. */
+ * on a touch screen. A desktop browser keeps the focus at any window size (a 1366×768 laptop too), as before. */
 function autoFocusUsername(): boolean {
   if (typeof window === "undefined") return false;
   if (isNativeApp() || isStandalonePwa()) return false;
   if (document.documentElement.hasAttribute("data-native-shell")) return false;
-  return window.innerHeight >= 700 && !window.matchMedia?.("(pointer: coarse)").matches;
+  return !window.matchMedia?.("(pointer: coarse)").matches;
 }
 
 export default function Login({ onLoginSuccess }: LoginProps) {
