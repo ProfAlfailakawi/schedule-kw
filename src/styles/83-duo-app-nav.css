@@ -141,13 +141,17 @@ html[data-device="duo"][data-shell="app"] #root .content-stack.schedule-page>.pa
 @media screen and (orientation:portrait){
   html[data-device="duo"][data-shell="app"] .notify-bell,
   html[data-device="duo"][data-shell="app"] .smart-guide-fab{top:calc(10px + env(safe-area-inset-top))}
-  /* الداخلية طولاً: عنوان الصفحة في شريط الساعة نفسه (نصٌّ لا يُلمس، يقابل الساعة)، فلا يبقى الشريط فارغاً
-     ولا يأخذ العنوان سطراً من المحتوى. */
+}
+/* الداخلية طولاً وحدها (669pt): عنوان الصفحة في شريط الساعة نفسه (نصٌّ لا يُلمس، يقابل الساعة)، فلا يبقى الشريط
+   فارغاً ولا يأخذ العنوان سطراً من المحتوى. الخارجية (466pt) لا شريط ساعةٍ فوقها — الساعة في عمودها الأيمن — وقد
+   يبلغ iOS فيها جهةً «none»، فكان العنوان يُثبَّت على top:0 بحجم العرض الكبير فوق الشريط العلوي نفسه: عنوانان
+   متراكبان والجرس فوقهما (لقطة المالك 2026-12-10). فالقاعدة مشروطةٌ بعرض الداخلية، وحجمها 24px يغلب حجم العرض. */
+@media screen and (orientation:portrait) and (min-width:600px){
   html[data-device="duo"][data-shell="app"][data-widget-side="none"] #root .content-stack.schedule-page>.page-heading{
     position:fixed;top:0;left:20px;right:auto;z-index:56;margin:0;padding:0;min-height:0;
     height:env(safe-area-inset-top);display:flex;align-items:center;pointer-events:none;
   }
-  html[data-device="duo"][data-shell="app"][data-widget-side="none"] #root .content-stack.schedule-page>.page-heading h1{font-size:24px;margin:0}
+  html[data-device="duo"][data-shell="app"][data-widget-side="none"] #root .content-stack.schedule-page>.page-heading h1{font-size:24px !important;margin:0}
 }
 
 /* الخارجية عرضاً في اتجاه الدوران الذي لا يبلغ فيه iOS عموداً جانبياً (data-widget-side="none"):
