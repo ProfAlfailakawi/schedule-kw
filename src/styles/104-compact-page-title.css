@@ -7,12 +7,12 @@
    لا يمسّ الشعار ولا الأيقونات، ولا الحاسوب ولا الدوو مفتوحاً (أعرض من 600px).
    ========================================================================== */
 @media screen and (max-width:600px){
-  html:has(.mobile-topbar .mobile-screen-title) .app-main .page-heading h1{
+  html:not([data-schedule-workspace="focus"]):not([data-schedule-workspace="presentation"]):has(.mobile-topbar .mobile-screen-title) .app-main .page-heading h1{
     position:absolute !important;width:1px !important;height:1px !important;
     margin:-1px !important;padding:0 !important;border:0 !important;
     clip-path:inset(50%) !important;overflow:hidden !important;white-space:nowrap !important;
   }
-  html:has(.mobile-topbar .mobile-screen-title) .app-main .page-heading:not(:has(.page-eyebrow,.page-heading-copy>p,.page-heading-action)){
+  html:not([data-schedule-workspace="focus"]):not([data-schedule-workspace="presentation"]):has(.mobile-topbar .mobile-screen-title) .app-main .page-heading:not(:has(.page-eyebrow,.page-heading-copy>p,.page-heading-action)){
     position:absolute !important;width:1px !important;height:1px !important;
     margin:-1px !important;padding:0 !important;border:0 !important;
     clip-path:inset(50%) !important;overflow:hidden !important;
