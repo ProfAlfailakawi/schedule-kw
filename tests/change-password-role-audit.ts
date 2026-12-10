@@ -28,8 +28,9 @@ const check = (ok: boolean, label: string, extra?: unknown) => {
   else { failed++; console.log(`\x1b[31m✗ ${label}\x1b[0m`, extra !== undefined ? JSON.stringify(extra).slice(0, 400) : ""); }
 };
 
-const FIRST = "First-pass-4821";
-const CURRENT = "Current-pass-7730";
+/* كلماتُ الاختبار تُولَّد عند التشغيل: لا كلمةَ حرفيةً في المستودع. */
+const testPass = () => `T${randomBytes(9).toString("base64url")}9a`;
+const FIRST = testPass(), CURRENT = testPass(), WRONG = testPass(), NEXT = testPass(), CHOSEN = testPass(), ANOTHER = testPass(), BY_MEMBER = testPass();
 const users: Record<number, any> = {};
 const addUser = (id: number, role: string, extra: Record<string, unknown> = {}) => {
   users[id] = { SystemUserId: id, SystemUserLogin: `u${id}`, Name: `مستخدم ${id}`, Role: role, IsActive: true, IsLocked: false, IsDeleted: false, IsAdminUser: false, MustChangePassword: false, ...extra };
@@ -79,11 +80,11 @@ async function main() {
     const voluntary = ++id;
     addUser(voluntary, role, { SystemUserPass: Repository.hashPassword(CURRENT) });
     const call = await session(voluntary);
-    const wrong = await call("POST", "/api/auth/change-password", { currentPassword: "not-the-pass-1", newPassword: "Brand-new-pass-551" });
+    const wrong = await call("POST", "/api/auth/change-password", { currentPassword: WRONG, newPassword: NEXT });
     check(!guarded(wrong) && wrong.status === 400, `P1 ${role}: كلمةٌ حاليةٌ خاطئة يردّها المسار (400) لا الحارس`, wrong);
-    const ok = await call("POST", "/api/auth/change-password", { currentPassword: CURRENT, newPassword: "Brand-new-pass-551" });
+    const ok = await call("POST", "/api/auth/change-password", { currentPassword: CURRENT, newPassword: NEXT });
     check(ok.status === 200 && ok.json?.ok === true, `P1 ${role}: التغييرُ الطوعي بالكلمة الحالية ينجح`, ok);
-    check(Repository.verifyPassword("Brand-new-pass-551", users[voluntary].SystemUserPass), `P1 ${role}: الكلمةُ الجديدة هي المحفوظة`);
+    check(Repository.verifyPassword(NEXT, users[voluntary].SystemUserPass), `P1 ${role}: الكلمةُ الجديدة هي المحفوظة`);
 
     /* P2 حسابٌ مُعلَّمٌ بكلمةٍ أولى */
     const flagged = ++id;
@@ -94,12 +95,12 @@ async function main() {
     check(elsewhere.status === 403 && elsewhere.json?.code === "password-change-required", `P2 ${role}: المُعلَّمُ لا يصل غيرَ ‎/auth/*‎`, elsewhere);
     const missing = await first("POST", "/api/auth/change-password", { newPassword: FIRST });
     check(!guarded(missing) && missing.status === 400, `P2 ${role}: الكلمةُ الأولى نفسها تُردّ من المسار`, missing);
-    const changed = await first("POST", "/api/auth/change-password", { newPassword: "Chosen-pass-9014" });
+    const changed = await first("POST", "/api/auth/change-password", { newPassword: CHOSEN });
     check(changed.status === 200 && changed.json?.ok === true, `P2 ${role}: يختار كلمتَه بلا الحالية في جلسته الأولى`, changed);
-    check(users[flagged].MustChangePassword === false && Repository.verifyPassword("Chosen-pass-9014", users[flagged].SystemUserPass), `P2 ${role}: رُفعت العلامة وحُفظت الكلمة`);
+    check(users[flagged].MustChangePassword === false && Repository.verifyPassword(CHOSEN, users[flagged].SystemUserPass), `P2 ${role}: رُفعت العلامة وحُفظت الكلمة`);
     const late = await session(flagged);
     users[flagged].MustChangePassword = true;
-    const noWaiver = await late("POST", "/api/auth/change-password", { newPassword: "Another-pass-3321" });
+    const noWaiver = await late("POST", "/api/auth/change-password", { newPassword: ANOTHER });
     check(!guarded(noWaiver) && noWaiver.status === 400 && noWaiver.json?.code === "current-password-required", `P2 ${role}: جلسةٌ بلا علامة الكلمة الأولى تُطالَب بالحالية`, noWaiver);
     users[flagged].MustChangePassword = false;
 
@@ -107,7 +108,7 @@ async function main() {
     const data = await call("POST", "/api/courses", { name: "اختبار" });
     check(guarded(data), `P3 ${role}: كتابةُ البيانات ما زالت تُردّ`, data);
     const member = await session(voluntary, { memberId: "m1" });
-    const byMember = await member("POST", "/api/auth/change-password", { currentPassword: "Brand-new-pass-551", newPassword: "Member-pass-7781" });
+    const byMember = await member("POST", "/api/auth/change-password", { currentPassword: NEXT, newPassword: BY_MEMBER });
     check(byMember.status === 403 && byMember.json?.code === "seat-member", `P3 ${role}: عضوُ الفريق لا يغيّر كلمةَ صاحب الكرسي`, byMember);
   }
 

@@ -71,7 +71,7 @@ try {
         const r = await s.call(method, url, body);
         check(!guarded(r), `R2 ${role}: ${method} ${url} يصل المسار (${r.status})`, r);
       }
-      const change = await s.call("POST", "/api/auth/change-password", { currentPassword: "x", newPassword: "Brand-new-pass-551" });
+      const change = await s.call("POST", "/api/auth/change-password", { currentPassword: "", newPassword: `T${Date.now().toString(36)}9a-new` });
       check(!guarded(change) && change.status !== 500, `R4 ${role}: تغييرُ كلمة السر يصل المسار (${change.status})`, change);
       const data = await s.call("POST", "/api/courses", { name: "اختبار" });
       check(guarded(data), `R3 ${role}: كتابةُ البيانات ما زالت تُردّ`, data);
