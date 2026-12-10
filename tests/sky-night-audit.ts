@@ -122,6 +122,16 @@ check(skyFace(1440) === "predawn" && skyFace(-1) === "night" && skyFace(Number.N
   check(/skyOrb\?<span className=\{`sky-sun/.test(dash), "S5 القمر خارج النهار لا يشترط ساعات الدوام (nowVisible)");
   check(/skyAfterHours\(skyFaceNow,nowMinutes,today,\{weekend:Boolean\(data\?\.weekend\),tomorrow:data\?\.tomorrow\}\)/.test(dash),
     "S6 سطر الليل من الغد الذي يعيده الخادم");
+  /* بعد منتصف ليل الكويت والصفحة مفتوحة: لا تبقى صفوف الأمس «أول محاضرة اليوم» ولا «الجارية» بعد الثامنة. */
+  const effect = dash.slice(dash.indexOf("const dayRefetch=useRef(false);"), dash.indexOf("const dayRefetch=useRef(false);") + 700);
+  check(/setData\(d\);setDataDay\(askedDay\);/.test(dash) && /if\(!dataDay\|\|dataDay===kuwait\.day\|\|dayRefetch\.current\)return;/.test(effect)
+    && /fetch\(`\/api\/dashboard/.test(effect) && !/setData\(null\)/.test(effect) && /\[dataDay,kuwait\.day,kuwait\.minute,termRequest\]/.test(effect),
+    "S13 تغيّر يوم الكويت يعيد قراءة /api/dashboard بصمت (بلا هيكل)، ويُعاد كل دقيقة إن تعثّر");
+  check(dash.indexOf("const now=useMinuteClock();") > 0 && dash.indexOf("const now=useMinuteClock();") < dash.indexOf("const dayRefetch=useRef(false);"),
+    "S14 الساعة قبل القراءة، فيومُ البيانات يُقارن بيوم الكويت الحالي");
+  check(/const greeting=kuwait\.minute<12\*60\?/.test(dash) && /timeZone:"Asia\/Kuwait"/.test(dash) && /const dateValue=kuwait\.day;/.test(dash),
+    "S15 التحية والتاريخ بساعة الكويت ويومها لا بمنطقة الجهاز");
+  check(/if\(document\.visibilityState!=="hidden"\)setNow\(new Date\(\)\);arm\(\);/.test(dash), "S16 الصفحة المخفية لا تُرسم كل دقيقة؛ wake يلحق الوقت");
   const routes = read("src/server/routes/dashboardRoutes.ts");
   const route = routes.slice(routes.indexOf('app.get("/api/dashboard"'), routes.indexOf('app.get("/api/journey"'));
   check(/DAY_KEYS\[\(weekday \+ 1\) % 7\]/.test(route) && /tomorrow: \{/.test(route), "S7 /api/dashboard يعيد الغد: يوم الكويت التالي");

@@ -41,7 +41,8 @@ function useMinuteClock(){
  const[now,setNow]=useState(()=>new Date());
  useEffect(()=>{
   let timer=0;
-  const arm=()=>{timer=window.setTimeout(()=>{setNow(new Date());arm();},60_000-(Date.now()%60_000)+50);};
+  /* والصفحة مخفية لا يُرسم شيء: wake يلحق الوقت عند العودة. */
+  const arm=()=>{timer=window.setTimeout(()=>{if(document.visibilityState!=="hidden")setNow(new Date());arm();},60_000-(Date.now()%60_000)+50);};
   const wake=()=>{if(document.visibilityState!=="hidden"){setNow(new Date());window.clearTimeout(timer);arm();}};
   arm();
   document.addEventListener("visibilitychange",wake);
@@ -175,11 +176,16 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
   */
  const[termRequest,setTermRequest]=useState(()=>readSharedScope().termId||0);
  const termScope=useSharedScope(scope=>setTermRequest(scope.termId||0));
+ /* الساعة ويومُ الكويت قبل القراءة: «اليوم» في اللوحة يومُ الكويت الذي قُرئت له (dataDay). */
+ const now=useMinuteClock();
+ const kuwait=kuwaitNow(now);
+ const[dataDay,setDataDay]=useState("");
  const openTerm=(termId:number)=>{if(!termId)return;termScope.pick({termId});setTermRequest(termId);};
  useEffect(()=>{let alive=true;
   /* فصلٌ آخر: لا يبقى من قراءات الفصل السابق شيء — لا اسمُه ولا تعارضاته ولا
      جاهزيته — فلا يُنسب رقمٌ إلى غير فصله أيّاً كان الجوابُ الذي يصل أولاً. */
-  setData(null);setOverview(null);setLiving(null);setError(null);
+  setData(null);setOverview(null);setLiving(null);setError(null);setDataDay("");
+  const askedDay=kuwaitNow().day;
   const termQuery=termRequest?`termId=${termRequest}`:"",homeQuery=termQuery?`home=1&${termQuery}`:"home=1";
   const optional=async(url:string)=>{
    try{const response=await fetch(url);if(!response.ok)return null;return await response.json();}
@@ -195,7 +201,7 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
     const d=await main.json();
     if(!main.ok)throw new Error(d.error||"تعذر تحميل اللوحة");
     if(!alive)return;
-    setData(d);
+    setData(d);setDataDay(askedDay);
    }catch(e:any){if(alive)setError(e.message)}
   })();
   (async()=>{
@@ -207,6 +213,20 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
    setInsightsPending(false);
   })();
   return()=>{alive=false;};},[canManageSchedule,termRequest]);
+ /* بعد منتصف ليل الكويت (والصفحة مفتوحة أو عائدةٌ من الخلفية) تكون صفوف «اليوم» صفوفَ الأمس: تُعاد قراءة
+    /api/dashboard بصمت — بلا setData(null) فلا يومض الهيكل — ويبقى القديم حتى يصل الجديد، ويُعاد كل دقيقة إن تعثّر. */
+ const termNow=useRef(termRequest);termNow.current=termRequest;
+ const dayRefetch=useRef(false);
+ useEffect(()=>{
+  if(!dataDay||dataDay===kuwait.day||dayRefetch.current)return;
+  dayRefetch.current=true;
+  const day=kuwait.day,term=termRequest;
+  fetch(`/api/dashboard${term?`?termId=${term}`:""}`)
+   .then(r=>r.ok?r.json():null)
+   .then(d=>{if(d&&termNow.current===term){setData(d);setDataDay(day);}})
+   .catch(()=>{})
+   .finally(()=>{dayRefetch.current=false;});
+ },[dataDay,kuwait.day,kuwait.minute,termRequest]);
 
  const power=Boolean(user?.IsAdminUser||user?.SystemUserId===1),ws=data?.workspace;
  const maxDay=useMemo(()=>Math.max(1,...(ws?.weekdayLoad||[]).map(x=>x.count)),[ws]);
@@ -218,16 +238,15 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
  const attentionItems=decisionSource.filter(item=>Boolean(decisionTitle(item)));
  const decisions=attentionItems.slice(0,3);
  const primaryDecision=decisions[0];
- const now=useMinuteClock();
- const greeting=now.getHours()<12?"صباح الخير":"مساء الخير";
- const dateLabel=new Intl.DateTimeFormat("ar-KW-u-nu-latn",{weekday:"long",day:"numeric",month:"long"}).format(now);
- const dateValue=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+ /* التحية والتاريخ بساعة الكويت ويومها، كالشريط، لا بمنطقة الجهاز. */
+ const greeting=kuwait.minute<12*60?"صباح الخير":"مساء الخير";
+ const dateLabel=new Intl.DateTimeFormat("ar-KW-u-nu-latn",{weekday:"long",day:"numeric",month:"long",timeZone:"Asia/Kuwait"}).format(now);
+ const dateValue=kuwait.day;
  const decisionLevel=decisionTone(primaryDecision);
  const today=data?.today||[];
  /* أعمدة شريط اليوم تنمو من القاعدة مرّةً واحدة (مراقِبٌ واحد للشريط كلّه). */
  const dayScope=useMotionScope<HTMLDivElement>({playKey:"dashboard:daybar",enabled:today.length>0,goMs:1300});
  /* دقيقةُ الكويت لا دقيقةُ الجهاز: صفوف «اليوم» يومُ الكويت، فالمحاضرة الجارية والتالية والشريط يقرأون ساعتها. */
- const kuwait=kuwaitNow(now);
  const nowMinutes=kuwait.minute;
  const nowVisible=nowMinutes>=SCHEDULE_DAY_START&&nowMinutes<=SCHEDULE_DAY_END;
  /* سماء اليوم: ساعاتُ تعارض القاعات (محاضرتان في القاعة نفسها في الوقت نفسه). */
