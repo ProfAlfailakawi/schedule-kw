@@ -380,7 +380,8 @@ const webTarget = (outcome: IdentityOutcome, provider?: string) => `/?${new URLS
  * فإن فُتح رابطُ البدء في Safari الضحية بنيّةٍ سجّلها مهاجم، بقي الرمزُ في متصفح الضحية لا يصل إلى أحد.
  */
 export const IDENTITY_APP_DONE_PATH = "/app-handoff/done";
-const appTarget = (origin: string, query: string) => `${origin}${IDENTITY_APP_DONE_PATH}?${query}`;
+/* النتيجةُ في «#» لا في الاستعلام: رمزُ التسليم لمرةٍ واحدة لا يصل خادماً ولا سجلَّ وصول (الورقةُ تقرأ الـfragment). */
+const appTarget = (origin: string, result: string) => `${origin}${IDENTITY_APP_DONE_PATH}#${result}`;
 
 /**
  * يُكمل تدفّقاً برمز الهوية الذي أرسلته صفحةُ الرجوع، ويرجع العنوانَ الذي يُذهب إليه. الكوكي والجلسةُ تُكتبان في res.
@@ -559,20 +560,22 @@ export function registerIdentityLinkRoutes(app: Express, deps: IdentityDeps): vo
     if (Date.now() - Number(session.createdAt || 0) > IDENTITY_FRESH_LOGIN_MS) {
       const password = String(req.body?.password ?? "");
       if (!password) { refuse(res, 403, "password-required", ctx.provider.id); return; }
-      /* عدّادُ الكلمة الخاطئة في وثيقة حالة الحساب (Firestore)، لا في ذاكرة نسخةٍ واحدة: يصمد لتعدّد النسخ وإعادة التشغيل. */
-      const tries = (await readState(ctx.store, userId)).wrongPassword;
-      if (tries && tries.count >= WRONG_ENTRY_TRIES && Date.now() - Number(tries.at) < WRONG_ENTRY_WINDOW_MS) { refuse(res, 429, "too-many"); return; }
+      /* عدّادُ الكلمة الخاطئة في وثيقة حالة الحساب (Firestore)، لا في ذاكرة نسخةٍ واحدة. الفحصُ والحجزُ معاً في
+         معاملةٍ واحدة قبل التحقق من الكلمة: المحاولاتُ المتوازية لا تتجاوز الحدَّ لأن كلاً منها يحجز مقعده أولاً. */
+      const reserved = await ctx.store.update<StateDoc, "go" | "too-many">("identityState", stateId(userId), current => {
+        const base = current ? { ...current, links: current.links || {} } : emptyState(userId);
+        const now = Date.now(), last = base.wrongPassword;
+        const live = last && now - Number(last.at) < WRONG_ENTRY_WINDOW_MS ? Number(last.count) : 0;
+        if (live >= WRONG_ENTRY_TRIES) return { refuse: "too-many" };
+        return { next: { ...base, wrongPassword: { count: live + 1, at: now } }, result: "go" };
+      });
+      if (!reserved.ok || reserved.result !== "go") { refuse(res, 429, "too-many"); return; }
       if (!Repository.verifyPassword(password, fresh.SystemUserPass)) {
-        await ctx.store.update<StateDoc, true>("identityState", stateId(userId), current => {
-          const base = current ? { ...current, links: current.links || {} } : emptyState(userId);
-          const now = Date.now(), last = base.wrongPassword;
-          return { next: { ...base, wrongPassword: { count: last && now - Number(last.at) < WRONG_ENTRY_WINDOW_MS ? Number(last.count) + 1 : 1, at: now } }, result: true };
-        });
         audit(req, { userId, name: nameOf(fresh), provider: ctx.provider.id, action: "ربط حساب — مرفوض", changes: `كلمة سر خاطئة عند ربط حساب ${PROVIDER_NAME[ctx.provider.id]}`, status: 403 });
         refuse(res, 403, "password-wrong");
         return;
       }
-      if (tries) await ctx.store.update<StateDoc, true>("identityState", stateId(userId), current => { if (!current) return { refuse: true }; const { wrongPassword: _cleared, ...rest } = current; return { next: rest as StateDoc, result: true }; });
+      await ctx.store.update<StateDoc, true>("identityState", stateId(userId), current => { if (!current?.wrongPassword) return { refuse: true }; const { wrongPassword: _cleared, ...rest } = current; return { next: rest as StateDoc, result: true }; });
     }
     const challenge = nativeChallenge(req.body);
     if (challenge === null) { refuse(res, 400, "expired"); return; }

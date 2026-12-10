@@ -10,6 +10,7 @@
  *   R1  POST link/start, link/confirm, :provider/complete, DELETE links/:provider: تصل المسار لا الحارس
  *   R2  POST /passkeys/register/options و/verify وDELETE /passkeys/:ref: كذلك
  *   R3  وكتابةُ بياناتٍ بالصفة نفسها تُردّ من الحارس كما كانت
+ *   R4  POST /auth/change-password: تغييرُ كلمة سرّ الحساب نفسه يصل المسار (الحالةُ المُعلَّمة والناجحة في change-password-role-audit.ts)
  *
  * Port: PORT (default 3000). Skips itself if something else is on the port.
  */
@@ -66,10 +67,12 @@ try {
         const r = await s.call(method, url, body);
         check(!guarded(r) && r.status !== 500, `R1 ${role}: ${method} ${url} يصل المسار (${r.status} ${r.json?.code ?? r.json?.redirect ?? ""})`, r);
       }
-      for (const [method, url, body] of [["POST", "/api/passkeys/register/options", {}], ["POST", "/api/passkeys/register/verify", {}], ["DELETE", "/api/passkeys/none", undefined]] as Array<[string, string, unknown]>) {
+      for (const [method, url, body] of [["POST", "/api/passkeys/register/options", {}], ["POST", "/api/passkeys/register/verify", {}], ["DELETE", "/api/passkeys/0123456789abcdef", undefined]] as Array<[string, string, unknown]>) {
         const r = await s.call(method, url, body);
         check(!guarded(r), `R2 ${role}: ${method} ${url} يصل المسار (${r.status})`, r);
       }
+      const change = await s.call("POST", "/api/auth/change-password", { currentPassword: "", newPassword: `T${Date.now().toString(36)}9a-new` });
+      check(!guarded(change) && change.status !== 500, `R4 ${role}: تغييرُ كلمة السر يصل المسار (${change.status})`, change);
       const data = await s.call("POST", "/api/courses", { name: "اختبار" });
       check(guarded(data), `R3 ${role}: كتابةُ البيانات ما زالت تُردّ`, data);
     }

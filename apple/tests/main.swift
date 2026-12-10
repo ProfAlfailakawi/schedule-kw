@@ -23,7 +23,12 @@ check(AppHandoffLogic.isIdentityCallback(URL(string: "https://schedule-kw.com/ap
 check(!AppHandoffLogic.isIdentityCallback(URL(string: "schedulekw://handoff?code=x")), "identity callback: custom scheme refused")
 check(!AppHandoffLogic.isIdentityCallback(URL(string: "https://evil.example/app-handoff/done?code=x")), "identity callback: other host refused")
 check(!AppHandoffLogic.isIdentityCallback(URL(string: "https://schedule-kw.com/app-handoff/donex?code=x")), "identity callback: other path refused")
-check(AppHandoffLogic.outcome(callbackURL: URL(string: "https://schedule-kw.com/app-handoff/done?code=abc"), error: nil) == .code("abc"), "https callback code")
+check(AppHandoffLogic.isIdentityCallback(URL(string: "https://schedule-kw.com/app-handoff/done#code=x")), "identity callback: fragment form")
+check(AppHandoffLogic.outcome(callbackURL: URL(string: "https://schedule-kw.com/app-handoff/done#code=abc"), error: nil) == .code("abc"), "https callback code in fragment")
+check(AppHandoffLogic.outcome(callbackURL: URL(string: "https://schedule-kw.com/app-handoff/done#error=expired"), error: nil) == .error("expired"), "https callback error in fragment")
+check(AppHandoffLogic.outcome(callbackURL: URL(string: "https://schedule-kw.com/app-handoff/done#error=a%20b&code=x"), error: nil) == .error("a b"), "https fragment: error wins, decoded")
+check(AppHandoffLogic.outcome(callbackURL: URL(string: "https://schedule-kw.com/app-handoff/done?code=abc"), error: nil) == .error("failed"), "https callback: code in query ignored")
+check(AppHandoffLogic.outcome(callbackURL: URL(string: "https://schedule-kw.com/app-handoff/done"), error: nil) == .error("failed"), "https callback: no fragment -> failed")
 
 func o(_ s: String) -> AppHandoffLogic.Outcome { AppHandoffLogic.outcome(callbackURL: URL(string: s), error: nil) }
 check(o("schedulekw://handoff?code=abc123") == .code("abc123"), "code")
