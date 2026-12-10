@@ -51,7 +51,7 @@ export default function LinkedSignIn() {
           className={`linked-signin-btn linked-signin-btn--${provider}`}
           onClick={() => { void go(provider); }}
           disabled={busy !== null}
-          data-guide-ignore={`يدخل بحساب ${PROVIDER_NAME[provider]} المربوط بحسابك؛ لا يُنشئ حساباً ولا يغيّر بيانات`}
+          data-guide-ignore="يدخل بحساب أبل أو قوقل المربوط بحسابك؛ لا يُنشئ حساباً ولا يغيّر بيانات"
         >
           {busy === provider ? <span className="button-spinner" /> : provider === "apple" ? <AppleMark /> : <GoogleMark />}
           <span>الدخول بحساب {PROVIDER_NAME[provider]}</span>

@@ -42,6 +42,11 @@ export const APP_OFFER_DOWNLOADED_DAYS = 90;
 /* ── التسليم: التطبيق ينفّذ ASWebAuthenticationSession ويردّ الرمز ──────────── */
 
 export const nativeHandoffAvailable = (): boolean => typeof w().webkit?.messageHandlers?.appHandoff?.postMessage === "function";
+/**
+ * ورقةُ الدخول بحساب أبل أو قوقل في التطبيق: تنتهي على عنوان https في نطاقنا لا يلتقطه غيرُ التطبيق الرسمي
+ * (iOS 17.4 فأحدث). نسخُ التطبيق الأقدم أو iOS الأقدم لا تسجّل هذا المعالج، فلا تظهر الأزرارُ فيها.
+ */
+export const identityHandoffAvailable = (): boolean => typeof w().webkit?.messageHandlers?.appIdentityHandoff?.postMessage === "function";
 
 export type HandoffFailure = "no-session" | "password-first" | "cancelled" | "failed";
 /** ما تعيده الورقةُ في الدخول أو الربط بحساب أبل أو قوقل (src/server/identityLinks.ts). */
@@ -73,7 +78,8 @@ export const runIdentityHandoff = async (options: IdentityHandoffOptions): Promi
 };
 
 async function runHandoff(options: IdentityHandoffOptions): Promise<string> {
-  if (!nativeHandoffAvailable() || !crypto?.subtle) return "failed";
+  const identity = Boolean(options.prepare);
+  if (!(identity ? identityHandoffAvailable() : nativeHandoffAvailable()) || !crypto?.subtle) return identity ? "unavailable" : "failed";
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
   if (options.prepare) {
@@ -93,6 +99,6 @@ async function runHandoff(options: IdentityHandoffOptions): Promise<string> {
     };
     const timer = window.setTimeout(() => done("failed"), 180_000);
     window.addEventListener("app-handoff", onResult);
-    try { w().webkit.messageHandlers.appHandoff.postMessage({ challenge }); } catch { done("failed"); }
+    try { (identity ? w().webkit.messageHandlers.appIdentityHandoff : w().webkit.messageHandlers.appHandoff).postMessage({ challenge }); } catch { done("failed"); }
   });
 }

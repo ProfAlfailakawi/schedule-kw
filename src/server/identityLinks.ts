@@ -39,7 +39,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { Repository } from "../db/repository";
 import type { FeatureCollection } from "../db/repository";
 import { getCookies, requireAuth, type AuthenticatedRequest } from "./core/auth";
-import { APP_HANDOFF_SCHEME, APP_HANDOFF_TTL_MS, backToApp, handoffChallenge, type Handoff, type HandoffHooks } from "./appHandoff";
+import { APP_HANDOFF_TTL_MS, handoffChallenge, type Handoff, type HandoffHooks } from "./appHandoff";
 import { identityMessage, IDENTITY_PROVIDERS, isIdentityProvider, PROVIDER_NAME, type IdentityOutcome, type IdentityProvider } from "../utils/linkedSignIn";
 
 export const IDENTITY_FLOW_TTL_MS = 10 * 60 * 1000;
@@ -49,7 +49,6 @@ const BIND_COOKIE = "idp_bind";
 const BIND_PATH = "/api/auth/identity";
 const WRONG_ENTRY_TRIES = 5;
 const WRONG_ENTRY_WINDOW_MS = 60_000;
-const wrongEntryFailures = new Map<number, { count: number; at: number }>();
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const VERIFIER = /^[A-Za-z0-9._~-]{43,128}$/;
@@ -154,7 +153,7 @@ function storeNow(): Store | null {
 type LinkDoc = { id: string; provider: IdentityProvider; subHash: string; userId: number; label: string; linkedAt: string; linkedAtMs: number; lastUsedAt?: string };
 type StateEntry = { key: string; label: string; linkedAt: string; linkedAtMs: number };
 /** حالةُ ربط الحساب: هويةٌ واحدةٌ لكل مزوّد، و«حدُّ الإسقاط»: كلُّ ربطٍ أقدمُ منه ساقطٌ ولو بقيت وثيقتُه. */
-type StateDoc = { id: string; userId: number; revokedAt: number; links: Partial<Record<IdentityProvider, StateEntry>> };
+type StateDoc = { id: string; userId: number; revokedAt: number; links: Partial<Record<IdentityProvider, StateEntry>>; wrongPassword?: { count: number; at: number } };
 type Transient = { id: string; expiresAt: number; expiresAtTtl: Date; usedAt?: number };
 type FlowDoc = Transient & {
   type: "flow"; kind: "signin" | "link"; provider: IdentityProvider; nonce: string; binding: string;
@@ -312,24 +311,29 @@ async function commitLink(store: Store, userId: number, identity: Identity): Pro
   const key = linkKey(identity.provider, identity.subHash);
   const before = await store.get<LinkDoc>("identityLinks", key);
   let staleOther = false;
+  /* وثيقةٌ لهذا الحساب نفسه بقيت بعد إسقاط (تعذّر تنظيفُها): ساقطة، فتُكتب من جديد بوقتٍ جديد لا تُرفض أبداً. */
+  let ownLive = false;
   if (before && Number(before.userId) !== Number(userId)) {
     staleOther = !liveEntry(await readState(store, Number(before.userId)), identity.provider, before);
+  } else if (before) {
+    ownLive = liveEntry(await readState(store, Number(userId)), identity.provider, before);
   }
   const now = Date.now();
   const fresh: LinkDoc = { id: key, provider: identity.provider, subHash: identity.subHash, userId: Number(userId), label: identity.label, linkedAt: new Date(now).toISOString(), linkedAtMs: now };
   const reserved = await store.update<LinkDoc, "new" | "ours" | "elsewhere">("identityLinks", key, current => {
-    if (current && Number(current.userId) !== Number(userId) && !(staleOther && before && Number(current.linkedAtMs) === Number(before.linkedAtMs))) return { refuse: "elsewhere" };
-    if (current && Number(current.userId) === Number(userId)) return { next: { ...current, label: identity.label }, result: "ours" };
+    const sameAsBefore = Boolean(before && current && Number(current.linkedAtMs) === Number(before.linkedAtMs) && Number(current.userId) === Number(before.userId));
+    if (current && Number(current.userId) !== Number(userId) && !(staleOther && sameAsBefore)) return { refuse: "elsewhere" };
+    if (current && Number(current.userId) === Number(userId) && ownLive && sameAsBefore) return { next: { ...current, label: identity.label }, result: "ours" };
     return { next: fresh, result: "new" };
   });
   if (!reserved.ok) return "linked-elsewhere";
-  const linkedAtMs = reserved.result === "ours" && before && Number(before.userId) === Number(userId) ? Number(before.linkedAtMs) : now;
+  const linkedAtMs = reserved.result === "ours" ? Number(before!.linkedAtMs) : now;
   const placed = await store.update<StateDoc, "placed" | "already" | "taken">("identityState", stateId(userId), current => {
     const base = current ? { ...current, links: current.links || {} } : emptyState(userId);
     const existing = base.links[identity.provider];
     const existingLive = Boolean(existing && Number(existing.linkedAtMs) > Number(base.revokedAt || 0));
     if (existingLive && existing!.key !== key) return { refuse: "taken" };
-    if (existingLive && existing!.key === key && linkedAtMs > Number(base.revokedAt || 0)) return { refuse: "already" };
+    if (existingLive && existing!.key === key && reserved.result === "ours") return { refuse: "already" };
     /* ربطٌ بدأ قبل إسقاطٍ وقع أثناءه لا يُحيا بعده. */
     if (linkedAtMs <= Number(base.revokedAt || 0)) return { refuse: "taken" };
     return { next: { ...base, links: { ...base.links, [identity.provider]: { key, label: identity.label, linkedAt: new Date(linkedAtMs).toISOString(), linkedAtMs } } }, result: "placed" };
@@ -370,7 +374,13 @@ async function startFlow(store: Store, res: Response, provider: ProviderConfig, 
 
 /** أين يذهب المتصفح بعد الإكمال: صفحةٌ في الموقع، أو رجوعٌ إلى التطبيق الرسمي (schedulekw://handoff?…). */
 const webTarget = (outcome: IdentityOutcome, provider?: string) => `/?${new URLSearchParams({ idp: outcome, ...(isIdentityProvider(provider) ? { provider } : {}) }).toString()}`;
-const appTarget = (query: string) => `${APP_HANDOFF_SCHEME}://handoff?${query}`;
+/**
+ * نتيجةُ ورقة التطبيق: إلى عنوان https في نطاقنا (‎/app-handoff/done‎) لا إلى ‎schedulekw://‎. الورقةُ في التطبيق الرسمي
+ * (iOS 17.4 فأحدث، ‎webcredentials:schedule-kw.com‎) وحدها تلتقطه؛ ولا يستطيع تطبيقٌ آخرُ أن يدّعيه كما يدّعي مخططاً مخصّصاً.
+ * فإن فُتح رابطُ البدء في Safari الضحية بنيّةٍ سجّلها مهاجم، بقي الرمزُ في متصفح الضحية لا يصل إلى أحد.
+ */
+export const IDENTITY_APP_DONE_PATH = "/app-handoff/done";
+const appTarget = (origin: string, query: string) => `${origin}${IDENTITY_APP_DONE_PATH}?${query}`;
 
 /**
  * يُكمل تدفّقاً برمز الهوية الذي أرسلته صفحةُ الرجوع، ويرجع العنوانَ الذي يُذهب إليه. الكوكي والجلسةُ تُكتبان في res.
@@ -385,7 +395,8 @@ async function complete(req: Request, res: Response): Promise<string> {
   if (!store || !provider || !TOKEN.test(state)) return webTarget("expired", providerId);
   const flow = await takeOnce<FlowDoc>(store, flowId(state), "flow");
   if (!flow || flow.provider !== provider.id) return webTarget("expired", providerId);
-  const finish = (outcome: IdentityOutcome) => (flow.native ? appTarget(`error=${outcome}`) : webTarget(outcome, provider.id));
+  const origin = identityOriginFor(String(req.get("host") || "")) || "";
+  const finish = (outcome: IdentityOutcome) => (flow.native ? appTarget(origin, `error=${outcome}`) : webTarget(outcome, provider.id));
   /* المتصفحُ الذي بدأ وحده يُكمل: رابطُ رجوعٍ مسروقٌ أو مدسوسٌ في متصفحٍ آخر لا يربط ولا يُدخل. */
   if (!TOKEN.test(bound) || !sameText(sha256hex(bound), flow.binding)) { console.warn("[identity] return without the browser binding of its flow; refused."); return finish("expired"); }
   if (req.body?.error) return finish("cancelled");
@@ -413,7 +424,7 @@ async function complete(req: Request, res: Response): Promise<string> {
       const handoffCode = token();
       const row: Handoff = { userId: Number(user.SystemUserId), challenge: flow.native.challenge, expiresAt: Date.now() + APP_HANDOFF_TTL_MS, via: "identity", provider: provider.id, linkKey: decision.link!.id };
       await Repository.saveFeatureDoc("appHandoffs", handoffCode, row);
-      return appTarget(`code=${handoffCode}`);
+      return appTarget(origin, `code=${handoffCode}`);
     }
     const sessionId = await active!.deps.openSession(user);
     if (!sessionId) return webTarget("failed", provider.id);
@@ -431,7 +442,7 @@ async function complete(req: Request, res: Response): Promise<string> {
     const expiresAt = Date.now() + APP_HANDOFF_TTL_MS;
     const row: PendingDoc = { id: pendingId(pendingCode), type: "pending", provider: provider.id, subHash: identity.subHash, label: identity.label, userId: Number(flow.userId), sessionHash: String(flow.sessionHash || ""), challenge: flow.native.challenge, expiresAt, expiresAtTtl: new Date(expiresAt) };
     await store.save("identityFlows", row.id, row);
-    return appTarget(`code=${pendingCode}`);
+    return appTarget(origin, `code=${pendingCode}`);
   }
   const user = await linkingUser(Number(flow.userId), String(flow.sessionHash || ""), String(getCookies(req)["session_id"] || ""));
   if (!user) return webTarget("session-ended", provider.id);
@@ -442,6 +453,7 @@ async function complete(req: Request, res: Response): Promise<string> {
 
 /** صفحةُ الرجوع: لا تعرض شيئاً، تقرأ «#» وتمحوه من العنوان ثم ترسله (سكربتٌ من الموقع نفسه، بلا سكربتٍ مضمَّن). */
 const RETURN_PAGE = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>SCHEDULE</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px system-ui,sans-serif}</style></head><body><p>جارٍ إكمال الدخول…</p><script src="/api/auth/identity/return.js"></script></body></html>`;
+const DONE_PAGE = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer"><title>SCHEDULE</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px system-ui,sans-serif;text-align:center;padding:24px}</style></head><body><p>انتهت هذه الخطوة. ارجع إلى تطبيق الجدول على جهازك وأعد المحاولة منه إن لزم.</p></body></html>`;
 const RETURN_SCRIPT = `(function(){var h=location.hash.slice(1);history.replaceState(null,"",location.pathname);var p=new URLSearchParams(h);var m=/^\\/api\\/auth\\/identity\\/(google|apple)\\/return$/.exec(location.pathname);if(!m){location.replace("/?idp=failed");return}var b={state:p.get("state")||"",id_token:p.get("id_token")||"",error:p.get("error")||""};fetch("/api/auth/identity/"+m[1]+"/complete",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(j){location.replace(j&&typeof j.redirect==="string"?j.redirect:"/?idp=failed")}).catch(function(){location.replace("/?idp=failed&provider="+m[1])})})();`;
 
 
@@ -498,6 +510,12 @@ export function registerIdentityLinkRoutes(app: Express, deps: IdentityDeps): vo
     res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
     res.type("html").send(RETURN_PAGE);
   });
+  /* نهايةُ ورقة التطبيق: الورقةُ تلتقط العنوانَ قبل أن يُحمَّل. إن فُتح في متصفحٍ عادي فصفحةٌ صامتة لا تعرض الرمز ولا تحمّل شيئاً. */
+  app.get(IDENTITY_APP_DONE_PATH, readLimit, (_req: Request, res: Response) => {
+    noStore(res);
+    res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+    res.type("html").send(DONE_PAGE);
+  });
   app.get("/api/auth/identity/return.js", readLimit, (_req: Request, res: Response) => {
     res.setHeader("Cache-Control", "no-cache");
     res.type("application/javascript").send(RETURN_SCRIPT);
@@ -541,16 +559,20 @@ export function registerIdentityLinkRoutes(app: Express, deps: IdentityDeps): vo
     if (Date.now() - Number(session.createdAt || 0) > IDENTITY_FRESH_LOGIN_MS) {
       const password = String(req.body?.password ?? "");
       if (!password) { refuse(res, 403, "password-required", ctx.provider.id); return; }
-      const tries = wrongEntryFailures.get(userId);
-      if (tries && tries.count >= WRONG_ENTRY_TRIES && Date.now() - tries.at < WRONG_ENTRY_WINDOW_MS) { refuse(res, 429, "too-many"); return; }
+      /* عدّادُ الكلمة الخاطئة في وثيقة حالة الحساب (Firestore)، لا في ذاكرة نسخةٍ واحدة: يصمد لتعدّد النسخ وإعادة التشغيل. */
+      const tries = (await readState(ctx.store, userId)).wrongPassword;
+      if (tries && tries.count >= WRONG_ENTRY_TRIES && Date.now() - Number(tries.at) < WRONG_ENTRY_WINDOW_MS) { refuse(res, 429, "too-many"); return; }
       if (!Repository.verifyPassword(password, fresh.SystemUserPass)) {
-        const now = Date.now();
-        wrongEntryFailures.set(userId, { count: tries && now - tries.at < WRONG_ENTRY_WINDOW_MS ? tries.count + 1 : 1, at: now });
+        await ctx.store.update<StateDoc, true>("identityState", stateId(userId), current => {
+          const base = current ? { ...current, links: current.links || {} } : emptyState(userId);
+          const now = Date.now(), last = base.wrongPassword;
+          return { next: { ...base, wrongPassword: { count: last && now - Number(last.at) < WRONG_ENTRY_WINDOW_MS ? Number(last.count) + 1 : 1, at: now } }, result: true };
+        });
         audit(req, { userId, name: nameOf(fresh), provider: ctx.provider.id, action: "ربط حساب — مرفوض", changes: `كلمة سر خاطئة عند ربط حساب ${PROVIDER_NAME[ctx.provider.id]}`, status: 403 });
         refuse(res, 403, "password-wrong");
         return;
       }
-      wrongEntryFailures.delete(userId);
+      if (tries) await ctx.store.update<StateDoc, true>("identityState", stateId(userId), current => { if (!current) return { refuse: true }; const { wrongPassword: _cleared, ...rest } = current; return { next: rest as StateDoc, result: true }; });
     }
     const challenge = nativeChallenge(req.body);
     if (challenge === null) { refuse(res, 400, "expired"); return; }
@@ -638,13 +660,16 @@ export async function countUserIdentityLinks(userId: number): Promise<number> {
  */
 export const identityHandoffHooks: HandoffHooks = {
   identityStart: (req, res, challenge) => Repository.outsideDemoSandbox(async () => {
-    const store = storeNow();
-    if (!active || !store) return false;
-    const intent = await takeOnce<IntentDoc>(store, intentId(challenge), "intent");
-    if (!intent || !sameText(intent.challenge, challenge)) return false;
-    const provider = active.providers[intent.provider];
+    /* ورقةُ الهوية تطلب ‎via=identity‎ صراحةً؛ وما عداها هو تسليمُ جلسة Safari القديم كما هو. */
+    if (req.query.via !== "identity") return false;
     const origin = identityOriginFor(String(req.get("host") || ""));
-    if (!provider || !origin) { backToApp(res, "error=unavailable"); return true; }
+    const store = storeNow();
+    const bounce = (outcome: IdentityOutcome) => { noStore(res); res.redirect(302, appTarget(origin || "", `error=${outcome}`)); return true; };
+    if (!active || !store || !origin) return bounce("unavailable");
+    const intent = await takeOnce<IntentDoc>(store, intentId(challenge), "intent");
+    if (!intent || !sameText(intent.challenge, challenge)) return bounce("expired");
+    const provider = active.providers[intent.provider];
+    if (!provider) return bounce("unavailable");
     const url = await startFlow(store, res, provider, origin, { kind: intent.kind, userId: intent.userId, sessionHash: intent.sessionHash, native: { challenge } });
     noStore(res);
     res.redirect(302, url);

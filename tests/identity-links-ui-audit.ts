@@ -18,13 +18,14 @@ for (const [name, src] of [["LinkedSignIn", login], ["LinkedAccountsManager", ma
   const buttons = src.split("<button").slice(1).map(chunk => chunk.split("</button>")[0]);
   check(buttons.length > 0 && buttons.every(b => b.includes("data-guide-ignore")), `W1 ${name}: كلُّ زرٍّ يحمل data-guide-ignore`);
 }
-check(/linkedSignInHere = \(\): boolean => !isNativeApp\(\) \|\| nativeHandoffAvailable\(\)/.test(client) && /if \(!linkedSignInHere\(\)\) return;/.test(login), "W2 لا أزرارَ دخولٍ في غلاف أندرويد");
+check(/linkedSignInHere = \(\): boolean => !isNativeApp\(\) \|\| identityHandoffAvailable\(\)/.test(client) && /if \(!linkedSignInHere\(\)\) return;/.test(login), "W2 لا أزرارَ دخولٍ في غلاف أندرويد ولا في iOS أقدم من 17.4 أو نسخةِ تطبيقٍ أقدم");
 check(/!user\.IsDemo && !\(user\.SeatActor && user\.SeatActor\.kind !== "holder"\)/.test(app), "W2 زرُّ الحساب مخفيٌّ للعضو وفي التجريبي");
 check(/<LinkedSignIn \/>/.test(loginPage) && /recovery \? null : <LinkedSignIn \/>/.test(loginPage), "W2 أزرارُ الدخول تحت النموذج لا في الاستعادة");
 check(/setConfirming\(provider\)/.test(manager) && /تأكيد إلغاء الربط/.test(manager), "W3 الإلغاءُ بخطوتي تأكيد");
 check(/params\.delete\("idp"\)/.test(client) && /history\.replaceState/.test(client), "W3 النتيجةُ تُمحى من العنوان");
 check(!/id_token|localStorage|sessionStorage/.test(login + manager + client), "W4 لا رمزَ هويةٍ ولا تخزينٌ محلّي في الواجهة");
 check(/min-height:44px/.test(css) && /data-theme="dark"/.test(css) && /prefers-color-scheme:dark/.test(css), "W4 أهدافٌ 44px ووضعٌ داكن (تلقائي ومختار)");
+check(/\.linked-signin-btn--apple\{background:#000;color:#fff;border:1px solid #000\}/.test(css) && /\.linked-signin-btn--apple\{background:#fff;color:#000;border-color:#fff\}/.test(css), "W4 زرُّ أبل أسودُ خالص في النهاري وأبيضُ خالص في الليلي (إرشادات أبل)");
 check(/@import "\.\/styles\/73-linked-sign-in\.css";/.test(read("src/index.css")), "W4 الأنماط مستوردة");
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -43,6 +43,17 @@ export const SESSION_WRITE_PATHS = new Set([
 
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
+/**
+ * أبوابُ دخول صاحب الحساب إلى حسابه هو، لا بياناتُ الجدول: البصمةُ (تسجيلُ جهازٍ وإزالتُه، src/server/passkeys.ts)
+ * وربطُ حساب أبل أو قوقل وإلغاؤه والرجوعُ منهما (src/server/identityLinks.ts). العميدُ والمرشدُ والتسجيلُ يدخلون
+ * كغيرهم، فيربطون ويسجّلون كغيرهم؛ وكلُّ مسارٍ منها يحكم بنفسه من يفعل ماذا (جلسةٌ طازجة، عضوُ فريق، تجريبي).
+ */
+export const OWN_SIGN_IN_PREFIXES = ["/auth/identity/", "/passkeys/register/"] as const;
+export function isOwnSignInWritePath(method: string, pathname: string): boolean {
+  if (OWN_SIGN_IN_PREFIXES.some(prefix => pathname.startsWith(prefix))) return true;
+  return method.toUpperCase() === "DELETE" && /^\/passkeys\/[^/]+$/.test(pathname);
+}
+
 /** ما يكتبه المرشد من رصيده وحده (src/utils/advisorSeats.ts). */
 export const ADVISOR_SEAT_WRITES = new Set(["/advisor-seats/add", "/advisor-seats/undo", "/advisor-seats/exception"]);
 
@@ -102,6 +113,7 @@ export function roleWriteDecision(input: RoleGuardInput): RoleGuardVerdict {
   if (!input.authenticated) return { allowed: true, reason: "unauthenticated" };
   if (isPublicApiPath(input.path)) return { allowed: true, reason: "public" };
   if (SESSION_WRITE_PATHS.has(input.path)) return { allowed: true, reason: "session" };
+  if (isOwnSignInWritePath(input.method, input.path)) return { allowed: true, reason: "session" };
   if (input.powerUser) return { allowed: true, reason: "power" };
   if (!isReadOnlyRole(input.role)) return { allowed: true, reason: "writer" };
   // This POST only calculates free time. The endpoint separately checks

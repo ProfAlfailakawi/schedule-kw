@@ -24,6 +24,7 @@ import { Repository } from "../src/db/repository";
 import { countUserIdentityLinks, identityHandoffHooks, identityOriginFor, providersFromEnv, registerIdentityLinkRoutes, revokeUserIdentityLinks, type ProviderSet } from "../src/server/identityLinks";
 import { registerAppHandoffRoutes } from "../src/server/appHandoff";
 import { getCookies } from "../src/server/core/auth";
+import { roleWriteDecision } from "../src/server/roleGuard";
 
 let passed = 0, failed = 0;
 const check = (ok: boolean, label: string, extra?: unknown) => {
@@ -129,7 +130,7 @@ async function main() {
     return { res, url, state: url?.get("state") || "", nonce: url?.get("nonce") || "" };
   };
   const finish = (b: ReturnType<typeof browser>, provider: string, body: Record<string, unknown>) => b.call("POST", `/api/auth/identity/${provider}/complete`, body);
-  const googleToken = (sub: string, nonce: string, extra: Claims = {}, opts = {}) => idToken({ sub, nonce, email: "teacher.one@gmail.com", email_verified: true, ...extra }, opts);
+  const googleToken = (sub: string, nonce: string, extra: Claims = {}, opts = {}) => idToken({ sub, nonce, email: "teacher.one@example.com", email_verified: true, ...extra }, opts);
 
   /* A ── هويةٌ غيرُ مربوطة */
   {
@@ -157,13 +158,19 @@ async function main() {
     check(stale.res.status === 403 && stale.res.json?.code === "password-required", "B جلسةٌ قديمة ← تُطلب كلمةُ السر", stale.res.json);
     const wrong = await begin(owner, "link", "google", { password: "nope-nope-1" });
     check(wrong.res.status === 403 && wrong.res.json?.code === "password-wrong" && lastAudit()?.changes?.includes("كلمة سر خاطئة"), "B كلمةٌ خاطئة تُرفض وتُسجَّل", wrong.res.json);
+    const counted = await Repository.getFeatureDoc<any>("identityState", "u1");
+    check(counted?.wrongPassword?.count === 1, "B عدّادُ الكلمة الخاطئة في وثيقة حالة الحساب لا في ذاكرة النسخة", counted);
+    for (let i = 0; i < 4; i++) await begin(owner, "link", "google", { password: "nope-nope-1" });
+    const locked = await begin(owner, "link", "google", { password: PASSWORD });
+    check(locked.res.status === 429, "B بعد خمس كلماتٍ خاطئة في الدقيقة تُردّ حتى الصحيحة", locked.res.json);
+    await Repository.saveFeatureDoc("identityState", "u1", { ...(await Repository.getFeatureDoc<any>("identityState", "u1")), wrongPassword: { count: 5, at: Date.now() - 61_000 } });
     const ok = await begin(owner, "link", "google", { password: PASSWORD });
     check(ok.res.status === 200 && !!ok.state, "B بكلمة السر الصحيحة يبدأ الربط");
     const linked = await finish(owner, "google", { state: ok.state, id_token: await googleToken("g-owner", ok.nonce) });
     check(linked.json?.redirect === "/?idp=linked&provider=google", "B رُبط حسابُ قوقل", linked.json);
     check(lastAudit()?.action === "ربط حساب" && lastAudit()?.SystemUserId === 1 && lastAudit()?.changes === "ربط حساب قوقل", "B الربطُ سطرٌ في السجلّ", lastAudit());
     const list = await owner.call("GET", "/api/auth/identity/links");
-    check(list.json?.links?.length === 1 && list.json.links[0].label === "te•••@gmail.com" && !JSON.stringify(list.json).includes("g-owner"), "B القائمةُ تعرض بريداً مختصراً لا المعرّف", list.json);
+    check(list.json?.links?.length === 1 && list.json.links[0].label === "te•••@example.com" && !JSON.stringify(list.json).includes("g-owner"), "B القائمةُ تعرض بريداً مختصراً لا المعرّف", list.json);
 
     const fresh = browser(origin);
     await fresh.signIn(2);
@@ -276,6 +283,22 @@ async function main() {
     await revokeUserIdentityLinks(5);
   }
 
+  /* G2 ── وثيقةُ ربطٍ لهذا الحساب بقيت بعد إسقاطه (تعذّر تنظيفُها): يُعاد ربطُها، لا تُرفض للأبد */
+  {
+    const b = browser(origin); await b.signIn(3);
+    const s1 = await begin(b, "link");
+    await finish(b, "google", { state: s1.state, id_token: await googleToken("g-three", s1.nonce) });
+    const key = `google.${createHash("sha256").update("google|g-three").digest("hex")}`;
+    const leftover = await Repository.getFeatureDoc<any>("identityLinks", key);
+    await revokeUserIdentityLinks(3);
+    await Repository.saveFeatureDoc("identityLinks", key, leftover);
+    const s2 = await begin(b, "link");
+    const again = await finish(b, "google", { state: s2.state, id_token: await googleToken("g-three", s2.nonce) });
+    const rewritten = await Repository.getFeatureDoc<any>("identityLinks", key);
+    check(again.json?.redirect === "/?idp=linked&provider=google" && Number(rewritten?.linkedAtMs) > Number(leftover?.linkedAtMs) && (await countUserIdentityLinks(3)) === 1, "G2 الوثيقةُ الساقطة تُكتب بوقتٍ جديد ويعمل الربط", again.json);
+    await revokeUserIdentityLinks(3);
+  }
+
   /* H ── التطبيق الرسمي */
   {
     const app = browser(origin);
@@ -286,12 +309,12 @@ async function main() {
     const rs = await begin(relink, "link", "apple");
     await finish(relink, "apple", { state: rs.state, id_token: await idToken({ iss: "https://appleid.apple.com", aud: APPLE_ID, sub: "a-user2", nonce: rs.nonce }) });
     const sheet = browser(origin);
-    const start = await sheet.call("GET", `/app-handoff/start?challenge=${challenge}`);
+    const start = await sheet.call("GET", `/app-handoff/start?challenge=${challenge}&via=identity`);
     const authorize = start.location ? paramsOf(start.location) : null;
     check(start.status === 302 && start.location.startsWith("https://idp.test/apple") && !!authorize?.get("state"), "H الورقةُ تبدأ تدفّقَ المزوّد بلا جلسة Safari", start.location);
     const done = await finish(sheet, "apple", { state: authorize!.get("state"), id_token: await idToken({ iss: "https://appleid.apple.com", aud: APPLE_ID, sub: "a-user2", nonce: authorize!.get("nonce") }) });
-    const code = /^schedulekw:\/\/handoff\?code=([A-Za-z0-9_-]{43})$/.exec(done.json?.redirect || "")?.[1] || "";
-    check(!!code && !done.setCookie.some(c => c.startsWith("session_id=")), "H الورقةُ تعود إلى التطبيق برمزٍ لا بجلسة", done.json);
+    const code = new RegExp(`^${origin}/app-handoff/done\\?code=([A-Za-z0-9_-]{43})$`).exec(done.json?.redirect || "")?.[1] || "";
+    check(!!code && !done.setCookie.some(c => c.startsWith("session_id=")), "H الورقةُ تعود إلى عنوان https في نطاقنا (لا schedulekw://) برمزٍ لا بجلسة", done.json);
     const thief = await browser(origin).call("GET", `/app-handoff/redeem?code=${code}&verifier=${verifier()}`);
     check(thief.location === "/?handoff=expired", "H رمزٌ بلا الـverifier الصحيح لا يُبدَّل");
     const redeem = await app.call("GET", `/app-handoff/redeem?code=${code}&verifier=${v}`);
@@ -301,16 +324,32 @@ async function main() {
     check(replay.location === "/?handoff=expired", "H الرمزُ لمرةٍ واحدة");
     const noIntent = await browser(origin).call("GET", `/app-handoff/start?challenge=${challengeOf(verifier())}`);
     check(noIntent.location === "schedulekw://handoff?error=no-session", "H بلا نيّة: التسليمُ القديم كما هو");
+    /* نيّةٌ سجّلها مهاجمٌ بتحدّيه، وفتحتها الضحيةُ في Safari بلا ‎via=identity‎: التسليمُ القديم (جلسةُ Safari) لا تدفّقُ الهوية. */
+    const av = verifier(), ac = challengeOf(av);
+    await browser(origin).call("POST", "/api/auth/identity/signin/start", { provider: "apple", native: { challenge: ac } });
+    const lured = await browser(origin).call("GET", `/app-handoff/start?challenge=${ac}`);
+    check(lured.location === "schedulekw://handoff?error=no-session", "H رابطُ البدء بلا via=identity لا يبدأ تدفّقَ الهوية", lured.location);
+    /* ولو فتحته بـ‎via=identity‎ فالنتيجةُ إلى https في نطاقنا: يبقى الرمزُ في متصفحها لا يصل إلى تطبيقٍ يدّعي مخططاً. */
+    await browser(origin).call("POST", "/api/auth/identity/signin/start", { provider: "apple", native: { challenge: ac } });
+    const victim = browser(origin);
+    const vstart = await victim.call("GET", `/app-handoff/start?challenge=${ac}&via=identity`);
+    const va = paramsOf(vstart.location);
+    const vdone = await finish(victim, "apple", { state: va.get("state"), id_token: await idToken({ iss: "https://appleid.apple.com", aud: APPLE_ID, sub: "a-user2", nonce: va.get("nonce") }) });
+    check(String(vdone.json?.redirect || "").startsWith(`${origin}/app-handoff/done?`) && !String(vdone.json?.redirect).startsWith("schedulekw:"), "H لا رمزَ هويةٍ إلى schedulekw:// أبداً", vdone.json);
+    const donePage = await victim.call("GET", `/app-handoff/done?code=${"q".repeat(43)}`);
+    check(donePage.status === 200 && !donePage.text.includes("q".repeat(43)) && !/<script/.test(donePage.text), "H صفحةُ النهاية في متصفحٍ عادي لا تعرض الرمز ولا تشغّل شيئاً");
+    const stale = await browser(origin).call("GET", `/app-handoff/start?challenge=${challengeOf(verifier())}&via=identity`);
+    check(stale.location === `${origin}/app-handoff/done?error=expired`, "H ورقةُ هويةٍ بلا نيّة: انتهت المهلة إلى https لا إلى المخطط", stale.location);
 
     /* الربطُ في الورقة يؤكَّد من التطبيق نفسه وحده */
     const holder = browser(origin); await holder.signIn(8);
     const lv = verifier(), lc = challengeOf(lv);
     await holder.call("POST", "/api/auth/identity/link/start", { provider: "google", native: { challenge: lc } });
     const victimSheet = browser(origin);
-    const ls = await victimSheet.call("GET", `/app-handoff/start?challenge=${lc}`);
+    const ls = await victimSheet.call("GET", `/app-handoff/start?challenge=${lc}&via=identity`);
     const la = paramsOf(ls.location);
     const pending = await finish(victimSheet, "google", { state: la.get("state"), id_token: await googleToken("g-holder8", la.get("nonce")!) });
-    const pcode = /code=([A-Za-z0-9_-]{43})$/.exec(pending.json?.redirect || "")?.[1] || "";
+    const pcode = /\/app-handoff\/done\?code=([A-Za-z0-9_-]{43})$/.exec(pending.json?.redirect || "")?.[1] || "";
     check(!!pcode && (await countUserIdentityLinks(8)) === 0, "H الورقةُ لا تربط بنفسها", pending.json);
     const otherSession = browser(origin); await otherSession.signIn(8);
     const wrongSession = await otherSession.call("POST", "/api/auth/identity/link/confirm", { code: pcode, verifier: lv });
@@ -319,7 +358,7 @@ async function main() {
     const fv = verifier(), fc = challengeOf(fv);
     await fresh.call("POST", "/api/auth/identity/link/start", { provider: "google", native: { challenge: fc } });
     const fsheet = browser(origin);
-    const fs1 = await fsheet.call("GET", `/app-handoff/start?challenge=${fc}`);
+    const fs1 = await fsheet.call("GET", `/app-handoff/start?challenge=${fc}&via=identity`);
     const fa = paramsOf(fs1.location);
     const fp = await finish(fsheet, "google", { state: fa.get("state"), id_token: await googleToken("g-holder8", fa.get("nonce")!) });
     const fcode = /code=([A-Za-z0-9_-]{43})$/.exec(fp.json?.redirect || "")?.[1] || "";
@@ -328,7 +367,7 @@ async function main() {
     const fv2 = verifier(), fc2 = challengeOf(fv2);
     await fresh.call("POST", "/api/auth/identity/link/start", { provider: "google", native: { challenge: fc2 } });
     const fsheet2 = browser(origin);
-    const fa2 = paramsOf((await fsheet2.call("GET", `/app-handoff/start?challenge=${fc2}`)).location);
+    const fa2 = paramsOf((await fsheet2.call("GET", `/app-handoff/start?challenge=${fc2}&via=identity`)).location);
     const fp2 = await finish(fsheet2, "google", { state: fa2.get("state"), id_token: await googleToken("g-holder8", fa2.get("nonce")!) });
     const fcode2 = /code=([A-Za-z0-9_-]{43})$/.exec(fp2.json?.redirect || "")?.[1] || "";
     const confirmed = await fresh.call("POST", "/api/auth/identity/link/confirm", { code: fcode2, verifier: fv2 });
@@ -365,7 +404,8 @@ async function main() {
       ["src/server/routes/authRoutes.ts", /await revokeUserIdentityLinks\(Number\(user!\.SystemUserId\)\);\s*await revokeUserPasskeys\(Number\(user!\.SystemUserId\)\);/],
       ["src/server/routes/usersRoutes.ts", /fields\.IsLocked\)\) await revokeUserIdentityLinks\(id\);\n\s*if \(passwordChanged/],
       ["src/server/routes/usersRoutes.ts", /await revokeUserIdentityLinks\(id\);\s*await revokeUserPasskeys\(id\);\s*await revokeSeatMembersPasskeys\(id\);\s*await Repository\.deleteUser/],
-      ["src/server/seatsRoutes.ts", /: \(await revokeUserIdentityLinks\(seatId\), await revokeUserPasskeys\(seatId\)\);/],
+      ["src/server/seatsRoutes.ts", /: \{ links: await revokeUserIdentityLinks\(seatId\), devices: await revokeUserPasskeys\(seatId\) \};/],
+      ["src/server/seatsRoutes.ts", /linksDroppedText\(dropped\.links\)/],
       ["src/server/staffRecoveryWiring.ts", /await revokeUserPasskeys\(userId\); await revokeUserIdentityLinks\(userId\);/],
       ["src/server/accountDeletionWiring.ts", /await revokeUserIdentityLinks\(userId\);\s*await revokeUserPasskeys\(userId\);/],
     ];
@@ -378,6 +418,16 @@ async function main() {
     check(/algorithms: \["RS256"\]/.test(src) && /requiredClaims: \["sub", "iat", "exp", "nonce"\]/.test(src), "J RS256 وحده، والمطالباتُ الإلزامية");
     check(!/createUser|Repository\.addUser|saveUser/.test(src), "J لا يُنشئ الدخولُ بالهوية حساباً");
     check(/"identityLinks" \| "identityState" \| "identityFlows"/.test(read("src/db/repository.ts")) && /"collectionGroup": "identityFlows"/.test(read("firestore.indexes.json")), "J المجموعاتُ مسمّاة، وللعابرة منها مدّةُ بقاء");
+  }
+
+  /* K ── حارسُ الأدوار: أبوابُ دخول صاحب الحساب مفتوحةٌ لصفات الاطّلاع، والبياناتُ لا */
+  {
+    const ask = (method: string, p: string, role: string) => roleWriteDecision({ method, path: p, authenticated: true, powerUser: false, role }).allowed;
+    for (const role of ["dean", "viceDean", "registrarDean", "registrarHead", "advisor", "departmentHead"]) {
+      const own = [["POST", "/auth/identity/link/start"], ["POST", "/auth/identity/link/confirm"], ["POST", "/auth/identity/google/complete"], ["DELETE", "/auth/identity/links/apple"], ["POST", "/passkeys/register/options"], ["POST", "/passkeys/register/verify"], ["DELETE", "/passkeys/abc"]];
+      check(own.every(([m, p]) => ask(m, p, role)), `K ${role}: ربطُ أبل وقوقل وتسجيلُ البصمة وإزالتُها تمرّ`);
+      check(!ask("POST", "/courses", role) && !ask("POST", "/passkeys", role) && !ask("DELETE", "/passkeys/a/b", role) && !ask("POST", "/auth/identityx", role), `K ${role}: ولا يتّسع البابُ لغيرها`);
+    }
   }
 
   server.close(); jwksServer.close();

@@ -114,7 +114,7 @@ export default function LinkedAccountsManager({ onClose }: { onClose: () => void
             <input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} disabled={busy} />
           </label>
         ) : null}
-        {data?.available && !here ? <Notice type="info" inline>الربط والدخول بحساب أبل أو قوقل متاحان من المتصفح ومن تطبيق آيفون. في هذا التطبيق ادخل بالاسم وكلمة السر أو بالبصمة.</Notice> : null}
+        {data?.available && !here ? <Notice type="info" inline>الربط والدخول بحساب أبل أو قوقل متاحان من المتصفح ومن تطبيق آيفون (iOS 17.4 فأحدث). هنا ادخل بالاسم وكلمة السر أو بالبصمة.</Notice> : null}
         <p className="linked-accounts-note">تغييرُ كلمة السر أو إعادةُ تعيينها، وقفلُ الحساب أو إيقافُه، تُلغي الربطَ كما تُلغي البصمة، فتربط من جديد.</p>
         <div className="passkey-manager-foot">
           <button type="button" className="passkey-plain" onClick={onClose} data-guide-ignore="يغلق النافذة ولا يغيّر شيئاً">إغلاق</button>

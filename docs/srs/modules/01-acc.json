@@ -81,7 +81,13 @@
     "src/utils/passkeys.ts",
     "src/components/PasskeyEntry.tsx",
     "src/components/PasskeyOffer.tsx",
-    "src/components/PasskeyManager.tsx"
+    "src/components/PasskeyManager.tsx",
+    "src/server/identityLinks.ts",
+    "src/utils/linkedSignIn.ts",
+    "src/utils/linkedSignInClient.ts",
+    "src/components/LinkedSignIn.tsx",
+    "src/components/LinkedAccountsManager.tsx",
+    "src/components/ProviderMarks.tsx"
   ],
   "screens": [
     {
@@ -3887,6 +3893,139 @@
         ]
       },
       "inferred": false
+    },
+    {
+      "id": "FR-ACC-066",
+      "kind": "functional",
+      "title": {
+        "ar": "الدخول بحساب أبل أو قوقل المربوط",
+        "en": "Sign-in with a linked Apple or Google account"
+      },
+      "text": {
+        "ar": "يجب أن يتيح النظام في شاشة الدخول زرّي «الدخول بحساب أبل» و«الدخول بحساب قوقل» حين يكون المزوّد مضبوطاً في الخادم والعنوانُ من القائمة المقبولة، وأن يفتح بهما جلسةَ الحساب الذي رُبطت به الهويةُ من قبل وحده، بالمدّة والتحققات نفسها التي تفتح بها كلمةُ السر الجلسة؛ وهويةٌ غيرُ مربوطة تعود برسالةٍ عربية واضحة ولا يُنشأ لها حساب. ويُرفض الدخولُ لحسابٍ غير فعّال أو مقفل أو محذوف أو عليه تغيير كلمته.",
+        "en": "The system shall offer «Sign in with Apple» and «Sign in with Google» buttons on the sign-in screen when the provider is configured on the server and the host is allow-listed, and shall open with them only the session of the account the identity was previously linked to, with the same lifetime and checks as a password sign-in; an identity that is not linked returns a clear Arabic message and no account is created. Sign-in is refused for an inactive, locked or deleted account, or one that must change its password."
+      },
+      "rationale": {
+        "ar": "حسابٌ واحد عبر التطبيقات دون فتح باب إنشاء حسابات: الحساباتُ تنشئها الإدارة وحدها.",
+        "en": "One account across apps without opening account creation: accounts are created by administration only."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "standard"
+      ],
+      "acceptance": [
+        {
+          "ar": "هويةٌ غيرُ مربوطة ← ‎?idp=not-linked‎، بلا جلسة ولا حساب جديد، وسطرٌ في سجلّ العمليات بلا معرّف الهوية.",
+          "en": "An unlinked identity yields ?idp=not-linked, no session and no new account, and an audit line without the identity identifier."
+        },
+        {
+          "ar": "حسابٌ موقوف أو مقفل أو عليه تغيير كلمته ← inactive أو locked أو password-first بلا جلسة.",
+          "en": "An inactive, locked or must-change-password account yields inactive, locked or password-first with no session."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/server/identityLinks.ts",
+          "src/components/LinkedSignIn.tsx",
+          "src/server/routes/authRoutes.ts"
+        ],
+        "tests": [
+          "tests/identity-links-audit.ts"
+        ]
+      },
+      "inferred": false
+    },
+    {
+      "id": "FR-ACC-067",
+      "kind": "functional",
+      "title": {
+        "ar": "ربط حساب أبل أو قوقل وإلغاؤه من الحساب",
+        "en": "Linking and unlinking an Apple or Google account from the account"
+      },
+      "text": {
+        "ar": "يجب أن يتيح النظام لصاحب الحساب (لا لعضو الفريق ولا في البيئة التجريبية) من بطاقة الحساب «اربط حساب أبل» و«اربط حساب قوقل» وإلغاء الربط بخطوتي تأكيد، وأن يطلب الربطُ جلسةً عمرُها أقلّ من عشر دقائق أو كلمةَ السر (خمس محاولاتٍ خاطئة في الدقيقة لكل حساب، يُحفظ عدّادها في وثيقة حالة الحساب)، وألّا تُربط هويةٌ بأكثر من حساب، ولا أكثرُ من هويةٍ لكل مزوّد في الحساب الواحد، وأن يسقط الربطُ حيث تسقط البصمة: تغييرُ كلمة السر أو إعادةُ تعيينها، والإيقاف، والقفل، والحذف، وتسليمُ الكرسي، وضياعُ الهاتف، والاستعادة، وطلبُ حذف الحساب. وكلُّ ربطٍ وإلغاءٍ ورفضٍ سطرٌ في سجلّ العمليات.",
+        "en": "The system shall let the account owner (not a team member, and not in the demo environment) choose «Link Apple account» or «Link Google account» from the account card and unlink with a two-step confirmation; linking shall require a session younger than ten minutes or the password (five wrong tries per minute per account, counted in the account's state document); an identity shall be linked to at most one account and an account to at most one identity per provider; a link shall be dropped wherever passkeys are dropped: password change or reset, deactivation, lock, deletion, seat hand-over, lost phone, staff recovery and account-deletion request. Every link, unlink and refusal is an audit-log line."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "standard",
+        "dean",
+        "advisor",
+        "registrarHead"
+      ],
+      "acceptance": [
+        {
+          "ar": "هويةٌ مربوطةٌ بحسابٍ آخر ← linked-elsewhere؛ وحسابُ قوقل ثانٍ للحساب نفسه ← provider-taken؛ ولا يبقى ربطٌ نصفي.",
+          "en": "An identity linked to another account yields linked-elsewhere; a second Google account for the same account yields provider-taken; no half link remains."
+        },
+        {
+          "ar": "صفاتُ الاطّلاع (العميد، المسجّل العام، المرشد…) تربط وتلغي كغيرها: حارسُ الأدوار يفتح ‎/auth/identity/‎ و‎/passkeys/register/‎ وحذفَ جهاز البصمة، ولا يفتح كتابةَ البيانات.",
+          "en": "Read-only roles (dean, university registrar, advisor…) link and unlink like anyone else: the role guard opens /auth/identity/, /passkeys/register/ and passkey-device removal, and does not open data writes."
+        },
+        {
+          "ar": "وثيقةُ ربطٍ ساقطة للحساب نفسه بقيت بعد إسقاطٍ تُكتب من جديد بوقتٍ جديد ولا تمنع إعادة الربط.",
+          "en": "A stale link document of the same account left after a revocation is rewritten with a new time and does not block relinking."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/server/identityLinks.ts",
+          "src/components/LinkedAccountsManager.tsx",
+          "src/server/roleGuard.ts",
+          "src/server/seatsRoutes.ts"
+        ],
+        "tests": [
+          "tests/identity-links-audit.ts",
+          "tests/identity-links-http-audit.ts",
+          "tests/identity-links-ui-audit.ts"
+        ]
+      },
+      "inferred": false
+    },
+    {
+      "id": "IR-ACC-068",
+      "kind": "interface",
+      "title": {
+        "ar": "واجهة أبل وقوقل: رمز الهوية بلا سرّ عميل",
+        "en": "Apple and Google interface: ID token without a client secret"
+      },
+      "text": {
+        "ar": "يجب أن يستعمل النظام OpenID Connect برمز الهوية في «#» العنوان (قوقل: id_token؛ أبل: code id_token بلا نطاقات)، فلا سرَّ عميلٍ ولا مفتاحَ خاصاً يُحفظ، وأن تقرأ صفحةٌ صغيرة في النطاق نفسه الرمزَ وترسله إلى الخادم، وأن يتحقق الخادم من التوقيع بمفاتيح المزوّد المعلنة (RS256 وحده) والمُصدِر والمستلم (معرّف العميل) وazp والصلاحية (أقصى عمرٍ 15 دقيقة) والـnonce، وأن تكون الحالةُ والـnonce لمرةٍ واحدة وعشر دقائق ومربوطتين بكوكي في المتصفح الذي بدأ. ولا يُحفظ أيُّ رمزٍ من المزوّد؛ تُحفظ بصمةُ sha256 للمعرّف وحدها. وفي تطبيق آيفون تجري الخطوةُ في ورقة النظام (ASWebAuthenticationSession) وتنتهي على عنوان https في نطاقنا (‎/app-handoff/done‎) لا على مخططٍ مخصّص، على iOS 17.4 فأحدث وحدها.",
+        "en": "The system shall use OpenID Connect with the ID token in the URL fragment (Google: id_token; Apple: code id_token with no scopes), so no client secret or private key is stored; a small same-origin page shall read the token and send it to the server, which shall verify the signature against the provider's published keys (RS256 only), the issuer, the audience (the client ID), azp, validity (maximum age 15 minutes) and the nonce; state and nonce shall be single-use, ten-minute values bound to the starting browser by a cookie. No provider token is stored; only a sha256 fingerprint of the subject is kept. In the iPhone app the step runs in the system sheet (ASWebAuthenticationSession) and ends on an https URL of our own domain (/app-handoff/done), not a custom scheme, on iOS 17.4 and later only."
+      },
+      "rationale": {
+        "ar": "مخططٌ مخصّص يمكن لأيّ تطبيقٍ أن يدّعيه؛ وعنوانُ https في نطاقنا لا يلتقطه إلا تطبيقنا.",
+        "en": "Any app can claim a custom scheme; an https URL of our own domain is captured only by our app."
+      },
+      "priority": "must",
+      "status": "implemented",
+      "actors": [
+        "standard"
+      ],
+      "acceptance": [
+        {
+          "ar": "رمزٌ بمفتاحٍ آخر أو مستلمٍ أو مُصدِرٍ آخر أو منتهٍ أو nonce آخر أو alg=none أو HS256 ← failed بلا جلسة.",
+          "en": "A token with another key, audience or issuer, expired, with another nonce, alg=none or HS256 yields failed with no session."
+        },
+        {
+          "ar": "حالةٌ مُعادة أو من متصفحٍ لم يبدأ ← expired؛ ونتيجةُ ورقة التطبيق لا تذهب إلى ‎schedulekw://‎ أبداً.",
+          "en": "A replayed state or one from a browser that did not start yields expired; the app sheet result never goes to schedulekw://."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/server/identityLinks.ts",
+          "src/server/appHandoff.ts",
+          "src/utils/nativeApp.ts",
+          "apple/ios/App/App/AppHandoff.swift"
+        ],
+        "tests": [
+          "tests/identity-links-audit.ts"
+        ]
+      },
+      "inferred": false
     }
   ],
   "edgeCases": [
@@ -3996,6 +4135,24 @@
       "evidence": [
         "src/server/anonymousGuard.ts",
         "tests/anonymous-guard-audit.ts"
+      ]
+    },
+    {
+      "title": {
+        "ar": "رابطُ بدءٍ مدسوس لورقة التطبيق",
+        "en": "A planted app-sheet start link"
+      },
+      "scenario": {
+        "ar": "مهاجمٌ يسجّل نيّة دخولٍ بتحدّيه، ويجعل الضحية تفتح رابطَ ‎/app-handoff/start‎ في Safari.",
+        "en": "An attacker registers a sign-in intent with their own challenge and gets the victim to open /app-handoff/start in Safari."
+      },
+      "behavior": {
+        "ar": "بلا ‎via=identity‎ يجري التسليمُ القديم وحده؛ ومعه تنتهي النتيجةُ على ‎https://schedule-kw.com/app-handoff/done‎ في متصفح الضحية فلا يصل الرمزُ إلى تطبيقٍ يدّعي ‎schedulekw://‎.",
+        "en": "Without via=identity only the old hand-off runs; with it the result ends on https://schedule-kw.com/app-handoff/done in the victim's browser, so the code never reaches an app claiming schedulekw://."
+      },
+      "evidence": [
+        "src/server/identityLinks.ts",
+        "tests/identity-links-audit.ts"
       ]
     }
   ],

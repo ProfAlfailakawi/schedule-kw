@@ -6,7 +6,7 @@
  * داخل غلاف الويب، والورقةُ متصفحُ النظام. غلافُ أندرويد لا ورقةَ فيه بعد، فلا تُعرض الأزرار هناك.
  * الحَكَمُ هو الخادم (src/server/identityLinks.ts).
  */
-import { isNativeApp, nativeHandoffAvailable, runIdentityHandoff } from "./nativeApp";
+import { identityHandoffAvailable, isNativeApp, runIdentityHandoff } from "./nativeApp";
 import { identityMessage, isIdentityOutcome, isIdentityProvider, type IdentityOutcome, type IdentityProvider } from "./linkedSignIn";
 
 export type ProviderSwitches = Record<IdentityProvider, boolean>;
@@ -17,8 +17,8 @@ export class IdentityError extends Error {
   constructor(readonly outcome: IdentityOutcome, message: string) { super(message); }
 }
 
-/** غلافٌ أصليٌّ بلا ورقةٍ للدخول (أندرويد): لا يُعرض الدخولُ ولا الربطُ بأبل أو قوقل فيه. */
-export const linkedSignInHere = (): boolean => !isNativeApp() || nativeHandoffAvailable();
+/** غلافٌ أصليٌّ بلا ورقةٍ آمنة للدخول (أندرويد، أو iOS أقدم من 17.4، أو نسخةُ تطبيقٍ أقدم): لا يُعرض الدخولُ ولا الربطُ فيه. */
+export const linkedSignInHere = (): boolean => !isNativeApp() || identityHandoffAvailable();
 
 async function call(method: string, path: string, body?: unknown): Promise<any> {
   const res = await fetch(path, {
@@ -45,7 +45,7 @@ export const fetchLinkedAccounts = (): Promise<LinkedAccounts> => call("GET", "/
 
 /** الدخول. في المتصفح ينتقل إلى المزوّد ولا يعود؛ في التطبيق يعود بفشلٍ وحده (النجاحُ ينقل الصفحة). */
 export async function signInWithProvider(provider: IdentityProvider): Promise<IdentityOutcome | null> {
-  if (nativeHandoffAvailable()) {
+  if (identityHandoffAvailable()) {
     const out = await runIdentityHandoff({
       prepare: async challenge => { await call("POST", "/api/auth/identity/signin/start", { provider, native: { challenge } }); return null; },
     });
@@ -59,7 +59,7 @@ export async function signInWithProvider(provider: IdentityProvider): Promise<Id
 /** الربط. في المتصفح ينتقل إلى المزوّد ويعود إلى الصفحة بنتيجته؛ في التطبيق يُكمل هنا ويرجع النتيجة. */
 export async function linkProvider(provider: IdentityProvider, password?: string): Promise<IdentityOutcome | null> {
   const extra = password ? { password } : {};
-  if (nativeHandoffAvailable()) {
+  if (identityHandoffAvailable()) {
     let refusal: IdentityError | null = null;
     let result: IdentityOutcome | null = null;
     const out = await runIdentityHandoff({

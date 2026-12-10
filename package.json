@@ -322,6 +322,7 @@
     "test:passkeys-ui": "tsx tests/passkey-ui-audit.ts",
     "test:identity-links": "tsx tests/identity-links-audit.ts",
     "test:identity-links-ui": "tsx tests/identity-links-ui-audit.ts",
+    "test:identity-links-http": "tsx tests/identity-links-http-audit.ts",
     "test:passkey-seat-revoke": "tsx tests/passkey-seat-revoke-audit.ts",
     "test:first-login-password": "tsx tests/first-login-password-audit.tsx",
     "test:colleague-guard-measure": "tsx tests/colleague-guard-measure-audit.ts",

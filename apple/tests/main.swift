@@ -18,6 +18,12 @@ check(AppHandoffLogic.validChallenge(from: "x") == nil, "non-dict rejected")
 check(AppHandoffLogic.validChallenge(from: [String: Any]()) == nil, "missing key rejected")
 check(AppHandoffLogic.startURL(challenge: good)?.absoluteString == "https://schedule-kw.com/app-handoff/start?challenge=\(good)", "start URL")
 check(AppHandoffLogic.startURL(challenge: "bad") == nil, "start URL rejects bad challenge")
+check(AppHandoffLogic.startURL(challenge: good, identity: true)?.absoluteString == "https://schedule-kw.com/app-handoff/start?challenge=\(good)&via=identity", "identity start URL")
+check(AppHandoffLogic.isIdentityCallback(URL(string: "https://schedule-kw.com/app-handoff/done?code=x")), "identity callback: our https path")
+check(!AppHandoffLogic.isIdentityCallback(URL(string: "schedulekw://handoff?code=x")), "identity callback: custom scheme refused")
+check(!AppHandoffLogic.isIdentityCallback(URL(string: "https://evil.example/app-handoff/done?code=x")), "identity callback: other host refused")
+check(!AppHandoffLogic.isIdentityCallback(URL(string: "https://schedule-kw.com/app-handoff/donex?code=x")), "identity callback: other path refused")
+check(AppHandoffLogic.outcome(callbackURL: URL(string: "https://schedule-kw.com/app-handoff/done?code=abc"), error: nil) == .code("abc"), "https callback code")
 
 func o(_ s: String) -> AppHandoffLogic.Outcome { AppHandoffLogic.outcome(callbackURL: URL(string: s), error: nil) }
 check(o("schedulekw://handoff?code=abc123") == .code("abc123"), "code")

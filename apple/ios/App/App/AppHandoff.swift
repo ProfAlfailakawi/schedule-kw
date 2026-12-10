@@ -17,23 +17,36 @@ final class AppHandoffHandler: NSObject, WKScriptMessageHandler, ASWebAuthentica
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.name == AppHandoffLogic.handlerName,
+        let identity = message.name == AppHandoffLogic.identityHandlerName
+        guard message.name == AppHandoffLogic.handlerName || identity,
               message.frameInfo.isMainFrame,
               message.frameInfo.securityOrigin.protocol == "https",
               message.frameInfo.securityOrigin.host == AppHandoffLogic.allowedHost,
               let challenge = AppHandoffLogic.validChallenge(from: message.body),
-              let url = AppHandoffLogic.startURL(challenge: challenge) else { return }
-        DispatchQueue.main.async { [weak self] in self?.start(url) }
+              let url = AppHandoffLogic.startURL(challenge: challenge, identity: identity) else { return }
+        DispatchQueue.main.async { [weak self] in self?.start(url, identity: identity) }
     }
 
-    private func start(_ url: URL) {
+    private func start(_ url: URL, identity: Bool = false) {
         guard session == nil else { return } // one session at a time
-        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: AppHandoffLogic.callbackScheme) { [weak self] callbackURL, error in
+        let finish: (URL?, Error?) -> Void = { [weak self] callbackURL, error in
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.session = nil
+                /* Identity results count only from our https callback, never from a custom scheme. */
+                if identity, error == nil, !AppHandoffLogic.isIdentityCallback(callbackURL) { self.report(.error("failed")); return }
                 self.report(AppHandoffLogic.outcome(callbackURL: callbackURL, error: error))
             }
+        }
+        let session: ASWebAuthenticationSession
+        if identity {
+            /* Apple/Google sign-in ends on https://schedule-kw.com/app-handoff/done, which only this app
+               (webcredentials in its associated domains) can receive. Below iOS 17.4 the handler is not
+               registered, so this branch is unreachable there; the guard keeps it so. */
+            guard #available(iOS 17.4, *) else { report(.error("unavailable")); return }
+            session = ASWebAuthenticationSession(url: url, callback: .https(host: AppHandoffLogic.allowedHost, path: AppHandoffLogic.identityCallbackPath), completionHandler: finish)
+        } else {
+            session = ASWebAuthenticationSession(url: url, callbackURLScheme: AppHandoffLogic.callbackScheme, completionHandler: finish)
         }
         session.prefersEphemeralWebBrowserSession = false // share Safari's cookies
         session.presentationContextProvider = self
