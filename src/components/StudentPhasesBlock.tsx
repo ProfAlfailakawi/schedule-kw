@@ -10,6 +10,7 @@ import {
 } from "../utils/termStudentPhases";
 import { termHasEnded } from "../utils/termSequence";
 import type { AdTerm, TermStudentPhases, TermStudentRound } from "../types";
+import { hapticError, hapticSuccess } from "../utils/nativeHaptics";
 
 /**
  * ── رحلة الطلبة: خمس محطاتٍ وتواريخُ تُكتب مرة ──────────────────────────────
@@ -128,8 +129,9 @@ export default function StudentPhasesBlock({ term, terms, canEdit, onChanged }: 
       await request("/api/approvals/student-phases", { termId: term.AdTermId, phases });
       setEditing(false);
       setMessage(phases ? "ثُبّتت مواعيد الطلبة للفصل." : "رُفعت مواعيد الطلبة.");
+      hapticSuccess();
       onChanged();
-    } catch (e: any) { setError(e.message); }
+    } catch (e: any) { hapticError(); setError(e.message); }
     finally { setBusy(false); }
   };
 

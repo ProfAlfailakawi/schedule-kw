@@ -30,6 +30,7 @@ import {
   visualConfirm,
 } from "./ui";
 import { confirmDeleteWithImpact } from "./DeleteImpact";
+import { hapticError, hapticSuccess } from "../utils/nativeHaptics";
 type Mode = "index" | "create" | "edit";
 /** `embedded` means the academic console already supplies the page identity.
  *  `loadAdmin` (المدير الرئيسي): بطاقةُ النصاب واستثناءُ العضو من اسمه في التفاصيل. */
@@ -196,12 +197,15 @@ export default function Instructors({ embedded = false, actionSlot = null, loadA
         ),
         d = await r.json();
       if (!r.ok) {
+        hapticError();
         setError(d.error || "فشل حفظ بيانات أستاذ المقرر");
         return;
       }
+      hapticSuccess();
       await load();
       back();
     } catch {
+      hapticError();
       setError("تعذّر الاتصال بالخادم، تحقّق من الشبكة وحاول مرة أخرى");
     } finally {
       setSubmitting(false);

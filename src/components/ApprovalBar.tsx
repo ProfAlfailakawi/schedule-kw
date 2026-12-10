@@ -43,6 +43,7 @@ import {
   buildCourseUpdateBody, buildRoomLinkBody, courseFixFieldsOf, isPermissionDenial, readinessFixMode, validateCourseFix,
   type CourseFixKey,
 } from "../utils/readinessFix";
+import { hapticError, hapticSuccess } from "../utils/nativeHaptics";
 
 interface DeadlineShape {
   effective?: string; past: boolean; daysLeft?: number; tone: string;
@@ -302,6 +303,7 @@ export default function ApprovalBar({ collegeId, sectionId, termId, signatureSta
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ collegeId, sectionId, termId, ...seen, ...(extra || {}) }),
       });
+      if (result?.submitBlocked) hapticError(); else hapticSuccess();
       /* اعتمادُ رئيس القسم يُرسل معه؛ فإن منعه مانعٌ قيل السببُ هنا. */
       if (result?.submitBlocked) setError(`حُفظ اعتمادك، ولم يُرسل بعد: ${result.submitBlocked}`);
       if (Number(result?.remaining || 0) > 0) setError(`أُقرّ ما عُرض عليك. ووصل بعده ${countOf(Number(result.remaining), oblique(AR.section))} تنتظر نظرك.`);
@@ -309,7 +311,7 @@ export default function ApprovalBar({ collegeId, sectionId, termId, signatureSta
       await load();
       onChanged?.();
       if (path === "/api/approvals/sign" && !result?.submitBlocked && !(Number(result?.remaining || 0) > 0)) onSigned?.();
-    } catch (e: any) { setError(e.message); await load(); }
+    } catch (e: any) { hapticError(); setError(e.message); await load(); }
     finally { setBusy(false); }
   };
 

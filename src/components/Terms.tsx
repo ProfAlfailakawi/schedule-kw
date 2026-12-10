@@ -23,6 +23,7 @@ import {
 } from "./ui";
 import StudentUnitCapSetting from "./StudentUnitCapSetting";
 import { confirmDeleteWithImpact } from "./DeleteImpact";
+import { hapticError, hapticSuccess } from "../utils/nativeHaptics";
 type Mode = "index" | "create" | "edit";
 /** `embedded` means the academic console already supplies the page identity. */
 /** `rootAdmin`: المدير الرئيسي يرى هنا سقفَ وحدات الطالب في «مساري» للجامعة كلها. */
@@ -141,12 +142,15 @@ export default function Terms({ embedded = false, actionSlot = null, rootAdmin =
         ),
         d = await r.json();
       if (!r.ok) {
+        hapticError();
         setError(d.error || "فشل حفظ بيانات الفصل الدراسي");
         return;
       }
+      hapticSuccess();
       await load();
       back();
     } catch {
+      hapticError();
       setError("تعذّر الاتصال بالخادم، تحقّق من الشبكة وحاول مرة أخرى");
     } finally {
       setSubmitting(false);

@@ -55,6 +55,7 @@
     "src/utils/livePulse.ts",
     "src/utils/pushClient.ts",
     "src/utils/nativePush.ts",
+    "src/utils/nativeHaptics.ts",
     "src/utils/notifyFocus.ts",
     "src/utils/staleWrite.ts",
     "src/utils/teamWork.ts",
