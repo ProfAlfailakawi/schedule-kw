@@ -122,6 +122,7 @@
 @import "./styles/101-app-shell.css";
 @import "./styles/102-compact-appt-rail-help.css";
 @import "./styles/103-sky-strip.css";
+@import "./styles/104-compact-page-title.css";
 /* 10-journey and 08-print moved to deferred.css — loaded in parallel, off the
    render-blocking path. They were the LAST two imports, so loading them after
    everything else preserves the cascade order exactly as it stands here. */

@@ -1,0 +1,20 @@
+/* ==========================================================================
+   عنوان الشاشة مرةً واحدة على العرض الضيّق — عرضٌ فقط.
+   حتى 600px (الهاتف، والدوو مغلقاً 466pt) يحمل الشريط العلوي اسم الشاشة (.mobile-screen-title)، فكان عنوان
+   الصفحة الكبير (Amiri Display ‏32–44px) يكرّره تحته مباشرة، وفي غلاف الدوو يتراكب معه فوق الجرس وزرّ المساعدة
+   (لقطة المالك 2026-12-10). فحين يظهر الاسم في الشريط يبقى العنوان لقارئ الشاشة وحده (h1 لا يُحذف)، ويبقى
+   ما حوله كما هو: السطر التمهيدي والوصف وزرّ الإجراء. ورأسٌ لا شيء فيه غير العنوان يُطوى كلّه فلا يترك فراغاً.
+   لا يمسّ الشعار ولا الأيقونات، ولا الحاسوب ولا الدوو مفتوحاً (أعرض من 600px).
+   ========================================================================== */
+@media screen and (max-width:600px){
+  html:not([data-schedule-workspace="focus"]):not([data-schedule-workspace="presentation"]):has(.mobile-topbar .mobile-screen-title) .app-main .page-heading h1{
+    position:absolute !important;width:1px !important;height:1px !important;
+    margin:-1px !important;padding:0 !important;border:0 !important;
+    clip-path:inset(50%) !important;overflow:hidden !important;white-space:nowrap !important;
+  }
+  html:not([data-schedule-workspace="focus"]):not([data-schedule-workspace="presentation"]):has(.mobile-topbar .mobile-screen-title) .app-main .page-heading:not(:has(.page-eyebrow,.page-heading-copy>p,.page-heading-action)){
+    position:absolute !important;width:1px !important;height:1px !important;
+    margin:-1px !important;padding:0 !important;border:0 !important;
+    clip-path:inset(50%) !important;overflow:hidden !important;
+  }
+}
