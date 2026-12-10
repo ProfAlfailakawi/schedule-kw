@@ -67,6 +67,7 @@ import VisitingBadge, { withVisitingSuffix } from "./VisitingBadge";
 import { useVisitingLookup } from "../hooks/useVisitingLookup";
 import { AR, countOf, nounFor, oblique } from "../utils/arabicCount";
 import MiniRing from "./MiniRing";
+import { hapticError, hapticSuccess } from "../utils/nativeHaptics";
 
 export type Scene =
   | "pulse"
@@ -567,11 +568,12 @@ export default function LivingScheduleLayer({
       const nextRow = genesisBulkEdit ? currentRows[currentRows.findIndex((row:any) => Number(row.id) === Number(editedId)) + 1] : null;
       setGenesisEditId(null); setGenesisEdit(null);
       setMessage(result.ready ? "تمت معالجة الموانع. المسودة جاهزة للنشر." : `تم حفظ التعديل. بقيت ${countOf((result.issues || []).length, AR.note)}.`);
+      hapticSuccess();
       /* المسودةُ تغيّرت على الخادم: قائمةُ «المسودات» تُقرأ من جديد فلا يفتح «فتح» صفوفاً قديمة. */
       onDraftsChanged?.();
       if (nextRow) window.setTimeout(() => beginGenesisEdit(nextRow), 0);
       else if (genesisBulkEdit) setGenesisBulkEdit(false);
-    } catch (e:any) { setError(e.message); } finally { setBusy(false); }
+    } catch (e:any) { hapticError(); setError(e.message); } finally { setBusy(false); }
   };
 
   const deleteGenesisRow = async (rowId: number) => {
@@ -656,7 +658,9 @@ export default function LivingScheduleLayer({
       setMemoryReason("");
       await loadMemory();
       setMessage("تم حفظ سبب القرار في ذاكرة القسم للفصول القادمة.");
+      hapticSuccess();
     } catch (e: any) {
+      hapticError();
       setError(e.message);
     } finally {
       setBusy(false);

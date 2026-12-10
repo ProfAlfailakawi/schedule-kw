@@ -12,7 +12,7 @@ import express from "express";
 import type { AddressInfo } from "node:net";
 import { createHash, randomBytes } from "node:crypto";
 import { Repository } from "../src/db/repository";
-import { registerAppHandoffRoutes } from "../src/server/appHandoff";
+import { appBannerMeta, registerAppHandoffRoutes } from "../src/server/appHandoff";
 
 let passed = 0, failed = 0;
 const check = (ok: boolean, label: string, extra?: unknown) => {
@@ -93,7 +93,17 @@ async function main() {
   check(comps.length === 3, "H6 AASA: لا مسارات أخرى");
   const rootAasa = await get("/apple-app-site-association");
   check(rootAasa.status === 200 && (rootAasa.headers.get("content-type") || "").startsWith("application/json") && JSON.stringify(await rootAasa.json().catch(() => null)) === JSON.stringify(aasa), "H6 AASA: الملف نفسه في الجذر");
+  /* H6: ملفُّ Android App Links */
+  const alRes = await get("/.well-known/assetlinks.json");
+  const al: any = await alRes.json().catch(() => null);
+  check(alRes.status === 200 && (alRes.headers.get("content-type") || "").startsWith("application/json"), "H6 assetlinks: 200 وJSON بلا تحويل");
+  check(Array.isArray(al) && al.length === 1 && al[0].relation?.[0] === "delegate_permission/common.handle_all_urls" && al[0].target?.namespace === "android_app" && al[0].target?.package_name === "kw.edu.schedule.app" && al[0].target?.sha256_cert_fingerprints?.length === 2 && al[0].target.sha256_cert_fingerprints.every((fp: string) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(fp)) && al[0].target.sha256_cert_fingerprints.includes("D6:BF:4E:60:75:A5:6D:54:97:25:6D:C1:7F:0D:01:0E:39:3C:CB:41:CE:39:A8:93:24:E4:C2:AA:C4:A8:9E:CA"), "H6 assetlinks: الحزمة وبصمتا مفتاح الرفع وتوقيع Google Play", al);
+  const manifest = fs.readFileSync("google/android/app/src/main/AndroidManifest.xml", "utf8");
+  check(/android:autoVerify="true"/.test(manifest) && /android:host="schedule-kw.com"/.test(manifest) && /android:pathPrefix="\/k\/"/.test(manifest) && /android:pathPrefix="\/i\/"/.test(manifest) && (manifest.match(/android:path(Prefix|Pattern)?=/g) || []).length === 2, "H6 Android: /k/ و/i/ فقط بتحقّق تلقائي");
   check(/apple-itunes-app" content="app-id=6834584330"/.test(fs.readFileSync("src/server/seatTeamPage.ts", "utf8")), "H6 شارة التطبيق في صفحة البطاقة");
+  for (const f of ["index.html", "public/landing/index.html"]) {
+    check(fs.readFileSync(f, "utf8").includes(appBannerMeta), `H6 شارة التطبيق في ${f}`);
+  }
   server.close();
 
   const read = (f: string) => fs.readFileSync(f, "utf8");

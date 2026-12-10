@@ -81,6 +81,7 @@ final class Companion: ObservableObject {
         UIApplication.shared.shortcutItems = []   // the Home Screen quick actions are this role's screens: none for the next person
         ShellContinuity.shared.stop()
         WidgetCenter.shared.reloadAllTimelines()
+        WatchLink.shared.signedOut()   // and the Apple Watch forgets the day too
         endLive()
         UserDefaults.standard.removeObject(forKey: LiveDismissal.key)   // «إخفاء لليوم» was the last person's choice
         lastCollect = .distantPast
@@ -158,6 +159,7 @@ final class Companion: ObservableObject {
         withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .spring(response: 0.45, dampingFraction: 0.85)) { briefing = b }
         ScheduleShared.write(b, to: ScheduleShared.snapshotFile)
         if changed { WidgetCenter.shared.reloadAllTimelines() }
+        WatchLink.shared.briefingStored(b)   // the Apple Watch shows the same reading
         syncLive()
         planTick()
     }

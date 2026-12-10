@@ -17,7 +17,7 @@ import type { TermFilmScope } from "./TermFilm";
 import { openInApp, pulseFocusHref, type PulseFocus } from "../utils/pulseLink";
 import { openingAllowed, openingDay, openingMode, openingReplayMode, readOpeningOff, readOpeningSeen, writeOpeningSeen, type OpeningMode } from "../utils/dayOpening";
 import DayOpeningReplay from "./DayOpeningReplay";
-import { kuwaitNow, kuwaitSun, skyCollisions, skyIsNight, skySentence, skySunHeight } from "../utils/dayScreen";
+import { kuwaitNow, kuwaitSun, skyAfterHours, skyAfterHoursOrb, skyCollisions, skyDawn, skyFace, skyFirstHour, skyIsNight, skySentence, skySunHeight } from "../utils/dayScreen";
 import { homeMoment, markSealSeen, readSealSeen, sealMomentDue, sealMomentKey, sealMomentMode, type ApprovalSeal, type SealMomentMode } from "../utils/approvalSeal";
 import type { DeptFingerprintBrief } from "./DeptFingerprint";
 
@@ -32,6 +32,25 @@ const DeptFingerprintCard=lazy(()=>import("./DeptFingerprint").then(module=>({de
 interface DashboardProps{user:any;scopes:any[];canManageSchedule?:boolean;onNavigate?:(view:string)=>void;searchView?:string;reportView?:string;roleId?:string;
  /** الجولة التعريفية مفتوحة: الافتتاحية تنتظر فلا تتراكب طبقتان. */
  openingHold?:boolean}
+/**
+ * الساعةُ التي تقرؤها الرئيسية: تدقّ عند رأس كل دقيقة، وحين تعود الصفحة إلى الواجهة (تطبيقٌ بقي مفتوحاً في
+ * الخلفية حتى الصباح). بلاها تبقى «سماء اليوم» على آخر رسمة: لا تنتقل إلى الليل عند الثامنة مساءً ولا إلى
+ * النهار عند الثامنة صباحاً، ولا تمشي شمسها.
+ */
+function useMinuteClock(){
+ const[now,setNow]=useState(()=>new Date());
+ useEffect(()=>{
+  let timer=0;
+  /* والصفحة مخفية لا يُرسم شيء: wake يلحق الوقت عند العودة. */
+  const arm=()=>{timer=window.setTimeout(()=>{if(document.visibilityState!=="hidden")setNow(new Date());arm();},60_000-(Date.now()%60_000)+50);};
+  const wake=()=>{if(document.visibilityState!=="hidden"){setNow(new Date());window.clearTimeout(timer);arm();}};
+  arm();
+  document.addEventListener("visibilitychange",wake);
+  window.addEventListener("pageshow",wake);
+  return()=>{window.clearTimeout(timer);document.removeEventListener("visibilitychange",wake);window.removeEventListener("pageshow",wake);};
+ },[]);
+ return now;
+}
 /** «25 دقيقة» / «ساعة و10 دقائق» — مدةُ الانتظار حتى المحاضرة التالية بعربيةٍ تُقرأ. */
 function nextUpWait(mins:number){
  const m=Math.max(0,Math.round(mins));
@@ -40,7 +59,10 @@ function nextUpWait(mins:number){
  const h=Math.floor(m/60),r=m%60;
  return r?`${countOf(h,AR.hour)} و${countOf(r,AR.minute)}`:countOf(h,AR.hour);
 }
-interface DashboardData{history?:Array<{termId:number;termName:string;schedules:number;rooms:number;instructors:number}>;previous?:{termId:number;termName:string;schedules:number;rooms:number;instructors:number}|null;metrics:{courses:number;schedules:number;terms:number;instructors:number};latestTermId?:number;latestTermName:string;home?:HomeTerm;dayName:string;weekend?:boolean;dashboardTotal:number;today:Array<{id:number;instructorName:string;courseCode:string;courseName:string;startTime:string;endTime:string;roomCode:string;roomHall:string}>;workspace?:{mode:"admin"|"personal"|"scope";activeSchedules:number;uniqueRooms:number;uniqueInstructors:number;roomOccupancyPeak:number;peakOccupiedRooms:number;weekdayLoad:Array<{key:string;label:string;count:number}>;busiestHours:Array<{hour:string;count:number}>;busiestRooms:Array<{room:string;count:number}>;scopeCount:number;linkedInstructorName:string;personalToday:any[]}}
+interface DashboardData{history?:Array<{termId:number;termName:string;schedules:number;rooms:number;instructors:number}>;previous?:{termId:number;termName:string;schedules:number;rooms:number;instructors:number}|null;metrics:{courses:number;schedules:number;terms:number;instructors:number};latestTermId?:number;latestTermName:string;home?:HomeTerm;dayName:string;weekend?:boolean;
+ /** يوم الكويت التالي (سماء الليل): أول محاضرةٍ فيه من نطاق القارئ، أو null؛ وفي الجمعة والسبت لا محاضرات. */
+ tomorrow?:{weekend:boolean;count:number;first:{startTime:string;endTime:string;courseCode:string;courseName:string}|null};
+ dashboardTotal:number;today:Array<{id:number;instructorName:string;courseCode:string;courseName:string;startTime:string;endTime:string;roomCode:string;roomHall:string}>;workspace?:{mode:"admin"|"personal"|"scope";activeSchedules:number;uniqueRooms:number;uniqueInstructors:number;roomOccupancyPeak:number;peakOccupiedRooms:number;weekdayLoad:Array<{key:string;label:string;count:number}>;busiestHours:Array<{hour:string;count:number}>;busiestRooms:Array<{room:string;count:number}>;scopeCount:number;linkedInstructorName:string;personalToday:any[]}}
 /** أيُّ فصلٍ تعرضه اللوحة ولماذا (src/utils/homeTerm.ts). */
 interface HomeTerm{termId:number;defaultTermId:number;defaultTermName:string;currentTermId:number;explicit:boolean;fallback:boolean;empty:boolean;awaitingApproval:boolean;upcoming:{termId:number;termName:string}|null}
 interface DecisionItem{severity?:string;level?:string;title?:string;label?:string;detail?:string;description?:string;message?:string}
@@ -154,11 +176,16 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
   */
  const[termRequest,setTermRequest]=useState(()=>readSharedScope().termId||0);
  const termScope=useSharedScope(scope=>setTermRequest(scope.termId||0));
+ /* الساعة ويومُ الكويت قبل القراءة: «اليوم» في اللوحة يومُ الكويت الذي قُرئت له (dataDay). */
+ const now=useMinuteClock();
+ const kuwait=kuwaitNow(now);
+ const[dataDay,setDataDay]=useState("");
  const openTerm=(termId:number)=>{if(!termId)return;termScope.pick({termId});setTermRequest(termId);};
  useEffect(()=>{let alive=true;
   /* فصلٌ آخر: لا يبقى من قراءات الفصل السابق شيء — لا اسمُه ولا تعارضاته ولا
      جاهزيته — فلا يُنسب رقمٌ إلى غير فصله أيّاً كان الجوابُ الذي يصل أولاً. */
-  setData(null);setOverview(null);setLiving(null);setError(null);
+  setData(null);setOverview(null);setLiving(null);setError(null);setDataDay("");
+  const askedDay=kuwaitNow().day;
   const termQuery=termRequest?`termId=${termRequest}`:"",homeQuery=termQuery?`home=1&${termQuery}`:"home=1";
   const optional=async(url:string)=>{
    try{const response=await fetch(url);if(!response.ok)return null;return await response.json();}
@@ -174,7 +201,7 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
     const d=await main.json();
     if(!main.ok)throw new Error(d.error||"تعذر تحميل اللوحة");
     if(!alive)return;
-    setData(d);
+    setData(d);setDataDay(askedDay);
    }catch(e:any){if(alive)setError(e.message)}
   })();
   (async()=>{
@@ -186,6 +213,20 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
    setInsightsPending(false);
   })();
   return()=>{alive=false;};},[canManageSchedule,termRequest]);
+ /* بعد منتصف ليل الكويت (والصفحة مفتوحة أو عائدةٌ من الخلفية) تكون صفوف «اليوم» صفوفَ الأمس: تُعاد قراءة
+    /api/dashboard بصمت — بلا setData(null) فلا يومض الهيكل — ويبقى القديم حتى يصل الجديد، ويُعاد كل دقيقة إن تعثّر. */
+ const termNow=useRef(termRequest);termNow.current=termRequest;
+ const dayRefetch=useRef(false);
+ useEffect(()=>{
+  if(!dataDay||dataDay===kuwait.day||dayRefetch.current)return;
+  dayRefetch.current=true;
+  const day=kuwait.day,term=termRequest;
+  fetch(`/api/dashboard${term?`?termId=${term}`:""}`)
+   .then(r=>r.ok?r.json():null)
+   .then(d=>{if(d&&termNow.current===term){setData(d);setDataDay(day);}})
+   .catch(()=>{})
+   .finally(()=>{dayRefetch.current=false;});
+ },[dataDay,kuwait.day,kuwait.minute,termRequest]);
 
  const power=Boolean(user?.IsAdminUser||user?.SystemUserId===1),ws=data?.workspace;
  const maxDay=useMemo(()=>Math.max(1,...(ws?.weekdayLoad||[]).map(x=>x.count)),[ws]);
@@ -197,21 +238,28 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
  const attentionItems=decisionSource.filter(item=>Boolean(decisionTitle(item)));
  const decisions=attentionItems.slice(0,3);
  const primaryDecision=decisions[0];
- const now=new Date();
- const greeting=now.getHours()<12?"صباح الخير":"مساء الخير";
- const dateLabel=new Intl.DateTimeFormat("ar-KW-u-nu-latn",{weekday:"long",day:"numeric",month:"long"}).format(now);
- const dateValue=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+ /* التحية والتاريخ بساعة الكويت ويومها، كالشريط، لا بمنطقة الجهاز. */
+ const greeting=kuwait.minute<12*60?"صباح الخير":"مساء الخير";
+ const dateLabel=new Intl.DateTimeFormat("ar-KW-u-nu-latn",{weekday:"long",day:"numeric",month:"long",timeZone:"Asia/Kuwait"}).format(now);
+ const dateValue=kuwait.day;
  const decisionLevel=decisionTone(primaryDecision);
  const today=data?.today||[];
  /* أعمدة شريط اليوم تنمو من القاعدة مرّةً واحدة (مراقِبٌ واحد للشريط كلّه). */
  const dayScope=useMotionScope<HTMLDivElement>({playKey:"dashboard:daybar",enabled:today.length>0,goMs:1300});
- const nowMinutes=now.getHours()*60+now.getMinutes();
+ /* دقيقةُ الكويت لا دقيقةُ الجهاز: صفوف «اليوم» يومُ الكويت، فالمحاضرة الجارية والتالية والشريط يقرأون ساعتها. */
+ const nowMinutes=kuwait.minute;
  const nowVisible=nowMinutes>=SCHEDULE_DAY_START&&nowMinutes<=SCHEDULE_DAY_END;
  /* سماء اليوم: ساعاتُ تعارض القاعات (محاضرتان في القاعة نفسها في الوقت نفسه). */
  const skyCollisionHours=useMemo(()=>skyCollisions(today),[today]);
  /* شروق اليوم وغروبه: يُعاد حسابهما إذا تغيّر اليوم (بعد منتصف الليل) والصفحة مفتوحة. */
- const skyDay=kuwaitNow().day;
+ const skyDay=kuwait.day;
  const skySun=useMemo(()=>kuwaitSun(skyDay),[skyDay]);
+ /* وجهُ السماء: نهار 08:00–19:59، وليلٌ بعده يختم اليوم ويقول الغد، وما قبل الفجر يقود إلى أول محاضرة.
+    الليل يُرسم ولو خلا اليوم أو كان عطلة، لأن خبره الغد؛ أما النهار وما قبل الفجر فيومٌ خالٍ يبقى سطراً واحداً. */
+ const skyFaceNow=skyFace(nowMinutes);
+ const skyShown=today.length>0||skyFaceNow==="night";
+ const skyOrb=skyAfterHoursOrb(nowMinutes,skySun);
+ const skyFirst=skyFaceNow==="predawn"?skyFirstHour(today):null;
  const currentLecture=useMemo(()=>today.find(row=>minutesOf(row.startTime)<=nowMinutes&&minutesOf(row.endTime)>nowMinutes)||null,[today,nowMinutes]);
  const nextUp=useMemo(()=>currentLecture||today.find(row=>minutesOf(row.startTime)>=nowMinutes)||null,[today,currentLecture,nowMinutes]);
  /**
@@ -405,7 +453,7 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
     {primaryDecision&&canManageSchedule?<button type="button" aria-label={`معالجة: ${decisionTitle(primaryDecision)}`} onClick={()=>onNavigate?.("schedules")}><ArrowLeft aria-hidden="true"/></button>:null}
    </section>}
 
-   {termEmpty?null:<section className={`deck-today${today.length?"":" is-empty"}`} aria-labelledby="dashboard-today-title">
+   {termEmpty?null:<section className={`deck-today${skyShown?"":" is-empty"}`} aria-labelledby="dashboard-today-title">
     <h2 className="sr-only" id="dashboard-today-title">مسار محاضرات اليوم</h2>
     <div className="deck-today-lead">
      <b aria-label={`${countOf(today.length, AR.lecture)} اليوم`}>{num(today.length)}</b>
@@ -413,11 +461,14 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
      {nextUp?<em dir="ltr" title={currentLecture?`المحاضرة الجارية حتى ${scheduleClockForDisplay(nextUp.endTime)}`:`المحاضرة التالية تبدأ ${scheduleClockForDisplay(nextUp.startTime)}`} aria-label={currentLecture?`المحاضرة الجارية حتى ${scheduleClockForDisplay(nextUp.endTime)}`:`المحاضرة التالية تبدأ ${scheduleClockForDisplay(nextUp.startTime)}`}>{scheduleClockForDisplay(currentLecture?nextUp.endTime:nextUp.startTime)}</em>:null}
     </div>
     {/* سماء اليوم (التوقيع): الشريط سماءٌ تتلوّن من الفجر إلى الليل، والشمس في ساعتها، والتعارض شرارة،
-        وفوقه جملةٌ واحدة بشكل اليوم. */}
+        وفوقه جملةٌ واحدة بشكل اليوم. بعد الثامنة مساءً ليلٌ يختم اليوم ويقول أول الغد، وقبل الثامنة صباحاً
+        فجرٌ يقود إلى أول محاضرة (data-face؛ الدقيقة بتوقيت الكويت). */}
     <div className="sky-wrap">
-    {today.length&&!data?.weekend?<p className="sky-sentence">{skySentence(today)}</p>:null}
-    <div className="daybar sky-strip" data-night={nowVisible&&skyIsNight(nowMinutes,skySun)?"true":undefined} style={{["--sun-x" as any]:spot(nowMinutes),["--sun-y" as any]:String(skySunHeight(nowMinutes,skySun).toFixed(3))}}>
-     <div className="daybar-track" ref={dayScope.ref} {...dayScope.motionProps} role="img" aria-label={`ضغط اليوم على ساعاته: ${
+    {skyFaceNow!=="day"&&skyShown
+     ?<p className="sky-sentence" data-face={skyFaceNow}>{skyAfterHours(skyFaceNow,nowMinutes,today,{weekend:Boolean(data?.weekend),tomorrow:data?.tomorrow})}</p>
+     :today.length&&!data?.weekend?<p className="sky-sentence">{skySentence(today)}</p>:null}
+    <div className="daybar sky-strip" data-face={skyFaceNow} data-night={skyFaceNow==="day"&&nowVisible&&skyIsNight(nowMinutes,skySun)?"true":undefined} style={{["--sun-x" as any]:skyOrb?`${skyOrb.x}%`:spot(nowMinutes),["--sun-y" as any]:String((skyOrb?skyOrb.y:skySunHeight(nowMinutes,skySun)).toFixed(3)),["--dawn" as any]:String(skyDawn(nowMinutes,skySun))}}>
+     <div className="daybar-track" ref={dayScope.ref} {...dayScope.motionProps} role="img" aria-label={`${skyFaceNow==="night"?"سماء الليل — ":skyFaceNow==="predawn"?"سماء ما قبل الفجر — ":""}ضغط اليوم على ساعاته: ${
        Array.from({length:12},(_,k)=>8+k).map(h=>`${h} ${
          today.filter(r=>minutesOf(r.startTime)<(h+1)*60 && Math.max(minutesOf(r.startTime)+30,minutesOf(r.endTime))>h*60).length
        }`).join("، ")}`}>
@@ -450,7 +501,7 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
        return <button
         key={hour}
         type="button"
-        className={`daybar-hour${live?" now":""}${count?"":" empty"}`}
+        className={`daybar-hour${live?" now":""}${count?"":" empty"}${hour===skyFirst?" is-first":""}`}
         data-guide-ignore="مبنى ساعةٍ في «سماء اليوم» يفتح الجدول عند تلك الساعة فقط ولا يمسّ البيانات"
         style={{["--fill" as any]:`${Math.round((count/peak)*100)}%`}}
         title={count?`${clockOf(from)} — ${countOf(count, AR.lecture)}${skyCollisionHours.has(hour)?" — تعارض قاعة":""}`:`${clockOf(from)} — لا محاضرات`}
@@ -458,7 +509,11 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
         onClick={()=>onNavigate?.("schedules")}
        ><i aria-hidden="true"/><b>{count||""}</b>{skyCollisionHours.has(hour)?<s className="sky-collision" aria-hidden="true"/>:null}</button>;
       })}
-      {nowVisible&&!data?.weekend?<span className={`sky-sun${skyIsNight(nowMinutes,skySun)?" is-moon":""}`} aria-hidden="true"/>:null}
+      {skyOrb?<span className={`sky-sun${skyOrb.kind==="moon"?" is-moon":""}`} aria-hidden="true"/>
+       :nowVisible&&!data?.weekend?<span className={`sky-sun${skyIsNight(nowMinutes,skySun)?" is-moon":""}`} aria-hidden="true"/>:null}
+      {/* خارج النهار: نجومٌ خلف المباني، ووهجُ فجرٍ عند حافّة الثامنة صباحاً قبلها. */}
+      {skyFaceNow!=="day"?<span className="sky-stars" aria-hidden="true"/>:null}
+      {skyFaceNow==="predawn"?<span className="sky-glow" aria-hidden="true"/>:null}
      </div>
      <div className="daybar-scale" aria-hidden="true">
       {[8,11,14,17,20].map(hour=><span key={hour} style={{right:spot(hour*60)}}>{String(hour).padStart(2,"0")}</span>)}
@@ -468,7 +523,8 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
     {/* On a weekend the row below is Sunday's schedule, not today's — saying
      which day is being shown costs one line and prevents a reader from
      planning a Friday around Sunday's lectures. */}
-    {data?.weekend?<p className="deck-clear deck-weekend"><CalendarDays aria-hidden="true"/>الجمعة والسبت عطلة — لا توجد محاضرات اليوم</p>
+    {/* في الليل يقول سطرُ السماء حالَ اليوم («اليوم عطلة»، «لا محاضرات اليوم») قبل الغد، فلا يتكرّر هنا. */}
+    {skyFaceNow==="night"?null:data?.weekend?<p className="deck-clear deck-weekend"><CalendarDays aria-hidden="true"/>الجمعة والسبت عطلة — لا توجد محاضرات اليوم</p>
      :today.length?null:<p className="deck-clear"><CheckCircle2 aria-hidden="true"/>لا محاضرات</p>}
     <div className="deck-today-actions">
      {canManageSchedule?<PrimaryButton onClick={()=>onNavigate?.("schedules")}><CalendarDays aria-hidden="true"/>الجدول</PrimaryButton>:null}
