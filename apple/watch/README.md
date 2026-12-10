@@ -71,8 +71,10 @@ page (signed in) ── /api/dashboard ──▶ Companion.store(briefing) ─�
 | Embedded in | the iPhone app, phase «Embed Watch Content» → `$(CONTENTS_FOLDER_PATH)/Watch` | the watch app, «Embed Foundation Extensions» (PlugIns) |
 | Other | `SKIP_INSTALL = YES`; Info.plist: `WKApplication`, `WKCompanionAppBundleIdentifier`, `WKRunsIndependentlyOfCompanionApp = NO`, `WatchKeychainGroup` | `NSExtensionPointIdentifier = com.apple.widgetkit-extension`, `WatchKeychainGroup` |
 
-Both have their own `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` lines with the iPhone app's values,
-so the release scripts' version bump keeps all of them equal (App Store Connect requires it).
+Both have their own `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` lines, set to the iPhone app's values.
+`MARKETING_VERSION` is bumped by hand, in all three targets (the iPhone app, the watch app and its widgets),
+because App Store Connect requires the same version. Build numbers are not bumped by hand: the export sets
+them for every target from App Store Connect (`manageAppVersionAndBuildNumber` in `ExportOptions.plist`).
 Signing is automatic with team `55V8UB9X3H`; WatchConnectivity needs no entitlement.
 
 watchOS 11 is the floor because it brings `TimelineProvider.relevance()` (Smart Stack suggestions);
@@ -121,4 +123,5 @@ proposal.
   development profile, so it needs nothing registered first. The explicit App IDs
   `com.dralfailakawi.schedule.watchkitapp` and `.watchkitapp.widgets` and their App Store profiles are
   created by automatic signing at export/upload, the same way as the iPhone app's own extensions.
-* The watch build carries the iPhone app's version and build number (checked in the archive: 1.0.7 (9)).
+* In the archive the watch build carries the iPhone app's version and build number (1.0.7 (9)). On upload,
+  the export assigns the build number to every target.

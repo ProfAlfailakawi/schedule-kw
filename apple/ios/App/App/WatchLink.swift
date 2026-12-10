@@ -20,6 +20,8 @@ final class WatchLink: NSObject {
 
     private static let ledgerKey = "watchChangeLedger"
     private static let badgeKey = "watchChangesBadge"
+    /// Set only by `signedOut()` (from `Companion.forget()`), cleared by the next stored reading.
+    private static let forgottenKey = "watchAccountForgotten"
 
     /// What changed in today's lectures between the readings of the day (moved, added, removed).
     private var ledger: WatchChangeLedger
@@ -48,6 +50,7 @@ final class WatchLink: NSObject {
 
     /// The companion stored a new reading of the day.
     func briefingStored(_ b: Briefing) {
+        UserDefaults.standard.removeObject(forKey: Self.forgottenKey)
         ledger.absorb(Self.items(of: b), day: WatchSnapshot.dayKey(b.updatedAt, zone: ScheduleShared.kuwait))
         if let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: Self.ledgerKey) }
         schedulePush()
@@ -67,6 +70,7 @@ final class WatchLink: NSObject {
         badge = nil
         UserDefaults.standard.removeObject(forKey: Self.ledgerKey)
         UserDefaults.standard.removeObject(forKey: Self.badgeKey)
+        UserDefaults.standard.set(true, forKey: Self.forgottenKey)
         schedulePush()
     }
 
@@ -79,14 +83,19 @@ final class WatchLink: NSObject {
         }
     }
 
-    /// The snapshot for `now` from what the app keeps. No stored reading means signed out (or not yet read).
-    func snapshot(at now: Date) -> WatchSnapshot {
+    /// The snapshot for `now`, or nil when there is nothing to say: no reading that can be opened (before the
+    /// first unlock after a restart, the keychain is closed) and the app did not forget the account. Only
+    /// `Companion.forget()` (through `signedOut()`) makes the watch show «sign in».
+    func snapshot(at now: Date) -> WatchSnapshot? {
         let zone = ScheduleShared.kuwait
-        guard let b = Companion.shared.briefing else { return .signedOut(at: now, zone: zone) }
-        let all = Self.items(of: b)
-        let sameDay = ledger.day == WatchSnapshot.dayKey(b.updatedAt, zone: zone)
-        return .make(readAt: b.updatedAt, sentAt: now, zone: zone, term: b.termName, weekend: b.weekend, all: all,
-                     badge: badge, changed: sameDay ? ledger.changedIDs(in: all) : [], dropped: sameDay ? ledger.dropped.count : 0)
+        let reading = Companion.shared.briefing.map { b -> WatchSnapshot in
+            let all = Self.items(of: b)
+            let sameDay = ledger.day == WatchSnapshot.dayKey(b.updatedAt, zone: zone)
+            return .make(readAt: b.updatedAt, sentAt: now, zone: zone, term: b.termName, weekend: b.weekend, all: all,
+                         badge: badge, changed: sameDay ? ledger.changedIDs(in: all) : [], dropped: sameDay ? ledger.dropped.count : 0)
+        }
+        return WatchSnapshot.outgoing(reading: reading, forgotten: UserDefaults.standard.bool(forKey: Self.forgottenKey),
+                                      at: now, zone: zone)
     }
 
     // MARK: Sending
@@ -102,7 +111,7 @@ final class WatchLink: NSObject {
     private func push() {
         guard let s = session, s.activationState == .activated, s.isPaired, s.isWatchAppInstalled else { return }
         let now = Date()
-        let next = snapshot(at: now)
+        guard let next = snapshot(at: now) else { return }   // nothing readable: the watch keeps what it has
         let last = WatchSnapshot.from(payload: s.applicationContext)
         // Nothing new: the same lectures, read earlier the same day. A fresher «last update» is still sent every quarter hour.
         if let last, next.sameContent(as: last), next.readAt.timeIntervalSince(last.readAt) < 15 * 60 { return }
@@ -140,7 +149,7 @@ extension WatchLink: WCSessionDelegate {
                              replyHandler: @escaping ([String: Any]) -> Void) {
         guard message[WatchSnapshot.requestKey] != nil else { replyHandler([:]); return }
         Task { @MainActor in
-            replyHandler(WatchLink.shared.snapshot(at: Date()).payload ?? [:])
+            replyHandler(WatchLink.shared.snapshot(at: Date())?.payload ?? [:])   // empty: no snapshot
         }
     }
 }

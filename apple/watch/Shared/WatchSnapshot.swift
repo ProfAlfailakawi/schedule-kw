@@ -117,6 +117,15 @@ extension WatchSnapshot {
         WatchSnapshot(status: .signedOut, readAt: now, sentAt: now, zone: zone.identifier)
     }
 
+    /// What the iPhone may tell the watch. A reading when it has one. «Signed out» only when the app itself
+    /// forgot the account (sign-out or another person). Otherwise nothing: a reading it cannot open right now
+    /// (the keychain is locked until the first unlock after a restart) is not a sign-out, and the watch keeps
+    /// the day it has rather than asking someone who is signed in to sign in.
+    static func outgoing(reading: WatchSnapshot?, forgotten: Bool, at now: Date, zone: TimeZone) -> WatchSnapshot? {
+        if let reading { return reading }
+        return forgotten ? .signedOut(at: now, zone: zone) : nil
+    }
+
     /// A signed-in reading of the day. `all` is the whole day; at most `limit` items cross, chosen so the
     /// running and coming ones are always there (with up to two finished ones before them for context).
     static func make(readAt: Date, sentAt: Date, zone: TimeZone, term: String, weekend: Bool, all: [WatchItem],

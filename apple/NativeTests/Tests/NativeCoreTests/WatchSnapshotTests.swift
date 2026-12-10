@@ -209,6 +209,18 @@ final class WatchSnapshotTests: XCTestCase {
         XCTAssertTrue(WatchSnapshot.focusChanged(from: yesterday, to: s, at: at(7, 45)), "the first reading of the day")
     }
 
+    func testOnlyForgettingTheAccountSaysSignedOut() throws {
+        let reading = day()
+        XCTAssertEqual(WatchSnapshot.outgoing(reading: reading, forgotten: false, at: at(9), zone: kuwait), reading)
+        XCTAssertEqual(WatchSnapshot.outgoing(reading: reading, forgotten: true, at: at(9), zone: kuwait), reading,
+                       "a reading stored after the sign-out is the new person's")
+        // The stored reading cannot be opened (keychain locked before the first unlock): send nothing.
+        XCTAssertNil(WatchSnapshot.outgoing(reading: nil, forgotten: false, at: at(9), zone: kuwait))
+        let out = try XCTUnwrap(WatchSnapshot.outgoing(reading: nil, forgotten: true, at: at(9), zone: kuwait))
+        XCTAssertEqual(out.status, .signedOut)
+        XCTAssertEqual(WatchSnapshot.day(out, at: at(9)), .signedOut)
+    }
+
     // MARK: Building on the iPhone
 
     func testALongDayKeepsWhatIsRunningAndComing() {
@@ -340,6 +352,11 @@ final class WatchSnapshotTests: XCTestCase {
                        "Now: مقرر 2, ends at 11:15, in 45 minutes.")
         XCTAssertEqual(ar.rowLabel(item(1, 8, place: "قاعة 12"), phase: .done, changed: true, clock: s.clock),
                        "من 08:00 إلى 09:15، مقرر 1، قاعة 12، انتهت، تغيّرت اليوم")
+        // Complications and the Smart Stack: clock times only, nothing relative that goes stale between entries.
+        XCTAssertEqual(ar.glanceLabel(next, clock: s.clock), "التالية: مقرر 1، قاعة 12، تبدأ الساعة 08:00.")
+        XCTAssertEqual(WatchText(arabic: false).glanceLabel(running, clock: s.clock), "Now: مقرر 2, ends at 11:15.")
+        XCTAssertEqual(ar.staleGlanceLabel(ar.stale, readAt: at(7, 30), now: at(8, day: 9), zone: kuwait),
+                       "لم يصل جدول اليوم بعد. آخر تحديث أمس 07:30.")
         XCTAssertEqual(ar.changesLabel(badge: 2), "تغييرات الجدول: 2 بانتظارك")
         XCTAssertEqual(ar.changesLabel(badge: nil), "تغيّر جدول اليوم")
     }

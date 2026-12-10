@@ -191,6 +191,7 @@ private struct StateCard: View {
 private struct ChangesChip: View {
     let badge: Int?
     let text: WatchText
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 5) {
@@ -198,7 +199,8 @@ private struct ChangesChip: View {
                 .font(.caption2.weight(.bold))
             Text(text.changes)
                 .font(.caption2.weight(.semibold))
-                .lineLimit(1)
+                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)   // the largest sizes wrap instead of cutting the words
+                .fixedSize(horizontal: false, vertical: true)
             if let n = badge, n > 0 {
                 Text(verbatim: String(n))
                     .font(.caption2.weight(.bold).monospacedDigit())
@@ -210,7 +212,7 @@ private struct ChangesChip: View {
         .foregroundStyle(WatchStyle.gold)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background { Capsule().fill(WatchStyle.brass.opacity(0.25)) }
+        .background { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(WatchStyle.brass.opacity(0.25)) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(text.changesLabel(badge: badge))
     }

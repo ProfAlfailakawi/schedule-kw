@@ -128,10 +128,16 @@ private struct Glance {
         }
     }
 
-    /// What VoiceOver says for the whole widget.
+    /// What VoiceOver says for the whole widget: clock times, never «in N minutes» (the widget is only redrawn
+    /// at its timeline entries), and for an old reading, when it was read.
     var spoken: String {
-        if case .focus(let f) = day, let s = snapshot { return text.focusLabel(f, at: date, clock: s.clock) }
-        return stateLine
+        guard let s = snapshot else { return stateLine }
+        switch day {
+        case .focus(let f): return text.glanceLabel(f, clock: s.clock)
+        case .stale(let at): return text.staleGlanceLabel(text.stale, readAt: at, now: date, zone: s.timeZone)
+        case .partial(let at): return text.staleGlanceLabel(text.partial, readAt: at, now: date, zone: s.timeZone)
+        default: return stateLine
+        }
     }
 
     var hasChanges: Bool { snapshot?.hasChanges(at: date) ?? false }

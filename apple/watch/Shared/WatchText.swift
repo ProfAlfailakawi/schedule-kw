@@ -124,6 +124,23 @@ struct WatchText {
                       : "Next: \(f.item.name)\(place), starts at \(clock(f.item.start)), in \(wait)."
     }
 
+    /// What VoiceOver says for a complication or the Smart Stack card. Clock times only: a widget is redrawn
+    /// at its timeline entries, not every minute, so «in 25 minutes» would be wrong by the time it is read.
+    func glanceLabel(_ f: WatchFocus, clock: (Date) -> String) -> String {
+        let place = f.item.place.isEmpty ? "" : (arabic ? "، \(f.item.place)" : ", \(f.item.place)")
+        if f.running {
+            return arabic ? "الجارية الآن: \(f.item.name)\(place)، تنتهي الساعة \(clock(f.item.end))."
+                          : "Now: \(f.item.name)\(place), ends at \(clock(f.item.end))."
+        }
+        return arabic ? "التالية: \(f.item.name)\(place)، تبدأ الساعة \(clock(f.item.start))."
+                      : "Next: \(f.item.name)\(place), starts at \(clock(f.item.start))."
+    }
+
+    /// What VoiceOver says for a widget showing an old reading: what is missing and when the iPhone last read it.
+    func staleGlanceLabel(_ headline: String, readAt: Date, now: Date, zone: TimeZone) -> String {
+        "\(headline). \(lastUpdate(when(readAt, now: now, zone: zone)))."
+    }
+
     /// What VoiceOver says for one row of the day.
     func rowLabel(_ item: WatchItem, phase: WatchItem.Phase, changed: Bool, clock: (Date) -> String) -> String {
         let state: String
