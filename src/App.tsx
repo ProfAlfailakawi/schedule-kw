@@ -73,7 +73,8 @@ import ChangePassword from "./components/ChangePassword";
 import AccountDeletion from "./components/AccountDeletion";
 import PasskeyManager from "./components/PasskeyManager";
 import LinkedAccountsManager from "./components/LinkedAccountsManager";
-import { LINK_OUTCOMES, takeIdentityOutcome } from "./utils/linkedSignInClient";
+import { fetchLinkedAccounts, LINK_OUTCOMES, linkedSignInHere, takeIdentityOutcome } from "./utils/linkedSignInClient";
+import { addLinkedProvider, clearLinkedProviders, syncLinkedProviders } from "./utils/linkedProvidersFlag";
 import PasskeyOffer from "./components/PasskeyOffer";
 import { suppressPasskeyAuto } from "./components/PasskeyEntry";
 import SeatDrawer from "./components/seats/SeatDrawer";
@@ -1185,6 +1186,18 @@ export default function App() {
   const [passkeysOpen, setPasskeysOpen] = useState(false);
   /* عائدٌ من أبل أو قوقل بنتيجة ربط: تُفتح نافذةُ الحسابات المربوطة وتعرضها. */
   const [linkedOpen, setLinkedOpen] = useState(() => LINK_OUTCOMES.includes(takeIdentityOutcome()?.outcome as any));
+  /* علامةُ «هذا الجهاز مربوطٌ بأبل/قوقل» (src/utils/linkedProvidersFlag.ts): بعد كلِّ دخولٍ تُحدَّث من قائمة
+     الحسابات المربوطة، فيظهر زرُّ المزوّد على شاشة الدخول أو يختفي. لا تُحفظ إلا أسماءُ المزوّدين. */
+  useEffect(() => {
+    if (!user || user.IsDemo || ((user as any).SeatActor && (user as any).SeatActor.kind !== "holder") || !linkedSignInHere()) return;
+    const back = takeIdentityOutcome();
+    if (back?.outcome === "signed-in" && back.provider) addLinkedProvider(back.provider);
+    let alive = true;
+    void fetchLinkedAccounts()
+      .then(data => { if (alive && data?.available && Array.isArray(data.links)) syncLinkedProviders(data.links); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [user?.SystemUserId]);
   /* «افتتاحية اليوم» (FR-DSH-036): تفضيلٌ على هذا الجهاز؛ تُطفأ من بطاقة الحساب أو من الافتتاحية نفسها. */
   const [openingOff, setOpeningOff] = useState(readOpeningOff);
   /* سمة مساحة العمل: «تلقائي» يتبع الجهاز (الافتراضي)، أو «فاتح»/«داكن» ثابتان على هذا الجهاز. */
@@ -2860,7 +2873,7 @@ export default function App() {
         {passkeysOpen ? <PasskeyManager onClose={() => setPasskeysOpen(false)} /> : null}
         {linkedOpen && user && !user.IsDemo ? <LinkedAccountsManager onClose={() => setLinkedOpen(false)} /> : null}
         {deletionOpen ? (
-          <AccountDeletion onClose={() => setDeletionOpen(false)} onDone={() => { setDeletionOpen(false); void logout(); }} />
+          <AccountDeletion onClose={() => setDeletionOpen(false)} onDone={() => { setDeletionOpen(false); clearLinkedProviders(); void logout(); }} />
         ) : null}
         {journeyOpen ? (
           <Suspense fallback={null}>

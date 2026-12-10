@@ -3,6 +3,7 @@ import { Link2 } from "lucide-react";
 import { CatalogFormDrawer, Notice } from "./ui";
 import { AppleMark, GoogleMark } from "./ProviderMarks";
 import { identityMessage, IDENTITY_SUCCESS, PROVIDER_NAME, type IdentityOutcome, type IdentityProvider } from "../utils/linkedSignIn";
+import { addLinkedProvider, removeLinkedProvider, syncLinkedProviders } from "../utils/linkedProvidersFlag";
 import { clearIdentityOutcome, fetchLinkedAccounts, IdentityError, linkedSignInHere, linkProvider, takeIdentityOutcome, unlinkProvider, type LinkedAccounts } from "../utils/linkedSignInClient";
 
 /**
@@ -32,7 +33,12 @@ export default function LinkedAccountsManager({ onClose }: { onClose: () => void
   });
 
   const load = useCallback(async () => {
-    try { setData(await fetchLinkedAccounts()); }
+    try {
+      const next = await fetchLinkedAccounts();
+      /* علامةُ الجهاز (أسماءُ المزوّدين فقط) تتبع ما في الحساب الآن: تُظهر زرَّ الدخول أو تخفيه. */
+      if (next.available) syncLinkedProviders(next.links);
+      setData(next);
+    }
     catch (error) { setMessage({ text: error instanceof IdentityError ? error.message : "تعذّر تحميل الحسابات المربوطة.", good: false }); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -44,6 +50,7 @@ export default function LinkedAccountsManager({ onClose }: { onClose: () => void
     setBusy(true); setMessage(null);
     try {
       const outcome = await linkProvider(provider, needPassword === provider ? password : undefined);
+      if (outcome === "linked" || outcome === "already-linked") addLinkedProvider(provider);
       if (outcome && outcome !== "cancelled") show(outcome, provider);
       if (outcome) { setPassword(""); setNeedPassword(null); await load(); }
     } catch (error) {
@@ -57,6 +64,7 @@ export default function LinkedAccountsManager({ onClose }: { onClose: () => void
     setBusy(true); setMessage(null);
     try {
       await unlinkProvider(provider);
+      removeLinkedProvider(provider);
       setConfirming(null);
       show("unlinked", provider);
       await load();
