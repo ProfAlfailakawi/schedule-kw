@@ -117,5 +117,8 @@ proposal.
 
 * The Apple Watch app ships inside the iPhone build: no separate record. The version page then asks for
   Apple Watch screenshots (required once a build with a watch app is attached).
-* The first signed archive registers the two new bundle IDs and their profiles through automatic signing
-  (`-allowProvisioningUpdates` with the API key).
+* Archiving (`-allowProvisioningUpdates` with the API key) signs both new targets with the team's wildcard
+  development profile, so it needs nothing registered first. The explicit App IDs
+  `com.dralfailakawi.schedule.watchkitapp` and `.watchkitapp.widgets` and their App Store profiles are
+  created by automatic signing at export/upload, the same way as the iPhone app's own extensions.
+* The watch build carries the iPhone app's version and build number (checked in the archive: 1.0.7 (9)).
