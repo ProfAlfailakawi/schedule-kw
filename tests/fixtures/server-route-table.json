@@ -571,7 +571,7 @@
    "path": "/api/auth/identity/providers",
    "name": "bound dispatch",
    "call": "f363819cf46a1752",
-   "site": "src/server/identityLinks.ts:492",
+   "site": "src/server/identityLinks.ts:493",
    "regexp": "/^\\/api\\/auth\\/identity\\/providers\\/?$/i",
    "end": true
   },
@@ -583,7 +583,7 @@
    "path": "/api/auth/identity/signin/start",
    "name": "bound dispatch",
    "call": "055eba4e354a55cd",
-   "site": "src/server/identityLinks.ts:497",
+   "site": "src/server/identityLinks.ts:498",
    "regexp": "/^\\/api\\/auth\\/identity\\/signin\\/start\\/?$/i",
    "end": true
   },
@@ -595,7 +595,7 @@
    "path": "/api/auth/identity/:provider/return",
    "name": "bound dispatch",
    "call": "9c513d95ad26df55",
-   "site": "src/server/identityLinks.ts:507",
+   "site": "src/server/identityLinks.ts:508",
    "regexp": "/^\\/api\\/auth\\/identity(?:\\/([^/]+?))\\/return\\/?$/i",
    "end": true
   },
@@ -607,7 +607,7 @@
    "path": "/app-handoff/done",
    "name": "bound dispatch",
    "call": "55c21488150545bc",
-   "site": "src/server/identityLinks.ts:514",
+   "site": "src/server/identityLinks.ts:515",
    "regexp": "/^\\/app-handoff\\/done\\/?$/i",
    "end": true
   },
@@ -619,7 +619,7 @@
    "path": "/api/auth/identity/return.js",
    "name": "bound dispatch",
    "call": "a008b982a81078e8",
-   "site": "src/server/identityLinks.ts:519",
+   "site": "src/server/identityLinks.ts:520",
    "regexp": "/^\\/api\\/auth\\/identity\\/return\\.js\\/?$/i",
    "end": true
   },
@@ -631,7 +631,7 @@
    "path": "/api/auth/identity/:provider/complete",
    "name": "bound dispatch",
    "call": "8275cb7d1706e3ec",
-   "site": "src/server/identityLinks.ts:523",
+   "site": "src/server/identityLinks.ts:524",
    "regexp": "/^\\/api\\/auth\\/identity(?:\\/([^/]+?))\\/complete\\/?$/i",
    "end": true
   },
@@ -643,7 +643,7 @@
    "path": "/api/auth/identity/links",
    "name": "bound dispatch",
    "call": "30618bad70b4cd5b",
-   "site": "src/server/identityLinks.ts:528",
+   "site": "src/server/identityLinks.ts:529",
    "regexp": "/^\\/api\\/auth\\/identity\\/links\\/?$/i",
    "end": true
   },
@@ -654,8 +654,8 @@
    ],
    "path": "/api/auth/identity/link/start",
    "name": "bound dispatch",
-   "call": "734da9644d0da1db",
-   "site": "src/server/identityLinks.ts:546",
+   "call": "4a3bea6ce2051a7d",
+   "site": "src/server/identityLinks.ts:547",
    "regexp": "/^\\/api\\/auth\\/identity\\/link\\/start\\/?$/i",
    "end": true
   },
@@ -667,7 +667,7 @@
    "path": "/api/auth/identity/link/confirm",
    "name": "bound dispatch",
    "call": "81e5b22a1cb85dd9",
-   "site": "src/server/identityLinks.ts:585",
+   "site": "src/server/identityLinks.ts:588",
    "regexp": "/^\\/api\\/auth\\/identity\\/link\\/confirm\\/?$/i",
    "end": true
   },
@@ -679,7 +679,7 @@
    "path": "/api/auth/identity/links/:provider",
    "name": "bound dispatch",
    "call": "d04caa22c57a78d2",
-   "site": "src/server/identityLinks.ts:601",
+   "site": "src/server/identityLinks.ts:604",
    "regexp": "/^\\/api\\/auth\\/identity\\/links(?:\\/([^/]+?))\\/?$/i",
    "end": true
   },

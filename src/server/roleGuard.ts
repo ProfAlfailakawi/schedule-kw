@@ -39,6 +39,9 @@ export const SESSION_WRITE_PATHS = new Set([
   "/schedules/pulse",
   // تنبيهاتُ الجوال (pushRoutes.ts): جهازُ صاحب الحساب وحده، لا بياناتُ الجدول.
   "/push/subscribe", "/push/subscribe-native", "/push/unsubscribe", "/push/test",
+  // تغييرُ كلمة سرّ الحساب نفسه: العميدُ والمرشدُ ومن أُنشئ بكلمةٍ أولى يغيّرها كغيره. المسارُ
+  // نفسه يتحقق من الكلمة الحالية أو الأولى (authRoutes.ts)، وعضوُ الفريق ممنوعٌ في seatsRoutes.
+  "/auth/change-password",
 ]);
 
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -48,10 +51,19 @@ const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
  * وربطُ حساب أبل أو قوقل وإلغاؤه والرجوعُ منهما (src/server/identityLinks.ts). العميدُ والمرشدُ والتسجيلُ يدخلون
  * كغيرهم، فيربطون ويسجّلون كغيرهم؛ وكلُّ مسارٍ منها يحكم بنفسه من يفعل ماذا (جلسةٌ طازجة، عضوُ فريق، تجريبي).
  */
-export const OWN_SIGN_IN_PREFIXES = ["/auth/identity/", "/passkeys/register/"] as const;
+export const OWN_SIGN_IN_ROUTES: ReadonlyArray<{ method: "POST" | "DELETE"; path: RegExp }> = [
+  { method: "POST", path: /^\/auth\/identity\/signin\/start$/ },
+  { method: "POST", path: /^\/auth\/identity\/(?:google|apple)\/complete$/ },
+  { method: "POST", path: /^\/auth\/identity\/link\/start$/ },
+  { method: "POST", path: /^\/auth\/identity\/link\/confirm$/ },
+  { method: "DELETE", path: /^\/auth\/identity\/links\/(?:google|apple)$/ },
+  { method: "POST", path: /^\/passkeys\/register\/options$/ },
+  { method: "POST", path: /^\/passkeys\/register\/verify$/ },
+  { method: "DELETE", path: /^\/passkeys\/[0-9a-f]{16}$/ }, // passkeyRef: أولُ 16 حرفاً من sha256
+];
 export function isOwnSignInWritePath(method: string, pathname: string): boolean {
-  if (OWN_SIGN_IN_PREFIXES.some(prefix => pathname.startsWith(prefix))) return true;
-  return method.toUpperCase() === "DELETE" && /^\/passkeys\/[^/]+$/.test(pathname);
+  const verb = method.toUpperCase();
+  return OWN_SIGN_IN_ROUTES.some(route => route.method === verb && route.path.test(pathname));
 }
 
 /** ما يكتبه المرشد من رصيده وحده (src/utils/advisorSeats.ts). */

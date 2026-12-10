@@ -1144,7 +1144,10 @@
       "actors": [
         "standard",
         "departmentHead",
-        "committeeChair"
+        "committeeChair",
+        "dean",
+        "registrarHead",
+        "advisor"
       ],
       "acceptance": [
         {
@@ -1158,14 +1161,21 @@
         {
           "ar": "تُركَّب البوابة بعد التعرّف على الهوية وقبل أي مسار بيانات.",
           "en": "The gate is mounted after identity resolution and before any data route."
+        },
+        {
+          "ar": "صفاتُ الاطّلاع (العميد، المسجّل العام، المرشد) تصل ‎POST /auth/change-password‎ ولا يردّها حارسُ الأدوار: تغييرٌ طوعيّ بالكلمة الحالية، والمُعلَّمُ بكلمةٍ أولى يختار كلمتَه في جلسته الأولى فتُرفع العلامة؛ وعضوُ الفريق ما زال ممنوعاً.",
+          "en": "Read-only roles (dean, university registrar, advisor) reach POST /auth/change-password and the role guard does not refuse it: a voluntary change with the current password, and an account flagged with a first password chooses its password in its first session and the flag is cleared; a seat team member is still refused."
         }
       ],
       "evidence": {
         "code": [
+          "server.ts",
           "src/server/accountPassword.ts",
-          "server.ts"
+          "src/server/roleGuard.ts"
         ],
         "tests": [
+          "tests/change-password-role-audit.ts",
+          "tests/identity-links-http-audit.ts",
           "tests/owner-approved-2026-10-29-audit.ts"
         ]
       }
@@ -3948,8 +3958,8 @@
         "en": "Linking and unlinking an Apple or Google account from the account"
       },
       "text": {
-        "ar": "يجب أن يتيح النظام لصاحب الحساب (لا لعضو الفريق ولا في البيئة التجريبية) من بطاقة الحساب «اربط حساب أبل» و«اربط حساب قوقل» وإلغاء الربط بخطوتي تأكيد، وأن يطلب الربطُ جلسةً عمرُها أقلّ من عشر دقائق أو كلمةَ السر (خمس محاولاتٍ خاطئة في الدقيقة لكل حساب، يُحفظ عدّادها في وثيقة حالة الحساب)، وألّا تُربط هويةٌ بأكثر من حساب، ولا أكثرُ من هويةٍ لكل مزوّد في الحساب الواحد، وأن يسقط الربطُ حيث تسقط البصمة: تغييرُ كلمة السر أو إعادةُ تعيينها، والإيقاف، والقفل، والحذف، وتسليمُ الكرسي، وضياعُ الهاتف، والاستعادة، وطلبُ حذف الحساب. وكلُّ ربطٍ وإلغاءٍ ورفضٍ سطرٌ في سجلّ العمليات.",
-        "en": "The system shall let the account owner (not a team member, and not in the demo environment) choose «Link Apple account» or «Link Google account» from the account card and unlink with a two-step confirmation; linking shall require a session younger than ten minutes or the password (five wrong tries per minute per account, counted in the account's state document); an identity shall be linked to at most one account and an account to at most one identity per provider; a link shall be dropped wherever passkeys are dropped: password change or reset, deactivation, lock, deletion, seat hand-over, lost phone, staff recovery and account-deletion request. Every link, unlink and refusal is an audit-log line."
+        "ar": "يجب أن يتيح النظام لصاحب الحساب (لا لعضو الفريق ولا في البيئة التجريبية) من بطاقة الحساب «اربط حساب أبل» و«اربط حساب قوقل» وإلغاء الربط بخطوتي تأكيد، وأن يطلب الربطُ جلسةً عمرُها أقلّ من عشر دقائق أو كلمةَ السر (خمس محاولاتٍ في الدقيقة لكل حساب، يُحفظ عدّادها في وثيقة حالة الحساب ويُفحص ويُحجز في معاملةٍ واحدة قبل التحقق من الكلمة، ويُمسح عند نجاحها)، وألّا تُربط هويةٌ بأكثر من حساب، ولا أكثرُ من هويةٍ لكل مزوّد في الحساب الواحد، وأن يسقط الربطُ حيث تسقط البصمة: تغييرُ كلمة السر أو إعادةُ تعيينها، والإيقاف، والقفل، والحذف، وتسليمُ الكرسي، وضياعُ الهاتف، والاستعادة، وطلبُ حذف الحساب. وكلُّ ربطٍ وإلغاءٍ ورفضٍ سطرٌ في سجلّ العمليات.",
+        "en": "The system shall let the account owner (not a team member, and not in the demo environment) choose «Link Apple account» or «Link Google account» from the account card and unlink with a two-step confirmation; linking shall require a session younger than ten minutes or the password (five tries per minute per account, counted in the account's state document, checked and reserved in one transaction before the password is verified, and cleared when it succeeds); an identity shall be linked to at most one account and an account to at most one identity per provider; a link shall be dropped wherever passkeys are dropped: password change or reset, deactivation, lock, deletion, seat hand-over, lost phone, staff recovery and account-deletion request. Every link, unlink and refusal is an audit-log line."
       },
       "priority": "should",
       "status": "implemented",
@@ -3965,12 +3975,16 @@
           "en": "An identity linked to another account yields linked-elsewhere; a second Google account for the same account yields provider-taken; no half link remains."
         },
         {
-          "ar": "صفاتُ الاطّلاع (العميد، المسجّل العام، المرشد…) تربط وتلغي كغيرها: حارسُ الأدوار يفتح ‎/auth/identity/‎ و‎/passkeys/register/‎ وحذفَ جهاز البصمة، ولا يفتح كتابةَ البيانات.",
-          "en": "Read-only roles (dean, university registrar, advisor…) link and unlink like anyone else: the role guard opens /auth/identity/, /passkeys/register/ and passkey-device removal, and does not open data writes."
+          "ar": "صفاتُ الاطّلاع (العميد، المسجّل العام، المرشد…) تربط وتلغي كغيرها: حارسُ الأدوار يفتح قائمةً حرفيةً بالفعل والمسار لثمانية مسارات (بدءُ الدخول وإكمالُه، بدءُ الربط وتأكيدُه وإلغاؤه، خياراتُ تسجيل البصمة وتحققُها، وحذفُ جهاز البصمة)، لا بادئةً، ولا يفتح كتابةَ البيانات.",
+          "en": "Read-only roles (dean, university registrar, advisor…) link and unlink like anyone else: the role guard opens an exact method-and-path list of eight routes (sign-in start and complete, link start, confirm and unlink, passkey registration options and verify, passkey-device removal), not a prefix, and does not open data writes."
         },
         {
           "ar": "وثيقةُ ربطٍ ساقطة للحساب نفسه بقيت بعد إسقاطٍ تُكتب من جديد بوقتٍ جديد ولا تمنع إعادة الربط.",
           "en": "A stale link document of the same account left after a revocation is rewritten with a new time and does not block relinking."
+        },
+        {
+          "ar": "اثنتا عشرة محاولةً متوازية بكلمةٍ خاطئة: خمسٌ تُفحص والباقي 429، والعدّادُ لا يتجاوز خمساً.",
+          "en": "Twelve parallel wrong-password attempts: five are checked and the rest get 429, and the counter does not exceed five."
         }
       ],
       "evidence": {
@@ -3996,8 +4010,8 @@
         "en": "Apple and Google interface: ID token without a client secret"
       },
       "text": {
-        "ar": "يجب أن يستعمل النظام OpenID Connect برمز الهوية في «#» العنوان (قوقل: id_token؛ أبل: code id_token بلا نطاقات)، فلا سرَّ عميلٍ ولا مفتاحَ خاصاً يُحفظ، وأن تقرأ صفحةٌ صغيرة في النطاق نفسه الرمزَ وترسله إلى الخادم، وأن يتحقق الخادم من التوقيع بمفاتيح المزوّد المعلنة (RS256 وحده) والمُصدِر والمستلم (معرّف العميل) وazp والصلاحية (أقصى عمرٍ 15 دقيقة) والـnonce، وأن تكون الحالةُ والـnonce لمرةٍ واحدة وعشر دقائق ومربوطتين بكوكي في المتصفح الذي بدأ. ولا يُحفظ أيُّ رمزٍ من المزوّد؛ تُحفظ بصمةُ sha256 للمعرّف وحدها. وفي تطبيق آيفون تجري الخطوةُ في ورقة النظام (ASWebAuthenticationSession) وتنتهي على عنوان https في نطاقنا (‎/app-handoff/done‎) لا على مخططٍ مخصّص، على iOS 17.4 فأحدث وحدها.",
-        "en": "The system shall use OpenID Connect with the ID token in the URL fragment (Google: id_token; Apple: code id_token with no scopes), so no client secret or private key is stored; a small same-origin page shall read the token and send it to the server, which shall verify the signature against the provider's published keys (RS256 only), the issuer, the audience (the client ID), azp, validity (maximum age 15 minutes) and the nonce; state and nonce shall be single-use, ten-minute values bound to the starting browser by a cookie. No provider token is stored; only a sha256 fingerprint of the subject is kept. In the iPhone app the step runs in the system sheet (ASWebAuthenticationSession) and ends on an https URL of our own domain (/app-handoff/done), not a custom scheme, on iOS 17.4 and later only."
+        "ar": "يجب أن يستعمل النظام OpenID Connect برمز الهوية في «#» العنوان (قوقل: id_token؛ أبل: code id_token بلا نطاقات)، فلا سرَّ عميلٍ ولا مفتاحَ خاصاً يُحفظ، وأن تقرأ صفحةٌ صغيرة في النطاق نفسه الرمزَ وترسله إلى الخادم، وأن يتحقق الخادم من التوقيع بمفاتيح المزوّد المعلنة (RS256 وحده) والمُصدِر والمستلم (معرّف العميل) وazp والصلاحية (أقصى عمرٍ 15 دقيقة) والـnonce، وأن تكون الحالةُ والـnonce لمرةٍ واحدة وعشر دقائق ومربوطتين بكوكي في المتصفح الذي بدأ. ولا يُحفظ أيُّ رمزٍ من المزوّد؛ تُحفظ بصمةُ sha256 للمعرّف وحدها. وفي تطبيق آيفون تجري الخطوةُ في ورقة النظام (ASWebAuthenticationSession) وتنتهي على عنوان https في نطاقنا (‎/app-handoff/done‎) والنتيجةُ في «#» (‎#code=‎ أو ‎#error=‎) فلا يصل الرمزُ خادماً ولا سجلَّ وصول، لا على مخططٍ مخصّص، على iOS 17.4 فأحدث وحدها.",
+        "en": "The system shall use OpenID Connect with the ID token in the URL fragment (Google: id_token; Apple: code id_token with no scopes), so no client secret or private key is stored; a small same-origin page shall read the token and send it to the server, which shall verify the signature against the provider's published keys (RS256 only), the issuer, the audience (the client ID), azp, validity (maximum age 15 minutes) and the nonce; state and nonce shall be single-use, ten-minute values bound to the starting browser by a cookie. No provider token is stored; only a sha256 fingerprint of the subject is kept. In the iPhone app the step runs in the system sheet (ASWebAuthenticationSession) and ends on an https URL of our own domain (/app-handoff/done) with the result in the fragment (#code= or #error=), so the code never reaches a server or an access log, not a custom scheme, on iOS 17.4 and later only."
       },
       "rationale": {
         "ar": "مخططٌ مخصّص يمكن لأيّ تطبيقٍ أن يدّعيه؛ وعنوانُ https في نطاقنا لا يلتقطه إلا تطبيقنا.",
@@ -4016,14 +4030,19 @@
         {
           "ar": "حالةٌ مُعادة أو من متصفحٍ لم يبدأ ← expired؛ ونتيجةُ ورقة التطبيق لا تذهب إلى ‎schedulekw://‎ أبداً.",
           "en": "A replayed state or one from a browser that did not start yields expired; the app sheet result never goes to schedulekw://."
+        },
+        {
+          "ar": "نتيجةُ ورقة التطبيق في «#» لا في الاستعلام، والتطبيقُ يقرأ الـfragment وحده من عنوان https.",
+          "en": "The app sheet result is in the fragment, not the query, and the app reads only the fragment of the https callback."
         }
       ],
       "evidence": {
         "code": [
-          "src/server/identityLinks.ts",
+          "apple/ios/App/App/AppHandoff.swift",
+          "apple/ios/App/App/AppHandoffLogic.swift",
           "src/server/appHandoff.ts",
-          "src/utils/nativeApp.ts",
-          "apple/ios/App/App/AppHandoff.swift"
+          "src/server/identityLinks.ts",
+          "src/utils/nativeApp.ts"
         ],
         "tests": [
           "tests/identity-links-audit.ts"

@@ -48,6 +48,19 @@ enum AppHandoffLogic {
         return true
     }
 
+    /// The identity sheet's https callback carries its result in the fragment (`/app-handoff/done#code=…`),
+    /// so the one-time code never reaches a server or an access log; only the fragment is read there.
+    /// The older custom-scheme hand-off keeps its query string.
+    static func callbackItems(_ url: URL) -> [URLQueryItem]? {
+        if isIdentityCallback(url) {
+            guard let fragment = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedFragment, !fragment.isEmpty else { return nil }
+            var c = URLComponents()
+            c.percentEncodedQuery = fragment
+            return c.queryItems
+        }
+        return URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+    }
+
     /// error=… wins over code=… if both are present; no usable parameter is a failure.
     static func outcome(callbackURL: URL?, error: Error?) -> Outcome {
         if let error {
@@ -56,8 +69,7 @@ enum AppHandoffLogic {
             }
             return .error("failed")
         }
-        guard let url = callbackURL,
-              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else {
+        guard let url = callbackURL, let items = callbackItems(url) else {
             return .error("failed")
         }
         if let err = items.first(where: { $0.name == "error" })?.value, !err.isEmpty { return .error(err) }
