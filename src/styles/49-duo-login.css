@@ -100,3 +100,10 @@
   html[data-device="duo"] .apex-login .apex-login-access{grid-column:2!important;grid-row:1!important;max-inline-size:none!important}
   html[data-device="duo"] .apex-login .apex-login-principles{display:none!important}
 }
+
+/* iPhone Duo مطويّاً (الشاشة الخارجية ≈466×678): كانت العلامة تبدأ على بُعد ≈10pt من الحافة العليا
+   فتُقصّ عند زاوية الشاشة المستديرة. تنزل الآن تحت الحافة بمسافة كافية؛ البطاقة تبقى داخل الشاشة
+   (تحتها ≈80pt فارغة). */
+@media screen and (orientation:portrait) and (max-width:560px){
+  html[data-device="duo"] .apex-login{padding-top:max(28px,calc(env(safe-area-inset-top) + 14px))!important}
+}

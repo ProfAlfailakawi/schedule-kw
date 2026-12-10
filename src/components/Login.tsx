@@ -18,6 +18,7 @@ import { parseInvitationHash } from "../utils/invitationLink";
 import PasskeyEntry, { endPasskeyAuto } from "./PasskeyEntry";
 import { passkeyDeviceRemembered } from "../utils/passkeys";
 import { isInvitationHash } from "../utils/invitationLink";
+import { isNativeApp, isStandalonePwa } from "../utils/nativeApp";
 interface LoginProps {
   onLoginSuccess: (data: {
     user: any;
@@ -25,6 +26,16 @@ interface LoginProps {
     scopes: any[];
   }) => void;
 }
+/** The username field takes the focus on launch only where a keyboard does not then cover the page: never inside the
+ * app or a home-screen app (iPhone, the closed iPhone Duo raised the keyboard over half the screen at launch), and not
+ * in a short window. A desktop browser keeps the focus, as before. */
+function autoFocusUsername(): boolean {
+  if (typeof window === "undefined") return false;
+  if (isNativeApp() || isStandalonePwa()) return false;
+  if (document.documentElement.hasAttribute("data-native-shell")) return false;
+  return window.innerHeight >= 700 && !window.matchMedia?.("(pointer: coarse)").matches;
+}
+
 export default function Login({ onLoginSuccess }: LoginProps) {
   /* دخولٌ بغير البصمة («تجربة النظام» أو كلمة السر): لا تبقى نافذتُها ولا تعود وحدها حتى خروجٍ صريح. */
   const signedIn = (data: Parameters<LoginProps["onLoginSuccess"]>[0]) => { endPasskeyAuto(); onLoginSuccess(data); };
@@ -278,7 +289,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
           <form className="apex-login-form" onSubmit={submit}>
             <Field label="اسم المستخدم" required>
               <input
-                autoFocus
+                autoFocus={autoFocusUsername()}
                 autoComplete="username"
                 value={username}
                 onChange={(e) => updateUsername(e.target.value)}
