@@ -642,8 +642,8 @@
    ],
    "path": "/api/dashboard",
    "name": "bound dispatch",
-   "call": "c19c79dff86e65f5",
-   "site": "src/server/routes/dashboardRoutes.ts:52",
+   "call": "0e42ad033bae73ef",
+   "site": "src/server/routes/dashboardRoutes.ts:53",
    "regexp": "/^\\/api\\/dashboard\\/?$/i",
    "end": true
   },
@@ -655,7 +655,7 @@
    "path": "/api/journey",
    "name": "bound dispatch",
    "call": "b1408c0c60980943",
-   "site": "src/server/routes/dashboardRoutes.ts:294",
+   "site": "src/server/routes/dashboardRoutes.ts:318",
    "regexp": "/^\\/api\\/journey\\/?$/i",
    "end": true
   },
@@ -667,7 +667,7 @@
    "path": "/api/search",
    "name": "bound dispatch",
    "call": "4761049eb1ac86f9",
-   "site": "src/server/routes/dashboardRoutes.ts:342",
+   "site": "src/server/routes/dashboardRoutes.ts:366",
    "regexp": "/^\\/api\\/search\\/?$/i",
    "end": true
   },
@@ -679,7 +679,7 @@
    "path": "/api/search/natural",
    "name": "bound dispatch",
    "call": "d512ab2fb1567d66",
-   "site": "src/server/routes/dashboardRoutes.ts:392",
+   "site": "src/server/routes/dashboardRoutes.ts:416",
    "regexp": "/^\\/api\\/search\\/natural\\/?$/i",
    "end": true
   },

@@ -199,3 +199,98 @@ export function skySentence(rows: readonly SkyRow[]): string {
   // القاعات التي يراها القارئ هي قاعات نطاقه (FR-DSH-024)، فلا يُطمأن إلى ما وراءه.
   return `${head} · لا تعارض في قاعات نطاقك`;
 }
+
+// ── سماء اليوم خارج النهار: الليل بعد الثامنة مساءً، وما قبل الفجر حتى الثامنة صباحاً ──────────────────────
+/**
+ * الشريط يرسم ساعات 08:00–20:00، وكانت سماؤه تنطفئ خارجهما: بعد الثامنة مساءً لا قمر ولا نجوم ولا ما يقول إن اليوم
+ * انتهى، وقبل الثامنة صباحاً ألوانُ نهارٍ بلا شمس. فلليوم ثلاثة أوجه بدقيقة الكويت (0..1439):
+ *  - «predawn» 00:00–07:59: الليل يرقّ نحو الفجر، والسطر يقود إلى أول محاضرة اليوم؛
+ *  - «day»     08:00–19:59: الشريط كما كان (الشمس ثم الهلال في دقيقتهما)؛
+ *  - «night»   20:00–23:59: اليوم انتهى، والسطر يقول أول محاضرة غداً أو «لا محاضرات غداً».
+ */
+export type SkyFace = "predawn" | "day" | "night";
+
+export function skyFace(minute: number): SkyFace {
+  const m = ((Math.floor(Number(minute) || 0) % 1440) + 1440) % 1440;
+  return m < SKY_FROM * 60 ? "predawn" : m < SKY_TO * 60 ? "day" : "night";
+}
+
+/**
+ * دقيقةُ الكويت ووجهُ السماء الآن، أياً كانت منطقة الجهاز: صفوف «اليوم» يومُ الكويت (dashboardRoutes)،
+ * فجهازٌ مضبوطٌ على UTC يقرأ الثامنة مساءً في الكويت 17:00 ولا يجوز أن يرسم نهاراً.
+ */
+export function skyClock(at: Date = new Date()): { minute: number; day: string; weekday: number; face: SkyFace } {
+  const now = kuwaitNow(at);
+  return { minute: now.minute, day: now.day, weekday: now.weekday, face: skyFace(now.minute) };
+}
+
+/** كم قبل شروق الكويت يبدأ وهجُ الفجر (دقائق). */
+const DAWN_LEAD = 120;
+
+/** وهجُ الفجر 0..1 عند حافّة الثامنة صباحاً: صفرٌ إلا قبل الثامنة، يبدأ قبل الشروق الحقيقي بساعتين ويكتمل عنده. */
+export function skyDawn(minute: number, sun: SkySun = SKY_DEFAULT_SUN): number {
+  if (skyFace(minute) !== "predawn") return 0;
+  const k = (minute - (sun.sunrise - DAWN_LEAD)) / DAWN_LEAD;
+  return Math.round(Math.min(1, Math.max(0, k)) * 1000) / 1000;
+}
+
+/**
+ * القمرُ أو الشمس خارج النهار وموضعه: x نسبةٌ مئوية من حافّة الثامنة صباحاً (اليمين)، وy ارتفاعٌ 0..1 على قوس الشمس.
+ * الليل: هلالٌ عالٍ قرب حافّة الثامنة مساءً. قبل الثامنة صباحاً: هلالٌ يميل للغروب ما لم تشرق الشمس، ثم شمسٌ تطلع
+ * عند حافّة الثامنة على ارتفاعها الحقيقي، فتتّصل بشمس النهار عند 08:00. النهار (null): الشمس في دقيقتها كما كانت.
+ */
+export function skyAfterHoursOrb(minute: number, sun: SkySun = SKY_DEFAULT_SUN): { kind: "sun" | "moon"; x: number; y: number } | null {
+  const face = skyFace(minute);
+  if (face === "day") return null;
+  if (face === "night") return { kind: "moon", x: 90, y: 0 };
+  if (skyIsNight(minute, sun)) return { kind: "moon", x: 92, y: 0 };
+  return { kind: "sun", x: 3, y: Math.round(skySunHeight(minute, sun) * 1000) / 1000 };
+}
+
+/** محاضرةٌ كما يحتاجها سطر السماء: وقتها واسم مقررها (أو رمزه). */
+export interface SkyLecture extends SkyRow { courseName?: string | null; courseCode?: string | null }
+/** الغد كما يعيده /api/dashboard: أول محاضرةٍ في يوم الكويت التالي من نطاق القارئ، أو null (لا محاضرات، أو الجمعة والسبت). */
+export interface SkyTomorrow { first: SkyLecture | null }
+
+const clockText = (minutes: number) => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+const lectureText = (row: SkyLecture) => {
+  const name = String(row.courseName || row.courseCode || "").trim();
+  const clock = clockText(minutesOf(row.startTime));
+  return name ? `${clock} — ${name}` : clock;
+};
+
+/**
+ * سطرُ السماء خارج النهار (نصٌّ حقيقي فوق الشريط، بأرقامٍ لاتينية كبقية الواجهة):
+ *  - الليل: «انتهى اليوم · أول محاضرة غداً 08:00 — مبادئ الإحصاء»، أو «انتهى اليوم · لا محاضرات غداً».
+ *    يومٌ بلا محاضرات يبدأ بـ«لا محاضرات اليوم»، وعطلة الأسبوع بـ«اليوم عطلة». وإن بقيت محاضرةٌ بعد الثامنة
+ *    (دوامٌ شاملٌ أطول) لا يُقال «انتهى اليوم» بل «آخر محاضرة تنتهي 21:15». وبلا خبرٍ عن الغد (tomorrow غائب) لا يُدّعى شيء عنه.
+ *  - قبل الفجر: «أول محاضرة اليوم 08:00 — مبادئ الإحصاء»، أو «لا محاضرات اليوم»، أو «اليوم عطلة».
+ *  - النهار: سطرٌ فارغ (skySentence هي جملة النهار).
+ */
+export function skyAfterHours(
+  face: SkyFace, minute: number, today: readonly SkyLecture[],
+  context: { weekend?: boolean; tomorrow?: SkyTomorrow | null } = {},
+): string {
+  if (face === "day") return "";
+  const rows = [...today].sort((a, b) => minutesOf(a.startTime) - minutesOf(b.startTime));
+  if (face === "predawn") {
+    if (context.weekend) return "اليوم عطلة";
+    return rows.length ? `أول محاضرة اليوم ${lectureText(rows[0])}` : "لا محاضرات اليوم";
+  }
+  const lastEnd = rows.reduce((last, row) => Math.max(last, minutesOf(row.endTime)), -1);
+  const head = context.weekend ? "اليوم عطلة"
+    : !rows.length ? "لا محاضرات اليوم"
+    : lastEnd > minute ? `آخر محاضرة تنتهي ${clockText(lastEnd)}`
+    : "انتهى اليوم";
+  if (!context.tomorrow) return head;
+  const first = context.tomorrow.first;
+  return `${head} · ${first ? `أول محاضرة غداً ${lectureText(first)}` : "لا محاضرات غداً"}`;
+}
+
+/** ساعةُ أول محاضرة اليوم على الشريط (08..19)، أو null: مبناها أولُ ما يضيء قبل الفجر. */
+export function skyFirstHour(today: readonly SkyRow[]): number | null {
+  if (!today.length) return null;
+  const start = Math.min(...today.map(row => minutesOf(row.startTime)));
+  const hour = Math.floor(start / 60);
+  return hour >= SKY_FROM && hour < SKY_TO ? hour : null;
+}

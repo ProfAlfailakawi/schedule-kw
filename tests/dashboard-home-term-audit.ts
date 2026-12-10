@@ -6,7 +6,7 @@
  *
  *  H1–H8  القاعدة وحدها (src/utils/homeTerm.ts) على فصولٍ مصنوعة.
  *  S1–S10 الأسلاك: الخادم واللوحة والقراءتان الثقيلتان والإنذار المبكر.
- *  L1–L6  حيّاً على الخادم التجريبي: فصلٌ صيفيٌّ جديد قيد الإعداد، والعميد.
+ *  L1–L7  حيّاً على الخادم التجريبي: فصلٌ صيفيٌّ جديد قيد الإعداد، والعميد، والغد لسماء الليل.
  */
 import fs from "node:fs";
 import { chooseHomeTerm, homeTermCandidates, upcomingHomeTerm } from "../src/utils/homeTerm";
@@ -113,6 +113,15 @@ try {
   }
   const admin = (await call("/api/dashboard")).json;
   check(admin?.home && admin.latestTermId !== summerId && admin.workspace.activeSchedules > 0, "L1 الإدارة: البيت على الجاري لا على الصيفي الفارغ", admin?.home);
+  /* سماء الليل: «الغد» يومُ الكويت التالي — الجمعة والسبت بلا محاضرات، وإلا أولُ محاضرةٍ فيه (مقررٌ ووقت) أو لا شيء. */
+  {
+    const next = (new Date(Date.now() + 3 * 3600_000).getUTCDay() + 1) % 7;
+    const off = next === 5 || next === 6;
+    const t = admin?.tomorrow;
+    check(Boolean(t) && t.weekend === off && (t.count === 0) === (t.first === null) && (!off || t.count === 0)
+      && (!t.first || (/^\d{1,2}:\d{2}(?::\d{2})?$/.test(t.first.startTime) && "courseName" in t.first && !("instructorName" in t.first))),
+      `L7 الغدُ في /api/dashboard يومُ الكويت التالي (${off ? "عطلة" : `${t?.count} محاضرة، أولها ${t?.first?.startTime || "—"}`})`, t);
+  }
   const role = await call("/api/demo/role", { method: "POST", body: JSON.stringify({ role: "dean" }) });
   check(role.status === 200, "L2 صفةُ العميد");
   const dean = (await call("/api/dashboard")).json;

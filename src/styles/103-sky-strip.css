@@ -126,9 +126,81 @@
 @media (max-width:760px),screen and (min-width:721px) and (max-width:1000px) and (min-height:520px) and (max-height:960px) and (orientation:landscape){
   .visual-minimal.dashboard-page .sky-strip .daybar-track{height:84px;padding-inline:6px}
 }
+
+/* ── خارج النهار (data-face من Dashboard.tsx، بدقيقة الكويت) ─────────────────────────────────────────────
+   كانت السماء تنطفئ خارج 08:00–20:00: لا قمر ولا نجوم، وتبقى ألوانُ نهارٍ على يومٍ انتهى. الآن وجهان آخران من
+   درجات الشريط نفسها:
+   - الليل (20:00–23:59): زرقةٌ عميقة من --sky-night إلى --sky-eve عند الأفق، ونجومٌ خلف المباني، وهلالٌ قرب حافّة
+     الثامنة مساءً، ونوافذُ المباني مطفأة — انتهى اليوم، كما تنطفئ الأضواء في «ملخص اليوم».
+   - ما قبل الفجر (00:00–07:59): الليل نفسه يرقّ نحو وهجٍ دافئ عند حافّة الثامنة صباحاً (--dawn: صفرٌ ثم يكتمل عند
+     الشروق الحقيقي)، والنجوم تخبو قبله، ومبنى أول محاضرةٍ اليوم أولُ ما يضيء.
+   الطبقتان (.sky-stars و.sky-glow) خلف المباني: المسار سياقُ تراكبٍ معزول، فطبقةُ -1 تقع فوق خلفيته وتحت الأعمدة. */
+.dashboard-page .sky-strip{
+  --sky-midnight:#2c325e;--sky-star:rgb(255 255 255 / .92);--sky-star-dim:rgb(226 230 255 / .62);
+  --sky-glow:#f6c9a0;--sky-glow-2:#e8b298;--sky-window-off:rgb(255 223 160 / .16);
+}
+:root[data-theme="dark"] .dashboard-page .sky-strip{
+  --sky-midnight:#04060e;--sky-star:rgb(255 255 255 / .86);--sky-star-dim:rgb(214 220 255 / .5);
+  --sky-glow:#8a5533;--sky-glow-2:#5a3427;--sky-window-off:rgb(255 214 140 / .12);
+}
+.visual-minimal.dashboard-page .sky-strip:is([data-face="night"],[data-face="predawn"]) .daybar-track{
+  isolation:isolate;
+  background:linear-gradient(180deg,var(--sky-midnight) 0%,var(--sky-night) 58%,color-mix(in srgb,var(--sky-night) 55%,var(--sky-eve)) 100%);
+}
+.visual-minimal.dashboard-page .sky-strip:is([data-face="night"],[data-face="predawn"]) .daybar-hour:not(.empty)>i{
+  background:
+    radial-gradient(circle at 50% 50%,var(--sky-window-off) 1.5px,transparent 2px) 0 5px/7px 8px,
+    linear-gradient(180deg,var(--sky-roof),var(--sky-body) 30%);
+}
+/* قبل الفجر: مبنى أول محاضرةٍ اليوم يضيء أولاً، بنحاسيّة «الآن» نفسها وأخفت منها. */
+.visual-minimal.dashboard-page .sky-strip[data-face="predawn"] .daybar-hour.is-first>i{
+  background:
+    radial-gradient(circle at 50% 50%,#ffd98f 1.6px,transparent 2.1px) 0 5px/7px 8px,
+    linear-gradient(180deg,color-mix(in srgb,var(--brass) 55%,var(--sky-roof)),color-mix(in srgb,var(--brass) 30%,var(--sky-body)) 30%);
+  box-shadow:0 0 14px 1px color-mix(in srgb,var(--brass) 34%,transparent);
+}
+.dashboard-page .sky-stars,.dashboard-page .sky-glow{position:absolute;z-index:-1;pointer-events:none}
+.dashboard-page .sky-stars{
+  inset:0 0 30% 0;
+  background:
+    radial-gradient(1.3px 1.3px at 5% 24%,var(--sky-star),transparent 70%),
+    radial-gradient(1px 1px at 11% 62%,var(--sky-star-dim),transparent 70%),
+    radial-gradient(1.6px 1.6px at 18% 12%,var(--sky-star),transparent 70%),
+    radial-gradient(1px 1px at 25% 44%,var(--sky-star-dim),transparent 70%),
+    radial-gradient(1.2px 1.2px at 32% 22%,var(--sky-star),transparent 70%),
+    radial-gradient(1px 1px at 39% 70%,var(--sky-star-dim),transparent 70%),
+    radial-gradient(1.4px 1.4px at 46% 10%,var(--sky-star),transparent 70%),
+    radial-gradient(1px 1px at 53% 48%,var(--sky-star-dim),transparent 70%),
+    radial-gradient(1.2px 1.2px at 60% 26%,var(--sky-star),transparent 70%),
+    radial-gradient(1px 1px at 67% 6%,var(--sky-star-dim),transparent 70%),
+    radial-gradient(1.5px 1.5px at 74% 38%,var(--sky-star),transparent 70%),
+    radial-gradient(1px 1px at 81% 16%,var(--sky-star-dim),transparent 70%),
+    radial-gradient(1.2px 1.2px at 88% 54%,var(--sky-star),transparent 70%),
+    radial-gradient(1px 1px at 95% 20%,var(--sky-star-dim),transparent 70%),
+    radial-gradient(1px 1px at 2% 82%,var(--sky-star-dim),transparent 70%),
+    radial-gradient(1.1px 1.1px at 57% 86%,var(--sky-star-dim),transparent 70%);
+}
+/* قبل الفجر تخبو النجوم كلما اقترب الشروق، وتغيب أولاً عند حافّة الوهج (اليمين). */
+.dashboard-page .sky-strip[data-face="predawn"] .sky-stars{
+  opacity:calc(1 - var(--dawn,0) * .85);
+  -webkit-mask-image:linear-gradient(to right,#000 35%,transparent 92%);mask-image:linear-gradient(to right,#000 35%,transparent 92%);
+}
+.dashboard-page .sky-glow{
+  inset:0;opacity:var(--dawn,0);
+  background:
+    radial-gradient(62% 100% at 100% 100%,var(--sky-glow) 0%,color-mix(in srgb,var(--sky-glow-2) 70%,transparent) 40%,transparent 76%),
+    linear-gradient(to left,color-mix(in srgb,var(--sky-glow-2) 30%,transparent),transparent 50%);
+}
+/* الهلال: عالياً في الليل، ومائلاً للغروب قبل الفجر يشحب مع الوهج. */
+.dashboard-page .sky-strip[data-face="night"] .sky-sun.is-moon{bottom:56%}
+.dashboard-page .sky-strip[data-face="predawn"] .sky-sun.is-moon{bottom:32%;opacity:calc(1 - var(--dawn,0) * .55)}
+@media (prefers-reduced-motion:no-preference){
+  .dashboard-page .sky-strip[data-face="night"] .sky-stars{animation:sky-twinkle 5s ease-in-out infinite alternate}
+}
 @media print{
-  .visual-minimal.dashboard-page .sky-strip .daybar-track{background:none;border:1px solid #ccc}
-  .dashboard-page .sky-sun,.dashboard-page .sky-collision{display:none}
+  .visual-minimal.dashboard-page .sky-strip .daybar-track,
+  .visual-minimal.dashboard-page .sky-strip:is([data-face="night"],[data-face="predawn"]) .daybar-track{background:none;border:1px solid #ccc}
+  .dashboard-page .sky-sun,.dashboard-page .sky-collision,.dashboard-page .sky-stars,.dashboard-page .sky-glow{display:none}
 }
 
 /* ── رأس الرئيسية على الهاتف: سطرٌ للتحية، وسطرٌ لشارتين صغيرتين ─────────────────
