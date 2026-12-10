@@ -88,11 +88,14 @@ const { call, state, Repository } = h;
 const FP_A = "a".repeat(32), FP_B = "b".repeat(32);
 await h.put(h.mkProfile(FP_A, SECTION_A));
 await h.put(h.mkProfile(FP_B, SECTION_B));
-const secretsOf = [FP_A, FP_B, CIVIL, NAME, CODE_HASH, "CIPHER", "SALT", "سارة", "العتيبي", "345"];
+const secretsOf = [FP_A, FP_B, CIVIL, NAME, CODE_HASH, "CIPHER", "SALT", "سارة", "العتيبي"];
+/* آخرُ أرقام الرقم المدني («•••••••••345» في الملف): يُفحص رقماً قائماً بنفسه، لا جزءاً من رمزٍ عشوائي
+   (base64url) أو طابعِ وقتٍ أو عددٍ أطول — «…/share/aB345x…» صدفةٌ لا تسريب (CI 2026-12-10). */
+const CIVIL_TAIL = new RegExp(`(?<![0-9A-Za-z_-])${CIVIL.slice(-3)}(?![0-9A-Za-z_-])`);
 /* رسمُ QR (حقل svg) أرقامُ إحداثياتٍ عشوائية: سرٌّ قصير مثل «345» يقع فيه صدفةً فيُسقط الاختبار بلا تسريب (CI 2026-11-14).
    فيُستثنى الحقل وحده من الفحص؛ والرابطُ الذي يرمّزه يبقى مفحوصاً في حقل url. */
 const bare = (text: string) => text.replace(/"svg":"(?:[^"\\]|\\.)*"/g, '"svg":""');
-const leaks = (text: string) => secretsOf.filter(secret => bare(text).includes(secret));
+const leaks = (text: string) => [...secretsOf.filter(secret => bare(text).includes(secret)), ...(CIVIL_TAIL.test(bare(text)) ? [CIVIL.slice(-3)] : [])];
 const pathOf = (url: string) => new URL(url).pathname;
 try {
   check((await call("POST", "/api/public/me/share")).status === 401, "إنشاءُ الرابط يحتاج جلسة");
@@ -101,6 +104,9 @@ try {
   check(made.status === 200 && made.json.ok && made.json.url.includes("/me/share/") && made.json.svg.startsWith("<svg") && made.headers.get("cache-control") === "no-store", "إنشاءُ الرابط: رابطٌ ورمزُ QR ووقتُ الانتهاء، بلا تخزين");
   check(new Date(made.json.expiresAt).getTime() - state.clockMs === 24 * 3_600_000, "ينتهي بعد ٢٤ ساعة");
   check(leaks(made.text).length === 0, "الردُّ لا يحمل رقماً مدنياً ولا بصمةً ولا اسماً ولا رمزاً", leaks(made.text));
+  /* الفحصُ نفسه لا يلين: آخرُ الرقم المدني مقنَّعاً أو وحده يُلتقط، وداخلَ رمزٍ أو عددٍ أطول لا يُلتقط. */
+  check(["•••••••••345", '"civilMasked":"345"', "<b>345</b>", "رقم 345"].every(t => leaks(t).includes("345")) && ["/me/share/aB345xQ", "/share/ab-345", "1763634512345", "T09:00:00.345Z", "x345"].every(t => !leaks(t).includes("345")),
+    "فحصُ آخر الرقم المدني: يلتقط الرقمَ قائماً بنفسه لا جزءاً من رمزٍ عشوائي");
   const tokenA = made.json.url.split("/me/share/")[1];
   const profileA = (await Repository.getStudentProfile(FP_A))!;
   check(profileA.share!.hash === shareHash(tokenA.split(".")[1]) && !JSON.stringify(profileA).includes(tokenA.split(".")[1]), "على الملف البصمةُ وحدها لا الرمز");
