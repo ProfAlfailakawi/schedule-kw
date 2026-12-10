@@ -16,6 +16,7 @@ import ScheduleJourney from "./ScheduleJourney";
 import BrandMark from "./BrandMark";
 import { parseInvitationHash } from "../utils/invitationLink";
 import PasskeyEntry, { endPasskeyAuto } from "./PasskeyEntry";
+import LinkedSignIn from "./LinkedSignIn";
 import { passkeyDeviceRemembered } from "../utils/passkeys";
 import { isInvitationHash } from "../utils/invitationLink";
 interface LoginProps {
@@ -310,6 +311,8 @@ export default function Login({ onLoginSuccess }: LoginProps) {
           {recovery ? null : passkeyOnly
             ? <PasskeyEntry compact onSuccess={onLoginSuccess} onUsePassword={() => setPasskeyOnly(false)} onUnavailable={() => setPasskeyOnly(false)} />
             : <PasskeyEntry onSuccess={onLoginSuccess} />}
+          {/* «الدخول بحساب أبل/قوقل»: لحسابٍ رُبط من قبل وحده (src/server/identityLinks.ts). */}
+          {recovery ? null : <LinkedSignIn />}
           {recovery ? null : (
             <button type="button" className="demo-entry-link login-forgot-toggle" onClick={openRecovery} data-guide-ignore="يفتح استعادة كلمة السر بالرقم المدني">
               <KeyRound aria-hidden="true" /> نسيت كلمة السر؟

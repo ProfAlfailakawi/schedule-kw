@@ -105,6 +105,7 @@ import { noteActivity } from "./src/db/referenceCache";
 import { registerUsersRoutes } from "./src/server/routes/usersRoutes";
 import { registerSeatsRoutes, seatMemberGuard } from "./src/server/seatsRoutes";
 import { registerAppHandoffRoutes } from "./src/server/appHandoff";
+import { identityHandoffHooks } from "./src/server/identityLinks";
 import { registerSectionRequestsRoutes } from "./src/server/sectionRequestsRoutes";
 import { registerScheduleHoldsRoutes } from "./src/server/scheduleHoldsRoutes";
 import { registerActualDemandRoutes } from "./src/server/actualDemandRoutes";
@@ -486,7 +487,8 @@ registerNotificationsRoutes(app);
 registerAdminRoutes(app);
 registerUsersRoutes(app);
 registerSeatsRoutes(app);
-registerAppHandoffRoutes(app);
+/* ورقةُ التطبيق تبدأ أيضاً الدخولَ أو الربطَ بحساب أبل أو قوقل (src/server/identityLinks.ts). */
+registerAppHandoffRoutes(app, identityHandoffHooks);
 registerActivityTrailRoutes(app);
 /* حارسُ الزملاء: حجزٌ ليّن لدقيقتين يراه من يبني موعداً معك، ومقياسُ إدخال المواعيد (مجهول الهوية). */
 registerScheduleHoldsRoutes(app);

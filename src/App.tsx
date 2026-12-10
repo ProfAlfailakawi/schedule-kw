@@ -40,6 +40,7 @@ import {
   CircleHelp,
   UserX,
   Fingerprint,
+  Link2,
   Sunrise,
   Sun,
   Moon,
@@ -71,6 +72,8 @@ import { isInvitationHash } from "./utils/invitationLink";
 import ChangePassword from "./components/ChangePassword";
 import AccountDeletion from "./components/AccountDeletion";
 import PasskeyManager from "./components/PasskeyManager";
+import LinkedAccountsManager from "./components/LinkedAccountsManager";
+import { LINK_OUTCOMES, takeIdentityOutcome } from "./utils/linkedSignInClient";
 import PasskeyOffer from "./components/PasskeyOffer";
 import { suppressPasskeyAuto } from "./components/PasskeyEntry";
 import SeatDrawer from "./components/seats/SeatDrawer";
@@ -1180,6 +1183,8 @@ export default function App() {
   const [seatDrawerOpen, setSeatDrawerOpen] = useState(false);
   const [deletionOpen, setDeletionOpen] = useState(false);
   const [passkeysOpen, setPasskeysOpen] = useState(false);
+  /* عائدٌ من أبل أو قوقل بنتيجة ربط: تُفتح نافذةُ الحسابات المربوطة وتعرضها. */
+  const [linkedOpen, setLinkedOpen] = useState(() => LINK_OUTCOMES.includes(takeIdentityOutcome()?.outcome as any));
   /* «افتتاحية اليوم» (FR-DSH-036): تفضيلٌ على هذا الجهاز؛ تُطفأ من بطاقة الحساب أو من الافتتاحية نفسها. */
   const [openingOff, setOpeningOff] = useState(readOpeningOff);
   /* سمة مساحة العمل: «تلقائي» يتبع الجهاز (الافتراضي)، أو «فاتح»/«داكن» ثابتان على هذا الجهاز. */
@@ -2853,6 +2858,7 @@ export default function App() {
           <SeatDrawer onClose={() => setSeatDrawerOpen(false)} canManage={!seatActor || seatActor.kind === "holder"} trail={sessionRole.id !== "viceDean"} />
         ) : null}
         {passkeysOpen ? <PasskeyManager onClose={() => setPasskeysOpen(false)} /> : null}
+        {linkedOpen && user && !user.IsDemo ? <LinkedAccountsManager onClose={() => setLinkedOpen(false)} /> : null}
         {deletionOpen ? (
           <AccountDeletion onClose={() => setDeletionOpen(false)} onDone={() => { setDeletionOpen(false); void logout(); }} />
         ) : null}
@@ -2937,6 +2943,17 @@ export default function App() {
               >
                 <Fingerprint />
               </button>
+              {!user.IsDemo && !(user.SeatActor && user.SeatActor.kind !== "holder") ? (
+                <button
+                  type="button"
+                  onClick={() => setLinkedOpen(true)}
+                  title="الدخول بحساب أبل أو قوقل"
+                  aria-label="الدخول بحساب أبل أو قوقل"
+                  data-guide-ignore="يفتح ربط حساب أبل أو قوقل بحسابك؛ لا يغيّر شيئاً قبل أن تربط أو تلغي ربطاً"
+                >
+                  <Link2 />
+                </button>
+              ) : null}
               {!user.IsDemo && !user.IsRootAdmin ? (
                 <button
                   type="button"

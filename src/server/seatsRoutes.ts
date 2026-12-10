@@ -16,6 +16,7 @@
 import type { Express, NextFunction, Request, Response } from "express";
 import { randomBytes } from "crypto";
 import { countMemberPasskeys, countUserPasskeys, revokeMemberPasskeys, revokeSeatMembersPasskeys, revokeUserPasskeys } from "./passkeys";
+import { revokeUserIdentityLinks } from "./identityLinks";
 import { rateLimit } from "express-rate-limit";
 import { Repository } from "../db/repository";
 import { type AuthenticatedRequest, getCookies, isPowerUser, requireAuth, requirePermission, requirePowerAdmin, SERVER_IDLE_SESSION_MS, DEMO_SESSION_TTL_MS, authCache } from "./core/auth";
@@ -240,9 +241,10 @@ const firstPasswordState = (seat: any) => ({
  * الرئيس: memberId = null (جلساته وحده، ويبقى الأعضاء بروابطهم).
  */
 async function dropPasskeysAndSessions(seatId: number, memberId: string | null): Promise<number> {
+  /* الهاتفُ الضائع قد يحمل حسابَ أبل أو قوقل المربوط بالكرسي: يسقط الربطُ مع البصمة (src/server/identityLinks.ts). */
   await Repository.deleteSessionsForUser(seatId, memberId);
   authCache.clear();
-  const dropped = memberId ? await revokeMemberPasskeys(seatId, memberId) : await revokeUserPasskeys(seatId);
+  const dropped = memberId ? await revokeMemberPasskeys(seatId, memberId) : (await revokeUserIdentityLinks(seatId), await revokeUserPasskeys(seatId));
   await Repository.deleteSessionsForUser(seatId, memberId);
   authCache.clear();
   return dropped;
@@ -251,6 +253,7 @@ async function dropPasskeysAndSessions(seatId: number, memberId: string | null):
 async function resetSeatCredentials(seat: any, instructorId?: number) {
   const password = DEFAULT_FIRST_PASSWORD;
   /* الشاغلُ السابق لا تبقى له بصمةٌ على الكرسي (تُسقط قبل الكتابة وبلا ابتلاع للخطأ). */
+  await revokeUserIdentityLinks(Number(seat.SystemUserId));
   await revokeUserPasskeys(Number(seat.SystemUserId));
   await Repository.updateUser(Number(seat.SystemUserId), {
     ...firstPasswordFields(),
@@ -608,6 +611,7 @@ app.post("/api/seats/:id/password-reset", requirePowerAdmin, resetLimit, seatAdm
   const fields = temporaryPasswordFields(hash);
   const by = byName(req);
   /* في البيئة التجريبية لا دخولَ بكلمة ولا تغييرَ لها: تُعرض البطاقة، ولا تُقفل صفةٌ لا مخرج لها. */
+  await revokeUserIdentityLinks(Number(seat.SystemUserId));
   await revokeUserPasskeys(Number(seat.SystemUserId));
   if (!Repository.isDemoRequest()) await Repository.applyPasswordReset(Number(seat.SystemUserId), fields as any, passwordResetRecord(seat.SystemUserId, hash, fields.InitialPasswordExpiresAt, by), passwordResetId(seat.SystemUserId));
   await Repository.deleteOtherSessionsForUser(Number(seat.SystemUserId), undefined);

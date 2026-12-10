@@ -285,6 +285,8 @@ test:first-login-password
 test:passkeys
 test:passkeys-ui
 test:passkey-seat-revoke
+test:identity-links
+test:identity-links-ui
 test:colleague-guard-measure
 test:actual-demand
 test:actual-demand-supply
