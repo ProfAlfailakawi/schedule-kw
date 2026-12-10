@@ -22,6 +22,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Android App Links: same paths as apple-app-site-association, verified by
+                 https://schedule-kw.com/.well-known/assetlinks.json.
+                 The prefilled invitation (/#invite…) needs fragment matching (Android 15+ only),
+                 so it stays in the browser on Android. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="schedule-kw.com" />
+                <data android:pathPrefix="/k/" />
+                <data android:pathPrefix="/i/" />
+            </intent-filter>
+
         </activity>
 
         <provider

@@ -3813,8 +3813,8 @@
         "en": "Opening card and invitation links directly in the app"
       },
       "text": {
-        "ar": "يجب أن يُقدّم الموقع ملف ربط الروابط العامة ‎/.well-known/apple-app-site-association‎ (والملفَّ نفسه في الجذر ‎/apple-app-site-association‎، JSON بلا إعادة توجيه) لمسارات بطاقة العضو ‎/k/*‎ ودعوة الرئيس ‎/i/*‎ والدعوة المعبّأة فقط، وأن يعلن التطبيق نطاق الموقع، فإذا مُسح رمز البطاقة أو لُمس رابط الدعوة والتطبيق مثبّتٌ على الجهاز فُتح التطبيق وحُمّل المسارُ نفسه داخله بالتدفق ذاته الذي في Safari، وإلا بقي الرابط في Safari مع شارة التطبيق في صفحة البطاقة. ولا يعترض التطبيق أي مسار آخر.",
-        "en": "The system shall serve the Universal Links association file /.well-known/apple-app-site-association (and the same file at the root /apple-app-site-association; plain JSON, no redirect) for the member card path /k/*, the head invitation path /i/* and the prefilled invitation link only, and the app shall declare the site domain, so that when a card QR code is scanned or an invitation link is tapped on a device that has the app, the app opens and loads the same path inside its web view with the same flow as Safari; otherwise the link stays in Safari, with the app banner on the card page. The app shall not intercept any other path."
+        "ar": "يجب أن يُقدّم الموقع ملف ربط الروابط العامة ‎/.well-known/apple-app-site-association‎ (والملفَّ نفسه في الجذر ‎/apple-app-site-association‎، JSON بلا إعادة توجيه) لمسارات بطاقة العضو ‎/k/*‎ ودعوة الرئيس ‎/i/*‎ والدعوة المعبّأة فقط، وأن يعلن التطبيق نطاق الموقع، فإذا مُسح رمز البطاقة أو لُمس رابط الدعوة والتطبيق مثبّتٌ على الجهاز فُتح التطبيق وحُمّل المسارُ نفسه داخله بالتدفق ذاته الذي في Safari، وإلا بقي الرابط في Safari مع شارة التطبيق في صفحة البطاقة. ولا يعترض التطبيق أي مسار آخر. وكذلك يُقدّم الموقع ملف Android App Links ‎/.well-known/assetlinks.json‎ (JSON بلا إعادة توجيه) بحزمة تطبيق Android وبصمة شهادته، ويعلن تطبيقُ Android المسارين ‎/k/*‎ و‎/i/*‎ وحدهما بتحقّق تلقائي فيفتحهما داخله بالطريقة نفسها.",
+        "en": "The system shall serve the Universal Links association file /.well-known/apple-app-site-association (and the same file at the root /apple-app-site-association; plain JSON, no redirect) for the member card path /k/*, the head invitation path /i/* and the prefilled invitation link only, and the app shall declare the site domain, so that when a card QR code is scanned or an invitation link is tapped on a device that has the app, the app opens and loads the same path inside its web view with the same flow as Safari; otherwise the link stays in Safari, with the app banner on the card page. The app shall not intercept any other path. Likewise, the system shall serve the Android App Links file /.well-known/assetlinks.json (plain JSON, no redirect) with the Android app package and its certificate fingerprint, and the Android app shall declare only /k/* and /i/* with automatic verification, loading them inside the app the same way."
       },
       "rationale": {
         "ar": "من مسح بطاقته والتطبيق مثبّت لا ينبغي أن يُرمى إلى Safari ثم يُطلب منه الانتقال.",
@@ -3833,6 +3833,10 @@
         {
           "ar": "رابطٌ من نطاق آخر أو مسارٌ غير الثلاثة لا يُحمَّل داخل التطبيق.",
           "en": "A link from another host, or any path other than the three, is not loaded inside the app."
+        },
+        {
+          "ar": "‎/.well-known/assetlinks.json‎ يُقدَّم JSON بحالة 200 وفيه الحزمة kw.edu.schedule.app وبصمة SHA-256، وبيان Android يعلن ‎/k/‎ و‎/i/‎ فقط.",
+          "en": "/.well-known/assetlinks.json is served as JSON with status 200 and contains the package kw.edu.schedule.app and a SHA-256 fingerprint, and the Android manifest declares only /k/ and /i/."
         }
       ],
       "evidence": {
