@@ -88,19 +88,56 @@ const { call, state, Repository } = h;
 const FP_A = "a".repeat(32), FP_B = "b".repeat(32);
 await h.put(h.mkProfile(FP_A, SECTION_A));
 await h.put(h.mkProfile(FP_B, SECTION_B));
-const secretsOf = [FP_A, FP_B, CIVIL, NAME, CODE_HASH, "CIPHER", "SALT", "سارة", "العتيبي", "345"];
+const secretsOf = [FP_A, FP_B, CIVIL, NAME, CODE_HASH, "CIPHER", "SALT", "سارة", "العتيبي"];
 /* رسمُ QR (حقل svg) أرقامُ إحداثياتٍ عشوائية: سرٌّ قصير مثل «345» يقع فيه صدفةً فيُسقط الاختبار بلا تسريب (CI 2026-11-14).
    فيُستثنى الحقل وحده من الفحص؛ والرابطُ الذي يرمّزه يبقى مفحوصاً في حقل url. */
 const bare = (text: string) => text.replace(/"svg":"(?:[^"\\]|\\.)*"/g, '"svg":""');
-const leaks = (text: string) => secretsOf.filter(secret => bare(text).includes(secret));
+/* القيمُ العشوائية المعروفة تُزال قبل الفحص (CI 2026-12-10: رمزُ مشاركةٍ «…aB345x…» أسقطه بلا تسريب):
+   رموزُ المشاركة التي أصدرها الخادمُ في هذا الاختبار بأجزائها، ثم طوابعُ الوقت ISO وطوابعُ هذا الاختبار بالملّي ثانية
+   بأعيانها (ساعةُ الاختبار ووقتُ الانتهاء) — لا كلُّ عددٍ من ثلاثة عشر رقماً، فلا يختفي ‎1299010112345‎. */
+const knownRandom: string[] = [];
+const rememberToken = (url: string) => { const token = String(url).split("/me/share/")[1] || ""; for (const part of [token, ...token.split(".")]) if (part.length >= 8) knownRandom.push(part); };
+const knownTimes: number[] = [];
+const rememberTime = (value: unknown) => { const ms = typeof value === "number" ? value : Date.parse(String(value)); if (Number.isFinite(ms)) knownTimes.push(ms); };
+const withoutTokens = (text: string) => knownRandom.reduce((out, value) => out.split(value).join(" "), bare(text));
+const withoutTimes = (text: string) => [...knownTimes, state.clockMs]
+  .reduce((out, ms) => out.split(String(ms)).join(" "), text)
+  .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?/g, " ");
+/* الرقمُ المدني: كلُّ ذيلٍ منه من ثلاثة أرقام إلى اثني عشر (الرقمُ كلُّه) رقماً لا تحيط به أرقام (‎XXXXXXXXX345‎،
+   ‎***-***-345‎، ‎civil345‎، ‎12345‎…)، وكلُّ ذيلٍ مسبوقٍ بقناع (‎••••••••2345‎)؛ ثم الرقمُ كاملاً في النص بأرقامه وحدها
+   (‎299-010-112-345‎، ‎1299010112345‎) على نصٍّ أُزيلت منه الرموزُ وحدها، لا الأوقات. */
+const SUFFIXES = Array.from({ length: CIVIL.length - 2 }, (_, i) => CIVIL.slice(-(i + 3)));
+const SUFFIX_BARE = SUFFIXES.map(tail => new RegExp(`(?<![0-9])${tail}(?![0-9])`));
+const SUFFIX_MASKED = SUFFIXES.map(tail => new RegExp(`[•*xX#-]{2,}\\s*${tail}`));
+const civilDigitsIn = (text: string) => text.replace(/[^0-9]/g, "").includes(CIVIL);
+const leaks = (text: string) => {
+  const tokensOut = withoutTokens(text), clean = withoutTimes(tokensOut);
+  const tails = SUFFIXES.filter((_, i) => SUFFIX_BARE[i].test(clean) || SUFFIX_MASKED[i].test(clean));
+  return [
+    ...secretsOf.filter(secret => tokensOut.includes(secret)),
+    ...tails,
+    ...(civilDigitsIn(tokensOut) ? [`${CIVIL}:digits`] : []),
+  ];
+};
 const pathOf = (url: string) => new URL(url).pathname;
 try {
   check((await call("POST", "/api/public/me/share")).status === 401, "إنشاءُ الرابط يحتاج جلسة");
   state.clockMs = kw("2026-11-20", "09:00");
   const made = await call("POST", "/api/public/me/share", {}, FP_A);
+  rememberToken(made.json?.url); rememberTime(made.json?.expiresAt);
   check(made.status === 200 && made.json.ok && made.json.url.includes("/me/share/") && made.json.svg.startsWith("<svg") && made.headers.get("cache-control") === "no-store", "إنشاءُ الرابط: رابطٌ ورمزُ QR ووقتُ الانتهاء، بلا تخزين");
   check(new Date(made.json.expiresAt).getTime() - state.clockMs === 24 * 3_600_000, "ينتهي بعد ٢٤ ساعة");
   check(leaks(made.text).length === 0, "الردُّ لا يحمل رقماً مدنياً ولا بصمةً ولا اسماً ولا رمزاً", leaks(made.text));
+  /* الفحصُ نفسه لا يلين: كلُّ صيغةِ تسريبٍ للرقم المدني تُلتقط، والعشوائيُّ المعروف لا يُسقطه. */
+  const caught = ["•••••••••345", "••••••••2345", "•••••••12345", "12345", "1299010112345", "XXXXXXXXX345", "xxxxxxxxx345", "***-***-345", "###345", "-- 345", "290-010-101-345", "civil345", "civil-345", '"civilMasked":"345"', "<b>345</b>", "رقم 345", "‎345‎", "299010112345", "299-010-112-345", "2990 1011 2345", "299.010.112.345", "رقمه 299010112345."];
+  const missed = caught.filter(t => leaks(t).length === 0);
+  check(missed.length === 0, "فحصُ الرقم المدني يلتقط كلَّ صيغه: مقنَّعاً، ومفصولاً، وملصقاً بحروف، وكاملاً بفواصل", missed);
+  const knownBefore = knownRandom.length;
+  rememberToken(`https://x.test/me/share/aB345xQzR9kLmN0p.Qw345ErTy7uIoP3a`);
+  const noise = [`/me/share/aB345xQzR9kLmN0p.Qw345ErTy7uIoP3a`, "2026-11-21T09:00:00.345Z", "2026-11-21T09:00:00.345+03:00", "1763634512345", "3456", "2345678"];
+  const flagged = noise.filter(t => leaks(t).length > 0);
+  check(flagged.length === 0, "ولا يُسقطه رمزٌ أصدره الخادم ولا طابعُ وقتٍ ولا عددٌ أطول", flagged);
+  knownRandom.length = knownBefore;
   const tokenA = made.json.url.split("/me/share/")[1];
   const profileA = (await Repository.getStudentProfile(FP_A))!;
   check(profileA.share!.hash === shareHash(tokenA.split(".")[1]) && !JSON.stringify(profileA).includes(tokenA.split(".")[1]), "على الملف البصمةُ وحدها لا الرمز");
@@ -132,6 +169,7 @@ try {
 
   /* مُحدِّدٌ صحيح بسرٍّ مخلوط */
   const madeB = await call("POST", "/api/public/me/share", {}, FP_B);
+  rememberToken(madeB.json?.url); rememberTime(madeB.json?.expiresAt);
   const tokenB = madeB.json.url.split("/me/share/")[1];
   const pageB = await call("GET", pathOf(madeB.json.url));
   check(pageB.status === 200 && pageB.text.includes("قسم اللغة العربية") && !pageB.text.includes("قسم التربية الإسلامية") && !h.courseOf(SECTION_A).some(c => pageB.text.includes(c.CourseName as string)), "رمزُ طالبٍ آخر لا يُظهر إلا ملفَّ صاحبه");
