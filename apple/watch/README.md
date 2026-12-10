@@ -1,0 +1,127 @@
+# SCHEDULE on Apple Watch — the reference pattern
+
+A watchOS companion for the iPhone app: today's lectures as the iPhone app last read them, the running or
+next one first with a live countdown, the day as a timeline, the «تغييرات الجدول» mark, and complications
+plus a Smart Stack card. It has no sign-in and makes no network calls: the iPhone hands it the day.
+This folder is written to be copied to the other apps; the steps are at the end.
+
+## Files
+
+| Folder | Built into | What it holds |
+| --- | --- | --- |
+| `Shared/` | iPhone app, watch app, watch widgets, `NativeTests` | `WatchSnapshot.swift`: the snapshot, every rule about it (the next item, the countdown, the states, the timeline dates, relevance, the change ledger). `WatchText.swift`: the words, Arabic first, with English. Pure Foundation, unit tested. |
+| `Common/` | watch app, watch widgets | `WatchVault.swift` (the shared keychain item), `WatchStyle.swift` (brand colours, symbols, widget kinds, language helpers). |
+| `App/` | watch app (`ScheduleWatch`) | The SwiftUI app, `WatchReceiver.swift` (WatchConnectivity), `TodayView.swift`, the icon, `Info.plist`, entitlements, `ar`/`en` `InfoPlist.strings`. |
+| `Widgets/` | watch widget extension (`ScheduleWatchWidgets`) | Complications (circular, corner, inline, rectangular) and the «يومي» Smart Stack card. |
+| `../ios/App/App/WatchLink.swift` | iPhone app | Builds the snapshot from the stored reading and sends it. |
+
+Hooks in the iPhone app (one line each): `AppDelegate` activates `WatchLink` at launch; `Companion.store`
+calls `briefingStored`; `Companion.forget` (sign-out or another account) calls `signedOut`;
+`ShellModel.receive` passes the menu's «تغييرات الجدول» count with `changesBadge`.
+
+## Data flow (no App Group, no network on the watch)
+
+```
+page (signed in) ── /api/dashboard ──▶ Companion.store(briefing) ──▶ keychain (iPhone widgets, Live Activity)
+                                              │
+                                              ▼
+                                     WatchLink (iPhone)
+            snapshot = today's items (course, code, hall, start, end) + «تغييرات الجدول» count
+                       + what moved today; never the instructor, the account, a cookie or a token
+                                              │
+          updateApplicationContext ─ always (only the newest is ever delivered)
+          transferCurrentComplicationUserInfo ─ only when what the face shows now would change
+          reply to the watch's sendMessage ─ when the watch app opens (from the stored reading)
+                                              │
+                                              ▼
+                          WatchReceiver (watch) ── newest wins ──▶ WatchVault
+                     keychain item in `$(AppIdentifierPrefix)com.dralfailakawi.schedule.watch`
+                                              │
+                      ┌───────────────────────┴───────────────────────┐
+                      ▼                                               ▼
+              TodayView (the app)                         ScheduleWatchWidgets (complications,
+                                                          Smart Stack: reads the same item)
+```
+
+* Why the keychain: the watch app and its widget extension are two processes. Without an App Group the
+  only store both can read is a keychain access group listed in both entitlements. Groups under
+  `$(AppIdentifierPrefix)` are covered by the team prefix that every automatic profile carries, so nothing
+  is registered in the developer portal. The item is `AfterFirstUnlockThisDeviceOnly`: it never leaves the
+  watch and complications can refresh while it is locked. The iPhone app already shares its widget data
+  the same way (`ScheduleSharedKeychainGroup`).
+* Why not a widget-side network call: the watch has no session and must not get one. The iPhone sends a
+  reading it already showed the person.
+* Freshness: the snapshot is as fresh as the iPhone app's last reading. Within the day the watch moves on by
+  itself (the next lecture, the countdown); on a later day it says so («لم يصل جدول اليوم بعد») with the time
+  of the last update, until the iPhone app is opened.
+* Change marks: the iPhone compares each reading of the day with the one before (`WatchChangeLedger`). A
+  lecture whose hour or hall moved, or that appeared, is marked for the rest of the day; removed ones are
+  counted. With the menu's «تغييرات الجدول» count, this lights the chip on the watch.
+* Long days (an administrator sees the whole university): at most 60 items cross, chosen around the moment
+  of sending; the watch says when the rest of the day is only on the iPhone.
+
+## Targets (in `ios/App/App.xcodeproj`)
+
+| | Watch app | Watch widget extension |
+| --- | --- | --- |
+| Target | `ScheduleWatch` (`com.apple.product-type.application`) | `ScheduleWatchWidgets` (`com.apple.product-type.app-extension`) |
+| Bundle ID | `com.dralfailakawi.schedule.watchkitapp` | `com.dralfailakawi.schedule.watchkitapp.widgets` |
+| SDK / family | `SDKROOT = watchos`, `TARGETED_DEVICE_FAMILY = 4` | same |
+| Minimum | `WATCHOS_DEPLOYMENT_TARGET = 11.0` | same |
+| Embedded in | the iPhone app, phase «Embed Watch Content» → `$(CONTENTS_FOLDER_PATH)/Watch` | the watch app, «Embed Foundation Extensions» (PlugIns) |
+| Other | `SKIP_INSTALL = YES`; Info.plist: `WKApplication`, `WKCompanionAppBundleIdentifier`, `WKRunsIndependentlyOfCompanionApp = NO`, `WatchKeychainGroup` | `NSExtensionPointIdentifier = com.apple.widgetkit-extension`, `WatchKeychainGroup` |
+
+Both have their own `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` lines, set to the iPhone app's values.
+`MARKETING_VERSION` is bumped by hand, in all three targets (the iPhone app, the watch app and its widgets),
+because App Store Connect requires the same version. Build numbers are not bumped by hand: the export sets
+them for every target from App Store Connect (`manageAppVersionAndBuildNumber` in `ExportOptions.plist`).
+Signing is automatic with team `55V8UB9X3H`; WatchConnectivity needs no entitlement.
+
+watchOS 11 is the floor because it brings `TimelineProvider.relevance()` (Smart Stack suggestions);
+`containerBackground` and the rest need watchOS 10. On watchOS 26 the relevance uses
+`RelevantContext.date(interval:kind: .scheduled)`. `RelevanceConfiguration` (watchOS 26) is not used: it
+needs a configuration intent and gains nothing for a single schedule.
+
+## Icon
+
+The watch uses the iPhone app's own 1024 artwork, copied byte for byte (no redraw, no resize by hand):
+`App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`, one universal watchOS slot. The system masks it
+to a circle.
+
+## Copying the pattern to another app
+
+1. Copy `apple/watch/` and the test file `NativeTests/Tests/NativeCoreTests/WatchSnapshotTests.swift`
+   (plus the `WatchLogic` target and its `Sources/WatchLogic -> ../../watch/Shared` link) if the app has
+   `NativeTests`.
+2. Replace the per-app inputs:
+   * bundle IDs `<iOS bundle id>.watchkitapp` and `.watchkitapp.widgets`, `WKCompanionAppBundleIdentifier`,
+     and the keychain group `$(AppIdentifierPrefix)<iOS bundle id>.watch` (Info.plist `WatchKeychainGroup`
+     and both entitlements files);
+   * `WatchStyle`: the app's own brand tokens (the values its iPhone widgets use) and symbols;
+   * `WatchText`: its nouns and name (here "lectures", «محاضرات», `SCHEDULE`) and its time zone in the sample;
+   * the icon: its own `AppIcon-1024.png`, copied.
+3. Write the app's `WatchLink.swift`: map the reading its iPhone widgets already store onto `WatchItem`
+   (anything with a title, a code, a place, a start and an end) and call it from the same three places:
+   where the reading is stored, where the app forgets the account, and (if it has one) where a pending
+   count is read.
+4. Add the two targets to the Xcode project as listed above (or copy them from this project's
+   `project.pbxproj`, entries prefixed `A7C40B`, with fresh identifiers), the iPhone app's
+   «Embed Watch Content» phase and its dependency on the watch app.
+5. Check: `swift test` in `NativeTests`; build `ScheduleWatch` for `generic/platform=watchOS Simulator`;
+   archive the iPhone `App` scheme and look for `Products/Applications/App.app/Watch/ScheduleWatch.app`.
+
+Apps that are only a web view (no native reading stored on the iPhone) have nothing for `WatchLink` to send
+yet: they first need the iPhone app to keep a small reading of the page (the way this app's `Companion`
+does), or a token-safe endpoint the iPhone app can call with its own session. See the pull request for the
+proposal.
+
+## App Store Connect
+
+* The Apple Watch app ships inside the iPhone build: no separate record. The version page then asks for
+  Apple Watch screenshots (required once a build with a watch app is attached).
+* Archiving (`-allowProvisioningUpdates` with the API key) signs both new targets with the team's wildcard
+  development profile, so it needs nothing registered first. The explicit App IDs
+  `com.dralfailakawi.schedule.watchkitapp` and `.watchkitapp.widgets` and their App Store profiles are
+  created by automatic signing at export/upload, the same way as the iPhone app's own extensions.
+* In the archive the watch build carries the iPhone app's version and build number (1.0.7 (9)). On upload,
+  the export assigns the build number to every target.

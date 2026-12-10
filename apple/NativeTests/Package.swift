@@ -14,6 +14,8 @@ let package = Package(
         .target(name: "MacLogic", path: "Sources/MacLogic"),
         // What the app, its widgets and its intents share (the briefing, the widget's browsing, Siri's lines).
         .target(name: "SharedLogic", path: "Sources/Shared"),
-        .testTarget(name: "NativeCoreTests", dependencies: ["NativeKit", "ScheduleLogic", "MacLogic", "SharedLogic"], path: "Tests/NativeCoreTests"),
+        // What the iPhone hands the Apple Watch and what the watch makes of it (apple/watch/Shared).
+        .target(name: "WatchLogic", path: "Sources/WatchLogic"),
+        .testTarget(name: "NativeCoreTests", dependencies: ["NativeKit", "ScheduleLogic", "MacLogic", "SharedLogic", "WatchLogic"], path: "Tests/NativeCoreTests"),
     ]
 )

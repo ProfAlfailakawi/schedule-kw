@@ -11,6 +11,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         if #available(iOS 17.0, *) { try? Tips.configure() }
         // Override point for customization after application launch.
         ShellNotifications.registerCategories()
+        // The Apple Watch companion, at every launch: the app may have been started in the background only to answer it.
+        WatchLink.shared.activate()
         return true
     }
 
