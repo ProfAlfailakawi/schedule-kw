@@ -73,21 +73,44 @@ enum ShellScript {
       if (!MH || !MH.nativeShell) return;
       var root = document.documentElement;
       var STYLE = [
-        'html[data-native-shell] .mobile-bottom-dock{display:none!important}',
-        'html[data-native-shell] .sidebar-launcher{display:none!important}',
+        // `:not(#_)` outranks the page's own Duo layouts (some are `!important` with long selectors),
+        // which otherwise brought the web dock back on an opened iPhone Duo.
+        'html[data-native-shell] .mobile-bottom-dock:not(#_){display:none!important}',
+        'html[data-native-shell] .sidebar-launcher:not(#_){display:none!important}',
         'html[data-native-shell] .app-main{padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}',
-        'html[data-native-shell="stack"] .mobile-topbar{display:none!important}',
-        'html[data-native-shell="stack"] .notify-bell{visibility:hidden!important}',
-        'html[data-native-shell="stack"] .smart-guide-fab{visibility:hidden!important}',
+        'html[data-native-shell="stack"] .mobile-topbar:not(#_){display:none!important}',
+        'html[data-native-shell="stack"] .notify-bell:not(#_){visibility:hidden!important}',
+        'html[data-native-shell="stack"] .smart-guide-fab:not(#_){visibility:hidden!important}',
         // iPhone Duo closed: the rail's top capsule owns search, «؟» and the bell (html[data-duo-rail], TabsSide),
         // so the page drops its own copies: one control, one place. The web bell and guide stay in the DOM
         // (hidden, still clickable by the bridge) so the capsule keeps their unread count and hint dot.
         'html[data-duo-rail] .mobile-topbar button[aria-haspopup="dialog"]{display:none!important}',
-        'html[data-duo-rail] .notify-bell{visibility:hidden!important}',
-        'html[data-duo-rail] .smart-guide-fab{visibility:hidden!important}',
+        // The menu is the rail's «المزيد» tab; hidden, not removed, so the header title stays centred.
+        'html[data-duo-rail] .mobile-topbar button[aria-controls="app-sidebar"]{visibility:hidden!important}',
+        'html[data-duo-rail] .notify-bell:not(#_){visibility:hidden!important}',
+        'html[data-duo-rail] .smart-guide-fab:not(#_){visibility:hidden!important}',
         'html[data-native-shell="split"][data-split-sidebar] .mobile-topbar button[aria-haspopup="dialog"]{display:none!important}',
         'html[data-native-shell="split"] .sidebar:not(.open){display:none!important}',
-        'html[data-native-shell="split"] .app-main{margin-inline-start:0!important}'
+        'html[data-native-shell="split"] .app-main{margin-inline-start:0!important}',
+        // iPad and iPhone Duo open: the shell draws the header and its commands (sidebar toolbar or title bar).
+        // The web bell and «؟» stay in the DOM, still pressed by the native buttons and read for their badges.
+        'html[data-split-native] .mobile-topbar:not(#_){display:none!important}',
+        'html[data-split-native] .notify-bell:not(#_){visibility:hidden!important}',
+        'html[data-split-native] .smart-guide-fab:not(#_){visibility:hidden!important}',
+        // The room the page's two-pane layouts kept for that header closes up.
+        '@media screen and (orientation:landscape) and (min-width:860px) and (max-width:1000px) and (min-height:500px) and (max-height:760px){',
+        'html[data-split-native] #root .content-frame>:is(.content-stack,.changes-screen,.about-editorial):not(.schedule-page,.schedule-editor,.dashboard-page,[role="dialog"])>:is(:first-child:not(.sr-only),.sr-only+*):not(#_){margin-top:12px!important}',
+        'html[data-split-native] #root .content-stack.schedule-page>.page-heading:not(#_){margin-top:12px!important}',
+        'html[data-split-native] body:has(#root .content-frame>:is(.pr-page,.sm-page)) #root .content-frame:not(#_){padding-top:12px!important}',
+        '}',
+        // Without the header, the heading the Duo upright layout pinned beside the clock goes back into the page.
+        'html[data-split-native] #root .content-stack.schedule-page>.page-heading:not(#_){position:static!important;height:auto!important}',
+        // One title per page (ق10). Under a native title (pushed from «المزيد»), under the web header that already
+        // names it (iPhone tabs), or under the split title bar, the page's own large heading is read, not drawn.
+        'html[data-native-shell="stack"] .academic-console>h1.sr-only:not(#_),',
+        'html[data-split-native]:not([data-split-sidebar]) .academic-console>h1.sr-only:not(#_),',
+        'html[data-split-native]:not([data-split-sidebar]):has(.mobile-topbar .mobile-screen-title) .app-main .page-heading h1:not(#_){position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}',
+        '@media screen and (max-width:600px){html[data-native-shell="tabs"]:has(.mobile-topbar .mobile-screen-title) .academic-console>h1.sr-only:not(#_){position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}}'
       ].join('\n');
       function ensureStyle() {
         if (document.getElementById('native-shell-style')) return;

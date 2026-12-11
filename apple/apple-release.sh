@@ -13,6 +13,7 @@ PROJ=ios/App/App.xcodeproj
 OUT="$HERE/build"
 mkdir -p "$OUT"
 step=${1:-preflight}
+sh "$HERE/duo-check.sh"
 # Optional API key: source ~/.appstoreconnect/skygate.env (never committed).
 [ -f "$HOME/.appstoreconnect/skygate.env" ] && . "$HOME/.appstoreconnect/skygate.env"
 AUTH=()

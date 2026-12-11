@@ -750,10 +750,15 @@ struct TodayCard: View {
     let briefing: Briefing?
     var now: Date = Date()
     var compact = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let focus = briefing?.focus(at: now)
-        HStack(alignment: .center, spacing: 14) {
+        // Very large text: one column, the gauge or countdown under the words (rule ق17).
+        let layout = typeSize > .xxxLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
+        layout {
             VStack(alignment: .leading, spacing: 6) {
                 Label(focus == nil ? "اليوم" : (focus!.running ? "الجارية الآن" : "التالية"),
                       systemImage: focus?.running == true ? "dot.radiowaves.left.and.right" : "clock")
@@ -783,7 +788,7 @@ struct TodayCard: View {
                     }
                 }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let r = briefing?.readiness {
                 MiniGauge(value: r, conflicts: briefing?.conflicts ?? 0)
             } else if let focus, !focus.running, focus.lecture.start.timeIntervalSince(now) < 3 * 3600 {

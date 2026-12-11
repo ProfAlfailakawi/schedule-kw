@@ -90,6 +90,21 @@ final class ShellModel: ObservableObject {
         splitSidebarShown = on
         run(Self.splitSidebarScript(on))
     }
+    /// The split shell draws the page's title bar and commands itself (sidebar toolbar, or the title bar when the
+    /// sidebar is away): the page drops its own header, bell and «؟» (`html[data-split-native]`, ShellCore).
+    /// Set by the iPhone/iPad shell only: the Mac window keeps the page as it was.
+    private var splitNative = false
+    func setSplitNative(_ on: Bool) {
+        guard on != splitNative else { return }
+        splitNative = on
+        run(Self.splitNativeScript(on))
+    }
+    static func splitNativeScript(_ on: Bool) -> String {
+        on ? "document.documentElement.setAttribute('data-split-native','1')"
+           : "document.documentElement.removeAttribute('data-split-native')"
+    }
+    /// The sidebar is away: a native screen's own navigation bar offers the way back (nil while it is on screen).
+    @Published var showSidebar: (() -> Void)?
     static func splitSidebarScript(_ on: Bool) -> String {
         on ? "document.documentElement.setAttribute('data-split-sidebar','1')"
            : "document.documentElement.removeAttribute('data-split-sidebar')"
@@ -161,6 +176,7 @@ final class ShellModel: ObservableObject {
                 // A loaded page starts without the hook: give it again, under the same rule.
                 if duoRailActive { run(TabsSide.railScript(true)) }
                 if splitSidebarShown { run(Self.splitSidebarScript(true)) }
+                if splitNative { run(Self.splitNativeScript(true)) }
                 // A page load can change who the (same) session cookie belongs to: the demo's role switcher
                 // reloads the page. Ask the server again so the native screens never keep the previous role.
                 Task { @MainActor in
@@ -251,9 +267,13 @@ final class ShellModel: ObservableObject {
 
     // MARK: Native → web
 
-    func openDock(_ id: String) { run("window.__nativeShell && window.__nativeShell.dock(\(Self.quote(id)))") }
-    func openMenuItem(_ id: String) { run("window.__nativeShell && window.__nativeShell.menu(\(Self.quote(id)))") }
-    func openFullMenu() { run("window.__nativeShell && window.__nativeShell.fullMenu()") }
+    func openDock(_ id: String) { switchPage("window.__nativeShell && window.__nativeShell.dock(\(Self.quote(id)))") }
+    func openMenuItem(_ id: String) { switchPage("window.__nativeShell && window.__nativeShell.menu(\(Self.quote(id)))") }
+    func openFullMenu() { switchPage("window.__nativeShell && window.__nativeShell.fullMenu()") }
+    private func switchPage(_ js: String) {
+        run(js)
+        DuoTabLoading.shared.track(bridge.webView)
+    }
     /// Search and the bell are native sheets once the native session knows the person; until then (or on
     /// a cold start before the cookies are shared) the web's own overlays answer, exactly as before.
     func openSearch() { if nativeReady { nativeSheet = .search } else { openWebSearch() } }
@@ -512,6 +532,7 @@ struct ShellRoot: View {
             .environment(\.locale, Locale(identifier: "ar-u-nu-latn"))
         }
         .tint(Color("ShellAccent"))
+        .duoTypeCap()
         .environment(\.layoutDirection, .rightToLeft)
         .environment(\.locale, Locale(identifier: "ar-u-nu-latn"))
     }
@@ -637,6 +658,7 @@ struct TabContent: View {
         } else {
             WebSlot(placement: .tabs, stopsAtBottomBar: true, railed: true)
                 .modifier(WebSlotEdges(edges: [.top, .bottom]))
+                .duoTabLoading()
                 .modifier(WebTabRail { ScheduleRailButtons(model: model) })
         }
     }
@@ -710,6 +732,7 @@ struct MoreView: View {
                 } else {
                 WebSlot(placement: .stack, stopsAtBottomBar: true)
                     .ignoresSafeArea(edges: [.top, .bottom])
+                    .duoTabLoading()
                     .navigationTitle(model.label(for: id))
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
@@ -762,38 +785,11 @@ struct ShellRow: View {
     }
 }
 
-/// Brings the sidebar back when it has slid away. Glass, like the system chrome.
-struct SidebarButton: View {
-    let action: () -> Void
-    var body: some View {
-        Button(action: { selectionHaptic(); action() }) {
-            Image(systemName: "sidebar.right")
-                .font(.system(size: 18, weight: .semibold))
-                .frame(width: 48, height: 48)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(Color("ShellAccent"))
-        .modifier(GlassCircle())
-        .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
-        .accessibilityLabel("القائمة")
-        .accessibilityHint("يُظهر الشريط الجانبي بكل الصفحات")
-    }
-}
-
-private struct GlassCircle: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.interactive(), in: .circle)
-        } else {
-            content.background(.regularMaterial, in: Circle())
-        }
-    }
-}
-
 /// iPad, Mac and Duo open: a sidebar with every destination.
 struct SplitShell: View {
     @ObservedObject var model: ShellModel
     @State private var visibility: NavigationSplitViewVisibility = .all
+    @State private var nativeShowsWeb = false
     @State private var hingeSidebarWidth: CGFloat?
     @State private var width: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -825,11 +821,9 @@ struct SplitShell: View {
                 LiveToggleSection()
             }
             .navigationTitle("القرار الأكاديمي")
+            // While the sidebar is on screen it owns the page's commands (search, «؟», the bell).
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { model.openSearch() } label: { Image(systemName: "magnifyingglass") }
-                        .accessibilityLabel("بحث شامل")
-                }
+                ToolbarItemGroup(placement: .primaryAction) { ScheduleRailButtons(model: model) }
             }
             .navigationSplitViewColumnWidth(min: 240, ideal: hingeSidebarWidth ?? 300, max: max(360, hingeSidebarWidth ?? 0))
         } detail: {
@@ -838,16 +832,13 @@ struct SplitShell: View {
             splitDetail
                 .toolbar(.hidden, for: .navigationBar)
                 // The page has no menu of its own here, and the bar that would carry the
-                // system sidebar button is hidden: whenever the sidebar is away, this button
-                // brings it back, so every destination stays one tap away. Bottom centre, because
-                // the page keeps its own floating tool rail in the bottom corner (seen on the
-                // timetable page on an open iPhone Duo).
-                .overlay(alignment: .bottom) {
-                    if visibility == .detailOnly {
-                        SidebarButton { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { visibility = .all } }
-                            .padding(16)
-                            .transition(.scale.combined(with: .opacity))
-                    }
+                // system sidebar button is hidden: whenever the sidebar is away, this title bar
+                // (never anything floating over the page) brings it back and carries the commands.
+                // A native screen has its own navigation bar, which takes the button instead.
+                .duoMenuBar(shown: visibility == .detailOnly && !nativeScreenOnTop,
+                            title: model.label(for: model.sidebarActive ?? model.dockActive ?? ""),
+                            open: revealSidebar) {
+                    HStack(spacing: 8) { ScheduleRailButtons(model: model) }
                 }
         }
         // Side by side, never over the page: an overlaid sidebar hides the page's title and
@@ -856,9 +847,18 @@ struct SplitShell: View {
         .onChange(of: visibility) { v in
             NSLog("[NativeShell] sidebar visibility=%@ width=%.0f", String(describing: v), width)
             model.setSplitSidebar(v != .detailOnly)
+            model.showSidebar = v == .detailOnly ? { revealSidebar() } : nil
         }
-        .onAppear { model.setSplitSidebar(visibility != .detailOnly) }
-        .onDisappear { model.setSplitSidebar(false) }
+        .onAppear {
+            model.setSplitNative(true)
+            model.setSplitSidebar(visibility != .detailOnly)
+            model.showSidebar = visibility == .detailOnly ? { revealSidebar() } : nil
+        }
+        .onDisappear {
+            model.setSplitNative(false)
+            model.setSplitSidebar(false)
+            model.showSidebar = nil
+        }
         .background(HingeReader(sidebarWidth: $hingeSidebarWidth))
         .background(GeometryReader { g in
             Color.clear
@@ -887,18 +887,29 @@ struct SplitShell: View {
         }
     }
 
+    private func revealSidebar() {
+        selectionHaptic()
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { visibility = .all }
+    }
+
+    /// A native screen (with its own navigation bar) is what the detail column shows, not its web layer.
+    private var nativeScreenOnTop: Bool {
+        NativeScreenKind.kind(for: model.sidebarActive ?? model.dockActive) != nil && !nativeShowsWeb
+    }
+
     /// The detail column: the native screen for the open destination, else the web page.
     /// A calm change between screens: a soft fade, none when Reduce Motion is on.
     @ViewBuilder private var splitDetail: some View {
         Group {
             if let kind = NativeScreenKind.kind(for: model.sidebarActive ?? model.dockActive) {
-                NativeHost(placement: .split, ignoredEdges: .vertical) { openWeb in
+                NativeHost(placement: .split, ignoredEdges: .vertical, onWeb: { nativeShowsWeb = $0 }) { openWeb in
                     NativeScreens.view(kind, model: model, openWeb: openWeb)
                 }
                 .id(kind)
                 .transition(KitMotion.page(reduce: reduceMotion))
             } else {
                 WebSlot(placement: .split).ignoresSafeArea(edges: .vertical)
+                    .duoTabLoading()
                     .transition(KitMotion.page(reduce: reduceMotion))
             }
         }
