@@ -33,6 +33,8 @@ import { registerTimeMachineRoutes } from "./src/server/timeMachineRoutes";
 import { registerRoomDoorRoutes } from "./src/server/roomDoorRoutes";
 import { scheduleAutoTermJob } from "./src/server/autoTerms";
 import { registerPushRoutes } from "./src/server/pushRoutes";
+import { registerLiveLectureRoutes } from "./src/server/liveLectureRoutes";
+import { createProductionLiveService, liveTriggerOptions } from "./src/server/liveLectureWiring";
 import { eligibleHallsForSection } from "./src/utils/locationRegistry";
 import { state } from "./src/server/core/state";
 import { noteScheduleMutation, scheduleLockRefusal } from "./src/server/core/approvals";
@@ -48,7 +50,7 @@ import { sortTermsNewestServer } from "./src/server/core/ordering";
 import { publicPageNonce } from "./src/server/core/publicPages";
 import { rateLimitPublic, requestLinkLimit } from "./src/server/core/rateLimits";
 import { scheduleConflicts } from "./src/server/core/scheduleConflicts";
-import { readSchedulesForRequest, termEndedForReading } from "./src/server/core/scheduleReads";
+import { readSchedulesForRequest, scopeSectionIdsFor, termEndedForReading } from "./src/server/core/scheduleReads";
 import { regulationExceptionsFor, scheduleLengthIssue } from "./src/server/core/scheduleRules";
 import { newHoursIssueOnly } from "./src/utils/hoursIssue";
 import { createScheduleHandler, regulationGate, runScheduleHandler, updateScheduleHandler } from "./src/server/core/scheduleWrites";
@@ -679,6 +681,16 @@ registerPushRoutes(app, {
   isScopeAllowed: (req, collegeId, sectionId) => isScopeAllowed(req, collegeId, sectionId),
   isPowerUser: req => isPowerUser(req),
   resolveCard: async token => { const resolved = await resolveRequestLink(token); return "error" in resolved ? null : { token: resolved.link.id, instructorId: Number(resolved.request.AdInstructorId) }; },
+});
+
+/* ── بطاقةُ المحاضرة على شاشة القفل (iPhone) ──────────────────────────────────
+   الخطةُ بالجلسة، والباقي بمفتاح الجهاز، والإيقاظُ بـ OIDC من Cloud Tasks وحدها (src/server/liveLectureRoutes.ts، apple/LIVE_ACTIVITY.md). */
+registerLiveLectureRoutes(app, {
+  service: createProductionLiveService(),
+  requireAuth,
+  /* أقسامُ القارئ كما تقرأ بها اللوحة. مديرُ النظام يرى الجامعةَ كلها: لا خطةَ عن بُعد له (يبقى كرتُه من التطبيق). والتجريبيُّ لا يُرسل شيئاً. */
+  allowedSections: async req => (req.user?.IsAdminUser || Repository.isDemoRequest()) ? null : scopeSectionIdsFor(req),
+  trigger: liveTriggerOptions(),
 });
 
 /* ── مساري: رابطٌ دائمٌ واحدٌ للجامعة كلها ────────────────────────────

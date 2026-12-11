@@ -13,6 +13,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         ShellNotifications.registerCategories()
         // The Apple Watch companion, at every launch: the app may have been started in the background only to answer it.
         WatchLink.shared.activate()
+        // The lecture card: clears cards left by a forced quit and receives the tokens of cards the server starts.
+        LiveLecture.shared.start()
         return true
     }
 

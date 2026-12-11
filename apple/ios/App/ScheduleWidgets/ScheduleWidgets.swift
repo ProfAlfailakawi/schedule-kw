@@ -13,7 +13,7 @@ struct ScheduleWidgetsBundle: WidgetBundle {
     var body: some Widget {
         NextLectureWidget()
         ReadinessWidget()
-        NextLectureLiveActivity()
+        if #available(iOS 16.2, *) { NextLectureLiveActivity() }
         if #available(iOS 18.0, *) {
             TodayScheduleControl()
             ScheduleChangesControl()
@@ -114,10 +114,9 @@ struct HideLiveLectureTodayIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         #if !SCHEDULE_WIDGETS_EXTENSION
-        UserDefaults.standard.set(LiveDismissal.day(Date()), forKey: LiveDismissal.key)
-        for activity in Activity<NextLectureAttributes>.activities {
-            await activity.end(nil, dismissalPolicy: .immediate)
-        }
+        // The app's process: the day is written, the cards end, their tokens are unregistered through the kit's outbox
+        // (which survives a relaunch), and the server is told to open none today.
+        if #available(iOS 16.2, *) { await LiveLecture.shared.hideToday() }
         #endif
         return .result()
     }
@@ -823,172 +822,262 @@ private struct Ring: View {
 }
 
 // MARK: - Live Activity and Dynamic Island
+//
+// The card shows the course CODE and the room (both sensitive: hidden while the device is locked if the person asked for that)
+// and times. Never a course name, an instructor or the term. Numbers are Latin in both languages and roll when they change;
+// text follows Dynamic Type up to the first accessibility size; the Always-On display gets quieter colours.
 
-@available(iOS 16.1, *)
+/// Where a tap goes: the timetable, or the changes page when the card says something moved.
+private func lectureURL(_ s: LiveLectureState) -> URL { scheduleURL(s.changed == nil ? "schedules" : "scheduleChanges") }
+
+@available(iOS 16.2, *)
 struct NextLectureLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: NextLectureAttributes.self) { context in
-            LockScreenLecture(state: context.state, term: context.attributes.termName)
-                .environment(\.layoutDirection, .rightToLeft)
-                .environment(\.locale, Locale(identifier: "ar"))
-                .activityBackgroundTint(Color(red: 0.05, green: 0.19, blue: 0.16))
-                .activitySystemActionForegroundColor(Brand.gold)
-                .widgetURL(scheduleURL("schedules"))
+            LiveFamily {
+                LectureSmall(state: context.state, stale: context.isStale)
+            } full: {
+                LockScreenLecture(state: context.state, stale: context.isStale)
+            }
+            .activityBackgroundTint(Color(red: 0.05, green: 0.19, blue: 0.16))
+            .activitySystemActionForegroundColor(Brand.gold)
+            .widgetURL(lectureURL(context.state))
         } dynamicIsland: { context in
             let s = context.state
+            let stale = context.isStale
+            let url = lectureURL(s)
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { IslandLeading(state: s) }
-                DynamicIslandExpandedRegion(.trailing) { IslandTrailing(state: s) }
-                DynamicIslandExpandedRegion(.center) { IslandCenter(state: s) }
-                DynamicIslandExpandedRegion(.bottom) { IslandBottom(state: s) }
+                DynamicIslandExpandedRegion(.leading) { Link(destination: url) { IslandLeading(state: s, stale: stale) } }
+                DynamicIslandExpandedRegion(.trailing) { Link(destination: url) { IslandTrailing(state: s, stale: stale) } }
+                DynamicIslandExpandedRegion(.center) { Link(destination: url) { IslandCenter(state: s, stale: stale) } }
+                DynamicIslandExpandedRegion(.bottom) { IslandBottom(state: s, stale: stale) }
             } compactLeading: {
-                Image(systemName: "book.closed.fill").foregroundStyle(Brand.gold)
+                IslandGlyph(state: s, stale: stale)
             } compactTrailing: {
-                IslandTimer(state: s)
-                    .font(.system(.caption, design: .rounded).weight(.bold).monospacedDigit())
+                IslandTimer(state: s, stale: stale)
+                    .font(.system(.caption, design: .rounded).weight(.bold))
                     .frame(maxWidth: 52)
             } minimal: {
-                Image(systemName: "book.closed.fill").foregroundStyle(Brand.gold)
+                IslandGlyph(state: s, stale: stale)
             }
             .keylineTint(Brand.gold)
-            .widgetURL(scheduleURL("schedules"))
+            .widgetURL(url)
         }
+        .liveSmallFamily()
     }
 }
 
-@available(iOS 16.1, *)
+/// The card's mode by its own dates: a card that was not refreshed still turns «running» and then «ended» on time.
+/// A card that is stale AND still says «running» past its end is read as ended.
+private func lectureMode(_ s: LiveLectureState, _ stale: Bool) -> LiveLectureState.Mode { s.mode(at: Date()) }
+
+@available(iOS 16.2, *)
+struct IslandGlyph: View {
+    let state: LiveLectureState
+    let stale: Bool
+    var body: some View {
+        let symbol: String = {
+            switch lectureMode(state, stale) {
+            case .cancelled: return "xmark.circle.fill"
+            case .ended: return "checkmark.circle.fill"
+            case .running: return "dot.radiowaves.left.and.right"
+            case .upcoming: return "book.closed.fill"
+            }
+        }()
+        Image(systemName: symbol).foregroundStyle(Brand.gold)
+            .liveSpoken(state.spoken())
+    }
+}
+
+@available(iOS 16.2, *)
 struct IslandLeading: View {
-    let state: NextLectureAttributes.ContentState
+    let state: LiveLectureState
+    var stale = false
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Image(systemName: "book.closed.fill").foregroundStyle(Brand.gold)
-            Text(state.courseCode).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+            IslandGlyph(state: state, stale: stale)
+            Text(verbatim: state.courseCode).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+                .privacySensitive()
         }
         .padding(.leading, 4)
+        .liveTypeCap().liveDirection(english: state.english)
     }
 }
 
-@available(iOS 16.1, *)
+@available(iOS 16.2, *)
 struct IslandTrailing: View {
-    let state: NextLectureAttributes.ContentState
+    let state: LiveLectureState
+    var stale = false
     var body: some View {
-        IslandTimer(state: state).font(.system(.title3, design: .rounded).weight(.heavy).monospacedDigit())
+        IslandTimer(state: state, stale: stale).font(.system(.title3, design: .rounded).weight(.heavy))
             .padding(.trailing, 4)
+            .liveTypeCap()
     }
 }
 
-@available(iOS 16.1, *)
+@available(iOS 16.2, *)
 struct IslandCenter: View {
-    let state: NextLectureAttributes.ContentState
+    let state: LiveLectureState
+    var stale = false
     var body: some View {
-        Text(state.courseName.isEmpty ? state.courseCode : state.courseName)
+        Text(verbatim: headline(state, lectureMode(state, stale)))
             .font(.headline).lineLimit(1)
+            .liveTypeCap().liveDirection(english: state.english)
     }
 }
 
-@available(iOS 16.1, *)
+/// The one line that says what the card is: «الجارية الآن» / «المحاضرة التالية» / «أُلغيت» / «انتهت».
+private func headline(_ s: LiveLectureState, _ mode: LiveLectureState.Mode) -> String {
+    switch mode {
+    case .cancelled: return s.english ? "Cancelled" : "أُلغيت المحاضرة"
+    case .ended: return s.english ? "Ended" : "انتهت المحاضرة"
+    case .running: return s.english ? "Running now" : "الجارية الآن"
+    case .upcoming: return s.english ? "Next lecture" : "المحاضرة التالية"
+    }
+}
+
+@available(iOS 16.2, *)
 struct IslandBottom: View {
-    let state: NextLectureAttributes.ContentState
+    let state: LiveLectureState
+    var stale = false
     var body: some View {
+        let mode = lectureMode(state, stale)
         VStack(spacing: 6) {
-            HStack {
-                Label(state.room.isEmpty ? "—" : state.room, systemImage: "mappin.and.ellipse")
-                Spacer()
-                Text("\(ArabicText.clock(state.start)) – \(ArabicText.clock(state.end))")
-                    .monospacedDigit().environment(\.layoutDirection, .leftToRight)
+            VStack(spacing: 6) {
+                HStack {
+                    if !state.room.isEmpty {
+                        Label { Text(verbatim: state.room) } icon: { Image(systemName: "mappin.and.ellipse") }.privacySensitive()
+                    }
+                    Spacer()
+                    Text(verbatim: "\(ArabicText.clock(state.start)) – \(ArabicText.clock(state.end))").liveNumeric()
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+                .font(.caption.weight(.medium))
+                if state.changed == .room {
+                    Text(verbatim: state.english ? "The room changed" : "تغيّرت القاعة")
+                        .font(.caption.weight(.bold)).foregroundStyle(Brand.gold)
+                }
+                if mode == .running || mode == .upcoming { LectureBar(start: state.start, end: state.end) }
             }
-            .font(.caption.weight(.medium))
-            LectureBar(start: state.start, end: state.end)
+            .liveSpoken(state.spoken())
             if #available(iOS 17.0, *) {
-                HStack { Spacer(minLength: 0); HideTodayButton() }
+                HStack { Spacer(minLength: 0); HideTodayButton(english: state.english) }
             }
         }
-        .environment(\.layoutDirection, .rightToLeft)
+        .liveTypeCap().liveDirection(english: state.english)
     }
 }
 
-@available(iOS 16.1, *)
+@available(iOS 16.2, *)
 struct IslandTimer: View {
-    let state: NextLectureAttributes.ContentState
+    let state: LiveLectureState
+    var stale = false
     var body: some View {
+        let now = Date()
         Group {
-            if Date() < state.start {
-                Text(timerInterval: Date()...state.start, countsDown: true)
-            } else {
-                Text(timerInterval: state.start...state.end, countsDown: true)
+            switch lectureMode(state, stale) {
+            case .upcoming: Text(timerInterval: now...max(state.start, now.addingTimeInterval(1)), countsDown: true)
+            case .running: Text(timerInterval: state.start...state.end, countsDown: true)
+            case .ended: Text(verbatim: "—")
+            case .cancelled: Text(verbatim: "—")
             }
         }
+        .liveNumeric()
         .foregroundStyle(Brand.gold)
         .multilineTextAlignment(.trailing)
         .environment(\.layoutDirection, .leftToRight)
     }
 }
 
-@available(iOS 16.1, *)
+/// The small view (Apple Watch Smart Stack, CarPlay): the one thing that matters, big.
+@available(iOS 16.2, *)
+struct LectureSmall: View {
+    let state: LiveLectureState
+    let stale: Bool
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: state.courseCode).font(.headline).lineLimit(1).privacySensitive()
+            IslandTimer(state: state, stale: stale).font(.title2.weight(.bold))
+            Text(verbatim: headline(state, lectureMode(state, stale))).font(.caption2).foregroundStyle(.secondary)
+        }
+        .liveSpoken(state.spoken())
+        .liveTypeCap().liveDirection(english: state.english)
+    }
+}
+
+@available(iOS 16.2, *)
 struct LockScreenLecture: View {
-    let state: NextLectureAttributes.ContentState
-    let term: String
+    let state: LiveLectureState
+    var stale = false
+    @Environment(\.isLuminanceReduced) private var dim
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let running = Date() >= state.start
+        let now = Date()
+        let mode = lectureMode(state, stale)
+        let gold = LiveDim.color(Brand.gold, dim)
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Label(running ? "الجارية الآن" : "المحاضرة التالية", systemImage: running ? "dot.radiowaves.left.and.right" : "clock")
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .foregroundStyle(Brand.gold)
-                Spacer()
-                Text("القرار الأكاديمي").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(.white.opacity(0.5))
-            }
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(state.courseName.isEmpty ? state.courseCode : state.courseName)
-                        .font(.system(size: 19, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
-                        .lineLimit(2)
-                    HStack(spacing: 10) {
-                        if !state.room.isEmpty { Label(state.room, systemImage: "mappin.and.ellipse") }
-                        if !state.courseCode.isEmpty, !state.courseName.isEmpty { Text(state.courseCode) }
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    Label(headline(state, mode), systemImage: mode == .running ? "dot.radiowaves.left.and.right" : mode == .cancelled ? "xmark.circle" : "clock")
+                        .font(.footnote.weight(.bold)).foregroundStyle(gold)
+                    Spacer()
+                    if !typeSize.isAccessibilitySize {
+                        Text(verbatim: state.english ? "Academic Decision" : "القرار الأكاديمي").font(.caption2.weight(.heavy)).foregroundStyle(.white.opacity(0.5))
                     }
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.75))
-                    .lineLimit(1)
                 }
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 2) {
-                    IslandTimer(state: state)
-                        .font(.system(size: 30, weight: .heavy, design: .rounded).monospacedDigit())
-                        .frame(maxWidth: 120)
-                    Text(running ? "حتى \(ArabicText.clock(state.end))" : "تبدأ \(ArabicText.clock(state.start))")
-                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: state.courseCode).font(.title3.weight(.bold)).foregroundStyle(.white).lineLimit(1).privacySensitive()
+                        if !state.room.isEmpty {
+                            Label { Text(verbatim: state.room) } icon: { Image(systemName: "mappin.and.ellipse") }
+                                .font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).privacySensitive()
+                        }
+                        if state.changed == .room {
+                            Text(verbatim: state.english ? "The room changed" : "تغيّرت القاعة").font(.caption.weight(.bold)).foregroundStyle(gold)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        IslandTimer(state: state, stale: stale).font(.system(.title, design: .rounded).weight(.heavy)).frame(maxWidth: 140)
+                        if mode == .running || mode == .upcoming {
+                            Text(verbatim: mode == .running ? (state.english ? "until \(ArabicText.clock(state.end))" : "حتى \(ArabicText.clock(state.end))")
+                                                           : (state.english ? "starts \(ArabicText.clock(state.start))" : "تبدأ \(ArabicText.clock(state.start))"))
+                                .font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
+                        }
+                    }
                 }
+                if mode == .running || mode == .upcoming, !dim { LectureBar(start: state.start, end: state.end) }
             }
-            LectureBar(start: state.start, end: state.end)
+            .liveSpoken(state.spoken(at: now))
             HStack(alignment: .center) {
-                if state.after > 0 {
-                    Text("وبعدها \(ArabicText.lectures(state.after)) اليوم")
-                        .font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                if state.after > 0, mode != .cancelled, !typeSize.isAccessibilitySize {
+                    Text(verbatim: state.english ? "\(state.after) more today" : "وبعدها \(ArabicText.lectures(state.after)) اليوم")
+                        .font(.caption2).foregroundStyle(.white.opacity(0.6))
                 }
                 Spacer(minLength: 0)
-                if #available(iOS 17.0, *) { HideTodayButton() }
+                if #available(iOS 17.0, *), !dim { HideTodayButton(english: state.english) }
             }
         }
         .padding(16)
-        .background(BrandField())
+        .background { if dim { Color.black } else { BrandField() } }
+        .liveTypeCap().liveDirection(english: state.english)
     }
 }
 
 /// «إخفاء لليوم»: the activity's one button. It hides the card; the schedule itself is untouched.
 @available(iOS 17.0, *)
 struct HideTodayButton: View {
+    var english = false
     var body: some View {
         Button(intent: HideLiveLectureTodayIntent()) {
-            Label("إخفاء لليوم", systemImage: "eye.slash")
-                .font(.system(size: 11, weight: .bold, design: .rounded))
-                .padding(.horizontal, 8).frame(height: 24)
+            Label(english ? "Hide for today" : "إخفاء لليوم", systemImage: "eye.slash")
+                .font(.caption2.weight(.bold))
+                .padding(.horizontal, 8).frame(minHeight: 24)
         }
         .buttonStyle(.plain)
         .foregroundStyle(Brand.gold)
         .background(.white.opacity(0.12), in: Capsule())
-        .accessibilityLabel("إخفاء المحاضرة التالية من شاشة القفل حتى الغد")
+        .accessibilityLabel(english ? "Hide the next lecture from the Lock Screen until tomorrow" : "إخفاء المحاضرة التالية من شاشة القفل حتى الغد")
     }
 }

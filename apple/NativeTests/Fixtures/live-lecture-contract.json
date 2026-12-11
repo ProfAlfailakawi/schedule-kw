@@ -1,0 +1,102 @@
+{
+ "note": "يولّده tests/live-lecture-logic-audit.ts؛ يفكّه NativeTests/LiveLectureContractTests.swift بـ JSONDecoder الافتراضي كما يفكّ ActivityKit الدفعات.",
+ "start": {
+  "timestamp": 1796533500,
+  "event": "start",
+  "content-state": {
+   "courseCode": "CS101",
+   "room": "B12 · قاعة ٣",
+   "start": 818229600,
+   "end": 818235000,
+   "after": 1,
+   "english": false
+  },
+  "stale-date": 1796536800,
+  "relevance-score": 50,
+  "attributes-type": "NextLectureAttributes",
+  "attributes": {
+   "lecture": "11@1796536800"
+  },
+  "input-push-token": 1,
+  "alert": {
+   "title": "محاضرتك القادمة",
+   "body": "تبدأ خلال ساعة.",
+   "sound": "default"
+  }
+ },
+ "update": {
+  "timestamp": 1796537100,
+  "event": "update",
+  "content-state": {
+   "courseCode": "CS101",
+   "room": "B12 · قاعة ٣",
+   "start": 818229600,
+   "end": 818235000,
+   "after": 1,
+   "english": false
+  },
+  "stale-date": 1796542200,
+  "relevance-score": 100
+ },
+ "updateRoom": {
+  "timestamp": 1796534400,
+  "event": "update",
+  "content-state": {
+   "courseCode": "CS101",
+   "room": "Z9 · قاعة ٣",
+   "start": 818229600,
+   "end": 818235000,
+   "after": 1,
+   "english": false,
+   "changed": "room"
+  },
+  "stale-date": 1796536800,
+  "relevance-score": 50,
+  "alert": {
+   "title": "تغيّرت قاعة المحاضرة",
+   "body": "افتح التطبيق لمعرفة القاعة الجديدة.",
+   "sound": "default"
+  }
+ },
+ "end": {
+  "timestamp": 1796533500,
+  "event": "end",
+  "content-state": {
+   "courseCode": "CS101",
+   "room": "B12 · قاعة ٣",
+   "start": 818229600,
+   "end": 818235000,
+   "after": 1,
+   "english": false,
+   "changed": "cancelled"
+  },
+  "dismissal-date": 1796534100,
+  "alert": {
+   "title": "أُلغيت المحاضرة",
+   "body": "افتح التطبيق للتفاصيل.",
+   "sound": "default"
+  }
+ },
+ "english": {
+  "timestamp": 1796542800,
+  "event": "update",
+  "content-state": {
+   "courseCode": "MATH202",
+   "room": "A1",
+   "start": 818236800,
+   "end": 818240400,
+   "after": 0,
+   "english": true
+  },
+  "stale-date": 1796544000,
+  "relevance-score": 50
+ },
+ "expect": {
+  "courseCode": "CS101",
+  "room": "B12 · قاعة ٣",
+  "after": 1,
+  "startUnix": 1796536800,
+  "endUnix": 1796542200,
+  "key": "11@1796536800"
+ }
+}

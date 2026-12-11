@@ -55,6 +55,8 @@ test:notifications
 test:bell-yield
 test:web-push
 test:apns-push
+test:live-lecture-logic
+test:live-lecture-service
 test:updating-page
 test:id-types
 test:inbox-live
