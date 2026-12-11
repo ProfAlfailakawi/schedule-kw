@@ -5282,8 +5282,8 @@
       "en": "The design of printed reports and sheets (the registration sheet and the plan sheet) is not changed; fixes go into data, not layout."
     },
     {
-      "ar": "«مساري» نهاريٌّ دائماً ولا يتبع الوضع الداكن للجهاز، ولا يظهر فيه نصٌّ بعنوان «الرادار».",
-      "en": "Masari is always light and never follows the device's dark mode, and the word «radar» never appears in student-facing text."
+      "ar": "«مساري» يتبع وضع الجهاز النهاري أو الليلي أو اختيار المستخدم (تلقائي، نهاري، ليلي)، ولا يظهر فيه نصٌّ بعنوان «الرادار».",
+      "en": "Masari follows the device's light or dark mode, or the user's choice (auto, day, night), and the word «radar» never appears in student-facing text."
     },
     {
       "ar": "الكرسي ثابت والشخص يتبدّل: لا تُنشأ حسابات جديدة لكل شخص.",

@@ -5,7 +5,7 @@ import { MASARI_ACK_CSS, MASARI_ACK_JS, MASARI_ACK_TEXT } from "./masariDisclaim
 import { STUDENT_RECOVERY_CSS, STUDENT_RECOVERY_SCRIPT } from "./studentRecoveryScript";
 import { STUDENT_EXTRAS_CSS, STUDENT_EXTRAS_SCRIPT } from "./studentExtrasScript";
 import { PUBLIC_FONT_FACES } from "./publicKit";
-import { PUBLIC_LIGHT_VARS, PUBLIC_THEME_COLOR } from "./publicTheme";
+import { PUBLIC_DARK_THEME_COLOR, PUBLIC_DARK_VARS, PUBLIC_LIGHT_VARS, PUBLIC_THEME_COLOR } from "./publicTheme";
 import { STUDENT_MAP_CSS, STUDENT_MAP_SCRIPT } from "./studentMapUi";
 
 /**
@@ -127,6 +127,11 @@ export const STUDENT_HOME_CSS = `
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{${PUBLIC_LIGHT_VARS};--r:20px;--shadow:0 1px 2px rgba(19,24,23,.04),0 8px 24px -14px rgba(19,24,23,.2);--ease:cubic-bezier(.2,.7,.2,1);--gold:#85601f;--gold-soft:#f3ead9;--ok:#25684a;--ok-soft:#dfeee6;--note-ink:#6b4a14;--bar:#131817}
+:root[data-theme="dark"]{${PUBLIC_DARK_VARS};--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -14px rgba(0,0,0,.6);--gold-soft:#2c2415;--ok:#6fd0a0;--ok-soft:#14291f;--note-ink:#ecd9ae;--bar:#0a0f0d}
+:root[data-theme="dark"] :is(.crit,.kd-crit){background:#3a2418;color:#f6b794}
+.thm{display:flex;justify-content:center;gap:4px;margin:6px auto 18px;padding:4px;inline-size:max-content;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.thm button{min-block-size:36px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer}
+.thm button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;min-height:100dvh;background:radial-gradient(120% 60% at 100% 0,var(--accent-soft) 0,transparent 55%),var(--bg);color:var(--ink);font-family:"Plex Arabic",-apple-system,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased;line-height:1.65;padding-bottom:env(safe-area-inset-bottom)}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -1521,6 +1526,17 @@ boot();
 })();
 `;
 
+/* المظهر (FR-ACC-065): الاختيارُ نفسه الذي يحفظه التطبيق (schedule-theme-pref)، و«تلقائي» يتبع الجهاز. يُطبَّق قبل أول رسم. */
+const THEME_HEAD_SCRIPT = `(function(){var K="schedule-theme-pref",q=window.matchMedia?matchMedia("(prefers-color-scheme: dark)"):null;
+function pref(){try{var p=localStorage.getItem(K);return p==="light"||p==="dark"?p:"auto"}catch(e){return "auto"}}
+function apply(){var p=pref(),t=p==="auto"?(q&&q.matches?"dark":"light"):p,r=document.documentElement;r.setAttribute("data-theme",t);
+var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"${PUBLIC_DARK_THEME_COLOR}":"${PUBLIC_THEME_COLOR}");
+var b=document.querySelectorAll(".thm button");for(var i=0;i<b.length;i++)b[i].setAttribute("aria-pressed",String(b[i].getAttribute("data-t")===p))}
+apply();if(q){q.addEventListener?q.addEventListener("change",apply):q.addListener&&q.addListener(apply)}
+window.addEventListener("storage",apply);
+document.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest(".thm button"):null;if(!b)return;try{localStorage.setItem(K,b.getAttribute("data-t"))}catch(x){}apply()});
+document.addEventListener("DOMContentLoaded",apply)})();`;
+
 export function studentHomePage(nonce: string, track: "boys" | "girls" | "" = ""): string {
   return `<!doctype html>
 <html lang="ar" dir="rtl">
@@ -1530,6 +1546,7 @@ export function studentHomePage(nonce: string, track: "boys" | "girls" | "" = ""
 <meta name="theme-color" content="${PUBLIC_THEME_COLOR}">
 <meta name="robots" content="noindex,nofollow">
 <title>مساري · SCHEDULE</title>
+<script nonce="${nonce}">${THEME_HEAD_SCRIPT}</script>
 <link rel="icon" href="/schedule-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/schedule-icon-192.png">
 <link rel="manifest" href="/me.webmanifest">
@@ -1540,6 +1557,7 @@ ${SPRITE}
 <div class="app">
 <header class="top" id="top"><span class="mark">SCHEDULE</span><span class="topr"><a class="jrn" href="/?journey=1&amp;back=/me" aria-label="افتح التعريف بنظام SCHEDULE"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span>عن النظام</span></a></span></header>
 <main id="app"><div class="skel"></div></main>
+<div class="thm" role="group" aria-label="المظهر"><button type="button" data-t="auto" aria-pressed="true">تلقائي</button><button type="button" data-t="light" aria-pressed="false">نهاري</button><button type="button" data-t="dark" aria-pressed="false">ليلي</button></div>
 </div>
 <div class="dock" id="dock"></div>
 <noscript><p style="padding:24px;text-align:center">يلزم تفعيل JavaScript لفتح مساري.</p></noscript>

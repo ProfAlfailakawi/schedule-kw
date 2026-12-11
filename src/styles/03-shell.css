@@ -346,6 +346,7 @@
   html[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .demo-rail-chip>i,
   html[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .demo-rail-chip>label,
   html[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .demo-rail-chip>.demo-student-link,
+  html[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .demo-rail-chip::after,
   html[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .demo-rail-chip>button{display:none}
   html[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .demo-rail-chip>svg{width:16px;height:16px}
   /* Only the RESTING spine stands its groups open — there the labels are gone,
@@ -1370,8 +1371,10 @@ html[data-schedule-workspace="focus"] .schedule-page>.schedule-agenda-surface{
 /* Compact Demo status stays in navigation chrome and never covers content. */
 .demo-rail-chip{margin:4px 14px 8px;min-height:32px;padding:4px 6px 4px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:7px;width:max-content;max-width:calc(100% - 28px);border:1px solid color-mix(in srgb,#b78a3a 34%,transparent);border-radius:20px;background:color-mix(in srgb,#8a641c 12%,var(--nav));color:#c7a86c;font-size:12px;font-weight:700;letter-spacing:0}.demo-rail-chip>svg{width:13px;height:13px}.demo-rail-chip>i{width:5px;height:5px;border-radius:50%;background:#55b99a;box-shadow:0 0 0 3px color-mix(in srgb,#55b99a 12%,transparent)}.demo-rail-chip>button{display:grid;place-items:center;width:44px;height:44px;padding:0;margin:-10px -8px -10px 1px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}.demo-rail-chip>button:hover{background:color-mix(in srgb,#fff 7%,transparent)}.demo-rail-chip>button svg{width:12px;height:12px}
 /* مبدّل الصفة داخل شريط الديمو: يفتح شاشةَ كل صفة ببياناتها الوهمية. */
+/* الزرّان في سطرٍ واحد تحت رأس الشارة: هذا الفاصل يمنع أولَهما من الصعود إلى سطر الرأس. */
+.demo-rail-chip::after{content:"";order:1;flex:0 0 100%;margin-top:-7px}
 .demo-rail-chip>.demo-role-switch{display:inline-flex;align-items:center;gap:5px;margin-inline-start:2px;letter-spacing:normal;min-width:0;flex:1 1 100%;order:3}
-.demo-rail-chip>.demo-student-link{display:inline-flex;align-items:center;gap:6px;order:2;flex:1 1 100%;min-height:28px;padding:3px 9px;border-radius:9px;border:1px solid color-mix(in srgb,#b78a3a 55%,transparent);background:color-mix(in srgb,#b78a3a 22%,var(--nav));color:#f0dfb4;font-size:12px;font-weight:800;text-decoration:none;letter-spacing:normal}
+.demo-rail-chip>.demo-student-link{display:inline-flex;align-items:center;justify-content:center;gap:5px;order:2;flex:1 1 calc(50% - 4px);min-width:0;white-space:nowrap;min-height:28px;padding:3px 6px;border-radius:9px;border:1px solid color-mix(in srgb,#b78a3a 55%,transparent);background:color-mix(in srgb,#b78a3a 22%,var(--nav));color:#f0dfb4;font-size:12px;font-weight:800;text-decoration:none;letter-spacing:normal}
 .demo-student-link svg{inline-size:15px;block-size:15px}.demo-student-link:hover{background:color-mix(in srgb,#b78a3a 34%,var(--nav))}.demo-student-link:focus-visible{outline:2px solid #b78a3a;outline-offset:1px}
 .demo-role-switch-label{font-size:12px;font-weight:700;opacity:.75}
 .demo-role-switch>select{max-width:none;min-width:0;flex:1 1 auto;text-overflow:ellipsis;min-height:26px;padding:2px 6px;border:1px solid color-mix(in srgb,#b78a3a 40%,transparent);border-radius:8px;background:color-mix(in srgb,#8a641c 16%,var(--nav));color:#e6d3a6;font-size:12px;font-weight:700;cursor:pointer}
