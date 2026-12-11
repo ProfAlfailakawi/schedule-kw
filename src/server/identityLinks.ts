@@ -38,7 +38,8 @@ import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { Repository } from "../db/repository";
 import type { FeatureCollection } from "../db/repository";
-import { getCookies, requireAuth, type AuthenticatedRequest } from "./core/auth";
+import { getCookies, requireAuth, ROOT_ADMIN_USER_ID, type AuthenticatedRequest } from "./core/auth";
+import { isAcademicRole } from "../utils/academicRoles";
 import { APP_HANDOFF_TTL_MS, handoffChallenge, type Handoff, type HandoffHooks } from "./appHandoff";
 import { identityMessage, IDENTITY_PROVIDERS, isIdentityProvider, PROVIDER_NAME, type IdentityOutcome, type IdentityProvider } from "../utils/linkedSignIn";
 
@@ -269,6 +270,23 @@ const enabledProviders = (req: Request): Record<IdentityProvider, boolean> => {
 };
 
 
+/**
+ * ── من يحقّ له ربطُ حساب أبل أو قوقل والدخولُ به (رفضٌ افتراضي) ──────────────────
+ * قائمةُ سماحٍ بالأدوار الأكاديمية وحدها؛ وحسابُ الإدارة (IsAdminUser أو الحسابُ الجذر، وهما معاً
+ * «المستخدم المتقدّم» isPowerUser) لا يُربط ولا يُدخَل إليه بهوية، ولو كان ربطُه قائماً من قبل.
+ * دورٌ مجهولٌ أو فارغ، والتجريبي، مرفوضون. عضوُ الفريق يُرفض بـisMemberSession.
+ */
+export const LINKABLE_ROLES: ReadonlySet<string> = new Set([
+  "dean", "viceDean", "registrarDean", "registrarHead", "collegeRegistrar",
+  "registrarStaff", "departmentHead", "advisor", "committeeChair", "standard",
+]);
+export function linkableAccount(user: any): boolean {
+  if (!user || user.IsDemo || user.IsAdminUser) return false;
+  if (Number(user.SystemUserId) === ROOT_ADMIN_USER_ID) return false;
+  const role = user.Role;
+  return isAcademicRole(role) && LINKABLE_ROLES.has(String(role));
+}
+
 /** صاحبُ الحساب نفسُه (لا عضوُ فريقٍ برابطه). */
 const isMemberSession = (req: AuthenticatedRequest) => {
   const actor = (req.user as any)?.SeatActor;
@@ -282,6 +300,7 @@ async function linkingUser(userId: number, sessionHash: string, sessionId: strin
   if (!session || Number(session.userId) !== Number(userId) || session.memberId) return null;
   const user = await Repository.getUserById(Number(userId));
   if (!user || user.IsDeleted || !user.IsActive || user.IsLocked || (user as any).MustChangePassword) return null;
+  if (!linkableAccount(user)) return null;
   return user;
 }
 
@@ -293,6 +312,8 @@ async function resolveSignIn(store: Store, identity: Identity): Promise<{ outcom
   if (!liveEntry(state, identity.provider, link)) return { outcome: "not-linked" };
   const user = await Repository.getUserById(Number(link.userId));
   if (!user || user.IsDeleted) return { outcome: "not-linked" };
+  /* حسابُ إدارةٍ أو دورٌ خارج القائمة: ربطٌ قائمٌ من قبل لا يفتحه (رفضٌ افتراضي). */
+  if (!linkableAccount(user)) return { outcome: "not-linked" };
   if (!user.IsActive) return { outcome: "inactive", user };
   if (user.IsLocked) return { outcome: "locked", user };
   if ((user as any).MustChangePassword) return { outcome: "password-first", user };
@@ -532,6 +553,7 @@ export function registerIdentityLinkRoutes(app: Express, deps: IdentityDeps): vo
     const providers = enabledProviders(req);
     if (!store) { res.json({ available: false, reason: "demo", providers, links: [] }); return; }
     if (isMemberSession(req)) { res.json({ available: false, reason: "member", providers, links: [] }); return; }
+    if (!linkableAccount(req.user)) { res.json({ available: false, reason: "admin", providers, links: [] }); return; }
     const userId = Number(req.user.SystemUserId);
     const state = await readState(store, userId);
     const links = await Promise.all(IDENTITY_PROVIDERS.map(async provider => {
@@ -549,6 +571,7 @@ export function registerIdentityLinkRoutes(app: Express, deps: IdentityDeps): vo
     const ctx = context(req, res);
     if (!ctx) return;
     if (isMemberSession(req)) { refuse(res, 403, "member"); return; }
+    if (!linkableAccount(req.user)) { refuse(res, 403, "admin", ctx.provider.id); return; }
     const userId = Number(req.user.SystemUserId);
     const sessionId = String(getCookies(req)["session_id"] || "");
     const session = sessionId.startsWith("sess_") ? await Repository.getSession(sessionId) : undefined;
@@ -556,6 +579,7 @@ export function registerIdentityLinkRoutes(app: Express, deps: IdentityDeps): vo
     const fresh = await Repository.getUserById(userId);
     if (!fresh || fresh.IsDeleted || !fresh.IsActive || fresh.IsLocked) { refuse(res, 401, "session-ended"); return; }
     if ((fresh as any).MustChangePassword) { refuse(res, 403, "password-first", ctx.provider.id); return; }
+    if (!linkableAccount(fresh)) { refuse(res, 403, "admin", ctx.provider.id); return; }
     /* جلسةٌ مسروقةٌ لا تزرع باباً دائماً: من لم يدخل للتوّ يكتب كلمة سرّه. */
     if (Date.now() - Number(session.createdAt || 0) > IDENTITY_FRESH_LOGIN_MS) {
       const password = String(req.body?.password ?? "");

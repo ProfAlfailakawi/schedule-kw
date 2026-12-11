@@ -324,6 +324,7 @@
     "test:passkeys-ui": "tsx tests/passkey-ui-audit.ts",
     "test:identity-links": "tsx tests/identity-links-audit.ts",
     "test:identity-links-ui": "tsx tests/identity-links-ui-audit.ts",
+    "test:linked-providers-flag": "tsx tests/linked-providers-flag-audit.ts",
     "test:identity-links-http": "tsx tests/identity-links-http-audit.ts",
     "test:change-password-roles": "tsx tests/change-password-role-audit.ts",
     "test:passkey-seat-revoke": "tsx tests/passkey-seat-revoke-audit.ts",

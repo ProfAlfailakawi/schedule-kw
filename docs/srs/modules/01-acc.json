@@ -85,6 +85,7 @@
     "src/server/identityLinks.ts",
     "src/utils/linkedSignIn.ts",
     "src/utils/linkedSignInClient.ts",
+    "src/utils/linkedProvidersFlag.ts",
     "src/components/LinkedSignIn.tsx",
     "src/components/LinkedAccountsManager.tsx",
     "src/components/ProviderMarks.tsx"
@@ -3916,8 +3917,8 @@
         "en": "Sign-in with a linked Apple or Google account"
       },
       "text": {
-        "ar": "يجب أن يتيح النظام في شاشة الدخول زرّي «الدخول بحساب أبل» و«الدخول بحساب قوقل» حين يكون المزوّد مضبوطاً في الخادم والعنوانُ من القائمة المقبولة، وأن يفتح بهما جلسةَ الحساب الذي رُبطت به الهويةُ من قبل وحده، بالمدّة والتحققات نفسها التي تفتح بها كلمةُ السر الجلسة؛ وهويةٌ غيرُ مربوطة تعود برسالةٍ عربية واضحة ولا يُنشأ لها حساب. ويُرفض الدخولُ لحسابٍ غير فعّال أو مقفل أو محذوف أو عليه تغيير كلمته.",
-        "en": "The system shall offer «Sign in with Apple» and «Sign in with Google» buttons on the sign-in screen when the provider is configured on the server and the host is allow-listed, and shall open with them only the session of the account the identity was previously linked to, with the same lifetime and checks as a password sign-in; an identity that is not linked returns a clear Arabic message and no account is created. Sign-in is refused for an inactive, locked or deleted account, or one that must change its password."
+        "ar": "يجب أن يتيح النظام في شاشة الدخول زرّي «الدخول بحساب أبل» و«الدخول بحساب قوقل» حين يكون المزوّد مضبوطاً في الخادم والعنوانُ من القائمة المقبولة وعلى الجهاز حسابٌ مربوطٌ بذلك المزوّد (علامةٌ محلّية schedule.linkedProviders بأسماء المزوّدين وحدها، تُحدَّث بعد كلِّ دخولٍ وربط وتُحذف عند إلغاء الربط وحذف الحساب؛ وبلا زرٍّ لا يُعرض شيءٌ ولا فاصلُ «أو»)، وأن يفتح بهما جلسةَ الحساب الذي رُبطت به الهويةُ من قبل وحده، بالمدّة والتحققات نفسها التي تفتح بها كلمةُ السر الجلسة؛ وهويةٌ غيرُ مربوطة تعود برسالةٍ عربية واضحة ولا يُنشأ لها حساب. ويُرفض الدخولُ لحسابٍ غير فعّال أو مقفل أو محذوف أو عليه تغيير كلمته.",
+        "en": "The system shall offer «Sign in with Apple» and «Sign in with Google» buttons on the sign-in screen when the provider is configured on the server, the host is allow-listed and this device has an account linked to that provider (a local flag schedule.linkedProviders holding provider names only, refreshed after every sign-in and link, and cleared on unlink and account deletion; with no button nothing is rendered, not even the «or» divider), and shall open with them only the session of the account the identity was previously linked to, with the same lifetime and checks as a password sign-in; an identity that is not linked returns a clear Arabic message and no account is created. Sign-in is refused for an inactive, locked or deleted account, or one that must change its password."
       },
       "rationale": {
         "ar": "حسابٌ واحد عبر التطبيقات دون فتح باب إنشاء حسابات: الحساباتُ تنشئها الإدارة وحدها.",
@@ -3936,16 +3937,22 @@
         {
           "ar": "حسابٌ موقوف أو مقفل أو عليه تغيير كلمته ← inactive أو locked أو password-first بلا جلسة.",
           "en": "An inactive, locked or must-change-password account yields inactive, locked or password-first with no session."
+        },
+        {
+          "ar": "جهازٌ بلا علامة ← لا زرَّ لأبل ولا قوقل ولا «أو»؛ بعد الربط يظهر زرُّ المزوّد، وبعد إلغاء ربطه يختفي؛ والمحفوظُ أسماءُ المزوّدين وحدها.",
+          "en": "A device without the flag shows no Apple or Google button and no «or»; after linking the provider's button appears and after unlinking it disappears; only provider names are stored."
         }
       ],
       "evidence": {
         "code": [
           "src/server/identityLinks.ts",
           "src/components/LinkedSignIn.tsx",
+          "src/utils/linkedProvidersFlag.ts",
           "src/server/routes/authRoutes.ts"
         ],
         "tests": [
-          "tests/identity-links-audit.ts"
+          "tests/identity-links-audit.ts",
+          "tests/linked-providers-flag-audit.ts"
         ]
       },
       "inferred": false
@@ -3958,8 +3965,8 @@
         "en": "Linking and unlinking an Apple or Google account from the account"
       },
       "text": {
-        "ar": "يجب أن يتيح النظام لصاحب الحساب (لا لعضو الفريق ولا في البيئة التجريبية) من بطاقة الحساب «اربط حساب أبل» و«اربط حساب قوقل» وإلغاء الربط بخطوتي تأكيد، وأن يطلب الربطُ جلسةً عمرُها أقلّ من عشر دقائق أو كلمةَ السر (خمس محاولاتٍ في الدقيقة لكل حساب، يُحفظ عدّادها في وثيقة حالة الحساب ويُفحص ويُحجز في معاملةٍ واحدة قبل التحقق من الكلمة، ويُمسح عند نجاحها)، وألّا تُربط هويةٌ بأكثر من حساب، ولا أكثرُ من هويةٍ لكل مزوّد في الحساب الواحد، وأن يسقط الربطُ حيث تسقط البصمة: تغييرُ كلمة السر أو إعادةُ تعيينها، والإيقاف، والقفل، والحذف، وتسليمُ الكرسي، وضياعُ الهاتف، والاستعادة، وطلبُ حذف الحساب. وكلُّ ربطٍ وإلغاءٍ ورفضٍ سطرٌ في سجلّ العمليات.",
-        "en": "The system shall let the account owner (not a team member, and not in the demo environment) choose «Link Apple account» or «Link Google account» from the account card and unlink with a two-step confirmation; linking shall require a session younger than ten minutes or the password (five tries per minute per account, counted in the account's state document, checked and reserved in one transaction before the password is verified, and cleared when it succeeds); an identity shall be linked to at most one account and an account to at most one identity per provider; a link shall be dropped wherever passkeys are dropped: password change or reset, deactivation, lock, deletion, seat hand-over, lost phone, staff recovery and account-deletion request. Every link, unlink and refusal is an audit-log line."
+        "ar": "يجب أن يتيح النظام لصاحب الحساب (لا لعضو الفريق ولا لحساب المدير ولا في البيئة التجريبية؛ ولهؤلاء لا يُرسم زرُّ بطاقة الحساب ولا النافذةُ ولا صفوفُ المزوّدين أصلاً، ولا يُعرض زرُّ «اربط» باهتاً أو معطّلاً أبداً) من بطاقة الحساب «اربط حساب أبل» و«اربط حساب قوقل» وإلغاء الربط بخطوتي تأكيد، وأن يطلب الربطُ جلسةً عمرُها أقلّ من عشر دقائق أو كلمةَ السر (خمس محاولاتٍ في الدقيقة لكل حساب، يُحفظ عدّادها في وثيقة حالة الحساب ويُفحص ويُحجز في معاملةٍ واحدة قبل التحقق من الكلمة، ويُمسح عند نجاحها)، وألّا تُربط هويةٌ بأكثر من حساب، ولا أكثرُ من هويةٍ لكل مزوّد في الحساب الواحد، وأن يسقط الربطُ حيث تسقط البصمة: تغييرُ كلمة السر أو إعادةُ تعيينها، والإيقاف، والقفل، والحذف، وتسليمُ الكرسي، وضياعُ الهاتف، والاستعادة، وطلبُ حذف الحساب. والخادمُ يرفض افتراضياً: لا يربط ولا يُدخِل بهويةٍ مربوطة إلا الأدوارُ dean وviceDean وregistrarDean وregistrarHead وcollegeRegistrar وregistrarStaff وdepartmentHead وadvisor وcommitteeChair وstandard؛ وحسابُ الإدارة (IsAdminUser أو الحسابُ الجذر) والدورُ المجهول وعضوُ الفريق والتجريبي مرفوضون في قائمة الحسابات المربوطة (available:false بسبب admin) وفي بدء الربط وإكماله (المتصفح والتطبيق) وفي الدخول (المتصفح والتطبيق)، فلا يفتح ربطٌ قائمٌ حساباً كهذا؛ وترقيةُ الحساب إلى الإدارة أو إلى دورٍ خارج القائمة تُسقط ربطه قبل كتابة التغيير، فلا يعود بخفض الدور لاحقاً. وكلُّ ربطٍ وإلغاءٍ ورفضٍ سطرٌ في سجلّ العمليات.",
+        "en": "The system shall let the account owner (not a team member, not an administrator account, and not in the demo environment; for those the account-card entry, the drawer and the provider rows are not rendered at all, and a «Link» button is never shown faded or disabled) choose «Link Apple account» or «Link Google account» from the account card and unlink with a two-step confirmation; linking shall require a session younger than ten minutes or the password (five tries per minute per account, counted in the account's state document, checked and reserved in one transaction before the password is verified, and cleared when it succeeds); an identity shall be linked to at most one account and an account to at most one identity per provider; a link shall be dropped wherever passkeys are dropped: password change or reset, deactivation, lock, deletion, seat hand-over, lost phone, staff recovery and account-deletion request. The server refuses by default: only the roles dean, viceDean, registrarDean, registrarHead, collegeRegistrar, registrarStaff, departmentHead, advisor, committeeChair and standard may link or sign in with a linked identity; an administrator account (IsAdminUser or the root account), an unknown role, a team member and a demo session are refused at the links list (available:false, reason admin), at link start, at link completion (browser and app) and at sign-in (browser and app), so an existing link no longer opens such an account; promoting an account to an administrator or to a role outside the list drops its links before the change is written, so a later demotion does not revive them. Every link, unlink and refusal is an audit-log line."
       },
       "priority": "should",
       "status": "implemented",
@@ -3991,13 +3998,15 @@
         "code": [
           "src/server/identityLinks.ts",
           "src/components/LinkedAccountsManager.tsx",
+          "src/server/routes/usersRoutes.ts",
           "src/server/roleGuard.ts",
           "src/server/seatsRoutes.ts"
         ],
         "tests": [
           "tests/identity-links-audit.ts",
           "tests/identity-links-http-audit.ts",
-          "tests/identity-links-ui-audit.ts"
+          "tests/identity-links-ui-audit.ts",
+          "tests/linked-providers-flag-audit.ts"
         ]
       },
       "inferred": false
