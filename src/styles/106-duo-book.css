@@ -27,6 +27,10 @@
   html[data-device="duo"] #root .schedule-page.duo-book .schedule-context-backdrop.is-page :is(.context-intelligence-summary,.context-relations){grid-template-columns:repeat(2,minmax(0,1fr))}
   html[data-device="duo"] body:has(.schedule-page.duo-book) .context-loading{left:auto;right:var(--duo-ir);width:var(--pane-r);top:calc(60px + env(safe-area-inset-top));background:none}
 
+  /* بلا شريطٍ أصلي يبقى فوق الصفحة المقابلة شريطُ تطبيقٍ يبدأ بعد المفصل: الفجوة بينه وبين المفصل تُغطّى. */
+  html[data-device="duo"] #root .schedule-page.duo-book>.schedule-context-backdrop.is-page::before{
+    content:"";position:absolute;bottom:100%;left:0;width:calc(var(--pane-gap) / 2);height:calc(60px + env(safe-area-inset-top));background:var(--pane-tint);
+  }
   /* مع الشريط الأصلي (split-native) لا شريط تطبيقٍ في الصفحة: التفاصيل من أعلاها. */
   html[data-device="duo"][data-split-native] #root .schedule-page.duo-book>.schedule-context-backdrop.is-page{top:env(safe-area-inset-top)}
 
