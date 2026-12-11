@@ -1,9 +1,6 @@
 import Foundation
 import Security
 import SwiftUI
-#if canImport(ActivityKit)
-import ActivityKit
-#endif
 
 // MARK: - Shared between the app and its widget extension
 //
@@ -352,20 +349,3 @@ enum LiveDismissal {
         return storedDay == day(now)
     }
 }
-
-#if canImport(ActivityKit) && os(iOS)
-@available(iOS 16.1, *)
-struct NextLectureAttributes: ActivityAttributes {
-    struct ContentState: Codable, Hashable {
-        var courseName: String
-        var courseCode: String
-        var room: String
-        var instructor: String
-        var start: Date
-        var end: Date
-        /// How many lectures come after this one today.
-        var after: Int
-    }
-    var termName: String
-}
-#endif

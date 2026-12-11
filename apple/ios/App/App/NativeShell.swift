@@ -1034,7 +1034,7 @@ struct LiveToggleSection: View {
                 }
                 .onChange(of: companion.liveEnabled) { _ in selectionHaptic() }
             } footer: {
-                Text("تظهر قبل بدئها بثلاث ساعات، مع عدٍّ تنازلي في Dynamic Island، وتختفي بانتهائها.")
+                Text("تظهر قبل بدئها بساعة، برمز المقرر والقاعة وعدٍّ تنازلي في Dynamic Island، وتختفي بانتهائها. لا اسم مقرر ولا أستاذ على شاشة القفل.")
             }
         }
     }

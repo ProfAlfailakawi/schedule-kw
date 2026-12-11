@@ -51,6 +51,8 @@ enum ShellScript {
         handler = h
         controller.add(h, name: handlerName)
         let js = source.replacingOccurrences(of: "__PLACEMENT__", with: placement.rawValue)
+        // This install's id for the lecture card's plan, before the page's own script reads it.
+        controller.addUserScript(WKUserScript(source: LiveDevice.pageSeed, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         // The first document may already be loading: run once now as well (idempotent).
         webView.evaluateJavaScript(js, completionHandler: nil)
@@ -210,7 +212,7 @@ enum ShellScript {
         lastSignals = key;
         post({ kind: 'signals', signals: s });
       }
-      var briefBusy = false;
+      var briefBusy = false, isDemo = false;
       function brief() {
         if (briefBusy || !document.querySelector('.mobile-bottom-dock, #app-sidebar .side-nav')) return;
         briefBusy = true;
@@ -221,6 +223,8 @@ enum ShellScript {
           .then(function (m) {
             var u = (m && m.user) || {};
             var role = (m && m.demo && m.demo.activeRole) || (m && m.role && m.role.id) || u.Role || '';
+            // The demo has no real schedule to follow: it never registers a lecture plan.
+            isDemo = !!(m && m.demo);
             return u.SystemUserId ? [u.SystemUserId, role, u.SeatName || ''].join(':') : '';
           })
           .catch(function () { return ''; });
@@ -238,8 +242,33 @@ enum ShellScript {
             });
             post({ kind: 'briefing', account: pair.account, term: (d.home && d.home.defaultTermName) || d.latestTermName || '',
                    weekend: !!d.weekend, empty: !!(d.home && d.home.empty), today: today, signals: signals() });
+            livePlan(d, today);
           })
           .catch(function () { briefBusy = false; });
+      }
+      // ── The lecture card's plan: today's rows the home screen just showed, sent to the server with the page's own session.
+      // The server follows those same rows (room, time, removal) and opens the card an hour before, even with the app closed.
+      // Only row numbers leave the page: no names. Nothing for the demo, nor for a reader whose list is the whole university.
+      var lastPlan = '';
+      function livePlan(d, today) {
+        var L = window.__MHLive;
+        if (!L || !L.deviceId || isDemo || !today.length || today.length > 40) return;
+        var termId = Number(d.latestTermId || (d.home && d.home.termId) || 0);
+        if (!termId) return;
+        var rows = today.map(function (r) { return r.id; }).filter(function (id) { return id > 0; });
+        var english = /^en/i.test(document.documentElement.lang || '');
+        var sig = termId + ':' + rows.join(',') + ':' + (L.hasKey ? 1 : 0) + ':' + (english ? 'en' : 'ar');
+        if (!rows.length || sig === lastPlan) return;
+        lastPlan = sig;
+        fetch('/api/live-lecture/plan', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ deviceId: L.deviceId, termId: termId, rows: rows, language: english ? 'en' : 'ar', rotate: !L.hasKey }) })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (j) {
+            if (j) post({ kind: 'liveLang', english: english });
+            if (j && j.key) { L.hasKey = true; post({ kind: 'liveKey', key: j.key }); }
+            if (!j) lastPlan = '';
+          })
+          .catch(function () { lastPlan = ''; });
       }
       // ── Search index for Siri and Spotlight: the same lists the screens read, same session ──
       function collect() {

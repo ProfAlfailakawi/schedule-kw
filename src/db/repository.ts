@@ -3449,7 +3449,10 @@ export type FeatureCollection =
   /* صفوفُ ملف التسجيل المقروءة لكل فحصٍ محفوظ (بالمعرّف نفسه): بها يُعاد حسابُ التقرير على الجدول الآن. */
   | "registrarRequestRows"
   /* سجلّ أرقام الشعب (src/utils/registrarNumbering.ts): أكبرُ رقمٍ استُعمل لكل مقرر، وثيقةٌ لكل `${termId}:${collegeId}:${sectionId}`. */
-  | "sectionNumbers";
+  | "sectionNumbers"
+  /* بطاقةُ المحاضرة على شاشة القفل (src/server/liveLectureRoutes.ts): جهازٌ بمفتاحه وخطته، وبطاقتُه المعروضة، وسجلُّ ما فُتح له.
+     لا اسمَ مقرر ولا أستاذ: رقمُ الصفّ ومعرّفُ قسمه فقط. */
+  | "liveLectureDevices" | "liveLectureCards" | "liveLectureLedger";
 /** «👣 الأثر»: ما يُقرأ من كل سطر (لا مفاتيحُ القراءة نفسها)، وحدُّ السجلّ المحلّي والتجريبي. */
 const ACTIVITY_TRAIL_FIELDS = ["id", "at", "term", "u", "tu", "m", "dk", "who", "seat", "role", "kind", "area", "target", "detail", "before", "after", "c", "s", "t", "row"];
 const ACTIVITY_TRAIL_LOCAL_LIMIT = 5000;
@@ -8883,14 +8886,17 @@ export const Repository = {
     }
     return ((db.featureDocs || {})[collection] || {})[key] ?? null;
   },
-  listFeatureDocs: async <T = any>(collection: FeatureCollection, prefix = ""): Promise<T[]> => {
+  /** `limit` (اختياري) يسقّف عددَ ما يُقرأ من Firestore: القراءةُ تُحسب بعدد الوثائق. */
+  listFeatureDocs: async <T = any>(collection: FeatureCollection, prefix = "", limit = 0): Promise<T[]> => {
     const wanted = featureDocId(prefix);
+    const cap = Math.max(0, Math.floor(Number(limit) || 0));
     if (firestoreDb && !demoSandboxContext.getStore()) {
-      const snap = await firestoreDb.collection(collection).get();
+      const snap = await (cap ? firestoreDb.collection(collection).limit(cap) : firestoreDb.collection(collection)).get();
       return snap.docs.filter(doc => !wanted || doc.id.startsWith(wanted)).map(doc => doc.data() as T);
     }
-    return Object.entries((db.featureDocs || {})[collection] || {})
+    const rows = Object.entries((db.featureDocs || {})[collection] || {})
       .filter(([id]) => !wanted || id.startsWith(wanted)).map(([, row]) => row as T);
+    return cap ? rows.slice(0, cap) : rows;
   },
   saveFeatureDoc: async <T = any>(collection: FeatureCollection, id: string, row: T): Promise<T> => {
     const key = featureDocId(id);

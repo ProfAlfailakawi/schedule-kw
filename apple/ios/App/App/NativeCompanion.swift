@@ -37,6 +37,8 @@ final class Companion: ObservableObject {
         case "briefing": takeBriefing(dict)
         case "signals": takeSignals(dict["signals"] as? [String: Any])
         case "index": takeIndex(dict)
+        case "liveKey": if let key = dict["key"] as? String { LiveLecture.shared.takeKey(key) }
+        case "liveLang": LiveLecture.shared.english = (dict["english"] as? Bool) ?? false
         default: break
         }
     }
@@ -180,46 +182,10 @@ final class Companion: ObservableObject {
     // MARK: Live Activity
 
     func syncLive() {
-        #if canImport(ActivityKit)
-        guard #available(iOS 16.2, *) else { return }
         #if DEBUG
-        NSLog("[Live] sync enabled=%d auth=%d lectures=%d focus=%d", liveEnabled ? 1 : 0,
-              ActivityAuthorizationInfo().areActivitiesEnabled ? 1 : 0, briefing?.lectures.count ?? -1,
-              briefing?.focus(at: Date()) == nil ? 0 : 1)
+        NSLog("[Live] sync enabled=%d lectures=%d focus=%d", liveEnabled ? 1 : 0, briefing?.lectures.count ?? -1, briefing?.focus(at: Date()) == nil ? 0 : 1)
         #endif
-        // «إخفاء لليوم» on the activity: nothing returns to the Lock Screen until the next Kuwait day.
-        let hiddenToday = LiveDismissal.isHidden(storedDay: UserDefaults.standard.string(forKey: LiveDismissal.key), at: Date())
-        guard liveEnabled, !hiddenToday, ActivityAuthorizationInfo().areActivitiesEnabled,
-              let b = briefing, let focus = b.focus(at: Date()),
-              focus.running || focus.lecture.start.timeIntervalSinceNow < 3 * 3600 || Self.previewLive else {
-            endLive()
-            return
-        }
-        let l = focus.lecture
-        let state = NextLectureAttributes.ContentState(
-            courseName: l.courseName, courseCode: l.courseCode, room: l.room, instructor: l.instructor,
-            start: l.start, end: l.end, after: b.lectures.filter { $0.start > l.start }.count)
-        let content = ActivityContent(state: state, staleDate: l.end)
-        let all = Activity<NextLectureAttributes>.activities
-        // An ended or dismissed activity can linger in the list; it is never shown again, so start afresh.
-        for gone in all where gone.activityState != .active {
-            Task { await gone.end(nil, dismissalPolicy: .immediate) }
-        }
-        let running = all.filter { $0.activityState == .active }
-        #if DEBUG
-        NSLog("[Live] activities=%d active=%d", all.count, running.count)
-        #endif
-        if let current = running.first {
-            for extra in running.dropFirst() { Task { await extra.end(nil, dismissalPolicy: .immediate) } }
-            if current.content.state != state { Task { await current.update(content) } }
-        } else {
-            do {
-                _ = try Activity.request(attributes: NextLectureAttributes(termName: b.termName), content: content, pushType: nil)
-            } catch {
-                NSLog("[Live] request failed: %@", String(describing: error))
-            }
-        }
-        #endif
+        LiveLecture.shared.sync(briefing: briefing, enabled: liveEnabled, preview: Self.previewLive)
     }
 
     #if DEBUG
@@ -266,7 +232,7 @@ final class Companion: ObservableObject {
         previewLectures = lectures
         NSLog("[LivePreview] %d Sunday lectures, first %@", lectures.count, lectures[0].title)
         store(b)
-        if #available(iOS 16.1, *) { WidgetGallery.renderIfAsked(from: b) }
+        if #available(iOS 16.2, *) { WidgetGallery.renderIfAsked(from: b) }
     }
     #endif
 
@@ -279,12 +245,7 @@ final class Companion: ObservableObject {
         #endif
     }
 
-    func endLive() {
-        #if canImport(ActivityKit)
-        guard #available(iOS 16.2, *) else { return }
-        for a in Activity<NextLectureAttributes>.activities { Task { await a.end(nil, dismissalPolicy: .immediate) } }
-        #endif
-    }
+    func endLive() { LiveLecture.shared.forget() }
 
     // MARK: Spotlight and Siri
 
@@ -870,7 +831,7 @@ struct LaunchCurtain: View {
 #if DEBUG
 import WidgetKit
 
-@available(iOS 16.1, *)
+@available(iOS 16.2, *)
 @MainActor
 enum WidgetGallery {
     static func renderIfAsked(from b: Briefing) {
@@ -893,10 +854,9 @@ enum WidgetGallery {
         weekend.lectures = []
         weekend.weekend = true
 
-        func state(_ x: Briefing) -> NextLectureAttributes.ContentState {
+        func state(_ x: Briefing) -> LiveLectureState {
             let f = x.focus(at: Date())!.lecture
-            return .init(courseName: f.courseName, courseCode: f.courseCode, room: f.room, instructor: f.instructor,
-                         start: f.start, end: f.end, after: x.lectures.filter { $0.start > f.start }.count)
+            return f.liveState(after: x.lectures.filter { $0.start > f.start }.count, english: LiveLecture.shared.english)
         }
 
         for scheme in [ColorScheme.light, .dark] {
@@ -914,8 +874,8 @@ enum WidgetGallery {
             }, "home-\(tag)", dir)
 
             save(Board(scheme: scheme, title: "شاشة القفل والجزيرة") {
-                Tile("Live Activity · قبل البدء") { Card { LockScreenLecture(state: state(soon), term: b.termName) } }
-                Tile("Live Activity · أثناء المحاضرة") { Card { LockScreenLecture(state: state(now), term: b.termName) } }
+                Tile("Live Activity · قبل البدء") { Card { LockScreenLecture(state: state(soon)) } }
+                Tile("Live Activity · أثناء المحاضرة") { Card { LockScreenLecture(state: state(now)) } }
                 Tile("الجزيرة · مختصرة") { CompactIsland(state: state(soon)) }
                 Tile("الجزيرة · موسّعة") { ExpandedIsland(state: state(now)) }
                 Tile("ودجات شاشة القفل") {
@@ -945,7 +905,7 @@ enum WidgetGallery {
     }
 }
 
-@available(iOS 16.1, *)
+@available(iOS 16.2, *)
 private struct Board<Content: View>: View {
     let scheme: ColorScheme
     let title: String
@@ -973,7 +933,7 @@ private struct Board<Content: View>: View {
     }
 }
 
-@available(iOS 16.1, *)
+@available(iOS 16.2, *)
 private struct Tile<Content: View>: View {
     let label: String
     @ViewBuilder let content: Content
@@ -987,7 +947,7 @@ private struct Tile<Content: View>: View {
     }
 }
 
-@available(iOS 16.1, *)
+@available(iOS 16.2, *)
 private struct Home<Content: View>: View {
     let w: CGFloat
     @ViewBuilder let content: Content
@@ -1001,7 +961,7 @@ private struct Home<Content: View>: View {
     }
 }
 
-@available(iOS 16.1, *)
+@available(iOS 16.2, *)
 private struct Card<Content: View>: View {
     @ViewBuilder let content: Content
     var body: some View {
@@ -1013,7 +973,7 @@ private struct Card<Content: View>: View {
     }
 }
 
-@available(iOS 16.1, *)
+@available(iOS 16.2, *)
 private struct Accessory<Content: View>: View {
     let w: CGFloat, h: CGFloat, round: Bool
     @ViewBuilder let content: Content
@@ -1027,9 +987,9 @@ private struct Accessory<Content: View>: View {
     }
 }
 
-@available(iOS 16.1, *)
+@available(iOS 16.2, *)
 private struct CompactIsland: View {
-    let state: NextLectureAttributes.ContentState
+    let state: LiveLectureState
     var body: some View {
         HStack(spacing: 0) {
             Image(systemName: "book.closed.fill").foregroundStyle(Brand.gold).padding(.leading, 14)
@@ -1045,9 +1005,9 @@ private struct CompactIsland: View {
     }
 }
 
-@available(iOS 16.1, *)
+@available(iOS 16.2, *)
 private struct ExpandedIsland: View {
-    let state: NextLectureAttributes.ContentState
+    let state: LiveLectureState
     var body: some View {
         VStack(spacing: 10) {
             HStack(alignment: .top) {

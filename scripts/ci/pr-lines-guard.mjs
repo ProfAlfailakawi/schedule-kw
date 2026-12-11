@@ -38,6 +38,8 @@ const OWNER_IDS_OK = [
   /^\.github\/workflows\//, /^firebase[^/]*\.json$/, /^firestore\./, /^cloudbuild\.yaml$/, /^Dockerfile$/, /^\.env\.example$/,
   /^tests\/deploy-target-guard\.mjs$/, /^tests\/firestore-target-audit\.ts$/, /^scripts\/loadtest\//, /^scripts\/firestore-backup\.md$/,
   /^docs\/DELIVERY_OPERATIONS\.md$/, /^scripts\/srs\//, /^scripts\/ci\//,
+  /^apple\/LiveActivityKit\//, // the shared kit, byte-identical to its source repo
+
 ];
 const ALLOW = /lines-guard:\s*allow\s+\S/;
 

@@ -7,6 +7,15 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0741333D049F5E48BE12E56F /* LiveLectureText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DA88F3D3B0844C6E4F7DC49 /* LiveLectureText.swift */; };
+		1E718D73752ABB4D8ECB3EAF /* LiveKitCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 292B020920D3C5240BC1F7E6 /* LiveKitCoordinator.swift */; };
+		35474689C29AB02E40F107F0 /* LiveKitCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22E2DAEF372D66E64C026431 /* LiveKitCore.swift */; };
+		393D287E7441BC40DCF905FA /* LiveKitViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D36B29DBB71DB1DC9376BA8F /* LiveKitViews.swift */; };
+		525BC23461B6A9FCFA529DB4 /* LiveKitOutbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18B4C62F644F17CC5A31685E /* LiveKitOutbox.swift */; };
+		73CFF560A36EF8C3A06CDDC2 /* LiveLectureText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DA88F3D3B0844C6E4F7DC49 /* LiveLectureText.swift */; };
+		791FBFC04AD2ABAECD7C105E /* LiveKitViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D36B29DBB71DB1DC9376BA8F /* LiveKitViews.swift */; };
+		8C4DC067A88CA080336E8104 /* LiveKitCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22E2DAEF372D66E64C026431 /* LiveKitCore.swift */; };
+		D4445A736E8A8E135F749E66 /* LiveLecture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 050772475901BF44BBDEF44D /* LiveLecture.swift */; };
 		04D1C86ECCA068D59920B6ED /* ScheduleShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DA0103634DF39B2E9D70645 /* ScheduleShared.swift */; };
 		12A170FE956229B6B42D5BB3 /* ScheduleWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D71D704FDDA31B4C7372E4 /* ScheduleWidgets.swift */; };
 		26D6BD7464402CE687AE0BFB /* NativeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C27AEFC8039BAEED85EBE /* NativeBridge.swift */; };
@@ -141,6 +150,12 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		050772475901BF44BBDEF44D /* LiveLecture.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveLecture.swift; sourceTree = "<group>"; };
+		18B4C62F644F17CC5A31685E /* LiveKitOutbox.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitOutbox.swift; sourceTree = "<group>"; };
+		22E2DAEF372D66E64C026431 /* LiveKitCore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCore.swift; sourceTree = "<group>"; };
+		292B020920D3C5240BC1F7E6 /* LiveKitCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCoordinator.swift; sourceTree = "<group>"; };
+		9DA88F3D3B0844C6E4F7DC49 /* LiveLectureText.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveLectureText.swift; sourceTree = "<group>"; };
+		D36B29DBB71DB1DC9376BA8F /* LiveKitViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitViews.swift; sourceTree = "<group>"; };
 		005C27AEFC8039BAEED85EBE /* NativeBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBridge.swift; sourceTree = "<group>"; };
 		00617CB1DC00D3B808E61952 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		02EF54D2459FC995898D20A8 /* NetworkWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkWatcher.swift; sourceTree = "<group>"; };
@@ -252,6 +267,18 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		9D1DBEF59CE5ADE463E35D73 /* LiveActivityKit */ = {
+			isa = PBXGroup;
+			children = (
+				22E2DAEF372D66E64C026431 /* LiveKitCore.swift */,
+				18B4C62F644F17CC5A31685E /* LiveKitOutbox.swift */,
+				292B020920D3C5240BC1F7E6 /* LiveKitCoordinator.swift */,
+				D36B29DBB71DB1DC9376BA8F /* LiveKitViews.swift */,
+			);
+			name = LiveActivityKit;
+			path = ../../LiveActivityKit/Sources;
+			sourceTree = "<group>";
+		};
 		17BA4827B82831608EFDDBB7 /* ScheduleWidgets */ = {
 			isa = PBXGroup;
 			children = (
@@ -281,6 +308,7 @@
 				17BA4827B82831608EFDDBB7 /* ScheduleWidgets */,
 				A7C40B000000000000000130 /* Watch */,
 				BA635379E6054865BE8B1373 /* Frameworks */,
+				9D1DBEF59CE5ADE463E35D73 /* LiveActivityKit */,
 			);
 			sourceTree = "<group>";
 		};
@@ -322,6 +350,7 @@
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 				8FD91EF87E4E2808A321CEEB /* NativeCompanion.swift */,
+				050772475901BF44BBDEF44D /* LiveLecture.swift */,
 				A7C40B000000000000000110 /* WatchLink.swift */,
 				EC7FF95C733CEED4F1497EF1 /* NativeKit */,
 				E07217ADEE763D2937961006 /* ShellContinuity.swift */,
@@ -345,6 +374,7 @@
 			isa = PBXGroup;
 			children = (
 				0DA0103634DF39B2E9D70645 /* ScheduleShared.swift */,
+				9DA88F3D3B0844C6E4F7DC49 /* LiveLectureText.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -617,6 +647,9 @@
 			files = (
 				12A170FE956229B6B42D5BB3 /* ScheduleWidgets.swift in Sources */,
 				04D1C86ECCA068D59920B6ED /* ScheduleShared.swift in Sources */,
+				0741333D049F5E48BE12E56F /* LiveLectureText.swift in Sources */,
+				8C4DC067A88CA080336E8104 /* LiveKitCore.swift in Sources */,
+				393D287E7441BC40DCF905FA /* LiveKitViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -641,6 +674,12 @@
 				A7C40B000000000000000202 /* WatchLink.swift in Sources */,
 				A7C40B000000000000000201 /* WatchSnapshot.swift in Sources */,
 				5164771C2D917037DA653D2D /* ScheduleShared.swift in Sources */,
+				73CFF560A36EF8C3A06CDDC2 /* LiveLectureText.swift in Sources */,
+				D4445A736E8A8E135F749E66 /* LiveLecture.swift in Sources */,
+				35474689C29AB02E40F107F0 /* LiveKitCore.swift in Sources */,
+				525BC23461B6A9FCFA529DB4 /* LiveKitOutbox.swift in Sources */,
+				1E718D73752ABB4D8ECB3EAF /* LiveKitCoordinator.swift in Sources */,
+				791FBFC04AD2ABAECD7C105E /* LiveKitViews.swift in Sources */,
 				BEAFD0AEF1A6E7B1F998DC1B /* ScheduleWidgets.swift in Sources */,
 				AD72849706D5D5112929EA03 /* KitAPI.swift in Sources */,
 				81BA1EACDE89AD60F6BFE19C /* KitConfig.swift in Sources */,
