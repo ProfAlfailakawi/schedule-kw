@@ -72,7 +72,12 @@
     "src/db/beaconEcho.ts",
     "src/db/demoActivityTrail.ts",
     "src/server/studentExtras.ts",
-    "src/utils/studentPush.ts"
+    "src/utils/studentPush.ts",
+    "src/server/liveLectureRoutes.ts",
+    "src/server/liveLectureService.ts",
+    "src/server/liveLecture.ts",
+    "src/server/liveLectureTrigger.ts",
+    "src/server/liveLectureWiring.ts"
   ],
   "screens": [
     {
@@ -2289,6 +2294,53 @@
         ],
         "tests": [
           "tests/apns-push-audit.ts"
+        ]
+      }
+    },
+    {
+      "id": "FR-NTF-035",
+      "kind": "functional",
+      "title": {
+        "ar": "بطاقة المحاضرة على شاشة القفل (Live Activity)",
+        "en": "Lecture card on the Lock Screen (Live Activity)"
+      },
+      "text": {
+        "ar": "يجب أن يتيح النظام بطاقة محاضرة واحدة على شاشة قفل iPhone وDynamic Island، تبدأ قبل المحاضرة بساعة وتنتهي بنهايتها، برمز المقرر والقاعة والأوقات وحدها دون اسم مقرر أو أستاذ أو فصل. ترسل صفحة التطبيق بجلسة الويب أرقام صفوف جدول اليوم التي عرضتها (POST /api/live-lecture/plan) فيصدر الخادم مفتاح جهاز مرة واحدة ينتهي بعد 30 يوماً من الخمول الفعلي، ثم يسجّل الجهاز بالمفتاح توكن البطاقة (POST /api/live-lecture/card وPOST /api/live-lecture/card/remove) وتوكن البدء عن بُعد (POST /api/live-lecture/start-token وPOST /api/live-lecture/start-token/remove) ويُخفي المستخدم بطاقة اليوم (POST /api/live-lecture/pause) أو يزيلها بالسحب (POST /api/live-lecture/dismissed). يعيد الخادم قراءة الصفوف نفسها فيحدّث البطاقة عند تغيّر القاعة أو الإلغاء (الإلغاء بقراءتين بينهما ثلاث دقائق على الأقل). والإرسال صامت: البدء والتحديث والنهاية العادية بأولوية 5 بلا صوت، ولا ترسل أولوية 10 مع تنبيه نصي (بلا اسم مقرر ولا قاعة) إلا لتغيّر القاعة والإلغاء، ولا يحمل أي إرسال صوتاً. يوقظ Cloud Tasks الخادم عبر POST /api/live-lecture/wake بهوية OIDC لحساب الخدمة المحدد وجمهور هو عنوان run.app للخدمة نفسها، ويفشل المسار مغلقاً عند أي نقص، وتُحدّ طلباته المرفوضة لكل عنوان وطلباته الموثقة بسقف في الدقيقة. يتوقف التشغيل الواحد عند نحو 20 ثانية ويؤجَّل ما بقي من الأجهزة، وإن تعذّر حجز الإيقاظ التالي ردّ المسار 503 فيعيد الطابور المحاولة (حتى 8 مرات بتراجع من 30 ثانية إلى 5 دقائق خلال ساعة). لا يمنع إرسال البطاقات أي مسار للمستخدم. أندرويد مؤجَّل ولا إشعار مقابل له في هذه النسخة.",
+        "en": "The system shall give one lecture card on the iPhone Lock Screen and Dynamic Island, opening an hour before the lecture and ending with it, showing only the course code, room and times, never a course name, instructor or term. The app page posts, with the web session, the row ids of today's schedule it showed (POST /api/live-lecture/plan); the server issues a device key once, expiring after 30 days of real inactivity, and the device then registers with that key the card token (POST /api/live-lecture/card, POST /api/live-lecture/card/remove) and the remote-start token (POST /api/live-lecture/start-token, POST /api/live-lecture/start-token/remove); the user hides today's card (POST /api/live-lecture/pause) or swipes it away (POST /api/live-lecture/dismissed). The server re-reads those same rows and updates the card when the room changes or the lecture is cancelled (cancellation needs two reads at least three minutes apart). Delivery is silent: start, update and a normal end go at priority 5 without sound; priority 10 with a text alert (no course name, no room) is used only for a room change and a cancellation, and no push carries a sound. Cloud Tasks wakes the server at POST /api/live-lecture/wake with an OIDC identity of the exact service account and the service's own run.app address as audience, failing closed on anything missing; refused calls are limited per address and verified calls have a per-minute ceiling. One run stops at about 20 seconds and defers the remaining devices; if the next wake cannot be booked the route answers 503 so the queue retries (up to 8 attempts, backoff 30 seconds to 5 minutes, within an hour). No user-facing route waits on card delivery. Android is deferred: this release has no counterpart notification."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "standard"
+      ],
+      "acceptance": [
+        {
+          "ar": "البطاقة لا تحمل اسم مقرر ولا أستاذ ولا فصلاً.",
+          "en": "The card carries no course name, instructor or term."
+        },
+        {
+          "ar": "لا إرسال يحمل صوتاً، والأولوية 10 للقاعة والإلغاء وحدهما.",
+          "en": "No push carries a sound; priority 10 is for a room change and a cancellation only."
+        },
+        {
+          "ar": "طلب الاستيقاظ بلا هوية OIDC صحيحة يُرفض.",
+          "en": "A wake request without a valid OIDC identity is refused."
+        },
+        {
+          "ar": "الإلغاء لا يُعلن من قراءة واحدة.",
+          "en": "A cancellation is never announced from a single read."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/server/liveLectureRoutes.ts",
+          "src/server/liveLectureService.ts",
+          "src/server/liveLecture.ts",
+          "src/server/liveLectureTrigger.ts"
+        ],
+        "tests": [
+          "tests/live-lecture-logic-audit.ts",
+          "tests/live-lecture-service-audit.ts"
         ]
       }
     }

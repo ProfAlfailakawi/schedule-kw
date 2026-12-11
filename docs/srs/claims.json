@@ -43,5 +43,5 @@
   "ACC": ["src/utils/sharedScope.ts"],
   "APR": ["src/utils/printFindingPages.ts", "src/components/ScopeOverwriteBody.tsx", "src/utils/scopeOverwriteGroups.ts"],
   "VIW": ["src/components/SendModePicker.tsx"],
-  "NTF": ["src/hooks/useTeamWork.ts", "src/utils/calendarLinks.ts", "src/utils/linkOpens.ts", "src/server/liveLecture*.ts"]
+  "NTF": ["src/hooks/useTeamWork.ts", "src/utils/calendarLinks.ts", "src/utils/linkOpens.ts"]
 }
