@@ -51,8 +51,10 @@ enum ShellScript {
         handler = h
         controller.add(h, name: handlerName)
         let js = source.replacingOccurrences(of: "__PLACEMENT__", with: placement.rawValue)
+        #if os(iOS)
         // This install's id for the lecture card's plan, before the page's own script reads it.
         controller.addUserScript(WKUserScript(source: LiveDevice.pageSeed, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #endif
         controller.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         // The first document may already be loading: run once now as well (idempotent).
         webView.evaluateJavaScript(js, completionHandler: nil)

@@ -82,7 +82,7 @@ g run services add-iam-policy-binding "$SERVICE" --project="$PROJECT" --region="
   --member="serviceAccount:$SA" --role=roles/run.invoker >/dev/null
 
 # Retries: a failed wake-up (503) is tried again with a growing pause, for up to an hour, then dropped.
-QUEUE_FLAGS=(--max-attempts=8 --min-backoff=30s --max-backoff=300s --max-retry-duration=1h
+QUEUE_FLAGS=(--max-attempts=8 --min-backoff=30s --max-backoff=300s --max-retry-duration=3600s
   --max-concurrent-dispatches=1 --max-dispatches-per-second=1)
 if exists g tasks queues describe "$QUEUE" --project="$PROJECT" --location="$REGION"; then
   g tasks queues update "$QUEUE" --project="$PROJECT" --location="$REGION" "${QUEUE_FLAGS[@]}"
