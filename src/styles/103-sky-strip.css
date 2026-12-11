@@ -135,17 +135,20 @@
    - ما قبل الفجر (00:00–07:59): الليل نفسه يرقّ نحو وهجٍ دافئ عند حافّة الثامنة صباحاً (--dawn: صفرٌ ثم يكتمل عند
      الشروق الحقيقي)، والنجوم تخبو قبله، ومبنى أول محاضرةٍ اليوم أولُ ما يضيء.
    الطبقتان (.sky-stars و.sky-glow) خلف المباني: المسار سياقُ تراكبٍ معزول، فطبقةُ -1 تقع فوق خلفيته وتحت الأعمدة. */
+/* في النهاري يتبع الليلُ والفجرُ السمةَ أيضاً: غسقٌ فاتح بنجومٍ وهلالٍ بلون الحبر، لا لوحةٌ داكنة وسط صفحةٍ فاتحة. */
 .dashboard-page .sky-strip{
-  --sky-midnight:#2c325e;--sky-star:rgb(255 255 255 / .92);--sky-star-dim:rgb(226 230 255 / .62);
+  --sky-midnight:#c9cfe9;--sky-deep:#dadcf0;--sky-horizon:#ece5ee;
+  --sky-star:rgb(74 82 140 / .85);--sky-star-dim:rgb(86 94 150 / .55);--sky-moon:#5d649c;
   --sky-glow:#f6c9a0;--sky-glow-2:#e8b298;--sky-window-off:rgb(255 223 160 / .16);
 }
 :root[data-theme="dark"] .dashboard-page .sky-strip{
-  --sky-midnight:#04060e;--sky-star:rgb(255 255 255 / .86);--sky-star-dim:rgb(214 220 255 / .5);
+  --sky-midnight:#04060e;--sky-deep:var(--sky-night);--sky-horizon:color-mix(in srgb,var(--sky-night) 55%,var(--sky-eve));--sky-moon:#f2efe2;
+  --sky-star:rgb(255 255 255 / .86);--sky-star-dim:rgb(214 220 255 / .5);
   --sky-glow:#8a5533;--sky-glow-2:#5a3427;--sky-window-off:rgb(255 214 140 / .12);
 }
 .visual-minimal.dashboard-page .sky-strip:is([data-face="night"],[data-face="predawn"]) .daybar-track{
   isolation:isolate;
-  background:linear-gradient(180deg,var(--sky-midnight) 0%,var(--sky-night) 58%,color-mix(in srgb,var(--sky-night) 55%,var(--sky-eve)) 100%);
+  background:linear-gradient(180deg,var(--sky-midnight) 0%,var(--sky-deep) 58%,var(--sky-horizon) 100%);
 }
 .visual-minimal.dashboard-page .sky-strip:is([data-face="night"],[data-face="predawn"]) .daybar-hour:not(.empty)>i{
   background:
@@ -192,6 +195,7 @@
     linear-gradient(to left,color-mix(in srgb,var(--sky-glow-2) 30%,transparent),transparent 50%);
 }
 /* الهلال: عالياً في الليل، ومائلاً للغروب قبل الفجر يشحب مع الوهج. */
+.dashboard-page .sky-strip:is([data-face="night"],[data-face="predawn"]) .sky-sun.is-moon{box-shadow:inset -5px 3px 0 0 var(--sky-moon),0 0 18px 4px color-mix(in srgb,var(--sky-moon) 20%,transparent)}
 .dashboard-page .sky-strip[data-face="night"] .sky-sun.is-moon{bottom:56%}
 .dashboard-page .sky-strip[data-face="predawn"] .sky-sun.is-moon{bottom:32%;opacity:calc(1 - var(--dawn,0) * .55)}
 @media (prefers-reduced-motion:no-preference){

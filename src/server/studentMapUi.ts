@@ -289,6 +289,8 @@ body.km-lock{overflow:hidden}
 }
 
 /* الوضع الداكن: ألوانُ المستويات متوسطةٌ تصلح تعبئةً بنصٍّ أبيض، فتُفتَّح حين تكون هي لونَ النص على بطاقةٍ داكنة. */
+:root[data-theme="dark"] :is(.kc em,.kc-add,.kl-h b,.kn em,.kchh b,.ks,.kx em){color:color-mix(in srgb,var(--h) 55%,#fff)}
+:root[data-theme="dark"] .kd-crit{background:#3a2418;color:#f6b794}
 `;
 
 export const STUDENT_MAP_SCRIPT = STUDENT_MAP_CORE + String.raw`
