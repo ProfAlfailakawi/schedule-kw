@@ -2073,6 +2073,45 @@
         ]
       },
       "inferred": false
+    },
+    {
+      "id": "NFR-NFR-045",
+      "kind": "nonfunctional",
+      "title": {
+        "ar": "كلُّ أداةٍ تظهر مرةً واحدة في الشاشة",
+        "en": "Each control appears once per screen"
+      },
+      "text": {
+        "ar": "يجب ألا يظهر الإجراءُ نفسه مرتين في الشاشة نفسها. في تطبيق iPhone على iPhone Duo مطويّاً، حين يظهر شريط الركن، تملك كبسولتُه العلوية البحثَ الشامل و«؟» والجرس، فتُخفي الصفحةُ نسخَها من الشريط العلوي (html[data-duo-rail]) وتُبقي القائمة وعنوان الشاشة، ويبقى عدّاد غير المقروء ونقطة التلميح على نسخة الكبسولة. وفي العرض المقسوم (iPad وDuo مفتوحاً) يُخفى بحثُ الشريط العلوي ما دام الشريط الجانبي الأصلي ببحثه ظاهراً (html[data-split-sidebar]) ويعود حين يُخفى. وتأخذ «الاستعلامات» أيقونةَ مستندٍ بعدسة فلا تُشبه البحث الشامل، ويُكتب عنوان الرئيسية والشريط الجانبي «القرار الأكاديمي» بالعربية.",
+        "en": "The same action shall not appear twice on one screen. In the iPhone app on a closed iPhone Duo, while the rail is shown, its top capsule owns global search, the help button and the bell, so the page hides its own top-bar copies (html[data-duo-rail]) and keeps the menu and the screen title; the unread count and hint dot stay on the capsule copy. In the split view (iPad, open Duo) the top-bar search hides while the native sidebar with its own search is visible (html[data-split-sidebar]) and returns when it is hidden. Inquiries uses a document-with-magnifier icon so it does not look like global search, and the home and sidebar title is the Arabic app name instead of the English SCHEDULE."
+      },
+      "priority": "must",
+      "status": "implemented",
+      "actors": [
+        "rootAdmin",
+        "admin",
+        "departmentHead",
+        "instructor"
+      ],
+      "acceptance": [
+        {
+          "ar": "على Duo مطويّاً يظهر البحث و«؟» والجرس في الكبسولة وحدها، ولا يبقى في الشريط العلوي إلا القائمة والعنوان.",
+          "en": "On a closed Duo, search, the help button and the bell appear only in the capsule; the top bar keeps only the menu and the title."
+        },
+        {
+          "ar": "في العرض المقسوم بشريطٍ جانبي ظاهر يظهر البحث مرةً واحدة، ويعود بحث الصفحة إذا أُخفي الشريط الجانبي.",
+          "en": "In split view with the sidebar shown, search appears once; the page search returns when the sidebar is hidden."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "apple/ios/App/App/ShellCore.swift",
+          "apple/ios/App/App/NativeShell.swift",
+          "src/App.tsx"
+        ],
+        "tests": []
+      },
+      "inferred": true
     }
   ],
   "edgeCases": [

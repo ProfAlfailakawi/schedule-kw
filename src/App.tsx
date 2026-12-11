@@ -2622,7 +2622,7 @@ export default function App() {
               <BrandMark />
             </span>
             <span>
-              <strong>SCHEDULE</strong>
+              <strong>القرار الأكاديمي</strong>
               <small>{scopeContext?.department || "نظام القرار الأكاديمي"}</small>
             </span>
           </button>

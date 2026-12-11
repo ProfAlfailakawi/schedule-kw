@@ -77,6 +77,10 @@ final class ShellModel: ObservableObject {
         syncDuoRail()
     }
     /// The tabs went away (split, signed out): the hook never outlives them.
+    func clearDuoRail() {
+        if duoRailShown { duoRailShown = false }
+        syncDuoRail()
+    }
     /// Split shell (iPad, Duo open): the native sidebar, with its own «بحث شامل», is beside the page. The page then
     /// drops its top-bar magnifier (`html[data-split-sidebar]`, ShellCore), so search is drawn once; with the
     /// sidebar away (detail only) the page keeps it, since nothing native offers search on screen.
@@ -89,10 +93,6 @@ final class ShellModel: ObservableObject {
     static func splitSidebarScript(_ on: Bool) -> String {
         on ? "document.documentElement.setAttribute('data-split-sidebar','1')"
            : "document.documentElement.removeAttribute('data-split-sidebar')"
-    }
-    func clearDuoRail() {
-        if duoRailShown { duoRailShown = false }
-        syncDuoRail()
     }
     private func syncDuoRail() {
         let on = duoRailActive
