@@ -85,6 +85,7 @@
     "src/server/identityLinks.ts",
     "src/utils/linkedSignIn.ts",
     "src/utils/linkedSignInClient.ts",
+    "src/utils/linkedProvidersFlag.ts",
     "src/components/LinkedSignIn.tsx",
     "src/components/LinkedAccountsManager.tsx",
     "src/components/ProviderMarks.tsx"
