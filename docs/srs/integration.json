@@ -671,6 +671,42 @@
         }
       },
       {
+        "name": "LIVE_TRIGGER_SA",
+        "group": "services",
+        "default": "—",
+        "effect": {
+          "ar": "حساب الخدمة الذي تُوقَّع به نداءات الاستيقاظ لبطاقة المحاضرة؛ لا يُقبل نداء بغيره.",
+          "en": "The service account that signs the lecture card's wake-up calls; no other caller is accepted."
+        }
+      },
+      {
+        "name": "LIVE_WAKE_HOSTS",
+        "group": "services",
+        "default": "—",
+        "effect": {
+          "ar": "مضيفات الجمهور المقبولة في هوية OIDC لنداء الاستيقاظ (مفصولة بفواصل)؛ بدونها يُرفض كل نداء.",
+          "en": "Audience hosts accepted in the wake-up call's OIDC identity (comma separated); without it every call is refused."
+        }
+      },
+      {
+        "name": "LIVE_WAKE_QUEUE",
+        "group": "services",
+        "default": "—",
+        "effect": {
+          "ar": "اسم طابور Cloud Tasks الذي تُحجز فيه استيقاظات بطاقة المحاضرة؛ بدونه لا تُحجز استيقاظات.",
+          "en": "The Cloud Tasks queue that books the lecture card's wake-ups; without it none are booked."
+        }
+      },
+      {
+        "name": "LIVE_WAKE_URL",
+        "group": "services",
+        "default": "—",
+        "effect": {
+          "ar": "عنوان مسار الاستيقاظ الذي تستدعيه المهمة (https).",
+          "en": "The wake-up route URL the task calls (https)."
+        }
+      },
+      {
         "name": "MORNING_BRIEF_TOKEN",
         "group": "services",
         "default": "—",
