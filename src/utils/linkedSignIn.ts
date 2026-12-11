@@ -15,12 +15,12 @@ export type IdentityOutcome =
   | "not-linked" | "linked-elsewhere" | "provider-taken"
   | "inactive" | "locked" | "password-first" | "member"
   | "password-required" | "password-wrong" | "session-ended"
-  | "cancelled" | "expired" | "failed" | "unavailable" | "demo" | "too-many";
+  | "cancelled" | "expired" | "failed" | "unavailable" | "demo" | "too-many" | "admin";
 
 export const IDENTITY_OUTCOMES: IdentityOutcome[] = [
   "signed-in", "linked", "unlinked", "already-linked", "not-linked", "linked-elsewhere", "provider-taken",
   "inactive", "locked", "password-first", "member", "password-required", "password-wrong", "session-ended",
-  "cancelled", "expired", "failed", "unavailable", "demo", "too-many",
+  "cancelled", "expired", "failed", "unavailable", "demo", "too-many", "admin",
 ];
 export const isIdentityOutcome = (value: unknown): value is IdentityOutcome => IDENTITY_OUTCOMES.includes(value as IdentityOutcome);
 
@@ -48,6 +48,7 @@ export function identityMessage(outcome: IdentityOutcome, provider?: IdentityPro
     case "cancelled": return `أُلغي الدخول إلى ${name} قبل إتمامه. لم يتغيّر شيء.`;
     case "expired": return "انتهت مهلة الطلب. أعد المحاولة.";
     case "unavailable": return `الدخول بحساب ${name} غير متاح على هذا العنوان الآن.`;
+    case "admin": return "ربط حساب أبل أو قوقل غير متاح لحسابات الإدارة.";
     case "demo": return "ربط حساب أبل أو قوقل غير متاح في البيئة التجريبية.";
     case "too-many": return "محاولات كثيرة جداً. حاول بعد دقيقة.";
     case "failed":

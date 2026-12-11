@@ -84,7 +84,7 @@ export default function LinkedAccountsManager({ onClose }: { onClose: () => void
         <p>اربط حساب أبل أو قوقل بحسابك هنا، فتدخل به من صفحة الدخول دون كتابة كلمة السر. حسابُك ودورُه وصلاحياته لا تتغيّر، وكلمةُ السر تبقى طريقةً للدخول. لا يُربط حسابُ أبل أو قوقل الواحد بحسابين.</p>
         {message ? <Notice type={message.good ? "success" : undefined} inline>{message.text}</Notice> : null}
         {data && !data.available ? (
-          <Notice type="info" inline>{data.reason === "member" ? identityMessage("member") : data.reason === "demo" ? identityMessage("demo") : "الربط غير متاح على هذا العنوان."}</Notice>
+          <Notice type="info" inline>{data.reason === "member" ? identityMessage("member") : data.reason === "demo" ? identityMessage("demo") : data.reason === "admin" ? identityMessage("admin") : "الربط غير متاح على هذا العنوان."}</Notice>
         ) : null}
         {data?.available && !rows.length ? <Notice type="info" inline>الدخول بحساب أبل أو قوقل لم يُفعَّل في هذا النظام بعد.</Notice> : null}
         {data?.available && rows.length ? (

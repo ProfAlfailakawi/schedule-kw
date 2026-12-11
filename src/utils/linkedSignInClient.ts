@@ -11,7 +11,7 @@ import { identityMessage, isIdentityOutcome, isIdentityProvider, type IdentityOu
 
 export type ProviderSwitches = Record<IdentityProvider, boolean>;
 export type LinkedAccount = { provider: IdentityProvider; label: string; linkedAt: string; lastUsedAt: string | null };
-export type LinkedAccounts = { available: boolean; reason?: "demo" | "member"; providers: ProviderSwitches; links: LinkedAccount[] };
+export type LinkedAccounts = { available: boolean; reason?: "demo" | "member" | "admin"; providers: ProviderSwitches; links: LinkedAccount[] };
 
 export class IdentityError extends Error {
   constructor(readonly outcome: IdentityOutcome, message: string) { super(message); }

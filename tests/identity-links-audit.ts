@@ -13,7 +13,11 @@
  *  H  التطبيق الرسمي: الدخولُ في الورقة ثم التبديل، والربطُ يؤكَّد بالـverifier وبالجلسة نفسها وحدهما
  *  I  حدُّ المعدّل، وعضوُ الفريق، والعنوانُ خارج القائمة، والمزوّدُ غيرُ المضبوط
  *  J  تدقيقُ المصدر: كلُّ موضعٍ يُسقط البصمةَ لصاحب الحساب يُسقط الربطَ معها، ولا سرَّ عميلٍ ولا رمزَ يُحفظ
+ *  K  رفضٌ افتراضي بالدور: كلُّ دورٍ في قائمة السماح يربط ويدخل؛ والمديرُ والجذرُ والمستخدمُ المتقدّم والدورُ المجهول
+ *     مرفوضون في المواضع الأربعة (القائمة، بدءُ الربط، إكمالُه في المتصفح والتطبيق، الدخولُ في المتصفح والتطبيق)،
+ *     وربطٌ قائمٌ لحسابٍ رُقّي لا يفتحه، والترقيةُ تُسقطه فلا يعود بخفض الدور
  */
+import "./fixtures/identity-root-admin-env";
 import fs from "node:fs";
 import http from "node:http";
 import express from "express";
@@ -21,7 +25,9 @@ import type { AddressInfo } from "node:net";
 import { createHash, generateKeyPairSync, randomBytes } from "node:crypto";
 import { SignJWT, exportJWK, importJWK } from "jose";
 import { Repository } from "../src/db/repository";
-import { countUserIdentityLinks, identityHandoffHooks, identityOriginFor, providersFromEnv, registerIdentityLinkRoutes, revokeUserIdentityLinks, type ProviderSet } from "../src/server/identityLinks";
+import { countUserIdentityLinks, identityHandoffHooks, identityOriginFor, LINKABLE_ROLES, linkableAccount, providersFromEnv, registerIdentityLinkRoutes, revokeUserIdentityLinks, type ProviderSet } from "../src/server/identityLinks";
+import { ROOT_ADMIN_USER_ID } from "../src/server/core/auth";
+import { ACADEMIC_ROLES } from "../src/utils/academicRoles";
 import { registerAppHandoffRoutes } from "../src/server/appHandoff";
 import { getCookies } from "../src/server/core/auth";
 import { roleWriteDecision } from "../src/server/roleGuard";
@@ -62,7 +68,7 @@ async function idToken(claims: Claims, opts: { key?: any; alg?: string; kid?: st
 const PASSWORD = "Correct-horse-9";
 const users: Record<number, any> = {};
 const addUser = (id: number, extra: Record<string, unknown> = {}) => {
-  users[id] = { SystemUserId: id, SystemUserLogin: `user${id}`, Name: `مستخدم ${id}`, SystemUserPass: Repository.hashPassword(PASSWORD), IsActive: true, IsLocked: false, IsDeleted: false, MustChangePassword: false, ...extra };
+  users[id] = { SystemUserId: id, SystemUserLogin: `user${id}`, Name: `مستخدم ${id}`, SystemUserPass: Repository.hashPassword(PASSWORD), IsActive: true, IsLocked: false, IsDeleted: false, MustChangePassword: false, IsAdminUser: false, Role: "standard", ...extra };
 };
 (Repository as any).getUserById = async (id: number) => users[id];
 const created: unknown[] = [];
@@ -412,6 +418,96 @@ async function main() {
     for (let i = 0; i < 25 && !limited; i++) limited = (await flood.call("POST", "/api/auth/identity/signin/start", { provider: "google" })).status === 429;
     check(limited, "I حدُّ المعدّل على البدء");
     strict.server.close();
+  }
+
+  /* K ── رفضٌ افتراضي بالدور */
+  {
+    check(ROOT_ADMIN_USER_ID === 900, "K الحسابُ الجذر في الاختبار 900");
+    const ALLOW = ["dean", "viceDean", "registrarDean", "registrarHead", "collegeRegistrar", "registrarStaff", "departmentHead", "advisor", "committeeChair", "standard"];
+    check(ALLOW.length === LINKABLE_ROLES.size && ALLOW.every(r => LINKABLE_ROLES.has(r)), "K قائمةُ السماح هي الأدوارُ العشرة المعتمدة بالضبط");
+    const allRoles = (ACADEMIC_ROLES as any[]).map(r => r.id);
+    check(allRoles.every(r => linkableAccount({ SystemUserId: 50, Role: r }) === LINKABLE_ROLES.has(r)), "K كلُّ دورٍ معروف يُحكم بقائمة السماح وحدها", allRoles);
+    check(!linkableAccount({ SystemUserId: 50, Role: "" }) && !linkableAccount({ SystemUserId: 50 }) && !linkableAccount({ SystemUserId: 50, Role: "superAdmin" }) && !linkableAccount(null), "K الدورُ الفارغ أو المجهول مرفوض");
+    check(!linkableAccount({ SystemUserId: 50, Role: "standard", IsAdminUser: true }) && !linkableAccount({ SystemUserId: 900, Role: "standard" }) && !linkableAccount({ SystemUserId: 50, Role: "dean", IsDemo: true }), "K المدير (IsAdminUser) والجذر والتجريبي مرفوضون ولو بدورٍ مسموح");
+
+    /* كلُّ دورٍ مسموح: القائمةُ متاحة، والربطُ يتم، والدخولُ يفتح الجلسة */
+    let id = 100;
+    for (const role of ALLOW) {
+      id++; addUser(id, { Role: role });
+      const b = browser(origin); await b.signIn(id);
+      const list = await b.call("GET", "/api/auth/identity/links");
+      const st = await begin(b, "link");
+      const done = await finish(b, "google", { state: st.state, id_token: await googleToken(`g-role-${role}`, st.nonce) });
+      const v = browser(origin); const s = await begin(v, "signin");
+      const entered = await finish(v, "google", { state: s.state, id_token: await googleToken(`g-role-${role}`, s.nonce) });
+      check(list.json?.available === true && done.json?.redirect === "/?idp=linked&provider=google" && entered.json?.redirect === "/" && entered.setCookie.some(c => c.startsWith("session_id=sess_")), `K الدور ${role}: يربط ويدخل`, { list: list.json, done: done.json, entered: entered.json });
+    }
+
+    /* المدير، والجذر، والمستخدمُ المتقدّم (IsAdminUser بدورٍ مسموح)، والدورُ المجهول: مرفوضون في المواضع الأربعة */
+    const refused: Array<[string, Record<string, unknown>, number]> = [
+      ["المدير IsAdminUser", { IsAdminUser: true, Role: undefined }, 201],
+      ["الجذر", { Role: "standard" }, 900],
+      ["المستخدم المتقدّم بدورٍ مسموح", { IsAdminUser: true, Role: "dean" }, 202],
+      ["دورٌ مجهول", { Role: "owner" }, 203],
+    ];
+    for (const [label, extra, uid] of refused) {
+      addUser(uid, extra);
+      const b = browser(origin); await b.signIn(uid);
+      const list = await b.call("GET", "/api/auth/identity/links");
+      check(list.json?.available === false && list.json?.reason === "admin" && Array.isArray(list.json?.links) && list.json.links.length === 0, `K ${label}: القائمةُ غيرُ متاحة (admin) وبلا صفوف`, list.json);
+      const web = await begin(b, "link");
+      check(web.res.status === 403 && web.res.json?.code === "admin" && !web.res.json?.url, `K ${label}: بدءُ الربط في المتصفح مرفوض`, web.res.json);
+      const nv = verifier();
+      const nat = await b.call("POST", "/api/auth/identity/link/start", { provider: "google", native: { challenge: challengeOf(nv) } });
+      check(nat.status === 403 && nat.json?.code === "admin", `K ${label}: بدءُ الربط في التطبيق مرفوض`, nat.json);
+    }
+
+    /* إكمالُ الربط (المتصفح والتطبيق) لحسابٍ رُقّي بعد البدء، والدخولُ بربطٍ قائمٍ له */
+    const P = 301; addUser(P, { Role: "advisor" });
+    const pb = browser(origin); await pb.signIn(P);
+    const webStart = await begin(pb, "link");
+    const pv = verifier(), pc = challengeOf(pv);
+    await pb.call("POST", "/api/auth/identity/link/start", { provider: "apple", native: { challenge: pc } });
+    const psheet = browser(origin);
+    const pa = paramsOf((await psheet.call("GET", `/app-handoff/start?challenge=${pc}&via=identity`)).location);
+    const pp = await finish(psheet, "apple", { state: pa.get("state"), id_token: await idToken({ iss: "https://appleid.apple.com", aud: APPLE_ID, sub: "a-promoted", nonce: pa.get("nonce") }) });
+    const pcode = /code=([A-Za-z0-9_-]{43})$/.exec(pp.json?.redirect || "")?.[1] || "";
+    users[P].IsAdminUser = true;
+    const webDone = await finish(pb, "google", { state: webStart.state, id_token: await googleToken("g-promoted", webStart.nonce) });
+    check(webDone.json?.redirect !== "/?idp=linked&provider=google" && (await countUserIdentityLinks(P)) === 0, "K رُقّي بين البدء والإكمال: إكمالُ المتصفح لا يربط", webDone.json);
+    const natDone = await pb.call("POST", "/api/auth/identity/link/confirm", { code: pcode, verifier: pv });
+    check(natDone.status === 401 && (await countUserIdentityLinks(P)) === 0, "K رُقّي بين البدء والتأكيد: تأكيدُ التطبيق لا يربط", natDone.json);
+
+    /* ربطٌ قائمٌ ثم ترقية: لا دخول في المتصفح ولا في التطبيق */
+    users[P].IsAdminUser = false;
+    const relink = await begin(pb, "link");
+    const relinked = await finish(pb, "google", { state: relink.state, id_token: await googleToken("g-promoted", relink.nonce) });
+    check(relinked.json?.redirect === "/?idp=linked&provider=google" && (await countUserIdentityLinks(P)) === 1, "K قبل الترقية: رُبط حسابُ قوقل", relinked.json);
+    users[P].IsAdminUser = true;
+    const vb = browser(origin); const vs = await begin(vb, "signin");
+    const blocked = await finish(vb, "google", { state: vs.state, id_token: await googleToken("g-promoted", vs.nonce) });
+    check(blocked.json?.redirect === "/?idp=not-linked&provider=google" && !blocked.setCookie.some(c => c.startsWith("session_id=")), "K ربطٌ قائمٌ لحساب إدارة لا يفتحه في المتصفح", blocked.json);
+    const av = verifier(), ac = challengeOf(av);
+    const app = browser(origin);
+    await app.call("POST", "/api/auth/identity/signin/start", { provider: "google", native: { challenge: ac } });
+    const asheet = browser(origin);
+    const aa = paramsOf((await asheet.call("GET", `/app-handoff/start?challenge=${ac}&via=identity`)).location);
+    const adone = await finish(asheet, "google", { state: aa.get("state"), id_token: await googleToken("g-promoted", aa.get("nonce")!) });
+    const acode = /code=([A-Za-z0-9_-]{43})$/.exec(adone.json?.redirect || "")?.[1] || "";
+    const aredeem = acode ? await app.call("GET", `/app-handoff/redeem?code=${acode}&verifier=${av}`) : null;
+    check(!acode && !String(adone.json?.redirect || "").includes("code=") && !(aredeem?.setCookie || []).some(c => c.startsWith("session_id=sess_")), "K ولا في التطبيق (لا رمزَ تبديل ولا جلسة)", adone.json);
+    const adminList = await pb.call("GET", "/api/auth/identity/links");
+    check(adminList.json?.available === false && adminList.json?.links?.length === 0, "K قائمةُ حساب الإدارة لا تعرض ربطه القائم", adminList.json);
+
+    /* الترقيةُ تُسقط الربط (كما يفعل مسارُ تعديل المستخدم)، فلا يعود بخفض الدور */
+    if (!linkableAccount(users[P])) await revokeUserIdentityLinks(P);
+    users[P].IsAdminUser = false;
+    const db = browser(origin); const ds = await begin(db, "signin");
+    const demoted = await finish(db, "google", { state: ds.state, id_token: await googleToken("g-promoted", ds.nonce) });
+    check((await countUserIdentityLinks(P)) === 0 && demoted.json?.redirect === "/?idp=not-linked&provider=google", "K ترقيةٌ ثم خفض: الحسابُ بلا ربط", demoted.json);
+    const users_ = fs.readFileSync("src/server/routes/usersRoutes.ts", "utf8");
+    check(/const leavesLinkable = !linkableAccount\(\{ \.\.\.before, \.\.\.fields, IsDemo: false \}\);/.test(users_) && /if \(passwordChanged \|\| leavesLinkable \|\|[^\n]*\) await revokeUserIdentityLinks\(id\);/.test(users_)
+      && users_.indexOf("await revokeUserIdentityLinks(id);") < users_.indexOf("const updated = await Repository.updateUser(id, fields);"), "K تعديلُ المستخدم: الترقيةُ إلى إدارة أو دورٍ خارج القائمة تُسقط الربطَ قبل الكتابة");
   }
 
   /* J ── تدقيقُ المصدر */
