@@ -45,7 +45,7 @@ const BASE_CSS = `
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;line-height:1.75}
 .wrap{max-width:980px;margin:0 auto;padding:22px 16px 60px}
-.brand{font-size:12px;letter-spacing:.14em;color:var(--muted);margin:0 0 6px}
+.brand{font-size:12px;letter-spacing:0;color:var(--muted);margin:0 0 6px}
 .hero{border-radius:26px;padding:30px 26px;background:radial-gradient(120% 140% at 100% 0%,var(--soft),transparent 60%),linear-gradient(135deg,var(--card),var(--card));border:1px solid var(--line);box-shadow:var(--shadow)}
 h1{font-size:clamp(26px,5vw,40px);line-height:1.25;margin:4px 0 10px}
 h2{font-size:19px;margin:34px 0 12px}
@@ -237,20 +237,20 @@ ${msg}
 <p class="note"><bdi dir="ltr">${esc(input.unique.verifyUrl)}</bdi></p></div>`;
   const badgeCard = c.status === "draft" || c.startDay > today || !origin ? "" : `
 <h2>شارة الشراكة</h2>
-<div class="card"><p style="margin:0 0 10px">ضعوها في موقعكم أو متجركم: تعلن أنكم شركاء SCHEDULE.</p>
-<p style="margin:0 0 10px"><img src="/partner-badge/${badgeId(c.reportToken)}.svg" alt="شريك SCHEDULE" width="320" height="92" style="max-width:100%;height:auto;border-radius:16px"></p>
+<div class="card"><p style="margin:0 0 10px">ضعوها في موقعكم أو متجركم: تعلن أنكم شركاء القرار الأكاديمي.</p>
+<p style="margin:0 0 10px"><img src="/partner-badge/${badgeId(c.reportToken)}.svg" alt="شريك القرار الأكاديمي" width="320" height="92" style="max-width:100%;height:auto;border-radius:16px"></p>
 <p class="btnrow"><a class="btn" href="/partner-badge/${badgeId(c.reportToken)}.svg?dl=1">تنزيل الشارة</a></p>
 <p class="note" style="margin:6px 0 4px">أو انسخوا هذا الكود:</p>
-<textarea readonly rows="2" aria-label="كود الشارة للنسخ" style="inline-size:100%;box-sizing:border-box;font:12px/1.5 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;direction:ltr">${esc(`<img src="${origin}/partner-badge/${badgeId(c.reportToken)}.svg" alt="شريك SCHEDULE" width="320">`)}</textarea></div>`;
+<textarea readonly rows="2" aria-label="كود الشارة للنسخ" style="inline-size:100%;box-sizing:border-box;font:12px/1.5 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;direction:ltr">${esc(`<img src="${origin}/partner-badge/${badgeId(c.reportToken)}.svg" alt="شريك القرار الأكاديمي" width="320">`)}</textarea></div>`;
   const calendarCard = phase === "ended" || c.endDay < today ? "" : `
 <h2>تنبيهاتٌ تصلك بلا حساب</h2>
 <div class="card"><p>لا حاجة لإنشاء حساب: اشترك بهذا الرابط في تقويم جوالك فيذكّرك بنفسه قبل انتهاء الحملة بأسبوع وفي يوم انتهائها، وكل أحدٍ بتقريرك الأسبوعي. وإن تغيّرت تواريخ الحملة يتحدّث وحده.</p>
 <p class="btnrow">${origin ? `<a class="btn" href="${esc(origin.replace(/^https?:/, "webcal:") + reportPath)}/calendar.ics">اشترك في تقويمي</a>` : ""}<a class="btn" style="background:transparent;color:var(--accent);border:1px solid var(--line)" href="${esc(reportPath)}/calendar.ics?dl=1">تنزيل الملف</a></p>
 <p class="note">يعمل مع تقويم آيفون وجوجل وأوتلوك. لا نجمع بريداً ولا رقماً، والتقويم يقرأ الرابط وحده.</p></div>`;
   return page(`تقرير حملة ${c.company}`, nonce, `
-<div class="bar noprint"><p class="brand">SCHEDULE · تقرير الحملة</p><button class="btn" id="print" type="button">طباعة / حفظ PDF</button></div>
+<div class="bar noprint"><p class="brand">القرار الأكاديمي · تقرير الحملة</p><button class="btn" id="print" type="button">طباعة / حفظ PDF</button></div>
 <section class="hero">
-  <p class="brand">SCHEDULE · نظام القرار الأكاديمي</p>
+  <p class="brand">القرار الأكاديمي</p>
   <h1>حملة ${esc(c.company)}</h1>
   <p class="lead">هذه أرقام حملتك وحدها، تتحدث تلقائياً مع زيارات الطلبة وأعضاء هيئة التدريس والإداريين للصفحات الإعلانية.</p>
   <div class="chips">
@@ -288,7 +288,7 @@ ${badgeCard}
   <li><b>النقرات:</b> نستبعد الزيارات الآلية والنقرات المتكررة من المصدر نفسه خلال ثوانٍ${totals.filteredClicks ? ` (استُبعد ${countOf(totals.filteredClicks, AR.click)} في حملتك)` : ""}.</li>
   <li>لا نخزّن أسماء ولا أرقاماً مدنية ولا عناوين في القياس.</li>
 </ul></div>
-<footer>SCHEDULE · تقريرٌ سرّي بين الإدارة والشركة · ${esc(dateAr(today))}</footer>`);
+<footer>القرار الأكاديمي · تقريرٌ سرّي بين الإدارة والشركة · ${esc(dateAr(today))}</footer>`);
 }
 
 /* ── ملف الشراكة: إنفوجرافيك، أيقونات، كلامٌ قليل ─────────────────────────────── */
@@ -540,9 +540,9 @@ ${banner}
   <button class="k-send" type="submit">${icon("send")}أرسل الطلب</button>
   <small class="note" style="margin:0">نتواصل معك قريباً. بياناتك لا يراها غيرنا.</small>
 </form></div></section>`;
-  return page("ملف الشراكة · SCHEDULE", nonce, `
+  return page("ملف الشراكة · القرار الأكاديمي", nonce, `
 <section class="k-hero">
-  <p class="brand">SCHEDULE · ملف الشراكة</p>
+  <p class="brand">القرار الأكاديمي · ملف الشراكة</p>
   <h1>جمهورك في لحظة الجدول</h1>
   <p>طلبةٌ وأساتذة يفتحون جداولهم بأنفسهم، كل فصل.</p>
   ${input.company ? `<p class="k-for"><b>أُعدّ لـ ${esc(input.company)}</b>${input.category ? ` · ${esc(input.category)}` : ""}${(input.mySeasons || []).length ? ` · مواسمك: ${(input.mySeasons || []).map(id => esc(seasonLabel(id))).join("، ")}` : ""}</p>` : ""}
@@ -582,7 +582,7 @@ export function couponVerifyPage(input: { company: string; vid: string; nonce: s
   const confirm = state === "valid" ? `<form method="post" action="/verify/${esc(input.vid)}" style="margin-top:10px"><input type="hidden" name="code" value="${esc(input.code)}"><button class="btn" type="submit">تأكيد الاستعمال</button></form>` : "";
   return page(`تحقق من كوبون ${input.company}`, input.nonce, `
 <section class="hero">
-  <p class="brand">SCHEDULE · تحقق الكوبون</p>
+  <p class="brand">القرار الأكاديمي · تحقق الكوبون</p>
   <h1>${esc(input.company)}</h1>
   <p class="lead">اكتبوا كوبون الطالب أو امسحوا رمزه لتتحققوا منه قبل منح الخصم.</p>
 </section>
@@ -592,7 +592,7 @@ ${verdict}${shown ? `<p style="margin:10px 0 0"><bdi dir="ltr" style="font:700 2
 <label style="display:grid;gap:4px;font-size:13px">الكوبون<input name="code" required maxlength="24" autocomplete="off" dir="ltr" style="padding:10px;border-radius:10px;border:1px solid var(--line);font:inherit;min-width:220px" value=""></label>
 <button class="btn" type="submit">تحقق</button></form>
 <p class="note">الكوبون لا يحمل اسم الطالب ولا أي بيان عنه، ولا يُقبل إلا مرةً واحدة.</p></div>
-<footer>SCHEDULE</footer>`, "", true);
+<footer>القرار الأكاديمي</footer>`, "", true);
 }
 
 /** سياسةُ القياس والإعلانات: صفحةٌ عامة بلا رمز، يصل إليها الطالب من السطر تحت كل إعلان. كلُّ سطرٍ فيها يصف ما يفعله الكود فعلاً. */
@@ -600,7 +600,7 @@ export function measurementPage(nonce: string): string {
   const li = (items: string[]) => `<ul class="rules">${items.map(i => `<li>${i}</li>`).join("")}</ul>`;
   return page("كيف نقيس الزيارات ونعرض الإعلانات", nonce, `
 <section class="hero">
-  <p class="brand">SCHEDULE · نظام القرار الأكاديمي</p>
+  <p class="brand">القرار الأكاديمي</p>
   <h1>كيف نقيس الزيارات ونعرض الإعلانات</h1>
   <p class="lead">باختصار: نعدّ كم شخصاً زار الصفحة وكم مرةً ظهر إعلان، ولا نعرف من أنت ولا نتتبّعك.</p>
 </section>
@@ -635,5 +635,5 @@ export function measurementPage(nonce: string): string {
   "لا يُعرض إعلانٌ إلا بعد مراجعته واعتماده من إدارة النظام، ولها إيقافه فوراً.",
   "تُوقف الإعلانات تلقائياً في موعد انتهاء كل حملة.",
 ])}</div>
-<footer>SCHEDULE · هذه الصفحة تصف ما يفعله البرنامج فعلاً؛ وتتغيّر معه إن تغيّر.</footer>`);
+<footer>القرار الأكاديمي · هذه الصفحة تصف ما يفعله البرنامج فعلاً؛ وتتغيّر معه إن تغيّر.</footer>`);
 }

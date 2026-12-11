@@ -19,7 +19,7 @@ body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px 16p
 button,input{font:inherit}
 .card{inline-size:min(100%,440px);background:var(--card);border:1px solid var(--line);border-radius:28px;padding:28px 22px 22px;box-shadow:0 24px 60px rgba(17,48,38,.10);display:grid;gap:18px;animation:rise .45s cubic-bezier(.2,.8,.2,1)}
 @keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
-.brand{display:flex;align-items:center;gap:10px;color:var(--brass);font:700 12px/1 system-ui,sans-serif;letter-spacing:.28em}
+.brand{display:flex;align-items:center;gap:10px;color:var(--brass);font-weight:700;font-size:12px;line-height:1;letter-spacing:0}
 .brand i{inline-size:26px;block-size:26px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
 .brand i::after{content:"";inline-size:10px;block-size:10px;border-radius:3px;background:var(--on-accent);opacity:.9}
 .seat{display:grid;gap:4px;padding:14px 16px;border-radius:18px;background:var(--soft)}
@@ -72,8 +72,8 @@ form.addEventListener("submit",function(e){e.preventDefault();if(go.disabled)ret
 `;
 
 export function seatTeamPage(input: { nonce?: string; token: string; error?: string; memberName?: string; seatName?: string; caption?: string; needsTail?: boolean; demo?: boolean }): string {
-  const head = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-itunes-app" content="app-id=6834584330"><meta name="theme-color" content="#f2f3ef"><title>دخول الفريق · SCHEDULE</title><style>${PUBLIC_FONT_FACES}:root{${PUBLIC_LIGHT_VARS}}@media (prefers-color-scheme:dark){:root{${PUBLIC_DARK_VARS}}}${CSS}</style></head><body>`;
-  const brand = `<div class="brand"><i aria-hidden="true"></i>SCHEDULE</div>`;
+  const head = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="apple-itunes-app" content="app-id=6834584330"><meta name="theme-color" content="#f2f3ef"><title>دخول الفريق · القرار الأكاديمي</title><style>${PUBLIC_FONT_FACES}:root{${PUBLIC_LIGHT_VARS}}@media (prefers-color-scheme:dark){:root{${PUBLIC_DARK_VARS}}}${CSS}</style></head><body>`;
+  const brand = `<div class="brand"><i aria-hidden="true"></i>القرار الأكاديمي</div>`;
   if (input.error || !input.memberName) {
     return `${head}<main class="card">${brand}<div class="gone"><div class="mark" aria-hidden="true">⌁</div><h1>تعذّر فتح الرابط</h1><p>${esc(input.error || "هذا الرابط لم يعد صالحاً.")}</p></div></main></body></html>`;
   }

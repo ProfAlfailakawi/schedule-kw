@@ -72,7 +72,7 @@ self.addEventListener("push", function (event) {
   var data = {};
   try { data = event.data ? event.data.json() : {}; }
   catch (_) { data = { body: event.data ? event.data.text() : "" }; }
-  var title = String(data.title || "SCHEDULE").slice(0, 120);
+  var title = String(data.title || "القرار الأكاديمي").slice(0, 120);
   var options = {
     body: String(data.body || "").slice(0, 240),
     icon: "/schedule-icon-192.png",

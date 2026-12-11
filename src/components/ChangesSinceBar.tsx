@@ -27,7 +27,7 @@ function printAuthoritySheet() {
   const root = document.documentElement;
   const scope = document.getElementById("app-print-root") || document;
   const originalTitle = document.title;
-  document.title = "SCHEDULE · تقرير تغييرات الجدول";
+  document.title = "القرار الأكاديمي · تقرير تغييرات الجدول";
   root.dataset.printKind = "authority-pdf";
   const unstamp = stampPrintEngine(root);
   fitPrintPages(scope);

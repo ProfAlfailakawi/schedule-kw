@@ -118,7 +118,7 @@ export default function AccessCard({
   return (
     <div className="access-card">
       <div className="invitation-card" dir="rtl" ref={cardRef}>
-        <header><BrandMark variant="tile" /><div><small>دعوة إلى مساحة عملكم</small><b>SCHEDULE</b><span>نظام القرار الأكاديمي</span></div></header>
+        <header><BrandMark variant="tile" /><div><small>دعوة إلى مساحة عملكم</small><b>القرار الأكاديمي</b><span>ابنِ الجدول. راجعه. اتخذ القرار.</span></div></header>
         <div className="invitation-card-content"><h3>{name}</h3><p>{caption}</p>
           <footer>
             {previewQr ? <img className="invitation-card-qr" src={previewQr} alt="رمز QR لفتح رابط الدخول الخاص" /> : <span className="invitation-card-qr is-empty" aria-hidden="true"><QrCode /></span>}

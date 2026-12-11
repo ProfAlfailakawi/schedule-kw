@@ -24,7 +24,7 @@ check(/List\(selection: Binding\(get: \{ model\.sidebarActive \}/.test(shell), "
 check(shell.includes('homeFallbacks: Set<String> = ["schedules", "intelligence"]'), "R2 بديلٌ للوجهتين اللتين لا تملكهما كل الصفات");
 check(/if tab == nil, menu == nil, Self\.homeFallbacks\.contains\(bare\)/.test(shell), "R2 يُستعمل البديل فقط حين تغيب الوجهة");
 check(widgets.includes("private var hasReading") && widgets.includes("entry.briefing?.headline"), "R3 الودجت يميّز غياب القراءة");
-check(!/Text\(entry\.briefing == nil \? "افتح SCHEDULE مرةً" : ArabicText\.conflicts\(conflicts\)\)/.test(widgets), "R3 لا يُقال «لا تعارضات» بلا قراءة");
+check(!/Text\(entry\.briefing == nil \? "افتح القرار الأكاديمي مرةً" : ArabicText\.conflicts\(conflicts\)\)/.test(widgets), "R3 لا يُقال «لا تعارضات» بلا قراءة");
 check(shell.includes("/api/auth/me") && /account: pair\.account/.test(shell), "R4 قراءة اليوم تحمل هوية الحساب");
 check(companion.includes("switchAccountIfNeeded") && /guard known != account/.test(companion) && companion.includes("republishDestinations"), "R4 تغيّر الحساب يمسح ويعيد النشر");
 check(/:root\[data-theme="dark"\] \.page-heading h1\{color:var\(--ink\)\}/.test(css), "R5 عنوان الصفحة الداكن بلون حبر السمة");

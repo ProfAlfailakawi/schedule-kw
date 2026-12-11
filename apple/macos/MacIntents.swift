@@ -78,7 +78,7 @@ struct MacOpensPendingRoute: ViewModifier {
 
 struct MacOpenTodayScheduleIntent: AppIntent {
     static var title: LocalizedStringResource = "افتح جدول اليوم"
-    static var description = IntentDescription("يفتح شاشة جدول اليوم في SCHEDULE.")
+    static var description = IntentDescription("يفتح شاشة جدول اليوم في القرار الأكاديمي.")
     @available(macOS, introduced: 13.0, deprecated: 26.0, message: "supportedModes")
     static var openAppWhenRun: Bool = true
     @available(macOS 26.0, *)
@@ -106,14 +106,14 @@ struct MacOpenScheduleChangesIntent: AppIntent {
 
 struct MacNextLectureIntent: AppIntent {
     static var title: LocalizedStringResource = "المحاضرة التالية"
-    static var description = IntentDescription("المحاضرة الجارية أو التالية اليوم كما تعرضها SCHEDULE في شريط القوائم.")
+    static var description = IntentDescription("المحاضرة الجارية أو التالية اليوم كما يعرضها القرار الأكاديمي في شريط القوائم.")
     /// Names a course and a room: not answered while the Mac is locked.
     static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     /// Silent: returns the line as a value; nothing is spoken.
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         let line: String = await MainActor.run {
-            guard MacToday.shared.signedIn else { return "افتح SCHEDULE وادخل بحسابك أولاً." }
+            guard MacToday.shared.signedIn else { return "افتح القرار الأكاديمي وادخل بحسابك أولاً." }
             return ""
         }
         if !line.isEmpty { return .result(value: line) }

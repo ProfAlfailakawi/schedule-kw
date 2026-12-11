@@ -296,7 +296,7 @@ extension MacWebController: WKUIDelegate {
     private func dialog(_ message: String) -> NSAlert {
         let alert = NSAlert()
         alert.alertStyle = .informational
-        alert.messageText = "SCHEDULE"
+        alert.messageText = "القرار الأكاديمي"
         alert.informativeText = String(message.prefix(1200))
         return alert
     }

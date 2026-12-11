@@ -1,6 +1,6 @@
 {
-  "name": "SCHEDULE · نظام القرار الأكاديمي",
-  "short_name": "SCHEDULE",
+  "name": "القرار الأكاديمي",
+  "short_name": "القرار الأكاديمي",
   "description": "نظام القرار الأكاديمي: ابنِ الجدول، راجعه، اتخذ القرار، وانشره.",
   "start_url": "/?source=pwa",
   "scope": "/",
@@ -47,14 +47,14 @@
       "sizes": "1080x1920",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "SCHEDULE · نظام القرار الأكاديمي"
+      "label": "القرار الأكاديمي"
     },
     {
       "src": "/screenshots/cover-wide.png",
       "sizes": "1920x1080",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "SCHEDULE · نظام القرار الأكاديمي"
+      "label": "القرار الأكاديمي"
     }
   ]
 }

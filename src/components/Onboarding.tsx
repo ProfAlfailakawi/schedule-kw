@@ -579,7 +579,7 @@ export default function Onboarding({ isPowerAdmin, roleId, workspaceQuery, canRe
     <div className="ob-root no-print" role="dialog" aria-modal="true" aria-label="جولة تعريفية">
       <section className={`ob-card ${still ? "is-still" : ""}`} ref={card}>
         <header className="ob-head">
-          <span className="ob-brand">SCHEDULE</span>
+          <span className="ob-brand">القرار الأكاديمي</span>
           <p>
             عشر سنوات تشغيل… وهذه أحدث إضافاتها.
             <b>{isPowerAdmin ? " مساحة القرار الأكاديمي كاملةً بين يديك." : (roleId && ROLE_GREETING[roleId]) || " مساحة قسمك جاهزة."}</b>

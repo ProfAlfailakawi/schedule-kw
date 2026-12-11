@@ -18,7 +18,7 @@ export default function AccountInvitation({ name, login, active, hasPassword, pa
   /* الكلمة في جزء # من الرابط، فلا تصل إلى الخادم؛ ولا رابط قصير بكلمةٍ موحّدة يُخمَّن. */
   const url = invitationHref(SITE, login, temporaryPassword);
   const displayUrl = "schedule-kw.com";
-  const message = `أهلًا بـ${name}\n\nدعوتكم إلى *SCHEDULE*\nنظام القرار الأكاديمي\n\nاضغطوا رابط الدخول لتجهيز بيانات الحساب تلقائيًا:\n${url}\n\nاسم المستخدم: ${login}\n\nاحتفظوا بالرابط لدى المسؤول عن الحساب.`;
+  const message = `أهلًا بـ${name}\n\nدعوتكم إلى *القرار الأكاديمي*\n\nاضغطوا رابط الدخول لتجهيز بيانات الحساب تلقائيًا:\n${url}\n\nاسم المستخدم: ${login}\n\nاحتفظوا بالرابط لدى المسؤول عن الحساب.`;
   const ready = active && hasPassword !== false && !passwordExpired && Boolean(temporaryPassword.trim());
 
   return <section className="account-invitation" aria-label="مشاركة بيانات الدخول">

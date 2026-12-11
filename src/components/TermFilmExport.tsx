@@ -54,9 +54,9 @@ export function drawShareScene(ctx: CanvasRenderingContext2D, film: TermFilmData
   ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
   const cx = W / 2, k = ease(t);
 
-  /* الرأس: كلمة SCHEDULE ورقم المشهد. */
-  ctx.fillStyle = BRASS; font(3.4, 800); ctx.direction = "ltr";
-  ctx.fillText("SCHEDULE", cx, H * 0.07);
+  /* الرأس: اسم «القرار الأكاديمي» ورقم المشهد. */
+  ctx.fillStyle = BRASS; font(3.4, 800);
+  ctx.fillText("القرار الأكاديمي", cx, H * 0.07);
   ctx.direction = "rtl";
   ctx.fillStyle = MUTED; font(3, 600);
   ctx.fillText(`${SCENE_NAME[key]} · ${num(index + 1)} / ${num(total)}`, cx, H * 0.1);

@@ -49,9 +49,9 @@ export default function ChangePassword({ name, askCurrent = true, onChanged, onL
     <main className="apex-login visual-minimal first-login" dir="rtl">
       <section className="apex-login-stage">
         <div className="apex-login-access">
-          <div className="first-login-brand" aria-label="SCHEDULE">
+          <div className="first-login-brand" aria-label="القرار الأكاديمي">
             <BrandMark variant="tile" />
-            <div aria-hidden="true"><b>SCHEDULE</b><small>نظام القرار الأكاديمي</small></div>
+            <div aria-hidden="true"><b>القرار الأكاديمي</b><small>ابنِ الجدول. راجعه. اتخذ القرار.</small></div>
           </div>
           <div className="apex-access-head">
             <span>خطوة أولى</span>

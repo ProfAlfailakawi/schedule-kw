@@ -2,44 +2,44 @@
  "note": "sha256 لمخرجات بُناة الصفحات بمدخلات tests/server-route-parity-audit.ts",
  "pages": {
   "staffCardPage#0": {
-   "sha256": "321abf7e3ea4d25a2f30873a33794b2dc47090aa7b5f102fefdbdf2eb12efb2e",
-   "length": 77828
+   "sha256": "2baf56249b164446ad1f0ebd12bd06573cb584fdea84b3b82b9f332c167839a7",
+   "length": 77862
   },
   "staffCardPage#1": {
-   "sha256": "c0a142996cc76b17c334fa18ef1f56a16771e1f2107462d0c09b7e4ee710d9d5",
-   "length": 77916
+   "sha256": "9d2d2ea71bc43ab17c605a27482754c6d34f77348bcf9956824d43f4bcc5df88",
+   "length": 77950
   },
   "surveyPage#0": {
-   "sha256": "3957e21d2ece6132c63ad808d636f15ead4be47a0f4adda6a8101211eb88c8e3",
-   "length": 32657
+   "sha256": "4ce88606085975f5f81d5bd9a695a947cc92d08890b4ab76c265a48a51eea9ca",
+   "length": 32665
   },
   "surveyPage#1": {
-   "sha256": "4541d985b4ade3fedccb9b658859b41f293f51d52fd967db0803cf772c35daf4",
-   "length": 32669
+   "sha256": "d22e1fff533e0b9d5742fe1be9805ec1e0e9789974910018c175c98fc5dcb723",
+   "length": 32677
   },
   "studentCaseSurveyPage#0": {
-   "sha256": "7fba488c7426037ff330a566ddf20125ec1cec07fb333cb8cdb598a76b5a0956",
-   "length": 47216
+   "sha256": "789127bea7a2f0ffbf5b6b8c215b6c0ec689abf2637ba37c7108e7eeb4e5b933",
+   "length": 47232
   },
   "studentCaseSurveyPage#1": {
-   "sha256": "b5e4bdf693b4f940bf8f8a44bb342c6871a306d5dd20406ab85383e8180f86a9",
-   "length": 47314
+   "sha256": "0cce548dc5f1d04c6f6e10d8ecf628fd41d14df956c673bfaaf5c66b037d89ef",
+   "length": 47330
   },
   "instructorRequestPage#0": {
-   "sha256": "9d3144125e3a541445007b069057dff46e18c752e69ec45c3533e82a47f2ec00",
-   "length": 357830
+   "sha256": "8f2c8ac16a2841ec404a993aab24d36a4335aad72efeb9fda05e443df00c91a6",
+   "length": 357838
   },
   "instructorRequestPage#1": {
-   "sha256": "2684d272a32cbcbc4db74f34dc85efa3d0ca89f834797758c09904dec992e245",
-   "length": 357988
+   "sha256": "853c11fd811de8b541760c4bcf3daeeb29662d86e3ae74b7a37218a27fc70412",
+   "length": 357996
   },
   "publicInvalidLinkPage#0": {
-   "sha256": "d6673766e7c402772d184aba8edb51baefb4403c07dfa361dadd75406743afff",
-   "length": 1436
+   "sha256": "c47ace96a0229f8d5db33d7cb58e271cc1c913123073650e8763c3e04eed17d3",
+   "length": 1448
   },
   "publicInvalidLinkPage#1": {
-   "sha256": "d7dc5c3d6047985aa16cbda020cf7ee27741f0a4c5c095b7ee006d2919ce852e",
-   "length": 1445
+   "sha256": "2b8c3083a4250d023518199996287fc60f96438fed15ea762e456c0ad958df10",
+   "length": 1457
   },
   "studentCaseStatusPage#0": {
    "sha256": "9203a61c2b7c0dd998c5289d17cad1f5db4017d665db23dc51de1c5252a285d9",
@@ -50,12 +50,12 @@
    "length": 16196
   },
   "studentSchedulePage#0": {
-   "sha256": "12fe28990ac7c123b93e9d6d6871229cd4a2b335af96790f22062d78deb74295",
-   "length": 50460
+   "sha256": "60b9fffb89d698c0d234b3ad795a7fd50914aa9d609959d43a0a461eb477475d",
+   "length": 50457
   },
   "studentSchedulePage#1": {
-   "sha256": "c65d11e53986e40a1ae2c14c890ddf6a49269afd9ebef2914eca5f5764bb148f",
-   "length": 50483
+   "sha256": "b70df541dbd1a1159ba2a95110d27dff12f47c1c736ec8aac7fdb785ff84c0fa",
+   "length": 50480
   }
  }
 }

@@ -356,7 +356,7 @@ private struct StateLines: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Label(WatchText.appName, systemImage: WatchStyle.symbol(for: g.day))
+            Label(WatchText.current.appName, systemImage: WatchStyle.symbol(for: g.day))
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(WatchStyle.jade)
                 .widgetAccentable()

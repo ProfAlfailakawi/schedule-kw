@@ -95,7 +95,7 @@ export default function NotificationCenter({ userKey, onNavigate }: Props) {
             const desk = pushActiveHere(userKey) ? arrived.filter(item => !item.id.startsWith("request:")) : arrived;
             try {
               if (desk.length && document.hidden && "Notification" in window && Notification.permission === "granted") {
-                new Notification("SCHEDULE", { body: desk[0].title, tag: desk[0].id });
+                new Notification("القرار الأكاديمي", { body: desk[0].title, tag: desk[0].id });
               }
             } catch { /* المتصفّح يمنع — يكفي الجرس */ }
           }

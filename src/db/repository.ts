@@ -2881,7 +2881,7 @@ function validateSystemBackupPayload(input: unknown, rootAdminId = 1): SystemBac
   if (!input || typeof input !== "object") throw new Error("ملف النسخة الاحتياطية غير صالح");
   const backup = input as SystemBackupPayload;
   if (backup.format !== SYSTEM_BACKUP_FORMAT) throw new Error("صيغة النسخة الاحتياطية غير مدعومة");
-  if (backup.source?.app !== "SCHEDULE") throw new Error("هذه النسخة لا تخص نظام SCHEDULE");
+  if (backup.source?.app !== "SCHEDULE") throw new Error("هذه النسخة لا تخص نظام القرار الأكاديمي");
   if (!backup.backupId || !backup.createdAt || Number.isNaN(Date.parse(backup.createdAt))) throw new Error("بيانات تعريف النسخة غير مكتملة");
   if (backup.storage !== "firestore" && backup.storage !== "local-json") throw new Error("نوع التخزين في النسخة غير معروف");
   const calculated = systemBackupDigest(backup);

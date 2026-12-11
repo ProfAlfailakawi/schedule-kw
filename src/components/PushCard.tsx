@@ -189,7 +189,7 @@ export default function PushCard({ userKey }: { userKey: string }) {
           </ol>
         ) : phase === "blocked" ? (
           <small className="push-how">
-            {ios ? <><Settings aria-hidden="true" /> الإعدادات ← الإشعارات ← SCHEDULE</> : <><Lock aria-hidden="true" /> بجانب الرابط ← الإشعارات ← سماح</>}
+            {ios ? <><Settings aria-hidden="true" /> الإعدادات ← الإشعارات ← القرار الأكاديمي</> : <><Lock aria-hidden="true" /> بجانب الرابط ← الإشعارات ← سماح</>}
           </small>
         ) : (
           <small className="push-kinds">

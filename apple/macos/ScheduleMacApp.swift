@@ -26,7 +26,7 @@ struct ScheduleMacApp: App {
     var body: some Scene {
         // One window, on purpose: the web session lives in a single web view, so a second window would
         // either take the page away from the first or sign in twice. There is no «New Window».
-        Window("SCHEDULE", id: Self.mainWindowID) {
+        Window("القرار الأكاديمي", id: Self.mainWindowID) {
             MacRootView(model: model, web: model.web)
                 .frame(minWidth: 980, minHeight: 640)
                 .modifier(MacOpensPendingRoute(model: model))
@@ -117,7 +117,7 @@ struct MacCommands: Commands {
         }
 
         CommandGroup(replacing: .help) {
-            Button("موقع SCHEDULE") { NSWorkspace.shared.open(ScheduleNative.baseURL) }
+            Button("موقع القرار الأكاديمي") { NSWorkspace.shared.open(ScheduleNative.baseURL) }
         }
     }
 }

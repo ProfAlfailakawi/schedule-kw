@@ -209,7 +209,7 @@ export default function SeatsAdmin({ header }: { header?: React.ReactNode }) {
             <div className="seats-created">
               <SeatLinkCard title={created.holder.name} subtitle={seatCaption("رئيس تسجيل الكلية", created.seatName)} fileStem="SCHEDULE-seat" url={invitationHref(`${window.location.origin}/`, created.login, created.password)}
                 mobile={created.holder.mobile} credentials={{ login: created.login, password: created.password }}
-                message={[`أهلاً ${created.holder.name}`, `أُنشئ فريق «${created.seatName}» في SCHEDULE وأنت رئيسه.`, "ادخل من هذا الرابط، واختر كلمة سرّك الخاصة عند أول دخول:", invitationHref(`${window.location.origin}/`, created.login, created.password)].join("\n")}
+                message={[`أهلاً ${created.holder.name}`, `أُنشئ فريق «${created.seatName}» في القرار الأكاديمي وأنت رئيسه.`, "ادخل من هذا الرابط، واختر كلمة سرّك الخاصة عند أول دخول:", invitationHref(`${window.location.origin}/`, created.login, created.password)].join("\n")}
                 onDone={() => setCreated(null)} />
             </div>
           ) : null}

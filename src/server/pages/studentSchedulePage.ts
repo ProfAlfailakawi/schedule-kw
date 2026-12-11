@@ -18,7 +18,7 @@ export function studentSchedulePage(token: string, label: string, nonce: string)
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="${PUBLIC_THEME_COLOR}">
 <meta name="robots" content="noindex,nofollow">
-<title>${label} · SCHEDULE</title>
+<title>${label} · القرار الأكاديمي</title>
 <link rel="icon" href="/schedule-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/schedule-icon-192.png">
 <style>/* SCHEDULE_PUBLIC_PLEX_ARABIC */@font-face{font-family:"Plex Arabic";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/plex-arabic-arabic-400.woff2") format("woff2")}@font-face{font-family:"Plex Arabic";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/plex-arabic-arabic-500.woff2") format("woff2")}@font-face{font-family:"Plex Arabic";font-style:normal;font-weight:600;font-display:swap;src:url("/fonts/plex-arabic-arabic-600.woff2") format("woff2")}@font-face{font-family:"Plex Arabic";font-style:normal;font-weight:700;font-display:swap;src:url("/fonts/plex-arabic-arabic-700.woff2") format("woff2")}
@@ -36,7 +36,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 /* ── الرأس */
 .hero{padding:max(22px,env(safe-area-inset-top)) 0 6px}
 .brand{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.mark{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.28em;color:var(--brass)}
+.mark{font-weight:600;font-size:11px;line-height:1;letter-spacing:0;color:var(--brass)}
 .brand .kind{font-size:12px;color:var(--dim);padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
 h1{margin:0;font-size:clamp(22px,5.6vw,30px);line-height:1.35;font-weight:700;letter-spacing:0}
 .sub{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px 8px;color:var(--dim);font-size:13.5px;line-height:1.7}
@@ -207,7 +207,7 @@ input[type=search]:focus{outline:none;border-color:var(--jade);box-shadow:0 0 0 
 <body>
 <main class="wrap">
   <header class="hero">
-    <div class="brand"><span class="mark">SCHEDULE</span><span class="kind">جدول الطلبة</span></div>
+    <div class="brand"><span class="mark">القرار الأكاديمي</span><span class="kind">جدول الطلبة</span></div>
     <h1 id="title">${label}</h1>
     <p class="sub" id="sub">يفتح…</p>
     <div class="provisional" id="provisional" role="note" title="لم يُعتمد بعد، وقد تتغيّر بعض المواعيد أو القاعات قبل الاعتماد." hidden>

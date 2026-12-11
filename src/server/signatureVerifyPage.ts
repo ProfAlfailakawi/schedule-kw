@@ -25,7 +25,7 @@ const CSS = String.raw`
 body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:400 16px/1.7 "Plex Arabic","Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;font-synthesis:none;-webkit-text-size-adjust:100%}
 button,input{font:inherit}
 .wrap{max-width:560px;margin:0 auto;padding:28px 16px 64px}
-.brand{font:600 13px/1 system-ui;letter-spacing:.24em;color:var(--brass);margin:0 2px 14px}
+.brand{font-weight:600;font-size:13px;line-height:1;letter-spacing:0;color:var(--brass);margin:0 2px 14px}
 h1{font-size:23px;line-height:1.4;margin:0 0 6px;letter-spacing:-.01em}
 .lead{margin:0 0 18px;color:var(--muted);font-size:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(22,57,40,.06)}
@@ -137,10 +137,10 @@ export function signatureVerifyPage(code: string, hint: string, nonce: string): 
   return `<!doctype html><html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light">
-<title>التحقّق من توقيعك — SCHEDULE</title>
+<title>التحقّق من توقيعك — القرار الأكاديمي</title>
 <link rel="icon" href="/schedule-icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/schedule-icon-192.png">
 <style>/* SCHEDULE_PUBLIC_PLEX_ARABIC */${PUBLIC_FONT_FACES}:root{${PUBLIC_LIGHT_VARS}}${CSS}</style></head><body>
-<div class="wrap"><p class="brand">SCHEDULE</p><h1>التحقّق من توقيعك</h1>
+<div class="wrap"><p class="brand">القرار الأكاديمي</p><h1>التحقّق من توقيعك</h1>
 <p class="lead">اكتب رقمك المدني لترى ما وقّعتَ عليه ورمزَ كلّ توقيع. إن كان معك رمزٌ مطبوعٌ فاكتبه لمطابقته، وإن نسيتَه فلا يضرّ.</p>
 <div class="card"><div id="msg"></div>
 <form id="f" autocomplete="off" novalidate>

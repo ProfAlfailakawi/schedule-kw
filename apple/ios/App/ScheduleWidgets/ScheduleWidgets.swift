@@ -34,7 +34,7 @@ struct TodayScheduleControl: ControlWidget {
             }
         }
         .displayName("جدول اليوم")
-        .description("افتح جدولك اليوم في تطبيق SCHEDULE.")
+        .description("افتح جدولك اليوم في تطبيق القرار الأكاديمي.")
     }
 }
 
@@ -50,7 +50,7 @@ struct ScheduleChangesControl: ControlWidget {
             }
         }
         .displayName("تغييرات الجدول")
-        .description("افتح تغييرات الجدول والموافقات في تطبيق SCHEDULE.")
+        .description("افتح تغييرات الجدول والموافقات في تطبيق القرار الأكاديمي.")
     }
 }
 
@@ -63,7 +63,7 @@ struct ScheduleChangesControl: ControlWidget {
 @available(iOS 16.0, *)
 struct OpenTodayScheduleIntent: AppIntent {
     static var title: LocalizedStringResource = "افتح جدول اليوم"
-    static var description = IntentDescription("يفتح شاشة جدول اليوم في SCHEDULE.")
+    static var description = IntentDescription("يفتح شاشة جدول اليوم في القرار الأكاديمي.")
     @available(iOS, introduced: 16.0, deprecated: 26.0, message: "supportedModes")
     static var openAppWhenRun: Bool = true
     @available(iOS 26.0, *)
@@ -274,7 +274,7 @@ struct NextLectureView: View {
                     Text(focus.lecture.room.isEmpty ? focus.lecture.courseCode : focus.lecture.room)
                         .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).privacySensitive()
                 } else {
-                    Text("SCHEDULE").font(.system(size: 12, weight: .bold, design: .rounded)).widgetAccentable()
+                    Text("القرار الأكاديمي").font(.system(size: 12, weight: .bold, design: .rounded)).widgetAccentable()
                     Text("لا محاضرات باقية اليوم").font(.system(size: 14, weight: .semibold)).lineLimit(2)
                 }
             }
@@ -418,12 +418,12 @@ private struct EmptyDay: View {
     let briefing: Briefing?
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Eyebrow(text: "SCHEDULE", symbol: "calendar")
+            Eyebrow(text: "القرار الأكاديمي", symbol: "calendar")
             Spacer(minLength: 0)
             Image(systemName: briefing == nil ? "iphone.and.arrow.forward" : (briefing!.weekend ? "sun.max" : "checkmark.seal"))
                 .font(.system(size: 26, weight: .semibold))
                 .foregroundStyle(Brand.jade)
-            Text(briefing == nil ? "افتح SCHEDULE مرةً لتظهر هنا محاضراتك" : (briefing!.weekend ? "عطلة نهاية الأسبوع" : "لا محاضرات باقية اليوم"))
+            Text(briefing == nil ? "افتح القرار الأكاديمي مرةً لتظهر هنا محاضراتك" : (briefing!.weekend ? "عطلة نهاية الأسبوع" : "لا محاضرات باقية اليوم"))
                 .font(.system(size: 14, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
                 .lineLimit(3)
@@ -753,7 +753,7 @@ struct ReadinessView: View {
     /// For them "no conflicts" would be an invention: say what the screen says instead.
     private var hasReading: Bool { entry.briefing?.readiness != nil || entry.briefing?.conflicts != nil }
     private var status: String {
-        if entry.briefing == nil { return "افتح SCHEDULE مرةً" }
+        if entry.briefing == nil { return "افتح القرار الأكاديمي مرةً" }
         if hasReading { return ArabicText.conflicts(conflicts) }
         return entry.briefing?.headline ?? "لا تُعرض الجاهزية لصفتك"
     }
@@ -937,7 +937,7 @@ struct LockScreenLecture: View {
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .foregroundStyle(Brand.gold)
                 Spacer()
-                Text("SCHEDULE").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(.white.opacity(0.5))
+                Text("القرار الأكاديمي").font(.system(size: 11, weight: .heavy, design: .rounded)).foregroundStyle(.white.opacity(0.5))
             }
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {

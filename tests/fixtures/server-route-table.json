@@ -462,7 +462,7 @@
    ],
    "path": "/api/demo/teacher-card",
    "name": "bound dispatch",
-   "call": "c8c7649c9be5f84c",
+   "call": "4422eeb89743d8f1",
    "site": "src/server/routes/authRoutes.ts:850",
    "regexp": "/^\\/api\\/demo\\/teacher-card\\/?$/i",
    "end": true
@@ -2326,7 +2326,7 @@
    ],
    "path": "/api/intelligence/nl-schedule",
    "name": "bound dispatch",
-   "call": "00d417fd4aa56cb8",
+   "call": "b0b85c290c337c8b",
    "site": "src/server/routes/intelligenceInsightRoutes.ts:223",
    "regexp": "/^\\/api\\/intelligence\\/nl-schedule\\/?$/i",
    "end": true
@@ -5490,7 +5490,7 @@
    ],
    "path": "/s/:token",
    "name": "bound dispatch",
-   "call": "15666a06dbc635a6",
+   "call": "b311fb4f328c5931",
    "site": "src/server/routes/publicStaffRoutes.ts:607",
    "regexp": "/^\\/s(?:\\/([^/]+?))\\/?$/i",
    "end": true
@@ -5574,7 +5574,7 @@
    ],
    "path": "/m/:token",
    "name": "bound dispatch",
-   "call": "cde584208332bfa8",
+   "call": "55806755680f4e97",
    "site": "src/server/routes/surveyRoutes.ts:565",
    "regexp": "/^\\/m(?:\\/([^/]+?))\\/?$/i",
    "end": true
@@ -5586,7 +5586,7 @@
    ],
    "path": "/q/:token",
    "name": "bound dispatch",
-   "call": "118088db9c0b8add",
+   "call": "72c81adb2110e101",
    "site": "src/server/routes/surveyRoutes.ts:578",
    "regexp": "/^\\/q(?:\\/([^/]+?))\\/?$/i",
    "end": true

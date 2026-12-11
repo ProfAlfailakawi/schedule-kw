@@ -130,7 +130,7 @@ extension BriefLecture {
 
 /// The plain lines Siri and Shortcuts return (silently: they are values and cards, never spoken dialog).
 enum BriefingText {
-    static let signedOut = "افتح SCHEDULE مرةً وسجّل الدخول لأعرف جدولك."
+    static let signedOut = "افتح القرار الأكاديمي مرةً وسجّل الدخول لأعرف جدولك."
 
     /// «محاضرتي القادمة»: the running lecture, else the next one today.
     static func next(_ b: Briefing?, at now: Date) -> String {

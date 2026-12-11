@@ -70,8 +70,8 @@ const CSS = `
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;line-height:1.7}
 .wrap{max-width:640px;margin:0 auto;padding:22px 16px 48px}
-.brand{margin:0 0 14px;color:var(--muted);font-size:12.5px;letter-spacing:.12em}
-.brand b{color:var(--brand);letter-spacing:.18em}
+.brand{margin:0 0 14px;color:var(--muted);font-size:12.5px;letter-spacing:0}
+.brand b{color:var(--brand);letter-spacing:0}
 .verdict{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;padding:20px;border-radius:20px;border:1px solid var(--line);background:var(--card)}
 .verdict i{grid-row:span 2;display:grid;place-items:center;inline-size:52px;block-size:52px;border-radius:50%;font-style:normal;font-size:26px;font-weight:800}
 .verdict h1{margin:0;font-size:clamp(20px,5.4vw,26px);line-height:1.35}
@@ -155,9 +155,9 @@ export function reportStampPage(view: ReportStampView): string {
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark">
-<title>${esc(code ? `ختم ${code}` : "التحقق من ورقة مطبوعة")} · SCHEDULE</title><link rel="icon" href="/schedule-icon.svg" type="image/svg+xml">
+<title>${esc(code ? `ختم ${code}` : "التحقق من ورقة مطبوعة")} · القرار الأكاديمي</title><link rel="icon" href="/schedule-icon.svg" type="image/svg+xml">
 <style>${CSS}</style></head><body><main class="wrap">
-<p class="brand"><b>SCHEDULE</b> · التحقق من ورقة مطبوعة</p>
+<p class="brand"><b>القرار الأكاديمي</b> · التحقق من ورقة مطبوعة</p>
 ${body}
 <footer>تعرض هذه الصفحة ما يلزم لمطابقة الورقة فقط، بلا أسماء ولا أرقام مدنية.</footer>
 </main></body></html>`;

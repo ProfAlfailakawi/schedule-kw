@@ -2265,7 +2265,7 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
         setAuthorityBook(null);
       });
     }
-    invokePrint(kind, `SCHEDULE · ${titleOverride || REPORT_TITLES[kind]}`);
+    invokePrint(kind, `القرار الأكاديمي · ${titleOverride || REPORT_TITLES[kind]}`);
   };
 
   /* أوراق التقريرين المركّبين: كل خيارٍ يصل إلى أمر الطباعة الذي كان يخرج به. */
@@ -2359,7 +2359,7 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
       "comprehensive-branch": "تقرير الجدول الشامل — كل الفروع",
       "authority-pdf": "تقرير تغييرات الجدول",
     };
-    invokePrint(kind, `SCHEDULE · ${titles[kind] || "التقرير"}`);
+    invokePrint(kind, `القرار الأكاديمي · ${titles[kind] || "التقرير"}`);
   };
 
   const printBranchComprehensive = async () => {
@@ -2423,7 +2423,7 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
       setSinceTruncatedAt(data.since.truncated ? (data.since.oldestAt || null) : undefined);
       closeReportEvents();
       flushSync(() => { setAuthorityCivil(false); setAuthorityBook(null); setAuthorityReport(null); setSinceSheet(sinceSheetProps(data.sincePrint, data.since)); });
-      invokePrint("authority-pdf", `SCHEDULE · تقرير تغييرات الجدول — ${sectionName || "القسم"}`);
+      invokePrint("authority-pdf", `القرار الأكاديمي · تقرير تغييرات الجدول — ${sectionName || "القسم"}`);
     } catch (e: any) {
       setError(e?.message || "تعذر إعداد تقرير تغييرات الجدول");
     } finally {
@@ -2452,7 +2452,7 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
       closeReportEvents();
       flushSync(() => { setAuthorityCivil(civil); setAuthorityBook(null); setAuthorityReport(data as AuthorityReport); });
       /* بحجمه المعتمد؛ ولا تُصغَّر منه إلا صفحةٌ كانت ستُقصّ (printFit). */
-      invokePrint("authority-pdf", `SCHEDULE · تقرير تغييرات الجدول — ${sectionName || "القسم"}`);
+      invokePrint("authority-pdf", `القرار الأكاديمي · تقرير تغييرات الجدول — ${sectionName || "القسم"}`);
     } catch (e: any) {
       setError(e?.message || "تعذر إعداد تقرير تغييرات الجدول");
     } finally {

@@ -44,7 +44,7 @@ export function roomDoorStickerSheet(input: { building: DoorStickerBuilding; roo
   const buildingLine = b.number ? `مبنى ${esc(b.number)}` : esc(b.code);
   const host = (url: string) => url.replace(/^https?:\/\//, "");
   const sticker = (room: DoorStickerRoom) => `<article class="sticker">
-<header><span class="brand">SCHEDULE</span><span class="bld">${buildingLine} · <bdi>${esc(b.code)}</bdi></span></header>
+<header><span class="brand">القرار الأكاديمي</span><span class="bld">${buildingLine} · <bdi>${esc(b.code)}</bdi></span></header>
 <div class="room"><small>القاعة</small><b style="font-size:${codeSize(room.code)}mm"><bdi>${esc(room.code)}</bdi></b>${room.floor ? `<em>${esc(room.floor)}</em>` : ""}</div>
 <div class="qr">${safeSvg(room.qrSvg)}</div>
 <p class="scan">📱 امسح لتعرف القاعة الآن</p>
@@ -74,7 +74,7 @@ html,body{margin:0;background:#e9ece8;color:#131817;font-family:"Plex Arabic",-a
 .cell:nth-child(-n+2){border-bottom:.3mm dashed #b7c0bb}
 .sticker{flex:1;display:flex;flex-direction:column;align-items:center;border:.7mm solid #1f6b5c;border-radius:6mm;overflow:hidden;background:#fff;text-align:center}
 .sticker header{align-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:3mm;padding:3mm 4.5mm;background:linear-gradient(160deg,#1f6b5c,#134a3f);color:#fff}
-.brand{font:600 2.6mm/1 ui-monospace,Menlo,monospace;letter-spacing:.32em;color:#e7c590}
+.brand{font-weight:600;font-size:2.6mm;line-height:1;letter-spacing:0;color:#e7c590}
 .bld{font-size:3.5mm;font-weight:700}
 .room{display:grid;justify-items:center;margin-top:3mm;line-height:1}
 .room small{font-size:3.4mm;color:#5b6660;font-weight:600}

@@ -208,7 +208,7 @@ struct MacDetail: View {
         .overlay(alignment: .top) { if showsWeb { MacProgressLine(loading: web.isLoading, progress: web.progress) } }
         .overlay(alignment: .bottom) { MacNoticeBanner(notice: $web.notice) }
         // The open section's name is the window's title in both forms (the native screens carry the same names).
-        .navigationTitle(model.signedIn ? model.label(for: model.selection) : "SCHEDULE")
+        .navigationTitle(model.signedIn ? model.label(for: model.selection) : "القرار الأكاديمي")
         .toolbar { if showsWeb { MacWebToolbar(model: model, web: web) } }
         .onReceive(model.$pageReady) { ready in if ready { lift(after: 0.3) } }
         .onReceive(web.$failure) { failure in if failure != nil { lift(after: 0) } }
@@ -340,7 +340,6 @@ struct MacCurtain: View {
                     .font(.system(size: 34, weight: .medium)).foregroundStyle(Brand.jade)
                 VStack(spacing: 4) {
                     Text("القرار الأكاديمي").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
-                    Text("SCHEDULE").font(.system(size: 11, weight: .semibold, design: .rounded)).tracking(4).foregroundStyle(Brand.gold)
                 }
                 ProgressView().controlSize(.small).tint(.white).colorScheme(.dark).padding(.top, 6)
                     .accessibilityLabel("جارٍ التحميل")
@@ -363,7 +362,7 @@ struct MacPopupSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Text(title.isEmpty ? "SCHEDULE" : title).font(.headline).lineLimit(1)
+                Text(title.isEmpty ? "القرار الأكاديمي" : title).font(.headline).lineLimit(1)
                 Spacer(minLength: 12)
                 Button { web.printPage(popup.webView) } label: { Label("طباعة…", systemImage: "printer") }
                 if let url = popup.webView.url, MacWebPolicy.isAppURL(url) {

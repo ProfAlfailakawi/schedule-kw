@@ -34,7 +34,7 @@ export function memberCardModel(input: { origin: string; token: string; name: st
     caption: [input.memberLabel || "عضو", input.seatName].filter(Boolean).join(" · "),
     message: [
       `أهلاً ${input.name}`,
-      `أُعيد تعيين دخولك إلى ${input.teamLabel || "فريق"} في SCHEDULE — ${input.seatName}.`,
+      `أُعيد تعيين دخولك إلى ${input.teamLabel || "فريق"} في القرار الأكاديمي — ${input.seatName}.`,
       "افتح رابطك الجديد خلال 24 ساعة:",
       url,
       input.withTail ? "سيُطلب منك آخر أربعة أرقام من رقمك المدني." : "",
@@ -48,7 +48,7 @@ export function memberCardModel(input: { origin: string; token: string; name: st
     caption: [input.memberLabel || "عضو", input.seatName].filter(Boolean).join(" · "),
     message: [
       `أهلاً ${input.name}`,
-      `أُضفتَ إلى ${input.teamLabel || "فريق"} في SCHEDULE — ${input.seatName}.`,
+      `أُضفتَ إلى ${input.teamLabel || "فريق"} في القرار الأكاديمي — ${input.seatName}.`,
       "ادخل من رابطك الشخصي:",
       url,
       input.withTail ? "سيُطلب منك آخر أربعة أرقام من رقمك المدني." : "",
@@ -69,7 +69,7 @@ export function temporaryPasswordCardModel(input: { origin: string; login: strin
     caption: seatCaption(input.roleLabel, input.seatName),
     message: [
       `أهلاً ${input.holderName}`,
-      `أُعيد تعيين كلمة سرّ فريق «${input.seatName}» في SCHEDULE.`,
+      `أُعيد تعيين كلمة سرّ فريق «${input.seatName}» في القرار الأكاديمي.`,
       "ادخل من هذا الرابط خلال 24 ساعة، واختر كلمة سرّك الجديدة عند الدخول:",
       url,
       `اسم الدخول: ${input.login}`,
@@ -100,7 +100,7 @@ export function holderCardModel(input: {
   return {
     url,
     caption: seatCaption(input.roleLabel, input.seatName),
-    message: [`أهلاً ${input.holderName}`, `بطاقة دخولك إلى فريق «${input.seatName}» في SCHEDULE.`, how, url, `اسم الدخول: ${input.login}`].join("\n"),
+    message: [`أهلاً ${input.holderName}`, `بطاقة دخولك إلى فريق «${input.seatName}» في القرار الأكاديمي.`, how, url, `اسم الدخول: ${input.login}`].join("\n"),
     note: input.expired && !password
       ? "انتهت الكلمة الأولى، فلن يدخل بها. أعد إصدارها ثم أرسل البطاقة."
       : !input.mustChangePassword
