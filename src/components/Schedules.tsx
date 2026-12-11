@@ -203,6 +203,7 @@ import ScheduleReview from "./ScheduleReview";
 import InstructorPicker from "./InstructorPicker";
 import { VacantAssign, type SeatVerdict } from "./InstructorSeats";
 import AppointmentQuickSwap from "./AppointmentQuickSwap";
+import DuoBookEmpty, { type DuoBookRow } from "./DuoBook";
 import CampusChip from "./CampusChip";
 import { campusOf } from "../utils/campus";
 import { quickSwapAfter, quickSwapMine, quickSwapSources, type QuickSwapSource } from "../utils/appointmentQuickSwap";
@@ -1113,16 +1114,53 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
   const [phoneReadOnly, setPhoneReadOnly] = useState(() => isPhoneDevice());
   /* iPhone Duo، الشاشة الداخلية بالعرض: الأسبوع والقائمة معاً. الشرط نفسه في 81-duo-schedule.css. */
   const [duoWide, setDuoWide] = useState(false);
+  const duoAnchor = useRef(0), duoWasWide = useRef(false), duoSelected = useRef(0);
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
     const mq = window.matchMedia("screen and (orientation:landscape) and (min-width:860px) and (max-width:1000px) and (min-height:500px) and (max-height:760px)");
     const sync = () => setDuoWide(mq.matches && document.documentElement.dataset.device === "duo");
     sync();
+    /* «ما يضيع مكانك»: أولُ صفٍّ ظاهر يُحفظ مع عرض الشاشة التي قُرئ عليها؛ طيٌّ أو فتحٌ يغيّر العرض قبل
+       أن يعاد الرسم، فلا يُكتب موضعٌ من تخطيطٍ آخر فوق المحفوظ. */
+    let frame = 0, width = window.innerWidth;
+    const remember = () => {
+      if (frame || document.documentElement.dataset.device !== "duo") return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        if (window.innerWidth !== width) return;
+        const card = Array.from(document.querySelectorAll<HTMLElement>(".schedule-page .agenda-card")).find(el => el.getBoundingClientRect().bottom > 80);
+        duoAnchor.current = card && card !== document.querySelector(".schedule-page .agenda-card") ? Number(card.dataset.rowId) : 0;
+      });
+    };
+    let settle = 0;
+    const resized = () => {
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => { width = window.innerWidth; }, 600);
+    };
+    document.addEventListener("scroll", remember, true);
+    window.addEventListener("resize", resized);
     mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
+    return () => {
+      mq.removeEventListener("change", sync);
+      document.removeEventListener("scroll", remember, true);
+      window.removeEventListener("resize", resized);
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(settle);
+    };
   }, []);
   /* كالحاسوب: صفحةٌ واحدة بعرض الشاشة، والعرض المختار (قائمة أو أسبوع أو قاعات أو مجسّم) وحده بالعرض كله. */
   const duoFull = duoWide && !phoneReadOnly;
+  duoSelected.current = Number(context?.selected?.id || 0);
+  useEffect(() => {
+    if (duoWide === duoWasWide.current) return;
+    duoWasWide.current = duoWide;
+    const id = duoSelected.current || duoAnchor.current;
+    if (!id) return;
+    const t = window.setTimeout(() => {
+      document.querySelector(`.schedule-page .agenda-card[data-row-id="${id}"]`)?.scrollIntoView({ block: duoSelected.current ? "center" : "start" });
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [duoWide]);
   const [livingPanelOpen, setLivingPanelOpen] = useState(false);
   /* ── فصلٌ فارغ ليس طريقاً مسدوداً ───────────────────────────────────────
      «بداية الفصل» صارت بطاقةً في «مركز الذكاء ← جرّب»؛ الحالةُ الفارغة تفتحها
@@ -12017,6 +12055,14 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
     </button>
   ) : null;
 
+  const duoBook = duoFull && viewMode === "list" && !focusMode && !presentationMode;
+  const duoBookRow = (row: FSchedule): DuoBookRow => ({
+    id: row.id,
+    title: String((row as any).AdCourseName || courseById.get(row.AdCourseId)?.CourseName || ""),
+    meta: [instructorById.get(row.AdInstructorId)?.AdInstructorName || "بدون أستاذ", roomDisplay(row)].filter(Boolean).join(" · "),
+    time: formatScheduleTimeRange(row.fstarttime, row.fendtime),
+  });
+
   const schedListPane = (
 <>
         <Surface className="schedule-agenda-surface">
@@ -12126,7 +12172,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
                   <article
                     data-row-id={s.id}
                     data-practical={(s as any).practical === true ? "true" : undefined}
-                    className={`agenda-card ${xrayClass(s)} ${justChangedId === s.id ? "just-changed" : ""} ${liveClash.ids.has(s.id) ? "live-clash" : liveClash.warningIds?.has(s.id) ? "live-warn" : ""} ${outsideClash.notes[s.id] ? "live-clash-outside" : ""} ${liveNow.running.has(s.id) ? "agenda-running" : liveNow.next === s.id ? "agenda-next" : ""} ${hueFocusClass(s)}`}
+                    className={`agenda-card ${duoBook && context?.selected?.id === s.id ? "is-selected" : ""} ${xrayClass(s)} ${justChangedId === s.id ? "just-changed" : ""} ${liveClash.ids.has(s.id) ? "live-clash" : liveClash.warningIds?.has(s.id) ? "live-warn" : ""} ${outsideClash.notes[s.id] ? "live-clash-outside" : ""} ${liveNow.running.has(s.id) ? "agenda-running" : liveNow.next === s.id ? "agenda-next" : ""} ${hueFocusClass(s)}`}
                     key={s.id}
                     /* A ring the reader cannot explain by looking at the board
                        is worse than none: this row collides with something that
@@ -13185,7 +13231,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
 </>
   );
   return (
-    <div className={`content-stack schedule-page ${phoneReadOnly ? "schedule-phone" : ""} ${duoFull ? "duo-full" : ""}`.trim()}>
+    <div className={`content-stack schedule-page ${phoneReadOnly ? "schedule-phone" : ""} ${duoBook ? "duo-book" : duoFull ? "duo-full" : ""}`.trim()}>
       {/* Lifted clear of the board's horizontal scroller so nothing can clip it,
           and given one line per wall instead of a sentence stitched with dashes. */}
       {refusal ? (
@@ -14961,15 +15007,31 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
           <MicroLoader size={32} label="جاري جلب بيانات الموعد…" />
         </div>
       ) : null}
+      {duoBook && !context ? (
+        <DuoBookEmpty
+          total={countOf(agendaRows.length, AR.appointment)}
+          now={(() => {
+            const row = agendaRows.find(item => liveNow.running.has(item.id)) || agendaRows.find(item => item.id === liveNow.next);
+            return row ? { running: liveNow.running.has(row.id), row: duoBookRow(row) } : null;
+          })()}
+          clashes={(() => {
+            const hit = agendaRows.filter(item => liveClash.ids.has(item.id));
+            return { count: countOf(hit.length, AR.appointment) + " في تعارض", rows: hit.slice(0, 3).map(duoBookRow) };
+          })()}
+          dayLoad={days.map(day => ({ key: day.key, label: day.label, count: agendaRows.filter(item => Boolean((item as any)[day.key])).length }))}
+          onOpen={id => { const row = agendaRows.find(item => item.id === id); if (row) void openContext(row); }}
+        />
+      ) : null}
       {context ? (
         <div
-          className="schedule-context-backdrop"
+          className={`schedule-context-backdrop${duoBook ? " is-page" : ""}`}
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setContext(null);
           }}
         >
           {/* درجٌ فوق خلفيةٍ تحجب اللوحة: حوارٌ يُعلن ذلك، فيتنحّى الجرسُ عن ✕ في زاويته. */}
-          <aside ref={trapFocusRef} className="schedule-context" data-context-tab={contextTab} role="dialog" aria-modal="true" aria-label="سياق الموعد">
+          {/* «كتاب مفتوح» على الدوو: الدرج نفسه صفحةٌ مقابلة للقائمة، لا حوارٌ يحجبها. */}
+          <aside key={duoBook ? context.selected.id : "drawer"} ref={duoBook ? undefined : trapFocusRef} className="schedule-context" data-context-tab={contextTab} role={duoBook ? "region" : "dialog"} aria-modal={duoBook ? undefined : true} aria-label="سياق الموعد">
             <div className="context-actions">
               <div className="context-nav" role="group" aria-label="التنقل بين مواعيد اليوم">
                 <button

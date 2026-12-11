@@ -37,6 +37,8 @@ const COURSE_EXCEPTIONS: Exception[] = [
   { file: "src/components/hallPulse/HallPulse.tsx", text: `model.sessionById.get(x.sessionId)?.courseName`, reason: PILL },
   { file: "src/components/hallPulse/HallPulse.tsx", text: `item.courseName`, reason: "سطرُ طلب التعديل في طبقة التسجيل: بندُ تقرير المطابقة نفسه، يُحفظ بالرقم المرجعي ورمز المقرر بلا رقم كتالوج تُقرأ منه الوسوم" },
   { file: "src/components/RegistrarRequests.tsx", text: `item.courseName`, reason: "بندُ طلب التعديل المحفوظ ومطبوعُه: يُحفظ بالرقم المرجعي ورمز المقرر بلا رقم كتالوج تُقرأ منه الوسوم — بطاقةُ الفحص نفسها تحملها" },
+  { file: "src/components/DuoStand.tsx", text: `shown.courseName || shown.courseCode`, reason: "وضع الوقفة على Duo: شاشةٌ تُقرأ من بعيد من صفوف «اليوم» التي لا تحمل رقم كتالوج تُقرأ منه الوسوم" },
+  { file: "src/components/DuoStand.tsx", text: `row.courseName || row.courseCode`, reason: "وضع الوقفة على Duo: شاشةٌ تُقرأ من بعيد من صفوف «اليوم» التي لا تحمل رقم كتالوج تُقرأ منه الوسوم" },
   { file: "src/components/Dashboard.tsx", text: `nextUp.courseName||nextUp.courseCode`, reason: "سطرُ «التالية بعد…» زرٌّ واحد يفتح الجدول حيث المقرر بوسومه؛ الوسوم فيه تزحم سطراً معدّاً للقراءة بلمحة" },
   { file: "src/components/SectionPlan.tsx", text: `row.name`, reason: "مقررٌ في تقرير التسجيل لم يُربط بالكتالوج بعد: لا رقم له تُقرأ وسومه — الربط يجعله سطراً بوسومه" },
   { file: "src/components/ImportCatalogueGaps.tsx", text: `course.name || "—"`, reason: "اسمٌ مطبوع لمقرر لم يُنشأ بعد: لا رقم له تُقرأ وسومه منه" },
@@ -86,6 +88,7 @@ const COURSE_EXCEPTIONS: Exception[] = [
 const ADMIN = "إدارةُ الحسابات وربطُها — هويةُ الحساب لا صفةُ التدريس";
 const RAW = "مطابقةُ أسماء الاستيراد الخام قبل الربط";
 const PERSON_EXCEPTIONS: Exception[] = [
+  { file: "src/components/DuoStand.tsx", text: `[place(shown), shown.instructorName].filter(Boolean).join(" — ")`, reason: "وضع الوقفة على Duo: سطرٌ يُقرأ من بعيد من صفوف «اليوم»، بلا شارات" },
   { file: "src/components/RequestHoldSheet.tsx", text: `hold.instructorName || "أستاذ"`, reason: "سطرُ سؤالٍ عابر عند الحفظ — بطاقةُ الطلب في الوارد تحمل الوسوم" },
   { file: "src/components/AdminUsers.tsx", text: `linked?.AdInstructorName || "غير مربوطة"`, reason: ADMIN },
   { file: "src/components/ImportNameFillPanel.tsx", text: `d.instructorName`, reason: RAW },

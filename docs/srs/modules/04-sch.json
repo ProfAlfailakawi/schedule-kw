@@ -25,6 +25,8 @@
     "system"
   ],
   "sources": [
+    "src/components/DuoBook.tsx",
+    "src/styles/106-duo-book.css",
     "src/utils/pulseLink.ts",
     "src/components/LadderStartHint.tsx",
     "src/components/RoomsBoardBar.tsx",

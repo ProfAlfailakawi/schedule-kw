@@ -59,6 +59,7 @@ function nextUpWait(mins:number){
  const h=Math.floor(m/60),r=m%60;
  return r?`${countOf(h,AR.hour)} و${countOf(r,AR.minute)}`:countOf(h,AR.hour);
 }
+import DuoStand from "./DuoStand";
 interface DashboardData{history?:Array<{termId:number;termName:string;schedules:number;rooms:number;instructors:number}>;previous?:{termId:number;termName:string;schedules:number;rooms:number;instructors:number}|null;metrics:{courses:number;schedules:number;terms:number;instructors:number};latestTermId?:number;latestTermName:string;home?:HomeTerm;dayName:string;weekend?:boolean;
  /** يوم الكويت التالي (سماء الليل): أول محاضرةٍ فيه من نطاق القارئ، أو null؛ وفي الجمعة والسبت لا محاضرات. */
  tomorrow?:{weekend:boolean;count:number;first:{startTime:string;endTime:string;courseCode:string;courseName:string}|null};
@@ -427,6 +428,7 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
   {sealMoment?<Suspense fallback={null}><ApprovalSealMoment seal={sealMoment.seal} mode={sealMoment.mode} onDone={()=>setSealMoment(null)}/></Suspense>:null}
   {user?.IsRootAdmin&&onNavigate?<HealthGlance onOpen={()=>onNavigate("health")}/>:null}
 
+  {data&&!termEmpty?<DuoStand lectures={today} now={nowMinutes} weekend={Boolean(data.weekend)}/>:null}
   {error?<Notice>{error}</Notice>:null}
 
   {!data?<div className="dashboard-canvas-skeleton" role="status" aria-live="polite"><span className="sr-only">جاري تحميل لوحة القيادة</span><i/><i/><i/></div>:<>

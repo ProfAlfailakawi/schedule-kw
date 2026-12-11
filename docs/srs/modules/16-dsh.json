@@ -10,6 +10,8 @@
   },
   "actors": ["committeeChair", "departmentHead", "dean", "viceDean", "registrarHead", "collegeRegistrar", "registrarStaff", "registrarDean", "admin", "rootAdmin", "standard", "instructor", "student", "visitor"],
   "sources": [
+    "src/components/DuoStand.tsx",
+    "src/styles/duo-stand.css",
     "src/components/DayOpening.tsx",
     "src/components/DayOpeningReplay.tsx",
     "src/components/DayScreen.tsx",
