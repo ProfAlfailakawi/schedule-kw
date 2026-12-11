@@ -8,10 +8,12 @@
     "src/utils/sorting.ts", "src/utils/controlLabel.ts", "src/utils/demoSession.ts", "src/utils/demoSeedEvent.ts"
   ],
   "DSH": [
+    "src/components/DuoStand.tsx", "src/styles/duo-stand.css",
     "src/components/About.tsx", "src/components/BrandMark.tsx", "src/components/EntranceOverture.tsx",
     "src/components/OutcomeStory.tsx", "src/utils/outcomeStory.ts", "src/components/dna/**", "src/components/AcademicConsole.tsx"
   ],
   "SCH": [
+    "src/components/DuoBook.tsx", "src/styles/106-duo-book.css",
     "src/components/DaySubstitute.tsx", "src/components/QuickCreatePopover.tsx", "src/components/OneLinePreview.tsx", "src/components/PatternLibraryButton.tsx",
     "src/components/RegulationPatternChips.tsx", "src/components/WeekHeat.tsx", "src/server/voiceInputScript.ts",
     "src/utils/patternLibraryInput.ts", "src/utils/patternLibraryView.ts", "src/utils/scheduleDiff.ts", "src/utils/scheduleFingerprint.ts", "src/utils/rowReasons.ts",

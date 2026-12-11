@@ -107,3 +107,9 @@
 @media screen and (orientation:portrait) and (max-width:560px){
   html[data-device="duo"] .apex-login{padding-top:max(28px,calc(env(safe-area-inset-top) + 14px))!important}
 }
+
+/* الغلاف الأصلي، الدوو مغلقاً: بطاقة الدخول كانت تلامس سطر «يبدأ من قرار.» (ذيول الحروف تنزل عن صندوق السطر،
+   ويظهر أكثر مع خطٍّ أكبر). فراغٌ تحت العنوان بحجمه، لا برقمٍ ثابت. */
+@media screen and (max-width:600px){
+  html[data-device="duo"][data-shell="app"] .apex-login .apex-login-story h1{margin-block-end:.4em}
+}

@@ -1,0 +1,26 @@
+/* «وضع الوقفة» (DuoStand.tsx): نصفان حول مفصلٍ أفقي. --duo-fold-top / --duo-fold-bottom من الغلاف الأصلي،
+   ولا شيء يقع بينهما. لا تُرسم الطبقة إلا والسمة data-duo-stand قائمة. */
+.duo-stand{position:fixed;inset:0;z-index:3000;background:var(--canvas);color:var(--ink);overflow:hidden}
+.duo-stand-show{position:absolute;inset-inline:0;top:0;height:var(--duo-fold-top);display:grid;align-content:center;justify-items:center;text-align:center;padding:env(safe-area-inset-top) 24px 12px;box-sizing:border-box;overflow:hidden}
+.duo-stand-show>div{display:grid;justify-items:center;gap:8px;max-width:100%}
+.duo-stand-show p{display:flex;align-items:center;gap:8px;margin:0;font-size:20px;font-weight:700;color:var(--muted)}
+.duo-stand-show p[data-running]{color:var(--accent)}
+.duo-stand-show p svg{width:24px;height:24px}
+.duo-stand-show h2{margin:0;font-family:var(--font-display);font-size:clamp(36px,8vw,56px);line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.duo-stand-time{font-size:clamp(40px,9vw,64px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.duo-stand-show p.duo-stand-where{font-size:22px;font-weight:600}
+.duo-stand-progress{width:min(320px,80%);height:8px;border-radius:8px;background:linear-gradient(to left,var(--accent) calc(var(--done) * 100%),var(--line) 0)}
+.duo-stand-control{position:absolute;inset-inline:0;top:var(--duo-fold-bottom);bottom:0;display:flex;flex-direction:column;gap:12px;padding:12px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;background:var(--surface-2,var(--surface))}
+.duo-stand-control nav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.duo-stand-control button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink)}
+.duo-stand-control nav button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;font-size:18px;font-weight:700}
+.duo-stand-control button:disabled{opacity:.4;cursor:default}
+.duo-stand-control ul{flex:1;min-height:0;overflow:auto;margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));align-content:start;gap:8px}
+.duo-stand-control li button{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 16px;text-align:start}
+.duo-stand-control li button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.duo-stand-control li bdi{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.duo-stand-control li span{display:grid;min-width:0}
+.duo-stand-control li strong{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.duo-stand-control li small{font-size:14px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.duo-stand-show>div{animation:duo-stand-fade .2s ease both}}
+@keyframes duo-stand-fade{from{opacity:0}to{opacity:1}}

@@ -12,6 +12,8 @@ struct NativeHost<Content: View>: View {
     let placement: ShellPlacement
     var stopsAtBottomBar = false
     var ignoredEdges: Edge.Set = [.top, .bottom]
+    /// Told whether the web layer is what is on screen (the split shell's title bar follows).
+    var onWeb: (Bool) -> Void = { _ in }
     @ViewBuilder var native: (_ openWeb: @escaping () -> Void) -> Content
     @State private var showWeb = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -28,6 +30,7 @@ struct NativeHost<Content: View>: View {
                     .transition(KitMotion.page(reduce: reduceMotion))
             }
         }
+        .onAppear { onWeb(showWeb) }
         .overlay(alignment: .bottomLeading) {
             if showWeb {
                 Button { toggle(false) } label: {
@@ -48,6 +51,7 @@ struct NativeHost<Content: View>: View {
     private func toggle(_ web: Bool) {
         KitHaptics.select()
         withAnimation(KitMotion.animation(KitMotion.pageAnimation, reduce: reduceMotion)) { showWeb = web }
+        onWeb(web)
         // Back from the web: the person or role may have changed there (sign-in, sign-out, demo role switch).
         if !web { Task { await ScheduleNative.session.pullFromWeb(); await ScheduleNative.session.refreshIdentity(); await ScheduleNative.me.load(force: true) } }
     }
@@ -61,6 +65,16 @@ struct NativeToolbar: ToolbarContent {
     var openWeb: () -> Void
 
     var body: some ToolbarContent {
+#if canImport(UIKit)
+        // Split with the sidebar away: this navigation bar brings it back (rule ق6, nothing floats).
+        ToolbarItem(placement: .cancellationAction) {
+            if let show = model.showSidebar {
+                Button(action: show) { Image(systemName: "sidebar.leading") }
+                    .accessibilityLabel("القائمة")
+                    .accessibilityHint("يُظهر الشريط الجانبي بكل الصفحات")
+            }
+        }
+#endif
         ToolbarItemGroup(placement: .primaryAction) {
             Menu {
                 Button { openWeb() } label: { Label("افتح هذه الشاشة في الويب", systemImage: "safari") }
