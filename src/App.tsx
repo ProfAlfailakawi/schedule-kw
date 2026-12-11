@@ -2593,7 +2593,7 @@ export default function App() {
           data-guide-ignore="شعارُ الترويسة يعود إلى الرئيسية؛ وجهتُها مسجّلة باسم page.dashboard"
           aria-current={activeView === "dashboard" ? "page" : undefined}
         >
-          {screenTitle && activeView !== "dashboard" ? <span className="mobile-screen-title">{screenTitle}</span> : "SCHEDULE"}
+          {screenTitle && activeView !== "dashboard" ? <span className="mobile-screen-title">{screenTitle}</span> : "القرار الأكاديمي"}
         </button>
         {scopeContext?.department ? <small className="mobile-scope">{scopeContext.department}</small> : null}
         </div>
@@ -2635,7 +2635,7 @@ export default function App() {
               <BrandMark />
             </span>
             <span>
-              <strong>SCHEDULE</strong>
+              <strong>القرار الأكاديمي</strong>
               <small>{scopeContext?.department || "نظام القرار الأكاديمي"}</small>
             </span>
           </button>

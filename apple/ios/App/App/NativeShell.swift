@@ -47,7 +47,7 @@ final class ShellModel: ObservableObject {
     func label(for id: String) -> String {
         if id == ShellScript.fullMenuID { return "القائمة الكاملة" }
         return groups.lazy.flatMap(\.items).first { $0.id == id }?.label
-            ?? dock.first { $0.id == id }?.label ?? "SCHEDULE"
+            ?? dock.first { $0.id == id }?.label ?? "القرار الأكاديمي"
     }
 
     var placement: ShellPlacement = .bare {
@@ -80,6 +80,19 @@ final class ShellModel: ObservableObject {
     func clearDuoRail() {
         if duoRailShown { duoRailShown = false }
         syncDuoRail()
+    }
+    /// Split shell (iPad, Duo open): the native sidebar, with its own «بحث شامل», is beside the page. The page then
+    /// drops its top-bar magnifier (`html[data-split-sidebar]`, ShellCore), so search is drawn once; with the
+    /// sidebar away (detail only) the page keeps it, since nothing native offers search on screen.
+    private(set) var splitSidebarShown = false
+    func setSplitSidebar(_ on: Bool) {
+        guard on != splitSidebarShown else { return }
+        splitSidebarShown = on
+        run(Self.splitSidebarScript(on))
+    }
+    static func splitSidebarScript(_ on: Bool) -> String {
+        on ? "document.documentElement.setAttribute('data-split-sidebar','1')"
+           : "document.documentElement.removeAttribute('data-split-sidebar')"
     }
     private func syncDuoRail() {
         let on = duoRailActive
@@ -147,6 +160,7 @@ final class ShellModel: ObservableObject {
                 if !pageReady { pageReady = true }
                 // A loaded page starts without the hook: give it again, under the same rule.
                 if duoRailActive { run(TabsSide.railScript(true)) }
+                if splitSidebarShown { run(Self.splitSidebarScript(true)) }
                 // A page load can change who the (same) session cookie belongs to: the demo's role switcher
                 // reloads the page. Ask the server again so the native screens never keep the previous role.
                 Task { @MainActor in
@@ -810,7 +824,7 @@ struct SplitShell: View {
                 }
                 LiveToggleSection()
             }
-            .navigationTitle("SCHEDULE")
+            .navigationTitle("القرار الأكاديمي")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button { model.openSearch() } label: { Image(systemName: "magnifyingglass") }
@@ -839,7 +853,12 @@ struct SplitShell: View {
         // Side by side, never over the page: an overlaid sidebar hides the page's title and
         // first column (seen in a 1025-point Mac window).
         .navigationSplitViewStyle(.balanced)
-        .onChange(of: visibility) { v in NSLog("[NativeShell] sidebar visibility=%@ width=%.0f", String(describing: v), width) }
+        .onChange(of: visibility) { v in
+            NSLog("[NativeShell] sidebar visibility=%@ width=%.0f", String(describing: v), width)
+            model.setSplitSidebar(v != .detailOnly)
+        }
+        .onAppear { model.setSplitSidebar(visibility != .detailOnly) }
+        .onDisappear { model.setSplitSidebar(false) }
         .background(HingeReader(sidebarWidth: $hingeSidebarWidth))
         .background(GeometryReader { g in
             Color.clear
