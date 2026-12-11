@@ -18,7 +18,7 @@ for (const [name, src] of [["LinkedSignIn", login], ["LinkedAccountsManager", ma
   const buttons = src.split("<button").slice(1).map(chunk => chunk.split("</button>")[0]);
   check(buttons.length > 0 && buttons.every(b => b.includes("data-guide-ignore")), `W1 ${name}: كلُّ زرٍّ يحمل data-guide-ignore`);
 }
-check(/linkedSignInHere = \(\): boolean => !isNativeApp\(\) \|\| identityHandoffAvailable\(\)/.test(client) && /if \(!linkedSignInHere\(\)\) return;/.test(login), "W2 لا أزرارَ دخولٍ في غلاف أندرويد ولا في iOS أقدم من 17.4 أو نسخةِ تطبيقٍ أقدم");
+check(/linkedSignInHere = \(\): boolean => !isNativeApp\(\) \|\| identityHandoffAvailable\(\)/.test(client) && /if \(!linkedSignInHere\(\) \|\| !flag\.length\) return;/.test(login), "W2 لا أزرارَ دخولٍ في غلاف أندرويد ولا في iOS أقدم من 17.4 أو نسخةِ تطبيقٍ أقدم");
 const flagSrc = read("src/utils/linkedProvidersFlag.ts");
 check(/\{linkingAllowedFor\(user as any\) \? \(/.test(app) && /!user!\.IsDemo && !user!\.IsRootAdmin && !user!\.IsAdminUser && !\(user!\.SeatActor && user!\.SeatActor\.kind !== "holder"\)/.test(flagSrc), "W2 زرُّ الحساب مخفيٌّ للعضو وفي التجريبي وللمدير");
 check(/<LinkedSignIn \/>/.test(loginPage) && /recovery \? null : <LinkedSignIn \/>/.test(loginPage), "W2 أزرارُ الدخول تحت النموذج لا في الاستعادة");
