@@ -31,6 +31,12 @@ final class LiveLecture {
     }
     #endif
 
+    /// The page's own language (it posts it with every plan): the card speaks it, here and on the server.
+    var english: Bool {
+        get { UserDefaults.standard.bool(forKey: "live.lecture.english") }
+        set { UserDefaults.standard.set(newValue, forKey: "live.lecture.english") }
+    }
+
     var deviceID: String { LiveDevice.id }
     var deviceKey: String? { LiveDevice.key }
 
@@ -77,7 +83,7 @@ final class LiveLecture {
         for id in plan.end { kit.end(kit.activity(id)) }
         if let desired, let b = briefing {
             let l = desired.lecture
-            let state = l.liveState(after: b.lectures.filter { $0.start > l.start }.count)
+            let state = l.liveState(after: b.lectures.filter { $0.start > l.start }.count, english: english)
             // The card turns from «upcoming» to «running» by its own dates; stale at the start so the view re-reads them, at the end so a finished card never shows 0:00.
             let content = ActivityContent(state: state, staleDate: desired.running ? l.end : l.start, relevanceScore: desired.running ? 100 : 50)
             if let current = kit.activity(plan.keep) { kit.update(current, content: content) }
@@ -143,13 +149,13 @@ final class LiveLecture {
         guard let deviceKey else { return nil }
         return ["activityId": activity.id, "token": token, "key": activity.attributes.lecture,
                 "endSec": String(Int(activity.content.state.end.timeIntervalSince1970)),
-                "language": "ar", "deviceId": deviceID, "deviceKey": deviceKey]
+                "language": english ? "en" : "ar", "deviceId": deviceID, "deviceKey": deviceKey]
     }
 
     @available(iOS 16.2, *)
     fileprivate func startBody(token: String) -> [String: String]? {
         guard let deviceKey else { return nil }
-        return ["token": token, "deviceId": deviceID, "deviceKey": deviceKey, "language": "ar",
+        return ["token": token, "deviceId": deviceID, "deviceKey": deviceKey, "language": english ? "en" : "ar",
                 "os": String(ProcessInfo.processInfo.operatingSystemVersion.majorVersion)]
     }
     #endif

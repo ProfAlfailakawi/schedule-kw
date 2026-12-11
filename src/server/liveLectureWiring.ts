@@ -30,13 +30,21 @@ export async function bookLiveWake(atMs: number, env: Record<string, string | un
   const slot = wakeSlotMs(atMs);
   const access = await googleAuth.getAccessToken();
   if (!access) throw new Error("no access token");
-  const response = await fetcher(`https://cloudtasks.googleapis.com/v2/${queue}/tasks`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${access}`, "content-type": "application/json" },
-    body: JSON.stringify({ task: { name: `${queue}/tasks/${wakeTaskName(slot)}`, scheduleTime: new Date(slot).toISOString(), httpRequest: { url, httpMethod: "POST", oidcToken: { serviceAccountEmail, audience: url } } } }),
-  });
-  if (response.ok || response.status === 409) return true;
-  throw new Error(`cloud tasks ${response.status}`);
+  const headers = { authorization: `Bearer ${access}`, "content-type": "application/json" };
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const name = `${queue}/tasks/${wakeTaskName(slot, attempt)}`;
+    const response = await fetcher(`https://cloudtasks.googleapis.com/v2/${queue}/tasks`, {
+      method: "POST", headers,
+      body: JSON.stringify({ task: { name, scheduleTime: new Date(slot).toISOString(), httpRequest: { url, httpMethod: "POST", oidcToken: { serviceAccountEmail, audience: url } } } }),
+    });
+    if (response.ok) return true;
+    if (response.status !== 409) throw new Error(`cloud tasks ${response.status}`);
+    // 409: الاسمُ محجوز. إن كانت المهمةُ ما زالت قائمةً فالإيقاظُ محجوز (حجزته نسخةٌ أخرى)؛ وإن لم تُوجد فالاسمُ لمهمةٍ نُفّذت
+    // ولا يُعاد استعمالُه ساعةً، فيُحجز باسمٍ بلاحقة.
+    const existing = await fetcher(`https://cloudtasks.googleapis.com/v2/${name}`, { method: "GET", headers });
+    if (existing.ok) return true;
+  }
+  throw new Error("cloud tasks: wake name unavailable");
 }
 
 const apns = createApnsSender();

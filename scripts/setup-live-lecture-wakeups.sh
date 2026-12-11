@@ -12,12 +12,11 @@
 #
 # Every gcloud call carries --account explicitly: the active gcloud account is never changed.
 set -euo pipefail
-ACCOUNT="${GCLOUD_ACCOUNT:-volcanokw@gmail.com}"
-PROJECT=gen-lang-client-0379571946
+ACCOUNT="${GCLOUD_ACCOUNT:-volcanokw@gmail.com}" # lines-guard: allow deploy setup script, the account every gcloud call names
+PROJECT="${GCLOUD_PROJECT_ID:-gen-lang-client-0379571946}" # lines-guard: allow deploy setup script, the project that serves the service
 REGION=europe-west1
 SERVICE=schedule
 QUEUE=schedule-live-lecture
-SITE=https://schedule-kw.com
 SA_NAME=schedule-live-trigger
 SA="$SA_NAME@$PROJECT.iam.gserviceaccount.com"
 CHECK=0
@@ -46,11 +45,13 @@ HOSTS="$(python3 -c '
 import json, sys
 from urllib.parse import urlparse
 d = json.load(sys.stdin)
-urls = [d["status"]["url"], sys.argv[1]] + json.loads(d["metadata"].get("annotations", {}).get("run.googleapis.com/urls", "[]"))
+urls = [d["status"]["url"]] + json.loads(d["metadata"].get("annotations", {}).get("run.googleapis.com/urls", "[]"))
 print("|".join(sorted({urlparse(u).netloc for u in urls})))
-' "$SITE" <<<"$CURRENT")"
+' <<<"$CURRENT")"
+# The wake-up calls the service's own run.app address (not the public domain): that address is also the token's audience.
+RUN_URL="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["status"]["url"])' <<<"$CURRENT")"
 WAKE_QUEUE="projects/$PROJECT/locations/$REGION/queues/$QUEUE"
-WAKE_URL="$SITE/api/live-lecture/wake"
+WAKE_URL="$RUN_URL/api/live-lecture/wake"
 WANTED=("LIVE_WAKE_QUEUE=$WAKE_QUEUE" "LIVE_WAKE_URL=$WAKE_URL" "LIVE_TRIGGER_SA=$SA" "LIVE_WAKE_HOSTS=$HOSTS")
 
 has_env() {
@@ -80,9 +81,14 @@ exists g iam service-accounts describe "$SA" --project="$PROJECT" || {
 g run services add-iam-policy-binding "$SERVICE" --project="$PROJECT" --region="$REGION" \
   --member="serviceAccount:$SA" --role=roles/run.invoker >/dev/null
 
-exists g tasks queues describe "$QUEUE" --project="$PROJECT" --location="$REGION" ||
-  g tasks queues create "$QUEUE" --project="$PROJECT" --location="$REGION" --max-attempts=3 \
-    --max-concurrent-dispatches=1 --max-dispatches-per-second=1
+# Retries: a failed wake-up (503) is tried again with a growing pause, for up to an hour, then dropped.
+QUEUE_FLAGS=(--max-attempts=8 --min-backoff=30s --max-backoff=300s --max-retry-duration=1h
+  --max-concurrent-dispatches=1 --max-dispatches-per-second=1)
+if exists g tasks queues describe "$QUEUE" --project="$PROJECT" --location="$REGION"; then
+  g tasks queues update "$QUEUE" --project="$PROJECT" --location="$REGION" "${QUEUE_FLAGS[@]}"
+else
+  g tasks queues create "$QUEUE" --project="$PROJECT" --location="$REGION" "${QUEUE_FLAGS[@]}"
+fi
 
 # The server books the tasks: it may add to this queue only, and sign the task as the trigger account.
 g tasks queues add-iam-policy-binding "$QUEUE" --project="$PROJECT" --location="$REGION" \

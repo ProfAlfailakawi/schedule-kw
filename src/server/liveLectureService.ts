@@ -238,7 +238,7 @@ export function createLiveService(deps: LiveDeps) {
 
   interface Due { device: LiveDevice; plan: LivePlanDoc }
 
-  async function dispatch(card: LiveCardRecord, aps: Record<string, unknown>, priority: 5 | 10, event: string, hash: string, patch: Partial<LiveCardRecord>, finalEnd: boolean): Promise<void> {
+  async function dispatch(card: LiveCardRecord, aps: Record<string, unknown>, priority: 5 | 10, event: string, hash: string, patch: Partial<LiveCardRecord>, finalEnd: boolean, after: Partial<LiveCardRecord> = {}): Promise<void> {
     // إرسالٌ واحدٌ في كل مرة لكل بطاقة، ولو اختلفت تشغيلاتٌ متزامنة.
     const claim = await store.update<LiveCardRecord, boolean>(CARDS, card.id, current => {
       if (!current) return { refuse: false };
@@ -254,7 +254,7 @@ export function createLiveService(deps: LiveDeps) {
       return;
     }
     await store.update<LiveCardRecord>(CARDS, card.id, current => current
-      ? { next: { ...current, pendingUntil: 0, ...(result.ok ? { lastHash: hash, lastPushAt: now() } : {}) }, result: null }
+      ? { next: { ...current, pendingUntil: 0, ...(result.ok ? { ...after, lastHash: hash, lastPushAt: now() } : {}) }, result: null }
       : { refuse: null });
     if (!result.ok && !result.skipped) log(`[LiveLecture] APNs ${event} failed: ${result.error || "unknown"}`);
   }
@@ -264,7 +264,7 @@ export function createLiveService(deps: LiveDeps) {
     const claim = await store.update<{ at: number }, boolean>(LEDGER, ledgerId, current => current ? { refuse: false } : { next: { at: now() }, result: true });
     if (!claim.ok) return;
     const aps = liveAps("start", state, lecture.end, { now: now(), running, alert, lecture: lecture.key, inputPushToken: Number(device.os) >= 18 });
-    const result = await deps.send(device.startToken!, aps, { priority: 10, event: "start" });
+    const result = await deps.send(device.startToken!, aps, { priority: 5, event: "start" });
     if (result.ok) return;
     // لم يصل: يُسمح بمحاولةٍ لاحقة. وتوكنٌ ميّت يُحذف.
     await store.delete(LEDGER, ledgerId);
@@ -307,6 +307,13 @@ export function createLiveService(deps: LiveDeps) {
 
     let processed = 0, sent = 0;
     for (const { device, plan } of due) {
+      // ~20 s per run: the rest wait for the next wake-up a moment later (the answer must come back before the task times out).
+      if (now() - t >= RUN_BUDGET_MS) {
+        const later = now() + RUN_BUDGET_MS;
+        await patchDevice(device.id, { nextAt: later });
+        globalNext = Math.min(globalNext, later);
+        continue;
+      }
       const keys = plan.rows.map(row => `${plan.termId}:${row.sectionId}`);
       // قراءةٌ لم تتم (سقفٌ أو فشل): لا يُحكم بغياب شيءٍ على ما لم يُقرأ؛ يُعاد بعد دقيقتين.
       if (keys.some(key => !sections.has(key))) {
@@ -339,11 +346,11 @@ export function createLiveService(deps: LiveDeps) {
           if (!ledger) { await startCard(device, decision.lecture, decision.state, decision.running, decision.alert); sent += 1; }
         } else if (card && decision.kind === "update") {
           await dispatch(card, liveAps("update", decision.state, decision.endMs, { now: t, running: decision.running, ...(decision.alert ? { alert: decision.alert } : {}) }),
-            decision.priority, "update", decision.hash, decision.card, false);
+            decision.priority, "update", decision.hash, decision.card, false, decision.after);
           sent += 1;
         } else if (card && decision.kind === "end") {
           await dispatch(card, liveAps("end", decision.state, t, { now: t, running: decision.running, dismissInS: decision.dismissInS, ...(decision.alert ? { alert: decision.alert } : {}) }),
-            10, "end", decision.hash, decision.card ?? {}, true);
+            decision.alert ? 10 : 5, "end", decision.hash, decision.card ?? {}, true);
           sent += 1;
         } else if (card && decision.kind === "none" && decision.card) {
           await store.update<LiveCardRecord>(CARDS, card.id, current => current ? { next: { ...current, ...decision.card }, result: null } : { refuse: null });
@@ -363,13 +370,15 @@ export function createLiveService(deps: LiveDeps) {
       globalNext = Math.min(globalNext, wake);
     }
     const nextWake = Number.isFinite(globalNext) ? Math.max(globalNext, t + MIN_WAKE_AHEAD_MS) : null;
-    if (nextWake) await deps.book(nextWake).catch(error => log(`[LiveLecture] wake not booked: ${String((error as Error)?.message || error)}`));
+    // Not booking the next wake is a failure of the run: it throws, the route answers 503 and Cloud Tasks retries (the chain must not break silently).
+    if (nextWake) await deps.book(nextWake);
     return { processed, sent, nextWake };
   }
 
   return { authenticate, savePlan, registerCard, removeCard, registerStartToken, removeStartToken, pause, dismissed, run, wakeSoon };
 }
 
+const RUN_BUDGET_MS = 20_000;
 const stripUndefined = <T extends object>(value: T): T => Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
 
 export type LiveService = ReturnType<typeof createLiveService>;

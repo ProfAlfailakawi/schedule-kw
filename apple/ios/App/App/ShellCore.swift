@@ -256,13 +256,15 @@ enum ShellScript {
         var termId = Number(d.latestTermId || (d.home && d.home.termId) || 0);
         if (!termId) return;
         var rows = today.map(function (r) { return r.id; }).filter(function (id) { return id > 0; });
-        var sig = termId + ':' + rows.join(',') + ':' + (L.hasKey ? 1 : 0);
+        var english = /^en/i.test(document.documentElement.lang || '');
+        var sig = termId + ':' + rows.join(',') + ':' + (L.hasKey ? 1 : 0) + ':' + (english ? 'en' : 'ar');
         if (!rows.length || sig === lastPlan) return;
         lastPlan = sig;
         fetch('/api/live-lecture/plan', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ deviceId: L.deviceId, termId: termId, rows: rows, language: 'ar', rotate: !L.hasKey }) })
+          body: JSON.stringify({ deviceId: L.deviceId, termId: termId, rows: rows, language: english ? 'en' : 'ar', rotate: !L.hasKey }) })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (j) {
+            if (j) post({ kind: 'liveLang', english: english });
             if (j && j.key) { L.hasKey = true; post({ kind: 'liveKey', key: j.key }); }
             if (!j) lastPlan = '';
           })

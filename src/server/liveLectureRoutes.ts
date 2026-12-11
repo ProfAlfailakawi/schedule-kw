@@ -14,6 +14,7 @@
  * كلُّها بردٍّ قصير؛ لا مسارَ منها ينتظر Apple.
  */
 import type { Express, Request, Response, RequestHandler } from "express";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { LiveRefusal, type LiveService } from "./liveLectureService";
 import { WindowBudget, createWakeRunner, liveWakeAuth, type TriggerAuthOptions } from "./liveLectureTrigger";
 
@@ -27,6 +28,26 @@ export interface LiveRouteDeps {
   minRunIntervalMs?: number;
   log?: (message: string) => void;
 }
+
+/** Device-key routes: a per-address ceiling in front of everything (the key check itself reads Firestore). */
+const deviceRouteLimit = rateLimit({
+  windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: req => `live-lecture-device:${ipKeyGenerator(String(req.ip || "0.0.0.0"))}`,
+  message: { ok: false },
+});
+/** The wake route, before the token is even verified: only REFUSED calls (401/403) count, so a flood of bad tokens is cut off
+ *  while Cloud Tasks' own successful calls are never throttled by it. */
+const wakeRefusedLimit = rateLimit({
+  windowMs: 60_000, limit: 30, skipSuccessfulRequests: true, standardHeaders: false, legacyHeaders: false,
+  keyGenerator: req => `live-lecture-wake-refused:${ipKeyGenerator(String(req.ip || "0.0.0.0"))}`,
+  message: "",
+});
+/** After the token is verified: a ceiling on verified calls only (the runner already collapses overlapping runs). */
+const wakeVerifiedLimit = rateLimit({
+  windowMs: 60_000, limit: 300, standardHeaders: false, legacyHeaders: false,
+  keyGenerator: () => "live-lecture-wake-verified",
+  message: "",
+});
 
 const codeOf = (error: unknown): number => error instanceof LiveRefusal ? error.status : 503;
 
@@ -53,7 +74,7 @@ export function registerLiveLectureRoutes(app: Express, deps: LiveRouteDeps): vo
     }
   };
 
-  app.post("/api/live-lecture/plan", deps.requireAuth, guarded(async (req, res) => {
+  app.post("/api/live-lecture/plan", deviceRouteLimit, deps.requireAuth, guarded(async (req, res) => {
     const user = (req as any).user;
     const allowed = await deps.allowedSections(req);
     if (!allowed) { res.json({ ok: true, remote: false }); return; }
@@ -64,34 +85,34 @@ export function registerLiveLectureRoutes(app: Express, deps: LiveRouteDeps): vo
     res.json({ ok: true, remote: true, ...(out.key ? { key: out.key } : {}) });
   }));
 
-  app.post("/api/live-lecture/card", guarded(async (req, res) => {
+  app.post("/api/live-lecture/card", deviceRouteLimit, guarded(async (req, res) => {
     await deps.service.registerCard(req.body ?? {});
     res.json({ ok: true });
   }));
-  app.post("/api/live-lecture/card/remove", guarded(async (req, res) => {
+  app.post("/api/live-lecture/card/remove", deviceRouteLimit, guarded(async (req, res) => {
     await deps.service.removeCard(req.body?.activityId, req.body?.token);
     res.json({ ok: true });
   }));
-  app.post("/api/live-lecture/start-token", guarded(async (req, res) => {
+  app.post("/api/live-lecture/start-token", deviceRouteLimit, guarded(async (req, res) => {
     await deps.service.registerStartToken(req.body ?? {});
     res.json({ ok: true });
   }));
-  app.post("/api/live-lecture/start-token/remove", guarded(async (req, res) => {
+  app.post("/api/live-lecture/start-token/remove", deviceRouteLimit, guarded(async (req, res) => {
     await deps.service.removeStartToken(req.body?.deviceId, req.body?.token);
     res.json({ ok: true });
   }));
-  app.post("/api/live-lecture/pause", guarded(async (req, res) => {
+  app.post("/api/live-lecture/pause", deviceRouteLimit, guarded(async (req, res) => {
     await deps.service.pause(req.body ?? {});
     res.json({ ok: true });
   }));
-  app.post("/api/live-lecture/dismissed", guarded(async (req, res) => {
+  app.post("/api/live-lecture/dismissed", deviceRouteLimit, guarded(async (req, res) => {
     await deps.service.dismissed(req.body ?? {});
     res.json({ ok: true });
   }));
 
   // الإيقاظ: تشغيلٌ واحدٌ في كل مرة. من وجد تشغيلاً منتظِراً يُجاب فوراً (204) ولا ينتظر غيرُ صاحب ذلك التشغيل.
   const runner = createWakeRunner(async () => { await deps.service.run(); }, deps.minRunIntervalMs ?? 5_000);
-  app.post("/api/live-lecture/wake", liveWakeAuth(deps.trigger) as unknown as RequestHandler, async (_req, res) => {
+  app.post("/api/live-lecture/wake", wakeRefusedLimit, liveWakeAuth(deps.trigger) as unknown as RequestHandler, wakeVerifiedLimit, async (_req, res) => {
     const outcome = runner.wake();
     if (outcome.kind === "queued") { res.status(204).end(); return; }
     try { await outcome.run; res.status(204).end(); }

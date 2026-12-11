@@ -190,7 +190,9 @@ export function liveAps(event: LiveEvent, state: LiveLectureState, lectureEndMs:
     aps.attributes = { lecture: options.lecture ?? "" };
     if (options.inputPushToken) aps["input-push-token"] = 1;
   }
-  if (options.alert) aps.alert = { ...options.alert, sound: "default" };
+  // بلا صوت أبداً: الصمتُ قاعدةُ المالك. التنبيهُ نفسُه (نصٌّ بلا اسم مقرر) لا يُرسل إلا لتغيّر القاعة أو الإلغاء، وللبدء عن بُعد وحده
+  // لأن Apple تعرض بطاقةً بدأها push بتنبيهٍ مرافق.
+  if (options.alert) aps.alert = { ...options.alert };
   return aps;
 }
 
@@ -224,7 +226,7 @@ export interface LiveCardRecord {
 
 export type LivePlan =
   | { kind: "none"; card?: Partial<LiveCardRecord> }
-  | { kind: "update"; state: LiveLectureState; running: boolean; endMs: number; priority: 5 | 10; alert?: LiveAlert; hash: string; card: Partial<LiveCardRecord> }
+  | { kind: "update"; state: LiveLectureState; running: boolean; endMs: number; priority: 5 | 10; alert?: LiveAlert; hash: string; card: Partial<LiveCardRecord>; after?: Partial<LiveCardRecord> }
   | { kind: "end"; state: LiveLectureState; running: boolean; dismissInS: number; alert?: LiveAlert; hash: string; card: Partial<LiveCardRecord> }
   | { kind: "start"; lecture: LiveLecture; state: LiveLectureState; running: boolean; alert: LiveAlert };
 
@@ -267,17 +269,17 @@ export function planDevice(input: PlanInput): LivePlan {
     const changedAt = roomChanged ? now : card.roomChangedAt;
     const changed = changedAt && now - changedAt < ROOM_CHANGED_LINGER_MS ? "room" as const : undefined;
     const running = now >= lecture.start;
-    const cardPatch = { key: lecture.key, endMs: lecture.end, lastRoom: lecture.room, missingSince: 0, ...(roomChanged ? { roomChangedAt: now, alertedRoomAt: now } : {}) };
+    // ما يتعلق بتغيّر القاعة لا يُكتب إلا بعد إرسالٍ ناجح (after)، فإن فشل الإرسالُ أُعيدت المحاولةُ والتنبيهُ في الجولة التالية.
+    const cardPatch = { key: lecture.key, endMs: lecture.end, missingSince: 0, ...(roomChanged ? {} : { lastRoom: lecture.room }) };
+    const after: Partial<LiveCardRecord> = roomChanged ? { lastRoom: lecture.room, roomChangedAt: now, alertedRoomAt: now } : {};
     if (now >= lecture.end) {
       return { kind: "end", state: liveStateOf(lecture, lectures, english), running: true, dismissInS: 0, hash: "ended", card: cardPatch };
     }
     const state = liveStateOf(lecture, lectures, english, changed);
     const hash = hashOf(state, running);
     if (card.lastHash === hash && !roomChanged) return { kind: "none", card: cardPatch };
-    // الأولويةُ 10 للّحظة التي تهمّ فقط: تغيّرُ القاعة، أو انتقالُ البطاقة من «قادمة» إلى «جارية»، أو أولُ إرسالٍ لها.
-    const phaseMoved = card.lastHash !== undefined && card.lastHash.slice(-1) !== (running ? "r" : "u");
-    const important = roomChanged || phaseMoved || card.lastHash === undefined;
-    return { kind: "update", state, running, endMs: lecture.end, priority: important ? 10 : 5, ...(roomChanged ? { alert: liveAlerts.room(english) } : {}), hash, card: cardPatch };
+    // الأولويةُ 10 والتنبيهُ لتغيّر القاعة وحده؛ كل ما سواه أولويةُ 5 صامتة.
+    return { kind: "update", state, running, endMs: lecture.end, priority: roomChanged ? 10 : 5, ...(roomChanged ? { alert: liveAlerts.room(english) } : {}), hash, card: cardPatch, after };
   }
   if (!input.canStart) return { kind: "none" };
   const focus = focusLecture(lectures, now);
@@ -314,8 +316,9 @@ export function nextBoundary(lectures: readonly LiveLecture[], now: number): num
 }
 
 /** اسمُ مهمةِ Cloud Tasks: دقيقةٌ واحدة لا يُحجز لها إلا إيقاظٌ واحد، فلا يتكرر الحجز من نسخٍ متعددة. */
-export const wakeTaskName = (atMs: number): string => `live-lecture-${Math.floor(atMs / 60_000)}`;
-export const wakeSlotMs = (atMs: number): number => Math.floor(atMs / 60_000) * 60_000;
+export const wakeTaskName = (atMs: number, attempt = 0): string => `live-lecture-${Math.round(atMs / 60_000)}${attempt ? `-r${attempt}` : ""}`;
+/** الدقيقةُ الكاملةُ التالية (أو هذه إن وقعت على حدّها): لا تُحجز أبداً في دقيقةٍ مضت، فلا يصطدم الاسمُ بمهمةٍ نُفّذت. */
+export const wakeSlotMs = (atMs: number): number => Math.ceil(atMs / 60_000) * 60_000;
 
 // ── مفاتيح الأجهزة ──────────────────────────────────────────────────────────
 

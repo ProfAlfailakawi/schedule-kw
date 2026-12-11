@@ -198,7 +198,7 @@ const TOKEN_A = "ab".repeat(32), START = "cd".repeat(32);
   check(await wake("good") === 204 && sent.length === 0, "قبل ساعةٍ من المحاضرة: لا بدء، وحُجز الإيقاظُ التالي");
   check(booked.length > 0 && booked[booked.length - 1] === at(8, 0), "الإيقاظُ التالي عند «قبلها بساعة»");
   clock = at(8, 0) + 5_000;
-  check(await wake("good") === 204 && sent.length === 1 && sent[0].event === "start" && sent[0].token === START && sent[0].priority === 10, "في الساعة: بدءٌ واحد بأولوية 10");
+  check(await wake("good") === 204 && sent.length === 1 && sent[0].event === "start" && sent[0].token === START && sent[0].priority === 5 && !("sound" in (sent[0].aps.alert || {})), "في الساعة: بدءٌ واحد بأولوية 10");
   const s = sent[0].aps;
   check(s.attributes.lecture === keyOf(11, 9) && s["attributes-type"] === "NextLectureAttributes" && s["content-state"].courseCode === "CS101" && !JSON.stringify(s).match(/MATH|مقرر|أستاذ/), "الدفعةُ بمفتاح المحاضرة ورمزها، بلا أسماء");
   clock += 70_000;
@@ -211,7 +211,7 @@ const TOKEN_A = "ab".repeat(32), START = "cd".repeat(32);
   await wake("good");
   check(sent.length === 1 && sent[0].event === "update" && sent[0].token === TOKEN_A && sent[0].aps["content-state"].after === 1, "بدأت المحاضرة: تحديثٌ إلى «جارية»");
   const running = sent[0];
-  check(running.priority === 10 && running.aps["stale-date"] === Math.floor(at(10, 30) / 1000), "الانتقالُ مهمٌّ (10) وstale-date عند النهاية");
+  check(running.priority === 5 && !running.aps.alert && running.aps["stale-date"] === Math.floor(at(10, 30) / 1000), "الانتقالُ مهمٌّ (10) وstale-date عند النهاية");
   clock += 60_000; sent.length = 0;
   await wake("good");
   check(sent.length === 0, "لا جديد: لا إرسال");
@@ -232,7 +232,7 @@ const TOKEN_A = "ab".repeat(32), START = "cd".repeat(32);
   check(queued > clock && queued <= clock + 5 * 60_000, "ويُحجز تحققٌ ثانٍ بعد أربع دقائق");
   clock += 4 * 60_000 + 30_000;
   await wake("good");
-  check(sent.length === 1 && sent[0].event === "end" && sent[0].aps["content-state"].changed === "cancelled" && sent[0].aps.alert, "القراءةُ الثانية: «أُلغيت» بتنبيه");
+  check(sent.length === 1 && sent[0].event === "end" && sent[0].priority === 10 && sent[0].aps["content-state"].changed === "cancelled" && sent[0].aps.alert && !("sound" in sent[0].aps.alert), "القراءةُ الثانية: «أُلغيت» بتنبيه");
   check(!store.data.has(`${CARDS}/${sha256Hex("ACT-9999-8888")}`), "بعد إرسال النهاية تُحذف البطاقة");
   // «إخفاء» و«سُحبت»
   seed([row(11, 100, "9:00", "10:30"), row(12, 100, "11:00", "12:00", "A1")]);
@@ -276,6 +276,16 @@ const TOKEN_A = "ab".repeat(32), START = "cd".repeat(32);
   await wake("good");
   check(sectionReads.length === 0 || sectionReads.length <= 30 - MAX_SCOPE_READS_PER_RUN + 0, "جهازٌ لم يحن موعدُه لا يُقرأ له قسم");
 
+  // ٦-ب) ميزانية التشغيل ~20 ثانية: ما بعدها يُؤجَّل ولا يضيع، والتشغيلُ يعود 204
+  for (const key of [...store.data.keys()].filter(k => k.startsWith(DEVICES))) await store.update<LiveDevice>(DEVICES, key.slice(DEVICES.length + 1), c => ({ next: { ...c!, nextAt: 0 }, result: null }));
+  for (const key of [...store.data.keys()].filter(k => k.startsWith(LEDGER))) store.data.delete(key);
+  clock = at(8, 30); sent.length = 0;
+  sendAnswer = async () => { clock += 25_000; return { ok: true, gone: false }; };
+  const budgetStatus = await wake("good");
+  const budgetLeft = [...store.data.entries()].filter(([key, v]) => key.startsWith(DEVICES) && v.nextAt && v.nextAt > clock - 25_000 && v.nextAt <= clock + 25_000).length;
+  check(budgetStatus === 204 && sent.length === 1 && budgetLeft >= 20, `بعد ~20 ثانية يتوقف التشغيل: أُرسل ${sent.length} فقط والباقي مؤجَّل (${budgetLeft}) بـ204`);
+  sendAnswer = async () => ({ ok: true, gone: false });
+
   // ٧) 204 فوراً لمن وجد تشغيلاً منتظِراً، و503 عند تعذّر الأجهزة
   runDelayMs = 150; runStarts = 0;
   const t0 = Date.now();
@@ -297,6 +307,12 @@ const TOKEN_A = "ab".repeat(32), START = "cd".repeat(32);
   check(f.kind === "ran" && unhandled === 0, "تشغيلٌ فشل ولم يُنتظَر: لا رفضَ غيرَ معالَج");
   await (f.kind === "ran" ? f.run.catch(() => undefined) : undefined);
   void t0;
+
+  // الحجزُ التالي فشل: التشغيلُ يفشل فيردّ المسارُ 503 ويعيد Cloud Tasks المحاولة (لا سلسلةَ تنقطع بصمت)
+  for (const key of [...store.data.keys()].filter(k => k.startsWith(DEVICES))) await store.update<LiveDevice>(DEVICES, key.slice(DEVICES.length + 1), c => ({ next: { ...c!, nextAt: 0 }, result: null }));
+  bookFails = true;
+  check(await wake("good") === 503, "تعذّر حجزُ الإيقاظ التالي: 503 ليُعاد");
+  bookFails = false;
 
   // ٨) Apple (محاكى)
   const { privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });

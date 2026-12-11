@@ -72,12 +72,7 @@
     "src/db/beaconEcho.ts",
     "src/db/demoActivityTrail.ts",
     "src/server/studentExtras.ts",
-    "src/utils/studentPush.ts",
-    "src/server/liveLectureRoutes.ts",
-    "src/server/liveLectureService.ts",
-    "src/server/liveLecture.ts",
-    "src/server/liveLectureTrigger.ts",
-    "src/server/liveLectureWiring.ts"
+    "src/utils/studentPush.ts"
   ],
   "screens": [
     {
@@ -2294,49 +2289,6 @@
         ],
         "tests": [
           "tests/apns-push-audit.ts"
-        ]
-      }
-    },
-    {
-      "id": "FR-NTF-035",
-      "kind": "functional",
-      "title": {
-        "ar": "بطاقة المحاضرة على شاشة القفل (Live Activity)",
-        "en": "Lecture card on the Lock Screen (Live Activity)"
-      },
-      "text": {
-        "ar": "يجب أن يتيح النظام بطاقة محاضرة واحدة على شاشة قفل iPhone وDynamic Island، تبدأ قبل المحاضرة بساعة وتنتهي بنهايتها، دون اسم مقرر أو أستاذ: ترسل صفحة التطبيق بجلسة الويب أرقام صفوف جدول اليوم التي عرضتها (POST /api/live-lecture/plan) فيصدر الخادم مفتاح جهاز مرة واحدة، ثم يسجّل الجهاز بالمفتاح توكن البطاقة (POST /api/live-lecture/card وPOST /api/live-lecture/card/remove) وتوكن البدء عن بُعد (POST /api/live-lecture/start-token وPOST /api/live-lecture/start-token/remove) ويُخفي المستخدم بطاقة اليوم (POST /api/live-lecture/pause) أو يزيلها بالسحب (POST /api/live-lecture/dismissed). يعيد الخادم قراءة الصفوف نفسها، ويحدّث البطاقة عند تغيّر القاعة أو الإلغاء (الإلغاء بقراءتين بينهما ثلاث دقائق على الأقل)، ويوقظه Cloud Tasks عبر POST /api/live-lecture/wake بهوية OIDC لحساب الخدمة المحدد وجمهور المضيف، ويفشل المسار مغلقاً عند أي نقص. لا يمنع إرسال البطاقات أي مسار للمستخدم.",
-        "en": "The system shall give one lecture card on the iPhone Lock Screen and Dynamic Island, opening an hour before the lecture and ending with it, with no course or instructor name: the app page posts, with the web session, the row ids of today's schedule it showed (POST /api/live-lecture/plan), the server issues a device key once, and the device then registers with that key the card token (POST /api/live-lecture/card, POST /api/live-lecture/card/remove) and the remote-start token (POST /api/live-lecture/start-token, POST /api/live-lecture/start-token/remove); the user hides today's card (POST /api/live-lecture/pause) or swipes it away (POST /api/live-lecture/dismissed). The server re-reads those same rows and updates the card when the room changes or the lecture is cancelled (cancellation needs two reads at least three minutes apart), and is woken by Cloud Tasks at POST /api/live-lecture/wake with an OIDC identity of the exact service account and the host audience, failing closed on anything missing. No user-facing route waits on card delivery."
-      },
-      "priority": "should",
-      "status": "implemented",
-      "actors": [
-        "standard"
-      ],
-      "acceptance": [
-        {
-          "ar": "البطاقة لا تحمل اسم مقرر ولا أستاذ ولا فصلاً.",
-          "en": "The card carries no course name, instructor or term."
-        },
-        {
-          "ar": "طلب الاستيقاظ بلا هوية OIDC صحيحة يُرفض.",
-          "en": "A wake request without a valid OIDC identity is refused."
-        },
-        {
-          "ar": "الإلغاء لا يُعلن من قراءة واحدة.",
-          "en": "A cancellation is never announced from a single read."
-        }
-      ],
-      "evidence": {
-        "code": [
-          "src/server/liveLectureRoutes.ts",
-          "src/server/liveLectureService.ts",
-          "src/server/liveLecture.ts",
-          "src/server/liveLectureTrigger.ts"
-        ],
-        "tests": [
-          "tests/live-lecture-logic-audit.ts",
-          "tests/live-lecture-service-audit.ts"
         ]
       }
     }

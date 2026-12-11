@@ -64,20 +64,20 @@ check(run["stale-date"] === Math.floor(at(10, 30) / 1000) && run["relevance-scor
 const late = liveAps("update", state, lectures[0].end, { now: at(9, 45), running: false });
 check((late["stale-date"] as number) > Math.floor(at(9, 45) / 1000), "stale-date لا يكون ماضياً أبداً");
 const end = liveAps("end", liveStateOf(lectures[0], lectures, false, "cancelled"), lectures[0].end, { now, running: true, dismissInS: CANCELLED_LINGER_S, alert: liveAlerts.cancelled(false) });
-check(end["dismissal-date"] === Math.floor(now / 1000) + CANCELLED_LINGER_S && !("stale-date" in end) && (end.alert as any).sound === "default", "النهاية: dismissal-date، ولا stale-date");
+check(end["dismissal-date"] === Math.floor(now / 1000) + CANCELLED_LINGER_S && !("stale-date" in end) && !("sound" in (end.alert as any)), "النهاية: dismissal-date، ولا stale-date");
 
 // planDevice
 const card = (over: Partial<LiveCardRecord> = {}): LiveCardRecord => ({ id: "c", activityId: "a", token: "ab".repeat(32), key: lectures[0].key, deviceHash: "d", createdAt: 0, updatedAt: 0, managed: true, ...over });
 const base = { english: false, canStart: true, alreadyStarted: () => false };
 const first = planDevice({ ...base, lectures, now: at(8, 5), card: card() });
-check(first.kind === "update" && first.priority === 10 && !first.alert, "أولُ إرسالٍ لبطاقةٍ مسجَّلة: تحديثٌ مهم بلا تنبيه");
+check(first.kind === "update" && first.priority === 5 && !first.alert, "أولُ إرسالٍ لبطاقةٍ مسجَّلة: صامتٌ بأولوية 5");
 const settled = first.kind === "update" ? first.hash : "";
 check(planDevice({ ...base, lectures, now: at(8, 20), card: card({ lastHash: settled, lastRoom: lectures[0].room }) }).kind === "none", "لا جديدَ: لا إرسال");
 const phase = planDevice({ ...base, lectures, now: at(9, 0), card: card({ lastHash: settled, lastRoom: lectures[0].room }) });
-check(phase.kind === "update" && phase.priority === 10 && phase.running, "من «قادمة» إلى «جارية»: تحديثٌ بأولوية 10");
+check(phase.kind === "update" && phase.priority === 5 && !phase.alert && phase.running, "من «قادمة» إلى «جارية»: صامتٌ بأولوية 5");
 const moved = lecturesOf([{ ...rows[0], AdRoomCode: "Z9" }, rows[1]], id => codes[id], at(8));
 const room = planDevice({ ...base, lectures: moved, now: at(8, 20), card: card({ lastHash: settled, lastRoom: lectures[0].room }) });
-check(room.kind === "update" && room.alert?.title === liveAlerts.room(false).title && room.priority === 10 && room.card.roomChangedAt === at(8, 20) && room.state.changed === "room", "تغيّرُ القاعة: تنبيهٌ بلا قيمة القاعة وسطرُ «تغيّرت»");
+check(room.kind === "update" && room.alert?.title === liveAlerts.room(false).title && room.priority === 10 && room.after?.roomChangedAt === at(8, 20) && room.card.roomChangedAt === undefined && room.card.lastRoom === undefined && room.state.changed === "room", "تغيّرُ القاعة: تنبيهٌ بلا قيمة القاعة وسطرُ «تغيّرت»");
 const again = planDevice({ ...base, lectures: moved, now: at(8, 22), card: card({ lastHash: hashOf(room.kind === "update" ? room.state : state, false), lastRoom: "Z9 · قاعة ٣", alertedRoomAt: at(8, 20), roomChangedAt: at(8, 20) }) });
 check(again.kind === "none" || !("alert" in again && again.alert), "القاعةُ نفسُها بعد التنبيه: لا تنبيهَ ثانياً");
 

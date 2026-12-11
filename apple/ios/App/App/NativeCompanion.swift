@@ -38,6 +38,7 @@ final class Companion: ObservableObject {
         case "signals": takeSignals(dict["signals"] as? [String: Any])
         case "index": takeIndex(dict)
         case "liveKey": if let key = dict["key"] as? String { LiveLecture.shared.takeKey(key) }
+        case "liveLang": LiveLecture.shared.english = (dict["english"] as? Bool) ?? false
         default: break
         }
     }
@@ -855,7 +856,7 @@ enum WidgetGallery {
 
         func state(_ x: Briefing) -> LiveLectureState {
             let f = x.focus(at: Date())!.lecture
-            return f.liveState(after: x.lectures.filter { $0.start > f.start }.count)
+            return f.liveState(after: x.lectures.filter { $0.start > f.start }.count, english: LiveLecture.shared.english)
         }
 
         for scheme in [ColorScheme.light, .dark] {
