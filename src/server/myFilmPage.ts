@@ -364,7 +364,7 @@ export interface MyFilmPageInput {
 export function myFilmPage(input: MyFilmPageInput): string {
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0d241f"><meta name="color-scheme" content="dark">
-<title>فيلمي — SCHEDULE</title><link rel="icon" href="/schedule-icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/schedule-icon-192.png">
+<title>فيلمي — القرار الأكاديمي</title><link rel="icon" href="/schedule-icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/schedule-icon-192.png">
 <style>/* SCHEDULE_PUBLIC_PLEX_ARABIC */${PUBLIC_FONT_FACES}${MY_FILM_CSS}</style></head>
 <body><main class="mf" id="mf" role="region" aria-roledescription="فيلم" aria-label="فيلمي" data-api="${esc(input.api)}" data-back="${esc(input.back)}" data-back-label="${esc(input.backLabel)}">
 <div class="mf-glow" aria-hidden="true"></div>

@@ -9,7 +9,7 @@ export default function About() {
   return (
     <div className="about-editorial visual-minimal">
       <header className="about-editorial-hero">
-        <span>SCHEDULE · نظام القرار الأكاديمي</span>
+        <span>القرار الأكاديمي</span>
         <h1>
           الجدول الدراسي،
           <br />

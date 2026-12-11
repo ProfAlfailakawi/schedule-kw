@@ -1,6 +1,6 @@
 {
   "appId": "com.dralfailakawi.schedule",
-  "appName": "SCHEDULE",
+  "appName": "القرار الأكاديمي",
   "webDir": "www",
   "server": {
     "url": "https://schedule-kw.com",

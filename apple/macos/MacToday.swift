@@ -100,8 +100,6 @@ struct MacBrandCard: View {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text("القرار الأكاديمي").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
-                        Text("SCHEDULE").font(.system(size: 9.5, weight: .semibold, design: .rounded)).tracking(2.4)
-                            .foregroundStyle(Brand.gold)
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "calendar.day.timeline.left").font(.system(size: 15, weight: .semibold))
@@ -126,7 +124,7 @@ struct MacBrandCard: View {
         }
         .buttonStyle(KitPress())
         .onHover { inside in withAnimation(reduceMotion ? nil : KitMotion.quick) { hovering = inside } }
-        .help(model.signedIn ? "الرئيسية" : "SCHEDULE")
+        .help(model.signedIn ? "الرئيسية" : "القرار الأكاديمي")
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
@@ -186,8 +184,8 @@ struct MacTodayPopover: View {
         VStack(alignment: .leading, spacing: 12) {
             if session.identity == nil {
                 KitEmptyView(symbol: "person.crop.circle", title: "ادخل بحسابك أولاً",
-                             message: "افتح SCHEDULE وادخل بحسابك لتظهر محاضرات اليوم هنا.",
-                             actionTitle: "افتح SCHEDULE", action: showApp)
+                             message: "افتح القرار الأكاديمي وادخل بحسابك لتظهر محاضرات اليوم هنا.",
+                             actionTitle: "افتح القرار الأكاديمي", action: showApp)
                     .frame(height: 230)
             } else if let data = today.data {
                 TodayHero(dayName: data.dayName ?? "", weekend: data.weekend == true, rows: today.rows,
@@ -223,7 +221,7 @@ struct MacTodayPopover: View {
 
     private var footer: some View {
         HStack {
-            Button { showApp() } label: { Label("افتح SCHEDULE", systemImage: "macwindow") }
+            Button { showApp() } label: { Label("افتح القرار الأكاديمي", systemImage: "macwindow") }
             Button { showApp(IntentRoute.timetable) } label: { Image(systemName: "calendar") }
                 .help("جدول اليوم")
                 .accessibilityLabel("جدول اليوم")
@@ -269,7 +267,7 @@ struct MacMenuBarLabel: View {
                 if let line { Text(line).monospacedDigit() }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(line.map { "محاضرات اليوم في SCHEDULE، \($0)" } ?? "محاضرات اليوم في SCHEDULE")
+            .accessibilityLabel(line.map { "محاضرات اليوم في القرار الأكاديمي، \($0)" } ?? "محاضرات اليوم في القرار الأكاديمي")
         }
         .task(id: session.identity ?? "-") { await today.load() }
         .modifier(MacReopensWindowForIntents())

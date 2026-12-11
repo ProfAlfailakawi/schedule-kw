@@ -98,7 +98,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;min-height:100dvh;background:radial-gradient(120% 60% at 100% 0,var(--accent-soft) 0,transparent 55%),var(--bg);color:var(--ink);font-family:"Plex Arabic",-apple-system,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased;line-height:1.6}
 .wrap{max-inline-size:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px max(32px,env(safe-area-inset-bottom))}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-block:6px 12px}
-.mark{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.28em;color:var(--brass)}
+.mark{font-weight:600;font-size:12px;line-height:1;letter-spacing:0;color:var(--brass)}
 .ro{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12.5px;color:var(--dim);font-weight:600}
 .ro .i{inline-size:16px;block-size:16px;color:var(--accent)}
 .i{inline-size:20px;block-size:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -190,7 +190,7 @@ export function renderSharePage(s: ShareSnapshot): string {
   const week = s.week && s.week.length
     ? `<section class="card"><h2><span class="b">${icon("cal")}</span>جدوله المقترح<span class="n">${esc(countOf(new Set(s.week.map(m => m.courseId)).size, AR.course))}</span></h2>${weekGrid(s.week)}</section>` : "";
   return shell("خطة طالب للمرشد · مساري", `<main class="wrap">
-<header class="bar"><span class="mark">SCHEDULE</span><span class="ro">${icon("eye")}للقراءة فقط · تنتهي المشاركة في ${esc(when)}</span></header>
+<header class="bar"><span class="mark">القرار الأكاديمي</span><span class="ro">${icon("eye")}للقراءة فقط · تنتهي المشاركة في ${esc(when)}</span></header>
 ${hero}${passed}${wishes}${week}
 <p class="foot">${icon("shield")}<span>لا اسمَ ولا رقمَ في هذه الصفحة، وتعتمد هوية الطالب على حضوره أمامك.</span></p>
 </main>`);

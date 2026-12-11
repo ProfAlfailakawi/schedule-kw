@@ -25,7 +25,7 @@ export function cardManifest(token: string) {
   const start = `/r/${encodeURIComponent(token)}`;
   return {
     id: start,
-    name: "بطاقتي · SCHEDULE",
+    name: "بطاقتي · القرار الأكاديمي",
     short_name: "بطاقتي",
     description: "جدولك وطلبك وقرار القسم — وتنبيهٌ حين يُثبَّت.",
     start_url: start,

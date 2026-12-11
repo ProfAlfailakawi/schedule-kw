@@ -141,7 +141,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 .sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .app{max-inline-size:520px;margin:0 auto;padding:0 16px 120px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(18px,env(safe-area-inset-top)) 0 10px}
-.mark{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.28em;color:var(--brass)}
+.mark{font-weight:600;font-size:12px;line-height:1;letter-spacing:0;color:var(--brass)}
 .term{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12.5px;color:var(--dim)}
 .term .i{inline-size:14px;block-size:14px;color:var(--accent)}
 .topr{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;min-inline-size:0}
@@ -664,7 +664,7 @@ function placeTabs(){var nav=document.querySelector("nav.tabs");if(!nav)return;
   else if(nav.parentNode!==dockEl)dockEl.appendChild(nav)}
 function syncWide(){var box=document.getElementById("later");if(box&&S.view==="home")box.open=isWide();placeTabs()}
 var wideTimer=0;window.addEventListener("resize",function(){clearTimeout(wideTimer);wideTimer=setTimeout(syncWide,120)});
-function setTop(){var s=S.state;var keep=topEl.querySelector("nav.tabs");if(keep)dockEl.appendChild(keep);topEl.innerHTML='<span class="mark">SCHEDULE</span><span class="topr">'+(s&&s.demo?'<span class="term demo">تجربة · افتراضي</span><button type="button" class="devbtn" id="devsw" aria-label="'+(deviceMode()==="phone"?"اعرض بشكل الحاسوب":"اعرض بشكل الهاتف")+'" title="'+(deviceMode()==="phone"?"وضع الحاسوب":"وضع الهاتف")+'">'+ic(deviceMode()==="phone"?"monitor":"phone")+'</button>':"")+(s&&s.term?'<span class="term">'+ic("cal")+esc(s.term.name)+'</span>':"")+'<a class="jrn" href="/?journey=1&amp;back=/me" aria-label="افتح التعريف بنظام SCHEDULE">'+ic("spark")+'<span>عن النظام</span></a></span>';
+function setTop(){var s=S.state;var keep=topEl.querySelector("nav.tabs");if(keep)dockEl.appendChild(keep);topEl.innerHTML='<span class="mark">القرار الأكاديمي</span><span class="topr">'+(s&&s.demo?'<span class="term demo">تجربة · افتراضي</span><button type="button" class="devbtn" id="devsw" aria-label="'+(deviceMode()==="phone"?"اعرض بشكل الحاسوب":"اعرض بشكل الهاتف")+'" title="'+(deviceMode()==="phone"?"وضع الحاسوب":"وضع الهاتف")+'">'+ic(deviceMode()==="phone"?"monitor":"phone")+'</button>':"")+(s&&s.term?'<span class="term">'+ic("cal")+esc(s.term.name)+'</span>':"")+'<a class="jrn" href="/?journey=1&amp;back=/me" aria-label="افتح التعريف بنظام القرار الأكاديمي">'+ic("spark")+'<span>عن النظام</span></a></span>';
   var db=document.getElementById("devsw");if(db)db.addEventListener("click",function(){var next=deviceMode()==="phone"?"desktop":"phone";try{localStorage.setItem("masari-device",next)}catch(e){}if(/[?&]device=/.test(location.search))history.replaceState(null,"",location.pathname+location.search.replace(/^\?/,"").split("&").filter(function(x){return x&&x.indexOf("device=")!==0}).reduce(function(q,x){return q+(q?"&":"?")+x},"")+location.hash);applyDevice();setTop();syncWide()});
   placeTabs()}
 function setView(v){S.view=v;if(v!=="home"){var kb=document.getElementById("kbar");if(kb)kb.hidden=true;kmClose()}render()}
@@ -1545,7 +1545,7 @@ export function studentHomePage(nonce: string, track: "boys" | "girls" | "" = ""
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="${PUBLIC_THEME_COLOR}">
 <meta name="robots" content="noindex,nofollow">
-<title>مساري · SCHEDULE</title>
+<title>مساري · القرار الأكاديمي</title>
 <script nonce="${nonce}">${THEME_HEAD_SCRIPT}</script>
 <link rel="icon" href="/schedule-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/schedule-icon-192.png">
@@ -1555,7 +1555,7 @@ export function studentHomePage(nonce: string, track: "boys" | "girls" | "" = ""
 <body>
 ${SPRITE}
 <div class="app">
-<header class="top" id="top"><span class="mark">SCHEDULE</span><span class="topr"><a class="jrn" href="/?journey=1&amp;back=/me" aria-label="افتح التعريف بنظام SCHEDULE"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span>عن النظام</span></a></span></header>
+<header class="top" id="top"><span class="mark">القرار الأكاديمي</span><span class="topr"><a class="jrn" href="/?journey=1&amp;back=/me" aria-label="افتح التعريف بنظام القرار الأكاديمي"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span>عن النظام</span></a></span></header>
 <main id="app"><div class="skel"></div></main>
 <div class="thm" role="group" aria-label="المظهر"><button type="button" data-t="auto" aria-pressed="true">تلقائي</button><button type="button" data-t="light" aria-pressed="false">نهاري</button><button type="button" data-t="dark" aria-pressed="false">ليلي</button></div>
 </div>

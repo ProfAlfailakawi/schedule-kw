@@ -306,8 +306,8 @@ final class Companion: ObservableObject {
         let list = items.map { Destination(id: $0.id, title: $0.label) }
         ScheduleShared.write(list, to: Destinations.file)
         // The screens this role has, searchable by name («shell:<id>»). Replaced whole: the next role starts clean.
-        KitSpotlight.replace(domain: SpotlightIndex.screensDomain, appName: "SCHEDULE",
-                             entries: items.map { KitSpotlight.Entry(id: $0.id, title: $0.label, detail: "SCHEDULE", keywords: [$0.label, "الجدول"]) })
+        KitSpotlight.replace(domain: SpotlightIndex.screensDomain, appName: "القرار الأكاديمي",
+                             entries: items.map { KitSpotlight.Entry(id: $0.id, title: $0.label, detail: "القرار الأكاديمي", keywords: [$0.label, "الجدول", "SCHEDULE"]) })
         // Home Screen quick actions: the role's first screens (the dock first), each only opens its destination.
         let primary = ShellModel.shared.tabs + items.filter { item in !ShellModel.shared.tabs.contains { $0.id == item.id } }
         UIApplication.shared.shortcutItems = primary.prefix(4).map {
@@ -359,7 +359,7 @@ enum SpotlightIndex {
             let a = CSSearchableItemAttributeSet(contentType: .text)
             a.title = item.title
             a.contentDescription = [item.kind.noun, item.subtitle].filter { !$0.isEmpty }.joined(separator: " · ")
-            a.keywords = [item.kind.noun, item.subtitle, "SCHEDULE", "الجدول"].filter { !$0.isEmpty }
+            a.keywords = [item.kind.noun, item.subtitle, "القرار الأكاديمي", "SCHEDULE", "الجدول"].filter { !$0.isEmpty }
             let searchableItem = CSSearchableItem(uniqueIdentifier: item.key, domainIdentifier: domain, attributeSet: a)
             searchableItem.expirationDate = Date().addingTimeInterval(14 * 24 * 3600)
             // iOS 18: the result is also the Shortcuts entity, so Spotlight offers «ابحث في SCHEDULE» on it.
@@ -443,7 +443,7 @@ struct ScheduleItemQuery: EntityStringQuery {
 @available(iOS 16.0, *)
 struct NextLectureIntent: AppIntent {
     static var title: LocalizedStringResource = "المحاضرة التالية"
-    static var description = IntentDescription("تقول محاضرة اليوم التالية كما تعرضها لوحة SCHEDULE.")
+    static var description = IntentDescription("تقول محاضرة اليوم التالية كما تعرضها لوحة القرار الأكاديمي.")
     /// The answer names a course and a room: on a locked device Siri and Shortcuts ask to unlock first.
     static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
@@ -466,7 +466,7 @@ struct ReadinessIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ShowsSnippetView {
         let now = Date()
         guard let b = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile) else {
-            return .result(value: "افتح SCHEDULE مرةً وسجّل الدخول أولاً.", view: IntentCard(briefing: nil, now: now))
+            return .result(value: "افتح القرار الأكاديمي مرةً وسجّل الدخول أولاً.", view: IntentCard(briefing: nil, now: now))
         }
         guard let r = b.readiness else {
             return .result(value: b.headline ?? "اللوحة لا تعرض الجاهزية لهذه الصفة.", view: IntentCard(briefing: b, now: now))
@@ -477,7 +477,7 @@ struct ReadinessIntent: AppIntent {
 
 @available(iOS 16.0, *)
 struct OpenScreenIntent: AppIntent {
-    static var title: LocalizedStringResource = "افتح شاشة في SCHEDULE"
+    static var title: LocalizedStringResource = "افتح شاشة في القرار الأكاديمي"
     static var description = IntentDescription("تفتح أي شاشة تتيحها صفتك في التطبيق.")
     @available(iOS, introduced: 16.0, deprecated: 26.0, message: "supportedModes")
     static var openAppWhenRun: Bool = true
@@ -498,7 +498,7 @@ struct OpenScreenIntent: AppIntent {
 
 @available(iOS 16.0, *)
 struct FindInScheduleIntent: AppIntent {
-    static var title: LocalizedStringResource = "ابحث في SCHEDULE"
+    static var title: LocalizedStringResource = "ابحث في القرار الأكاديمي"
     static var description = IntentDescription("تفتح البحث الشامل على مقرر أو أستاذ أو قاعة.")
     @available(iOS, introduced: 16.0, deprecated: 26.0, message: "supportedModes")
     static var openAppWhenRun: Bool = true
@@ -564,7 +564,7 @@ struct LectureQuery: EntityQuery {
 @available(iOS 16.0, *)
 struct TodayLecturesIntent: AppIntent {
     static var title: LocalizedStringResource = "جدول اليوم"
-    static var description = IntentDescription("محاضرات اليوم كما تعرضها لوحة SCHEDULE، مع ما بقي منها.")
+    static var description = IntentDescription("محاضرات اليوم كما تعرضها لوحة القرار الأكاديمي، مع ما بقي منها.")
     static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     func perform() async throws -> some IntentResult & ReturnsValue<[LectureEntity]> & ShowsSnippetView {
@@ -635,7 +635,7 @@ struct NextLectureSnippet: View {
                               systemImage: f.running ? "dot.radiowaves.left.and.right" : "clock")
                             .font(.caption.weight(.bold)).foregroundStyle(Brand.gold)
                         Spacer()
-                        Text("SCHEDULE").font(.caption2.weight(.heavy)).foregroundStyle(.white.opacity(0.45))
+                        Text("القرار الأكاديمي").font(.caption2.weight(.heavy)).foregroundStyle(.white.opacity(0.45))
                     }
                     HStack(alignment: .center, spacing: 12) {
                         VStack(alignment: .leading, spacing: 4) {

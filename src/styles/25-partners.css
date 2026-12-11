@@ -15,7 +15,7 @@
   background:radial-gradient(90% 140% at 100% 0%,var(--accent-soft),transparent 62%),radial-gradient(70% 120% at 0% 100%,var(--brass-soft,rgba(180,140,60,.14)),transparent 60%),var(--surface);box-shadow:var(--shadow-md)}
 .pt-hero h2{margin:6px 0 8px;font-size:clamp(24px,4.2vw,38px);line-height:1.25}
 .pt-hero p{margin:0;color:var(--muted);max-inline-size:62ch}
-.pt-eyebrow{font-size:12px;letter-spacing:.14em;color:var(--muted)}
+.pt-eyebrow{font-size:12px;letter-spacing:0;color:var(--muted)}
 
 .pt-kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
 .pt-kpi{position:relative;border:1px solid var(--line);border-radius:22px;background:var(--surface);padding:18px 20px;box-shadow:var(--shadow-sm);overflow:hidden;container-type:inline-size}

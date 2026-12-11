@@ -216,7 +216,7 @@ export default function SeatPanel({ seatId, source = "seat", onChanged, compact 
     setSheet({
       kind: "link", title: result.holder.name, subtitle: seatCaption(detail?.seat.roleLabel || "الرئيس الجديد", result.seatName), url: link, mobile: result.holder.mobile, fileStem: "SCHEDULE-seat",
       credentials: { login: result.login, password: result.password },
-      message: [`أهلاً ${result.holder.name}`, `تسلّمتَ رئاسة فريق «${result.seatName}» في SCHEDULE.`, "ادخل من هذا الرابط، واختر كلمة سرّك الخاصة عند أول دخول:", link].join("\n"),
+      message: [`أهلاً ${result.holder.name}`, `تسلّمتَ رئاسة فريق «${result.seatName}» في القرار الأكاديمي.`, "ادخل من هذا الرابط، واختر كلمة سرّك الخاصة عند أول دخول:", link].join("\n"),
       after: result.selfHandover ? () => window.location.replace("/") : undefined,
     });
     onChanged?.();

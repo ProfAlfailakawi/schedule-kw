@@ -108,19 +108,19 @@ export default function InstallApp({ variant = "dashboard" }: { variant?: Instal
       dir="rtl"
     >
       <header>
-        <strong>ثبّت SCHEDULE</strong>
+        <strong>ثبّت القرار الأكاديمي</strong>
         <button type="button" onClick={() => setOpen(false)} aria-label="إغلاق"><X aria-hidden="true" /></button>
       </header>
       {deferred ? (
         <>
-          <p>أصبح التثبيت جاهزًا. أضف SCHEDULE إلى جهازك ليعمل كتطبيق مستقل وتفتحه مباشرة من الشاشة الرئيسية.</p>
+          <p>أصبح التثبيت جاهزًا. أضف القرار الأكاديمي إلى جهازك ليعمل كتطبيق مستقل وتفتحه مباشرة من الشاشة الرئيسية.</p>
           <button type="button" className="install-go" onClick={install}>
             <Download aria-hidden="true" /> ثبّت الآن
           </button>
         </>
       ) : (
         <>
-          <p>ثلاث خطوات سريعة فقط، ثم يظهر SCHEDULE كتطبيق مستقل على جهازك.</p>
+          <p>ثلاث خطوات سريعة فقط، ثم يظهر القرار الأكاديمي كتطبيق مستقل على جهازك.</p>
           <ol className="install-steps install-steps-grid">
             {isIos ? (
               <>
@@ -132,7 +132,7 @@ export default function InstallApp({ variant = "dashboard" }: { variant?: Instal
               <>
                 <li><span className="install-step-icon"><Menu aria-hidden="true" /></span><div><b>افتح القائمة</b><small>من المتصفح.</small></div></li>
                 <li><span className="install-step-icon"><Download aria-hidden="true" /></span><div><b>اختر التثبيت</b><small>«تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</small></div></li>
-                <li><span className="install-step-icon"><Check aria-hidden="true" /></span><div><b>أكّد</b><small>سيظهر SCHEDULE كتطبيق.</small></div></li>
+                <li><span className="install-step-icon"><Check aria-hidden="true" /></span><div><b>أكّد</b><small>سيظهر القرار الأكاديمي كتطبيق.</small></div></li>
               </>
             )}
           </ol>
@@ -150,7 +150,7 @@ export default function InstallApp({ variant = "dashboard" }: { variant?: Instal
         aria-expanded={open}
         aria-label="تثبيت التطبيق على الجهاز"
         title="تثبيت التطبيق"
-        data-guide-ignore="أداة متصفح مساعدة لتثبيت PWA وليست ميزة تشغيلية داخل SCHEDULE"
+        data-guide-ignore="أداة متصفح مساعدة لتثبيت PWA وليست ميزة تشغيلية داخل القرار الأكاديمي"
       >
         <Download aria-hidden="true" />
       </button>

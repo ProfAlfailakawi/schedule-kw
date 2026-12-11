@@ -266,22 +266,22 @@ export default function ScheduleJourney({ version, onClose }: { version?: string
       className="jr-root no-print"
       onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}
     >
-      <div className="jr-sheet" role="dialog" aria-modal="true" aria-label="رحلة SCHEDULE" ref={sheet}>
+      <div className="jr-sheet" role="dialog" aria-modal="true" aria-label="رحلة القرار الأكاديمي" ref={sheet}>
         <div className="jr-weather" aria-hidden="true"><i /><i /><i /></div>
 
         <button
           type="button"
           className="jr-close"
           onClick={onClose}
-          aria-label="إغلاق رحلة SCHEDULE"
-          data-guide-ignore="زر إغلاق نافذة رحلة SCHEDULE ولا ينفذ إجراءً داخل النظام"
+          aria-label="إغلاق رحلة القرار الأكاديمي"
+          data-guide-ignore="زر إغلاق نافذة رحلة القرار الأكاديمي ولا ينفذ إجراءً داخل النظام"
         >
           <X aria-hidden="true" />
         </button>
 
         {/* ── ١ · الأثر ─────────────────────────────────────────────────── */}
         <header className="jr-act jr-hero">
-          <span className="jr-eyebrow"><i aria-hidden="true" />ذاكرة SCHEDULE</span>
+          <span className="jr-eyebrow"><i aria-hidden="true" />ذاكرة القرار الأكاديمي</span>
 
           <h2 className="jr-headline">
             كل فصل<br />
@@ -295,7 +295,7 @@ export default function ScheduleJourney({ version, onClose }: { version?: string
 
           <div className="jr-headnum" aria-label={reading ? `${countOf(heroValue, AR.academicRecord)} في ذاكرة النظام` : "تُقرأ ذاكرة النظام"}>
             <b><Num>{reading ? <Counted value={heroValue} duration={900} /> : "—"}</Num></b>
-            <span>موعد أكاديمي مرّ عبر SCHEDULE</span>
+            <span>موعد أكاديمي مرّ عبر القرار الأكاديمي</span>
             <small>{reading?.scoped ? "ضمن نطاق صلاحياتك" : "ذاكرة النظام الكاملة"}</small>
           </div>
 
@@ -303,7 +303,7 @@ export default function ScheduleJourney({ version, onClose }: { version?: string
           <span className="jr-scroll-cue" aria-hidden="true"><i />تابع القراءة</span>
 
           <div className="jr-mark" aria-hidden="true">
-            <b>SCHEDULE</b><i /><small>نظام القرار الأكاديمي</small>
+            <b>القرار الأكاديمي</b><i /><small>ابنِ الجدول. راجعه. اتخذ القرار.</small>
           </div>
         </header>
 
@@ -317,12 +317,12 @@ export default function ScheduleJourney({ version, onClose }: { version?: string
           <section className="jr-act jr-state">
             <span className="jr-state-pulse" aria-hidden="true" />
             <strong>تُقرأ ذاكرة النظام…</strong>
-            <span>يُجمع الأثر الفعلي من بيانات SCHEDULE.</span>
+            <span>يُجمع الأثر الفعلي من بيانات القرار الأكاديمي.</span>
           </section>
         ) : empty ? (
           <section className="jr-act jr-state">
             <strong>الرحلة تبدأ من هنا.</strong>
-            <span>مع أول فصل دراسي يبدأ SCHEDULE ببناء ذاكرته الفعلية.</span>
+            <span>مع أول فصل دراسي يبدأ القرار الأكاديمي ببناء ذاكرته الفعلية.</span>
           </section>
         ) : (
           <section className="jr-act jr-scale" ref={scale.ref}>
@@ -363,7 +363,7 @@ export default function ScheduleJourney({ version, onClose }: { version?: string
 
         {/* ── ٤ · الفلسفة ───────────────────────────────────────────────── */}
         <section className="jr-act jr-creed">
-          <span className="jr-creed-eyebrow">فلسفة SCHEDULE</span>
+          <span className="jr-creed-eyebrow">فلسفة القرار الأكاديمي</span>
           <blockquote>
             البساطة أمام المستخدم.<br /><em>والتعقيد خلفها.</em>
           </blockquote>
@@ -382,7 +382,7 @@ export default function ScheduleJourney({ version, onClose }: { version?: string
             <strong>{life?.since ? `تشغيل أكاديمي متصل منذ ${life.since}` : "تشغيل أكاديمي متصل"}</strong>
             <em className="jr-foot-authors">د. أحمد حسين الفيلكاوي · د. عبدالعزيز دخيل العنزي</em>
           </div>
-          <small dir="ltr">SCHEDULE{version ? ` · ${version}` : ""}</small>
+          <small>القرار الأكاديمي{version ? ` · ${version}` : ""}</small>
         </footer>
       </div>
     </div>

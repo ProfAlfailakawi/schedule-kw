@@ -6,7 +6,7 @@
  *  F2 القرار (decidePasswordChange) كما يجري في الطريق: بلا حاليةٍ يُقبل للجلسة المعفاة، ويُرفض
  *     بـcurrent-password-required في كل ما عداها؛ والحاليةُ الخاطئة تُرفض كما كانت.
  *  F3 لا كلمةَ مكتوبة: سجلُّ الجلسة يحمل أثراً لا الكلمة ولا بصمتها، والطريقُ لا يعيدها.
- *  F4 الشاشة: «اختر كلمة السر»، وعلامة SCHEDULE نفسها، والاسمُ بارز؛ وحقلُ الحالية يغيب حين يُعفى.
+ *  F4 الشاشة: «اختر كلمة السر»، وعلامة القرار الأكاديمي نفسها، والاسمُ بارز؛ وحقلُ الحالية يغيب حين يُعفى.
  *
  * كلماتُ الاختبار تُولَّد عند التشغيل، فلا كلمةَ مكتوبة في المستودع.
  */
@@ -102,7 +102,7 @@ check(INITIAL_PASSWORD_WINDOW_MS <= 30 * 60 * 1000, "F1 النافذة قصير�
   check(!waived.includes('autoComplete="current-password"') && !/autoComplete="current-password"/i.test(waived) && !waived.includes("كلمة السر الحالية"), "F4 الجلسةُ المعفاة: لا حقل للكلمة الحالية");
   check((waived.match(/autoComplete="new-password"/gi) || []).length === 2, "F4 الجديدة وتأكيدها فقط", waived.match(/<input[^>]*>/g));
   check(waived.includes(`<b>${name}</b>`) && waived.includes("first-login-greeting"), "F4 الاسمُ في التحية بارزٌ بخطٍّ عريض");
-  check(waived.includes("first-login-brand") && waived.includes("SCHEDULE") && waived.includes("<rect"), "F4 علامةُ SCHEDULE نفسها (البلاطة) لا الأعمدة وحدها");
+  check(waived.includes("first-login-brand") && waived.includes("القرار الأكاديمي") && waived.includes("<rect"), "F4 علامةُ القرار الأكاديمي نفسها (البلاطة) لا الأعمدة وحدها");
   const asked = renderToStaticMarkup(<ChangePassword name={name} askCurrent onChanged={() => undefined} onLogout={() => undefined} />);
   check(asked.includes("كلمة السر الحالية") && /autoComplete="current-password"/i.test(asked), "F4 جلسةٌ غير معفاة: يبقى حقل الحالية");
   const app = fs.readFileSync("src/App.tsx", "utf8");

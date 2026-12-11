@@ -46,7 +46,7 @@ const read = (file: string) => fs.readFileSync(file, "utf8");
   check(card.message.includes(card.url) && card.message.includes("آخر أربعة أرقام") && !/كلمة (المرور|السر)/.test(card.message), "C2 الرسالة: الرابط والأرقام الأربعة، بلا كلمة مرور", card.message);
   check(card.note.includes("لا كلمة مرور") && card.note.includes("آخر أربعة أرقام"), "C2 البطاقة تقول إنها بلا كلمة مرور");
   const html = renderToStaticMarkup(<SeatLinkCard title="د. شيماء" subtitle={card.caption} url={card.url} message={card.message} note={card.note} mobile="99887766" onDone={() => undefined} />);
-  check(html.includes("invitation-card") && html.includes("SCHEDULE") && html.includes("د. شيماء") && html.includes("عضو لجنة · قسم تكنولوجيا التعليم"), "C2 بطاقة العضو تُرسم: الرأس والاسم والصفة");
+  check(html.includes("invitation-card") && html.includes("القرار الأكاديمي") && html.includes("د. شيماء") && html.includes("عضو لجنة · قسم تكنولوجيا التعليم"), "C2 بطاقة العضو تُرسم: الرأس والاسم والصفة");
   check(html.includes(`href="${card.url}"`) && html.includes("schedule-kw.com"), "C2 الموقع المعروض يفتح رابطه الشخصي");
   check(html.includes("https://wa.me/96599887766?text="), "C2 جوالٌ معروف: زر واتساب بالرسالة");
   check(html.includes(">تم</button>"), "C2 زر «تم» يغلق");

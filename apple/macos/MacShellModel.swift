@@ -86,8 +86,8 @@ final class ShellModel: ObservableObject {
         case Self.bellID: return "الإشعارات"
         default: break
         }
-        guard let id else { return "SCHEDULE" }
-        return (dock + groups.flatMap(\.items)).first { $0.id == id }?.label ?? "SCHEDULE"
+        guard let id else { return "القرار الأكاديمي" }
+        return (dock + groups.flatMap(\.items)).first { $0.id == id }?.label ?? "القرار الأكاديمي"
     }
 
     /// The native screen for the open row, unless its web form was asked for.

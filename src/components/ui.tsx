@@ -552,7 +552,7 @@ export function PrintLetterhead({ title, scope, college, footer = true }: { titl
           </span>
           <div className="print-head-org">
             <strong>{college || "الجدول الأكاديمي"}</strong>
-            <span>{college ? "نظام الجدول الأكاديمي" : "SCHEDULE"}</span>
+            <span>{college ? "نظام الجدول الأكاديمي" : "القرار الأكاديمي"}</span>
           </div>
         </div>
       </header>

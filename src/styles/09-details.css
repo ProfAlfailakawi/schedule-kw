@@ -1371,7 +1371,7 @@ button.disabled,.disabled{opacity:.45;pointer-events:none}
   transition:background .18s var(--ease),border-color .18s var(--ease);
 }
 .rail-identity-name{
-  font:700 12px/1.4 var(--font-mono);letter-spacing:.16em;
+  font-weight:700;font-size:12px;line-height:1.4;letter-spacing:0;
   color:var(--nav-muted);
 }
 .rail-identity-line{font-size:var(--t-xs);color:var(--nav-muted);opacity:.96}

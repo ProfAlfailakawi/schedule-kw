@@ -20,7 +20,7 @@ export function staffCardPage(token: string, label: string, nonce: string, demoH
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="${PUBLIC_THEME_COLOR}">
 <meta name="robots" content="noindex,nofollow">
-<title>بطاقتي · SCHEDULE</title>
+<title>بطاقتي · القرار الأكاديمي</title>
 <link rel="icon" href="/schedule-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/schedule-icon-192.png">
 <style>/* SCHEDULE_PUBLIC_PLEX_ARABIC */@font-face{font-family:"Plex Arabic";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/plex-arabic-arabic-400.woff2") format("woff2")}@font-face{font-family:"Plex Arabic";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/plex-arabic-arabic-500.woff2") format("woff2")}@font-face{font-family:"Plex Arabic";font-style:normal;font-weight:600;font-display:swap;src:url("/fonts/plex-arabic-arabic-600.woff2") format("woff2")}@font-face{font-family:"Plex Arabic";font-style:normal;font-weight:700;font-display:swap;src:url("/fonts/plex-arabic-arabic-700.woff2") format("woff2")}
@@ -44,7 +44,7 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);
   background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;
 }
 .since button:hover{border-color:var(--jade);color:var(--jade)}
-.mark{font:600 12px/1 ui-monospace,monospace;letter-spacing:.26em;color:var(--brass)}
+.mark{font-weight:600;font-size:12px;line-height:1;letter-spacing:0;color:var(--brass)}
 .mark.arabic{font-family:"Plex Arabic","Noto Sans Arabic",Tahoma,sans-serif;letter-spacing:0;line-height:1.4}
 .gate{margin-top:22vh;text-align:center;animation:rise .4s ease both}
 .gate h1{margin:18px 0 6px;font-size:26px;font-weight:600;letter-spacing:0}
@@ -255,7 +255,7 @@ ${MY_FILM_ENTRY_CSS}
 <div class="wrap">
   <div class="gate" id="gate">
     <img src="/schedule-icon.svg" alt="" width="40" height="40" style="display:block;margin:0 auto 12px;border-radius:11px">
-    <div class="mark">SCHEDULE</div>
+    <div class="mark">القرار الأكاديمي</div>
     <h1>بطاقتي</h1>
     <p>${label}<br>اكتب رقمك المدني لعرض جدولك.</p>${demoHint}
     <form class="field" id="form">
@@ -565,7 +565,7 @@ ${CALENDAR_LINKS_CLIENT_JS}
       var parts = query.concat(alarmBox.checked ? ["alarm=15"] : []);
       feed = base + (parts.length ? "?" + parts.join("&") : "");
       https = location.origin + feed;
-      var links = calLinks(https, "جدولي — SCHEDULE");
+      var links = calLinks(https, "جدولي — القرار الأكاديمي");
       document.getElementById("subNow").setAttribute("href", links.apple);
       document.getElementById("subGoogle").setAttribute("href", links.google);
       document.getElementById("subOutlook").setAttribute("href", links.outlook);
@@ -600,7 +600,7 @@ ${CALENDAR_LINKS_CLIENT_JS}
         var deadlineDate=new Intl.DateTimeFormat("ar-KW-u-nu-latn",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Kuwait"}).format(new Date(d.requestsCloseAt));
         deadlineNode.textContent="آخر موعد لإرسال الرغبات: "+deadlineDate+(Date.parse(d.requestsCloseAt)<Date.now()?" — انتهى استقبال الرغبات":"");
       }
-      var pf=document.getElementById("printFoot");if(pf)pf.textContent="طُبع من SCHEDULE بتاريخ "+friendlyDate(new Date().toISOString(),false)+" · جدولٌ للقراءة، والمرجع جدولُ القسم المعتمد";
+      var pf=document.getElementById("printFoot");if(pf)pf.textContent="طُبع من القرار الأكاديمي بتاريخ "+friendlyDate(new Date().toISOString(),false)+" · جدولٌ للقراءة، والمرجع جدولُ القسم المعتمد";
       document.getElementById("foot").textContent="قراءة الجدول متاحة حتى نهاية الفصل ("+until+") · للقراءة فقط";
       var life=document.getElementById("subLife");
       if(life) life.textContent="اشتراك يتابع جدولك من نفسه ما دامت بطاقتك سارية (حتى "+until+")، ولا يحتاج إعادة إضافة بعد كل تعديل.";

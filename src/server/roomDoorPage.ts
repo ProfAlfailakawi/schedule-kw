@@ -69,7 +69,7 @@ a{color:inherit}
 .ltr{direction:ltr;unicode-bidi:isolate}
 .app{max-width:1120px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px}
-.mark{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.28em;color:var(--brass)}
+.mark{font-weight:600;font-size:12px;line-height:1;letter-spacing:0;color:var(--brass)}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12.5px;color:var(--muted);white-space:nowrap;max-width:62vw;overflow:hidden;text-overflow:ellipsis}
 .pill .i{width:15px;height:15px;color:var(--accent)}
 .clock{display:none}
@@ -475,7 +475,7 @@ ${input.screen ? "" : input.footer}
 }
 
 function topBar(termName: string, screen: boolean): string {
-  return `<header class="top"><span class="mark">SCHEDULE</span>`
+  return `<header class="top"><span class="mark">القرار الأكاديمي</span>`
     + (screen ? `<span class="clock" id="clk" aria-live="off"></span>` : (termName ? `<span class="pill">${icon("week")}${esc(termName)}</span>` : ""))
     + `</header>`;
 }
@@ -529,9 +529,9 @@ export function boardDoorPage(data: BoardDoorData, opts: DoorPageOptions): strin
 
 /** رمزٌ لا يشير إلى قاعة: صفحةٌ هادئة بلا تفاصيل. */
 export function doorMissingPage(message: string): string {
-  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>SCHEDULE</title><link rel="icon" href="/schedule-icon.svg" type="image/svg+xml">`
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>القرار الأكاديمي</title><link rel="icon" href="/schedule-icon.svg" type="image/svg+xml">`
     + `<style>/* SCHEDULE_PUBLIC_PLEX_ARABIC */${PUBLIC_FONT_FACES}:root{${PUBLIC_LIGHT_VARS}}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--ink);font-family:"Plex Arabic",-apple-system,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;text-align:center}`
-    + `.m{font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.28em;color:var(--brass)}.b{width:64px;height:64px;margin:18px auto 10px;border-radius:20px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}.b svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}p{margin:0;font-size:16px;font-weight:600}small{display:block;margin-top:8px;color:var(--muted);font-size:13px}</style></head>`
-    + `<body><div><div class="m">SCHEDULE</div><div class="b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h3a2 2 0 0 1 2 2v14M2 20h3M13 20h9M10 12v.01"/><path d="M13 4.56v16.16a1 1 0 0 1-1.24.97L5 20V5.56a2 2 0 0 1 1.52-1.94l4-1A2 2 0 0 1 13 4.56Z"/></svg></div>`
+    + `.m{font-weight:600;font-size:12px;line-height:1;letter-spacing:0;color:var(--brass)}.b{width:64px;height:64px;margin:18px auto 10px;border-radius:20px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}.b svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}p{margin:0;font-size:16px;font-weight:600}small{display:block;margin-top:8px;color:var(--muted);font-size:13px}</style></head>`
+    + `<body><div><div class="m">القرار الأكاديمي</div><div class="b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h3a2 2 0 0 1 2 2v14M2 20h3M13 20h9M10 12v.01"/><path d="M13 4.56v16.16a1 1 0 0 1-1.24.97L5 20V5.56a2 2 0 0 1 1.52-1.94l4-1A2 2 0 0 1 13 4.56Z"/></svg></div>`
     + `<p>${esc(message)}</p><small>إن كان الملصقُ على باب قاعة، فأبلغ القسم ليطبع ملصقاً جديداً.</small></div></body></html>`;
 }

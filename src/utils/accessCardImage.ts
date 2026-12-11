@@ -153,7 +153,7 @@ export async function renderAccessCardPng(input: CardImageInput, doc: Document =
   try {
     await Promise.all([
       doc.fonts.load('400 28px "Plex Arabic"', "دعوة إلى مساحة عملكم"),
-      doc.fonts.load('700 80px "Plex Arabic"', "SCHEDULE"),
+      doc.fonts.load('700 80px "Plex Arabic"', "القرار الأكاديمي"),
     ]);
     await doc.fonts.ready;
   } catch { /* الخط الاحتياطي يكفي */ }
@@ -186,8 +186,8 @@ export async function renderAccessCardPng(input: CardImageInput, doc: Document =
   }
   ctx.textAlign = "right"; ctx.direction = "rtl";
   ctx.font = '500 28px "Plex Arabic", sans-serif'; ctx.fillStyle = "#d5bd84"; ctx.fillText("دعوة إلى مساحة عملكم", 1090, 130);
-  ctx.font = '700 68px "Plex Arabic", sans-serif'; ctx.fillStyle = "#ffffff"; ctx.fillText("SCHEDULE", 1090, 225);
-  ctx.font = '400 28px "Plex Arabic", sans-serif'; ctx.fillStyle = "#e2e8e0"; ctx.fillText("نظام القرار الأكاديمي", 1090, 285);
+  ctx.font = '700 68px "Plex Arabic", sans-serif'; ctx.fillStyle = "#ffffff"; ctx.fillText("القرار الأكاديمي", 1090, 225);
+  ctx.font = '400 28px "Plex Arabic", sans-serif'; ctx.fillStyle = "#e2e8e0"; ctx.fillText("ابنِ الجدول. راجعه. اتخذ القرار.", 1090, 285);
   ctx.restore();
   const fit = (text: string, weight: number, start: number, min: number, max: number) => {
     let size = start;

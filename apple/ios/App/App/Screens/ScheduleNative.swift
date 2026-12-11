@@ -16,7 +16,7 @@ enum ScheduleNative {
 
     static let session: KitSession = {
         KitConfig.current = KitConfig(
-            appName: "SCHEDULE", baseURL: baseURL,
+            appName: "القرار الأكاديمي", baseURL: baseURL,
             accentLight: "#2C5E4F", accentDark: "#7FB39A",
             backgroundLight: "#F2F3EF", backgroundDark: "#141513",
             cacheNamespace: "schedule")

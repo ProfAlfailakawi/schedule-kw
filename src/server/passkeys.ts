@@ -45,7 +45,7 @@ export const PASSKEY_LIMIT = 5;
 export const PASSKEY_CHALLENGE_TTL_MS = 5 * 60 * 1000;
 /** من دخل بكلمة السر قبل أقلَّ من هذا يُسجّل جهازاً بلا إعادة كتابتها؛ بعده تُطلب. */
 export const PASSKEY_FRESH_LOGIN_MS = 10 * 60 * 1000;
-export const PASSKEY_RP_NAME = "SCHEDULE";
+export const PASSKEY_RP_NAME = "القرار الأكاديمي";
 const CHALLENGE_COOKIE = "pk_challenge";
 /** كلماتٌ خاطئة عند تسجيل جهاز: خمسٌ في الدقيقة لكل حساب، كحدّ الدخول العاديّ (authRoutes.rateLimitLogin). */
 const WRONG_ENTRY_TRIES = 5;

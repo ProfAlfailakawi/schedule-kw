@@ -64,7 +64,7 @@ export default function AudienceStory({ stats, onClose }: { stats: AudienceStats
       onPointerUp={e => { const t = touch.current; touch.current = null; if (!t) return; const d = swipeDirection(e.clientX - t.x, e.clientY - t.y); if (d) go(d); }}
     >
       <header className="pt-story-top">
-        <span>SCHEDULE · نظام القرار الأكاديمي</span>
+        <span>القرار الأكاديمي</span>
         <span className="pt-story-tools">
           <button data-guide-ignore="شاشةٌ لحساب الإدارة الرئيسي وحده؛ لا يحتاجها المرشد لأحد" type="button" onClick={() => setPaused(p => !p)} aria-label={paused ? "تشغيل العرض" : "إيقاف العرض"}>{paused ? <Play aria-hidden="true" size={18} /> : <Pause aria-hidden="true" size={18} />}</button>
           <button data-guide-ignore="شاشةٌ لحساب الإدارة الرئيسي وحده؛ لا يحتاجها المرشد لأحد" type="button" onClick={close} aria-label="إغلاق العرض"><X aria-hidden="true" size={18} /></button>

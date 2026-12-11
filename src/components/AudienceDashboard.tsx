@@ -168,7 +168,7 @@ export default function AudienceDashboard({ onNavigate }: { onNavigate?: (view: 
       {error ? <Notice type="error">{error}</Notice> : null}
 
       <section className="pt-hero" aria-label="الجمهور في لمحة">
-        <span className="pt-eyebrow">SCHEDULE · نظام القرار الأكاديمي</span>
+        <span className="pt-eyebrow">القرار الأكاديمي</span>
         <h2>جمهورٌ حقيقي يفتح البرنامج بنفسه، فصلاً بعد فصل</h2>
         <p>طلبةٌ يملؤون رغباتهم ويتابعون طلباتهم، وأساتذةٌ يفتحون بطاقاتهم ويرسلون جداولهم. أرقامٌ مجمّعة ومجهولة من واقع الاستخدام.</p>
         <div className="pt-live" style={{ marginTop: 14 }}><i aria-hidden="true" /> تحديثٌ تلقائي كل دقيقة{stamp ? ` · آخر تحديث ${stamp.toLocaleTimeString("ar-KW-u-nu-latn", { hour: "2-digit", minute: "2-digit" })}` : ""}</div>
@@ -322,7 +322,7 @@ export default function AudienceDashboard({ onNavigate }: { onNavigate?: (view: 
 
       <section className="pt-kit print-only" aria-hidden="true">
         <header>
-          <span className="pt-kit-brand">SCHEDULE · نظام القرار الأكاديمي</span>
+          <span className="pt-kit-brand">القرار الأكاديمي</span>
           <h2>ملف الجمهور</h2>
           <small>{stamp ? stamp.toLocaleDateString("ar-KW-u-nu-latn", { year: "numeric", month: "long", day: "numeric" }) : ""}</small>
         </header>

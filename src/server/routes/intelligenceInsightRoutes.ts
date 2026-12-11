@@ -108,7 +108,7 @@ async function previewNaturalLanguageMove(req: AuthenticatedRequest, q: string, 
     },
     reasons:[
       "Gemini/النص الطبيعي يحدد النية فقط.",
-      "المحاكاة والصراعات واللوائح حُسبت بمحركات SCHEDULE deterministic.",
+      "المحاكاة والصراعات واللوائح حُسبت بمحركات القرار الأكاديمي الحتمية.",
       blocking.length?"يوجد مانع حفظ قبل التأكيد.":"لا يوجد مانع hard في المعاينة، والتنفيذ يحتاج تأكيدًا منفصلًا.",
     ],
     conflicts,canApply:blocking.length===0,blockedReason:blocking.length?blocking[0].message:"",
@@ -244,7 +244,7 @@ app.post("/api/intelligence/nl-schedule", requirePermission(7), async (req: Auth
     canApply:Boolean(move?.canApply),
     commitRequired:true,
     guardrail:"معاينة فقط: لا يكتب هذا المسار أي تعديل. التنفيذ يبقى عبر /api/schedules/move-batch بعد تأكيد المستخدم.",
-    reasons:move?.reasons||["تم تحويل الطلب إلى Function Calls آمنة ثم تنفيذها ضد محركات SCHEDULE deterministic."],
+    reasons:move?.reasons||["تم تحويل الطلب إلى Function Calls آمنة ثم تنفيذها ضد محركات القرار الأكاديمي الحتمية."],
   });
 });
 

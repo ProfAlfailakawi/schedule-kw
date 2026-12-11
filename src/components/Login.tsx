@@ -271,9 +271,9 @@ export default function Login({ onLoginSuccess }: LoginProps) {
                 type="button"
                 className="apex-login-identity-trigger"
                 onClick={() => setIdentityOpen(true)}
-                aria-label="افتح رحلة SCHEDULE"
+                aria-label="افتح رحلة القرار الأكاديمي"
                 title="ما صنعه النظام عبر السنوات"
-                data-guide-ignore="زر تعريفي قبل تسجيل الدخول يفتح رحلة SCHEDULE فقط ولا ينفذ إجراءً داخل النظام"
+                data-guide-ignore="زر تعريفي قبل تسجيل الدخول يفتح رحلة القرار الأكاديمي فقط ولا ينفذ إجراءً داخل النظام"
               >
                 <Sparkles aria-hidden="true" />
                 <span>الرحلة</span>

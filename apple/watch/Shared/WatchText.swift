@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - The watch's words (SCHEDULE)
+// MARK: - The watch's words (القرار الأكاديمي)
 //
 // Arabic first, with English. Short, plain lines for a glance; Arabic plurals counted properly; clock
 // times in Latin digits, as the web and the iPhone app write them. Another app keeps the shape of this
@@ -14,7 +14,8 @@ struct WatchText {
         WatchText(arabic: (Bundle.main.preferredLocalizations.first ?? "ar").hasPrefix("ar"))
     }
 
-    static let appName = "SCHEDULE"
+    /// The app's name in this language: Arabic «القرار الأكاديمي»; the English UI keeps its English name.
+    var appName: String { arabic ? "القرار الأكاديمي" : "SCHEDULE" }
 
     // States
     var today: String { arabic ? "اليوم" : "Today" }
@@ -24,12 +25,12 @@ struct WatchText {
     var weekend: String { arabic ? "عطلة نهاية الأسبوع" : "It's the weekend" }
     var dayDone: String { arabic ? "انتهت محاضرات اليوم" : "Today's lectures are over" }
     var signIn: String { arabic ? "سجّل الدخول من تطبيق الآيفون" : "Sign in on the iPhone app" }
-    var waiting: String { arabic ? "افتح \(Self.appName) على الآيفون" : "Open \(Self.appName) on your iPhone" }
+    var waiting: String { arabic ? "افتح \(appName) على الآيفون" : "Open \(appName) on your iPhone" }
     var waitingDetail: String { arabic ? "يصل جدولك إلى الساعة بعد أول فتح." : "Your schedule comes over after you open it once." }
     var stale: String { arabic ? "لم يصل جدول اليوم بعد" : "Today's schedule hasn't arrived" }
-    var staleDetail: String { arabic ? "افتح \(Self.appName) على الآيفون ليصل." : "Open \(Self.appName) on your iPhone to bring it over." }
+    var staleDetail: String { arabic ? "افتح \(appName) على الآيفون ليصل." : "Open \(appName) on your iPhone to bring it over." }
     var partial: String { arabic ? "بقية اليوم على الآيفون" : "The rest of today is on your iPhone" }
-    var partialDetail: String { arabic ? "افتح \(Self.appName) على الآيفون لتصل." : "Open \(Self.appName) on your iPhone to bring it over." }
+    var partialDetail: String { arabic ? "افتح \(appName) على الآيفون لتصل." : "Open \(appName) on your iPhone to bring it over." }
     var changes: String { arabic ? "تغييرات الجدول" : "Schedule changes" }
     var changedMark: String { arabic ? "تغيّرت" : "Changed" }
     var noneShort: String { arabic ? "لا محاضرات" : "No lectures" }

@@ -44,7 +44,7 @@ svg.i{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-
 .hero{position:relative;overflow:hidden;border-radius:24px;padding:18px 20px 16px;color:#fff;background:linear-gradient(135deg,#17513c 0%,#247756 62%,#2f8d68 100%);box-shadow:var(--shadow)}
 .hero::after{content:"";position:absolute;inset:auto auto -70px -50px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 68%);pointer-events:none}
 .hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.brand{font:600 12px/1 system-ui,sans-serif;letter-spacing:.28em;opacity:.78}
+.brand{font-weight:600;font-size:12px;line-height:1;letter-spacing:0;opacity:.78}
 .badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 14px;border-radius:999px;font-size:13px;font-weight:700;line-height:1.5;border:1px solid transparent}
 .hero .badge{background:#fff;color:#15251d}
 .badge[data-tone=ok]{color:var(--accent-d);background:var(--accent-soft);border-color:var(--accent-line)}
@@ -398,7 +398,7 @@ function setRegion(id,html){var el=document.getElementById(id);if(!el)return;
 
 /* ── الهيدر والتنبيهات ───────────────────────────────────────────────────── */
 function heroHtml(){var p=D,si=statusInfo(p),h='';
- h+='<div class="hero-top"><span class="brand">SCHEDULE · مقترح دراسي</span><span class="badge" data-tone="'+si.tone+'">'+ic(si.icon)+esc(si.text)+'</span></div>';
+ h+='<div class="hero-top"><span class="brand">القرار الأكاديمي · مقترح دراسي</span><span class="badge" data-tone="'+si.tone+'">'+ic(si.icon)+esc(si.text)+'</span></div>';
  h+='<h1>'+esc(p.title||"مقترح دراسي")+'</h1>';
  h+='<p class="who">'+esc(META.who||"")+(META.who&&META.term?" · ":"")+esc(META.term||"")+'</p>';
  h+='<ul class="meta">';
@@ -730,7 +730,7 @@ export function studyProposalPage(token: string, proposalId: string, nonce: stri
   return `<!doctype html><html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#247756">
-<title>مقترحك الدراسي — SCHEDULE</title>
+<title>مقترحك الدراسي — القرار الأكاديمي</title>
 <link rel="icon" href="/schedule-icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/schedule-icon-192.png">
 <style>/* SCHEDULE_PUBLIC_PLEX_ARABIC */${PUBLIC_FONT_FACES}${PAGE_CSS}${PUBLIC_KIT_CSS}</style></head><body>${demoHint ? `<div style="max-width:1100px;margin:0 auto;padding:12px 16px 0">${demoHint}</div>` : ""}<noscript>تحتاج هذه الصفحة إلى تفعيل جافاسكربت في المتصفح.</noscript><div id="host"></div>
 <script nonce="${nonce}">${script}</script></body></html>`;

@@ -819,7 +819,7 @@ function replayPrevious(){if(!prev||!data||!data.windowOpen)return;
 function myFilmCard(){if(TOKEN==="preview"||!data||!data.film)return "";
  return '<a class="mf-card" href="/r/'+encodeURIComponent(TOKEN)+'/film">'+${JSON.stringify(MY_FILM_ENTRY_BODY)}+'</a>'}
 function calendarHtml(compact){if(!data||!data.calendarFeed)return "";
- var L=calLinks(location.origin+data.calendarFeed,"جدولي — SCHEDULE");
+ var L=calLinks(location.origin+data.calendarFeed,"جدولي — القرار الأكاديمي");
  return '<details class="cal-line'+(compact?' compact':'')+'"><summary>خيارات التقويم <small>اختياري</small></summary><div class="cal-body"><div class="cal-btns"><a class="cal-btn" href="'+esc(L.apple)+'">'+gi("cal")+'Apple</a><a class="cal-btn" target="_blank" rel="noopener" href="'+esc(L.google)+'">'+gi("cal")+'Google</a><a class="cal-btn" target="_blank" rel="noopener" href="'+esc(L.outlook)+'">'+gi("cal")+'Outlook</a></div>'+
   '<p>أضف جدولك الرسمي إلى تقويمك ليتحدّث تلقائياً.</p></div></details>'}
 /* ── «ما تقرّر منذ آخر زيارة» ─────────────────────────────────────────────────

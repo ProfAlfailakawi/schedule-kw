@@ -1,9 +1,9 @@
 {
   "repo": "schedule-kw",
   "appId": "com.dralfailakawi.schedule",
-  "nameAr": "SCHEDULE",
+  "nameAr": "القرار الأكاديمي",
   "nameEn": "SCHEDULE",
-  "displayName": "SCHEDULE",
+  "displayName": "القرار الأكاديمي",
   "url": "https://schedule-kw.com",
   "allowNavigation": [
     "*.firebaseapp.com",
