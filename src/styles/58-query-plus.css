@@ -34,9 +34,12 @@
 }
 .query-filter-note{margin:var(--s3,12px) var(--s5,20px) 0;color:var(--muted);font-size:13px}
 
-/* ── الصف الأول: السؤال + تقاريري + الرابط، بأيقونات ─────────────────────── */
-.query-ask-row{display:flex;align-items:center;gap:var(--s2,8px)}
-.query-ask-row>.query-ask{flex:1;min-width:0}
+/* ── الصف الأول: السؤال، ثم تقاريري + الرابط بأيقونات ─────────────────────── */
+/* السؤال في سطرٍ كامل بروحه، والأيقونتان في سطرٍ تحته عند طرف السطر (اليسار في RTL)،
+   فلا ينضغط الحقل ولا ينقصّ نصّه على الدوو المغلق. */
+.query-ask-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2,8px)}
+.query-ask-row>.query-ask{flex:1 1 100%;min-width:0}
+.query-ask-row>.query-saved{margin-inline-start:auto}
 .query-icon-btn{position:relative;flex:none;inline-size:46px;block-size:46px;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink-2,var(--ink));cursor:pointer;transition:background .14s,border-color .14s,color .14s}
 .query-icon-btn svg{inline-size:20px;block-size:20px}
 .query-icon-btn:hover,.query-icon-btn:focus-visible,.query-icon-btn[aria-expanded="true"]{background:var(--accent-softer);border-color:color-mix(in srgb,var(--accent) 40%,var(--line));color:var(--accent)}

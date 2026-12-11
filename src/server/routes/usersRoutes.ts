@@ -15,7 +15,7 @@ import { AR, countOf } from "../../utils/arabicCount";
 import { adminSetPasswordFields, newPasswordProblem } from "../accountPassword";
 import { authCache, type AuthenticatedRequest, requireAnyPermission, requireAuth, requirePermission, requirePowerAdmin, requireRootAdmin, ROOT_ADMIN_USER_ID } from "../core/auth";
 import { revokeSeatMembersPasskeys, revokeUserPasskeys } from "../passkeys";
-import { revokeUserIdentityLinks } from "../identityLinks";
+import { linkableAccount, revokeUserIdentityLinks } from "../identityLinks";
 import { adminPasswordProblem, userEditDiff, userEditRefusal } from "../userAdminGuards";
 import { deleteBlockers, refuseWithBlocker } from "../deleteImpact";
 import { safeSystemUser } from "../core/scope";
@@ -458,7 +458,9 @@ app.put("/api/users/:id", requirePermission(11), async (req: Request, res: Respo
     /* مفاتيحُ «الدخول بالبصمة» تتبع الحساب: أيُّ تغييرٍ لكلمته (من المسؤول أو من صاحبه)، وإيقافٌ أو قفلٌ جديد، تُسقطها ويُسجَّل الجهازُ من جديد.
        تُسقَط قبل الكتابة وبلا ابتلاعٍ للخطأ: إن تعذّر الإسقاطُ لا يُحفظ التغيير فلا يبقى باب. */
     /* ربطُ حساب أبل أو قوقل يسقط في الحالات نفسها، قبل البصمة وقبل الكتابة (src/server/identityLinks.ts). */
-    if (passwordChanged || (before.IsActive && !fields.IsActive) || (!before.IsLocked && fields.IsLocked)) await revokeUserIdentityLinks(id);
+    /* وترقيةٌ إلى حساب إدارة أو دورٍ خارج قائمة الربط تُسقطه أيضاً، فلا يعود بخفض الدور لاحقاً. */
+    const leavesLinkable = !linkableAccount({ ...before, ...fields, IsDemo: false });
+    if (passwordChanged || leavesLinkable || (before.IsActive && !fields.IsActive) || (!before.IsLocked && fields.IsLocked)) await revokeUserIdentityLinks(id);
     if (passwordChanged || (before.IsActive && !fields.IsActive) || (!before.IsLocked && fields.IsLocked)) await revokeUserPasskeys(id);
     /* وحسابُ رئيس فريقٍ يُقفل أو يُوقف أو يُعاد تعيينُ كلمته من المسؤول: تسقط بصمةُ أعضاء فريقه معه. */
     if (resetsAnotherUser || (before.IsActive && !fields.IsActive) || (!before.IsLocked && fields.IsLocked)) await revokeSeatMembersPasskeys(id);

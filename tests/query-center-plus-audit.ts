@@ -214,5 +214,13 @@ check(/app\.get\("\/api\/reports\/history-points"/.test(routes) && /readsFinalSc
 check(/briefLoadedKey\.current === briefScopeKey/.test(reports) && /briefLoadedKey\.current = briefScopeKey;/.test(reports), "الموجز يخزّن القراءة المكتملة وحدها، فطيُّه أثناء القراءة لا يعلّقه");
 check(/liveHref/.test(routes) && /liveHref/.test(read("src/server/reportStampPage.ts")), "صفحة الختم تفتح نسخة اليوم من التقرير");
 
+/* ── السؤال في سطرٍ بروحه (الدوو المغلق 466px) ─────────────────────────── */
+{
+  const plus = read("src/styles/58-query-plus.css");
+  check(/\.query-ask-row\{[^}]*flex-wrap:wrap/.test(plus), "صف السؤال يلتفّ فلا ينضغط الحقل");
+  check(/\.query-ask-row>\.query-ask\{[^}]*flex:1 1 100%/.test(plus), "حقل السؤال يأخذ السطر كاملاً بكل عرض");
+  check(/\.query-ask-row>\.query-saved\{[^}]*margin-inline-start:auto/.test(plus), "تقاريري والرابط في سطرٍ تحته عند طرف السطر");
+}
+
 console.log(`\nquery center plus audit: ${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

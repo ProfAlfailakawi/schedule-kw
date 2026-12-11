@@ -3,6 +3,7 @@ import { Link2 } from "lucide-react";
 import { CatalogFormDrawer, Notice } from "./ui";
 import { AppleMark, GoogleMark } from "./ProviderMarks";
 import { identityMessage, IDENTITY_SUCCESS, PROVIDER_NAME, type IdentityOutcome, type IdentityProvider } from "../utils/linkedSignIn";
+import { addLinkedProvider, removeLinkedProvider, syncLinkedProviders } from "../utils/linkedProvidersFlag";
 import { clearIdentityOutcome, fetchLinkedAccounts, IdentityError, linkedSignInHere, linkProvider, takeIdentityOutcome, unlinkProvider, type LinkedAccounts } from "../utils/linkedSignInClient";
 
 /**
@@ -32,7 +33,12 @@ export default function LinkedAccountsManager({ onClose }: { onClose: () => void
   });
 
   const load = useCallback(async () => {
-    try { setData(await fetchLinkedAccounts()); }
+    try {
+      const next = await fetchLinkedAccounts();
+      /* علامةُ الجهاز (أسماءُ المزوّدين فقط) تتبع ما في الحساب الآن: تُظهر زرَّ الدخول أو تخفيه. */
+      if (next.available) syncLinkedProviders(next.links);
+      setData(next);
+    }
     catch (error) { setMessage({ text: error instanceof IdentityError ? error.message : "تعذّر تحميل الحسابات المربوطة.", good: false }); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -41,9 +47,12 @@ export default function LinkedAccountsManager({ onClose }: { onClose: () => void
 
   const link = async (provider: IdentityProvider) => {
     if (busy) return;
+    /* لا زرَّ «اربط» معطّلاً: يبقى قابلاً للضغط، ويطلب كلمةَ السر بجملةٍ واضحة إن كانت فارغة. */
+    if (needPassword === provider && !password) { setMessage({ text: identityMessage("password-required", provider), good: false }); return; }
     setBusy(true); setMessage(null);
     try {
       const outcome = await linkProvider(provider, needPassword === provider ? password : undefined);
+      if (outcome === "linked" || outcome === "already-linked") addLinkedProvider(provider);
       if (outcome && outcome !== "cancelled") show(outcome, provider);
       if (outcome) { setPassword(""); setNeedPassword(null); await load(); }
     } catch (error) {
@@ -57,6 +66,7 @@ export default function LinkedAccountsManager({ onClose }: { onClose: () => void
     setBusy(true); setMessage(null);
     try {
       await unlinkProvider(provider);
+      removeLinkedProvider(provider);
       setConfirming(null);
       show("unlinked", provider);
       await load();
@@ -74,7 +84,7 @@ export default function LinkedAccountsManager({ onClose }: { onClose: () => void
         <p>اربط حساب أبل أو قوقل بحسابك هنا، فتدخل به من صفحة الدخول دون كتابة كلمة السر. حسابُك ودورُه وصلاحياته لا تتغيّر، وكلمةُ السر تبقى طريقةً للدخول. لا يُربط حسابُ أبل أو قوقل الواحد بحسابين.</p>
         {message ? <Notice type={message.good ? "success" : undefined} inline>{message.text}</Notice> : null}
         {data && !data.available ? (
-          <Notice type="info" inline>{data.reason === "member" ? identityMessage("member") : data.reason === "demo" ? identityMessage("demo") : "الربط غير متاح على هذا العنوان."}</Notice>
+          <Notice type="info" inline>{data.reason === "member" ? identityMessage("member") : data.reason === "demo" ? identityMessage("demo") : data.reason === "admin" ? identityMessage("admin") : "الربط غير متاح على هذا العنوان."}</Notice>
         ) : null}
         {data?.available && !rows.length ? <Notice type="info" inline>الدخول بحساب أبل أو قوقل لم يُفعَّل في هذا النظام بعد.</Notice> : null}
         {data?.available && rows.length ? (
@@ -99,7 +109,7 @@ export default function LinkedAccountsManager({ onClose }: { onClose: () => void
                       <button type="button" className="passkey-plain" onClick={() => setConfirming(provider)} disabled={busy} aria-label={`إلغاء ربط حساب ${name}`} data-guide-ignore="يطلب تأكيد إلغاء الربط؛ لا يغيّر شيئاً قبل التأكيد">إلغاء الربط</button>
                     )
                   ) : here && data.providers[provider] ? (
-                    <button type="button" className="passkey-primary" onClick={() => { void link(provider); }} disabled={busy || (needPassword === provider && !password)} data-guide-ignore="يفتح صفحة أبل أو قوقل لربط حسابك بها؛ لا يمسّ بيانات الجدول">
+                    <button type="button" className="passkey-primary" onClick={() => { void link(provider); }} aria-busy={busy || undefined} data-guide-ignore="يفتح صفحة أبل أو قوقل لربط حسابك بها؛ لا يمسّ بيانات الجدول">
                       {busy ? <span className="button-spinner" /> : <>اربط حساب {name}</>}
                     </button>
                   ) : null}
