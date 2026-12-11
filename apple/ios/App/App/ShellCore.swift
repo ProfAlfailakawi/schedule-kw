@@ -79,6 +79,13 @@ enum ShellScript {
         'html[data-native-shell="stack"] .mobile-topbar{display:none!important}',
         'html[data-native-shell="stack"] .notify-bell{visibility:hidden!important}',
         'html[data-native-shell="stack"] .smart-guide-fab{visibility:hidden!important}',
+        // iPhone Duo closed: the rail's top capsule owns search, «؟» and the bell (html[data-duo-rail], TabsSide),
+        // so the page drops its own copies: one control, one place. The web bell and guide stay in the DOM
+        // (hidden, still clickable by the bridge) so the capsule keeps their unread count and hint dot.
+        'html[data-duo-rail] .mobile-topbar button[aria-haspopup="dialog"]{display:none!important}',
+        'html[data-duo-rail] .notify-bell{visibility:hidden!important}',
+        'html[data-duo-rail] .smart-guide-fab{visibility:hidden!important}',
+        'html[data-native-shell="split"][data-split-sidebar] .mobile-topbar button[aria-haspopup="dialog"]{display:none!important}',
         'html[data-native-shell="split"] .sidebar:not(.open){display:none!important}',
         'html[data-native-shell="split"] .app-main{margin-inline-start:0!important}'
       ].join('\n');
@@ -342,7 +349,9 @@ enum ShellScript {
 enum ShellSymbols {
     static func symbol(for id: String) -> String {
         let key = id.hasPrefix("page.") ? String(id.dropFirst(5)) : id
-        if key.hasPrefix("search") { return "magnifyingglass" }
+        // «الاستعلامات» is a page, not global search: the web dock draws it as FileSearch, so the tab uses the
+        // document glyph and the plain magnifier stays unique to «بحث شامل» in the rail capsule.
+        if key.hasPrefix("search") { return "doc.text.magnifyingglass" }
         if key.hasPrefix("report") { return "doc.text.magnifyingglass" }
         switch key {
         case "dashboard": return "house"
