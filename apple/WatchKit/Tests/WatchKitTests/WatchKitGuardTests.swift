@@ -19,4 +19,19 @@ final class WatchKitGuardTests: XCTestCase {
         XCTAssertEqual(try WatchGuard.deviceCallSites(under: [sources]), ["WatchKitHapticPlayer.swift": 1],
                        "one WKInterfaceDevice call, in the one function that taps")
     }
+
+    func testASlashPairInsideAStringDoesNotHideARealCall() {
+        let evasion = #"let s = "//"; _ = WKInterfaceDevice.current()"#
+        XCTAssertTrue(WatchGuard.strippingComments(evasion).contains("WKInterfaceDevice"))
+        let raw = ##"let u = #"a//b"#; AVSpeechSynthesizer()"##
+        XCTAssertTrue(WatchGuard.strippingComments(raw).contains("AVSpeech"))
+        let url = #"let u = "https://x.y"; URLSession.shared"#
+        XCTAssertTrue(WatchGuard.strippingComments(url).contains("URLSession"))
+    }
+
+    func testRealCommentsAreStillIgnored() {
+        XCTAssertFalse(WatchGuard.strippingComments("// WKInterfaceDevice\nlet a = 1").contains("WKInterfaceDevice"))
+        XCTAssertFalse(WatchGuard.strippingComments("/* a /* nested */ WKInterfaceDevice */ let a = 1").contains("WKInterfaceDevice"))
+        XCTAssertFalse(WatchGuard.strippingComments("let a = 1 /// AVSpeech").contains("AVSpeech"))
+    }
 }

@@ -42,4 +42,9 @@ final class WatchKitFreshnessTests: XCTestCase {
         let old = at(9).addingTimeInterval(-13 * 3600)
         XCTAssertEqual(WatchKitFreshness.counter(to: at(12), now: at(9), readAt: old), .unavailable)
     }
+
+    func testAnOldReadingIsUnavailableEvenIfTheMomentPassed() {
+        let old = at(9).addingTimeInterval(-13 * 3600)
+        XCTAssertEqual(WatchKitFreshness.counter(to: at(8), now: at(9), readAt: old), .unavailable)
+    }
 }

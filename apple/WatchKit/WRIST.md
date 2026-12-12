@@ -21,7 +21,7 @@ The watch is not a small copy of the app.
 
 ## Never on the wrist
 Amounts and currency. Names of people. Addresses. Phone numbers. Grades. Ranking. Question text. Message text. Titles of assignments.
-The app's own mapping decides what goes into an item's `title`, `code` and `place`; the kit only carries them. The guard tests
+The kit cannot know what a string means: free text is clipped (title 80, place 48, code 24, state 24, symbol 48) and the app's own mapping decides what goes into an item's `title`, `code` and `place`. The guard tests scan the shipped source for these words; they do not inspect runtime data. The guard tests
 (`WatchKitGuardTests`, and each app's `WatchGuardTests`) scan every shipped file for these words and fail the build.
 
 ## No login, no network
@@ -33,6 +33,7 @@ in a keychain item its faces read too (`WatchVault`, no App Group). Nothing in t
 - One tap per event: the event id goes in a ledger (`WatchHapticLedger`); the same fact arriving twice is silent.
 - Quiet hours 22:00–07:00 on the day's own clock by default; Focus and Sleep are silent too (`WatchHapticPolicy`).
 - Periodic refreshes never tap.
+- A tap the person asked for by starting a timer (`WatchKitHaptic.play(_, .userStarted(id))`) keeps the once-per-event ledger but is not silenced by quiet hours or Focus. A resumed timer plays at most the current cue and never one that passed more than 30 seconds ago (`WatchTimerCues.resume`).
 - The only call to the device is `WatchKitHaptic.play` (`WatchKitHapticPlayer.swift`); a guard test fails if any other file calls `WKInterfaceDevice`.
 
 ## Honest about age
@@ -50,4 +51,4 @@ reading is too old to trust, says so in words; it never sits frozen at «0:00».
 ## What may be done from the wrist
 Allowed: «استلمت», «التالي», «أخفِ», «ذكّرني بعد 10», sound on and off, «افتح على الآيفون».
 Never from the wrist: approving or rejecting anything financial or administrative, entering grades or judging, paying, deleting or cancelling.
-Everything in the second list opens on the iPhone with one button (`WatchOpenOnPhone`; a route is a short path, never a name or a record: `WatchHandoff.route`).
+Everything in the second list opens on the iPhone with one button (`WatchOpenOnPhone`; a route is a short path: `WatchHandoff.route` only checks the characters (a-z, 0-9, - _ /) and the length, so the app must pass a screen name, never a name or a record).

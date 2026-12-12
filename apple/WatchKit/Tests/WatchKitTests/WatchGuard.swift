@@ -23,12 +23,57 @@ enum WatchGuard {
         return out.sorted { $0.path < $1.path }
     }
 
-    /// The file's code without its comments (a comment may say what the code must never do).
-    static func code(of url: URL) throws -> String {
-        var s = try String(contentsOf: url, encoding: .utf8)
-        s = s.replacingOccurrences(of: #"/\*[\s\S]*?\*/"#, with: "", options: .regularExpression)
-        s = s.replacingOccurrences(of: #"(?m)//.*$"#, with: "", options: .regularExpression)
-        return s
+    /// The file's code without its comments (a comment may say what the code must never do). String-aware:
+    /// `//` inside a string literal (`"//"`, `"https://"`, `#"..//.."#`, `"""` blocks) does not start a comment.
+    static func code(of url: URL) throws -> String { strippingComments(try String(contentsOf: url, encoding: .utf8)) }
+
+    static func strippingComments(_ text: String) -> String {
+        let c = Array(text.unicodeScalars)
+        var out = String.UnicodeScalarView()
+        var i = 0
+        func has(_ s: String, at k: Int) -> Bool {
+            let u = Array(s.unicodeScalars)
+            return k + u.count <= c.count && Array(c[k..<k + u.count]) == u
+        }
+        while i < c.count {
+            if has("//", at: i) {
+                while i < c.count, c[i] != "\n" { i += 1 }
+            } else if has("/*", at: i) {
+                var depth = 1
+                i += 2
+                while i < c.count, depth > 0 {
+                    if has("/*", at: i) { depth += 1; i += 2 } else if has("*/", at: i) { depth -= 1; i += 2 } else { i += 1 }
+                }
+                out.append(" ")
+            } else if c[i] == "\"" || c[i] == "#" {
+                // A string literal: optional #s, then " or """; it ends at the same quote and #s. Copied untouched.
+                var hashes = 0
+                var k = i
+                while k < c.count, c[k] == "#" { hashes += 1; k += 1 }
+                guard k < c.count, c[k] == "\"" else { out.append(c[i]); i += 1; continue }
+                let triple = has("\"\"\"", at: k)
+                let quote = triple ? "\"\"\"" : "\""
+                let close = quote + String(repeating: "#", count: hashes)
+                out.append(contentsOf: String(String.UnicodeScalarView(c[i..<k + quote.unicodeScalars.count])).unicodeScalars)
+                i = k + quote.unicodeScalars.count
+                while i < c.count, !has(close, at: i) {
+                    if c[i] == "\\", hashes == 0 || has("\\" + String(repeating: "#", count: hashes), at: i) {
+                        out.append(c[i]); i += 1
+                        if i < c.count { out.append(c[i]); i += 1 }
+                        continue
+                    }
+                    if !triple, c[i] == "\n" { break }
+                    out.append(c[i]); i += 1
+                }
+                if has(close, at: i) {
+                    out.append(contentsOf: close.unicodeScalars)
+                    i += close.unicodeScalars.count
+                }
+            } else {
+                out.append(c[i]); i += 1
+            }
+        }
+        return String(out)
     }
 
     static func violations(under roots: [URL]) throws -> [String] {

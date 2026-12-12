@@ -29,5 +29,12 @@ jobs:
         run: node scripts/sync-watch-kit.mjs --check "$GITHUB_WORKSPACE"
       - name: Nothing on the wrist that must not be there
         run: |
-          ! grep -rnE 'AVSpeech|AVAudio|URLSession|WKWebView' apple/watch apple/WatchKit/Sources --include='*.swift'
-          test "$(grep -rl 'WKInterfaceDevice' apple/watch apple/WatchKit/Sources --include='*.swift')" = "apple/WatchKit/Sources/Core/WatchKitHapticPlayer.swift"
+          if grep -rnE 'AVSpeech|AVAudio|URLSession|WKWebView' apple/watch apple/WatchKit/Sources --include='*.swift'; then
+            echo "::error::speech, audio or network code on the wrist"
+            exit 1
+          fi
+          found="$(grep -rl 'WKInterfaceDevice' apple/watch apple/WatchKit/Sources --include='*.swift' || true)"
+          if [ "$found" != "apple/WatchKit/Sources/Core/WatchKitHapticPlayer.swift" ]; then
+            echo "::error::WKInterfaceDevice is used outside the one haptic function: $found"
+            exit 1
+          fi

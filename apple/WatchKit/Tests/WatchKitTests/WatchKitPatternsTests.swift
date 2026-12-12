@@ -108,3 +108,30 @@ final class WatchKitPatternsTests: XCTestCase {
         XCTAssertEqual(WatchHandoff.activityType(bundleID: "com.example.app"), "com.example.app.watch.open")
     }
 }
+
+final class WatchKitTimerResumeTests: XCTestCase {
+    private let t = WatchTimerCues(target: 600, session: "s")
+
+    func testOnTimeOnlyTheCurrentCuePlays() {
+        let r = t.resume(at: 300.5, taken: [])
+        XCTAssertEqual(r.play?.id, "s#half")
+        XCTAssertEqual(r.consume.map(\.id), ["s#half"])
+    }
+
+    func testAResumedAppPlaysAtMostOneAndNeverAStaleOver() {
+        // Woken at 20 minutes: all three are past; none is current, none may play later.
+        let r = t.resume(at: 1200, taken: [])
+        XCTAssertNil(r.play)
+        XCTAssertEqual(r.consume.count, 3)
+    }
+
+    func testSeveralDueJustNowPlayOnlyTheLatest() {
+        let r = t.resume(at: 545, taken: [])
+        XCTAssertEqual(r.play?.id, "s#minute")
+        XCTAssertEqual(r.consume.map(\.id), ["s#half", "s#minute"])
+    }
+
+    func testTakenCuesAreNotPlayedAgain() {
+        XCTAssertNil(t.resume(at: 301, taken: ["s#half"]).play)
+    }
+}

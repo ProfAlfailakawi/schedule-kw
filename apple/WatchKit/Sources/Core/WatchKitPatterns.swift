@@ -159,6 +159,17 @@ struct WatchTimerCues: Equatable {
         cues.filter { elapsed >= $0.at && !taken.contains($0.id) }
     }
 
+    /// A cue older than this when the app wakes is not played: a resumed timer never taps for a moment that passed long ago.
+    static let staleAfter: TimeInterval = 30
+
+    /// What to do when the timer is looked at again at `elapsed`: `play` is the one current cue (the latest due one,
+    /// and only if its moment is within `staleAfter`), `consume` is every due cue, which must never be played later.
+    func resume(at elapsed: TimeInterval, taken: Set<String>) -> (play: Cue?, consume: [Cue]) {
+        let due = due(at: elapsed, taken: taken)
+        let current = due.last.flatMap { elapsed - $0.at <= Self.staleAfter ? $0 : nil }
+        return (current, due)
+    }
+
     /// Elapsed over target, from 0 to 1 (the ring stops at 1; going over is the «over» cue's job).
     func fraction(at elapsed: TimeInterval) -> Double { target == 0 ? 0 : min(max(elapsed / target, 0), 1) }
 }

@@ -25,6 +25,8 @@ enum WatchKitHaptic {
     enum Delivery {
         /// A tap that belongs to an event: once per event id, never in quiet hours, never in Focus/Sleep.
         case event(String, zone: TimeZone, quiet: WatchQuietHours, systemQuiet: Bool)
+        /// A tap the person asked for by starting a timer: once per event id (the ledger), but quiet hours and Focus do not silence it.
+        case userStarted(String)
         /// The app is on screen in the person's hand: one light tap per arrival, quiet hours do not apply.
         case onScreen
     }
@@ -36,6 +38,13 @@ enum WatchKitHaptic {
         switch delivery {
         case .onScreen:
             verdict = .play
+        case .userStarted(let eventID):
+            lock.lock()
+            defer { lock.unlock() }
+            var ledger = UserDefaults.standard.data(forKey: ledgerKey).flatMap { try? JSONDecoder().decode(WatchHapticLedger.self, from: $0) }
+                ?? WatchHapticLedger()
+            verdict = WatchHapticPolicy.take(eventID: eventID, at: now, zone: .current, quiet: WatchQuietHours(enabled: false), systemQuiet: false, ledger: &ledger)
+            if verdict == .play, let data = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(data, forKey: ledgerKey) }
         case .event(let eventID, let zone, let quiet, let systemQuiet):
             lock.lock()
             defer { lock.unlock() }

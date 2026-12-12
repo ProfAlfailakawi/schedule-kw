@@ -52,15 +52,15 @@ enum WatchKitFreshness {
     enum Counter: Equatable {
         /// Draw a live count to the deadline (`Text(timerInterval:)` over this range).
         case counting(ClosedRange<Date>)
-        /// The moment has come: say so in words, never «0:00».
+        /// The moment has come (from a reading young enough to trust): say so in words, never «0:00».
         case reached
         /// The reading is too old to count from: show the last-update line.
         case unavailable
     }
 
     static func counter(to deadline: Date, now: Date, readAt: Date) -> Counter {
-        if deadline <= now { return .reached }
         if age(of: readAt, at: now) > counterTrustFor { return .unavailable }
+        if deadline <= now { return .reached }
         return .counting(now...deadline)
     }
 }

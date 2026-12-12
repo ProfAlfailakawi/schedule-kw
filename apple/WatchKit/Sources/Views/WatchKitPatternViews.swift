@@ -167,7 +167,9 @@ final class WatchKitTimerRunner: ObservableObject {
     private var task: Task<Void, Never>?
     private var taken: Set<String> = []
 
-    func start(_ cues: WatchTimerCues, at start: Date = Date(), zone: TimeZone = .current) {
+    /// Cues are user-started taps: once per event id, not silenced by quiet hours (the person started the timer).
+    /// If the app wakes late, only the one current cue plays; a cue that passed more than `WatchTimerCues.staleAfter` ago never does.
+    func start(_ cues: WatchTimerCues, at start: Date = Date()) {
         stop()
         startedAt = start
         taken = []
@@ -176,9 +178,9 @@ final class WatchKitTimerRunner: ObservableObject {
                 let wait = start.addingTimeInterval(cue.at).timeIntervalSinceNow
                 if wait > 0 { try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
                 guard !Task.isCancelled, let self else { return }
-                guard !self.taken.contains(cue.id) else { continue }
-                self.taken.insert(cue.id)
-                WatchKitHaptic.fire(cue.kind, eventID: cue.id, zone: zone)
+                let r = cues.resume(at: Date().timeIntervalSince(start), taken: self.taken)
+                self.taken.formUnion(r.consume.map(\.id))
+                if let play = r.play { WatchKitHaptic.play(play.kind, .userStarted(play.id)) }
             }
         }
     }
@@ -228,6 +230,8 @@ struct WatchOpenOnPhone: View {
     var body: some View {
         Button {
             active = true
+            // The activity is offered for a moment, then withdrawn, so the next tap offers it again.
+            Task { try? await Task.sleep(nanoseconds: 30_000_000_000); active = false }
         } label: {
             Label(words.openOnPhone, systemImage: "iphone")
         }
