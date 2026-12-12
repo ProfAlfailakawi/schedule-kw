@@ -23,6 +23,13 @@
 		A9D10C0DE000000000000019 /* JadwalMomentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D10C0DE000000000000007 /* JadwalMomentViews.swift */; };
 		A9D10C0DE00000000000001A /* JadwalMomentIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D10C0DE000000000000008 /* JadwalMomentIntent.swift */; };
 		A9D10C0DE00000000000001B /* JadwalMomentLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D10C0DE00000000000000B /* JadwalMomentLiveActivity.swift */; };
+		A9D10C0DE000000000000020 /* LiveKitSeasons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D10C0DE00000000000001D /* LiveKitSeasons.swift */; };
+		A9D10C0DE000000000000021 /* LiveKitCelebration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D10C0DE00000000000001E /* LiveKitCelebration.swift */; };
+		A9D10C0DE000000000000022 /* LiveKitCelebrationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D10C0DE00000000000001F /* LiveKitCelebrationViews.swift */; };
+		A9D10C0DE000000000000023 /* LiveKitPatternViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D10C0DE000000000000004 /* LiveKitPatternViews.swift */; };
+		A9D10C0DE000000000000024 /* LiveKitSeasons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D10C0DE00000000000001D /* LiveKitSeasons.swift */; };
+		A9D10C0DE000000000000025 /* LiveKitCelebration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D10C0DE00000000000001E /* LiveKitCelebration.swift */; };
+		A9D10C0DE000000000000026 /* LiveKitCelebrationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D10C0DE00000000000001F /* LiveKitCelebrationViews.swift */; };
 		0741333D049F5E48BE12E56F /* LiveLectureText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DA88F3D3B0844C6E4F7DC49 /* LiveLectureText.swift */; };
 		1E718D73752ABB4D8ECB3EAF /* LiveKitCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 292B020920D3C5240BC1F7E6 /* LiveKitCoordinator.swift */; };
 		35474689C29AB02E40F107F0 /* LiveKitCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22E2DAEF372D66E64C026431 /* LiveKitCore.swift */; };
@@ -171,6 +178,9 @@
 		A9D10C0DE000000000000003 /* LiveKitPatterns.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitPatterns.swift; sourceTree = "<group>"; };
 		A9D10C0DE000000000000004 /* LiveKitPatternViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitPatternViews.swift; sourceTree = "<group>"; };
 		A9D10C0DE000000000000005 /* LiveKitControlCenter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitControlCenter.swift; sourceTree = "<group>"; };
+		A9D10C0DE00000000000001D /* LiveKitSeasons.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitSeasons.swift; sourceTree = "<group>"; };
+		A9D10C0DE00000000000001E /* LiveKitCelebration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCelebration.swift; sourceTree = "<group>"; };
+		A9D10C0DE00000000000001F /* LiveKitCelebrationViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCelebrationViews.swift; sourceTree = "<group>"; };
 		A9D10C0DE000000000000006 /* JadwalMoment.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JadwalMoment.swift; sourceTree = "<group>"; };
 		A9D10C0DE000000000000007 /* JadwalMomentViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JadwalMomentViews.swift; sourceTree = "<group>"; };
 		A9D10C0DE000000000000008 /* JadwalMomentIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JadwalMomentIntent.swift; sourceTree = "<group>"; };
@@ -320,6 +330,9 @@
 				A9D10C0DE000000000000003 /* LiveKitPatterns.swift */,
 				A9D10C0DE000000000000004 /* LiveKitPatternViews.swift */,
 				A9D10C0DE000000000000005 /* LiveKitControlCenter.swift */,
+				A9D10C0DE00000000000001D /* LiveKitSeasons.swift */,
+				A9D10C0DE00000000000001E /* LiveKitCelebration.swift */,
+				A9D10C0DE00000000000001F /* LiveKitCelebrationViews.swift */,
 			);
 			name = LiveActivityKit;
 			path = ../../LiveActivityKit/Sources;
@@ -701,6 +714,9 @@
 				A9D10C0DE000000000000015 /* LiveKitCalmState.swift in Sources */,
 				A9D10C0DE000000000000016 /* LiveKitPatterns.swift in Sources */,
 				A9D10C0DE000000000000017 /* LiveKitPatternViews.swift in Sources */,
+				A9D10C0DE000000000000024 /* LiveKitSeasons.swift in Sources */,
+				A9D10C0DE000000000000025 /* LiveKitCelebration.swift in Sources */,
+				A9D10C0DE000000000000026 /* LiveKitCelebrationViews.swift in Sources */,
 				A9D10C0DE000000000000018 /* JadwalMoment.swift in Sources */,
 				A9D10C0DE000000000000019 /* JadwalMomentViews.swift in Sources */,
 				A9D10C0DE00000000000001A /* JadwalMomentIntent.swift in Sources */,
@@ -739,6 +755,10 @@
 				A9D10C0DE00000000000000D /* LiveKitCalmState.swift in Sources */,
 				A9D10C0DE00000000000000E /* LiveKitPatterns.swift in Sources */,
 				A9D10C0DE00000000000000F /* LiveKitControlCenter.swift in Sources */,
+				A9D10C0DE000000000000020 /* LiveKitSeasons.swift in Sources */,
+				A9D10C0DE000000000000021 /* LiveKitCelebration.swift in Sources */,
+				A9D10C0DE000000000000022 /* LiveKitCelebrationViews.swift in Sources */,
+				A9D10C0DE000000000000023 /* LiveKitPatternViews.swift in Sources */,
 				A9D10C0DE000000000000010 /* JadwalMoment.swift in Sources */,
 				A9D10C0DE000000000000011 /* JadwalMomentIntent.swift in Sources */,
 				A9D10C0DE000000000000012 /* JadwalMoments.swift in Sources */,

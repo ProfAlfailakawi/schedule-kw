@@ -24,6 +24,16 @@ private func face(_ s: JadwalMomentState, _ k: JadwalKind, stale: Bool) -> LiveP
     JadwalFace.summary(s, kind: k, now: Date(), stale: stale)
 }
 
+/// Phase 10 (tinted and clear): hands the system's rendering mode to the kit's cards. A no-op while the mode is full colour, and a
+/// no-op on a Live Activity unless the system sets the mode (Apple documents it for widgets only). `JadwalBeauty.tintedEnabled` is the kill switch.
+@available(iOS 16.2, *)
+private struct Styled<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        if JadwalBeauty.tintedEnabled { LiveRenderStyleReader(content: content) } else { content() }
+    }
+}
+
 /// «أخفِ»: the card's one button (iOS 17). Opening is the card itself (its link).
 @available(iOS 16.2, *)
 private struct HideButton: View {
@@ -47,8 +57,10 @@ private struct LockCard: View {
     @Environment(\.isLuminanceReduced) private var dim
     var body: some View {
         let k = kind(attributes)
-        JadwalMomentFace(summary: face(state, k, stale: stale), kind: k, surface: dim ? .alwaysOn : .lockScreen, english: state.english) {
-            if !dim { HideButton(kind: k, english: state.english) }
+        Styled {
+            JadwalMomentFace(summary: face(state, k, stale: stale), kind: k, surface: dim ? .alwaysOn : .lockScreen, english: state.english) {
+                if !dim { HideButton(kind: k, english: state.english) }
+            }
         }
         .padding(.horizontal, 4)
         .liveDirection(english: state.english)
@@ -62,7 +74,8 @@ private struct SmallCard: View {
     let stale: Bool
     var body: some View {
         let k = kind(attributes)
-        JadwalMomentFace(summary: face(state, k, stale: stale), kind: k, surface: .small, english: state.english).liveDirection(english: state.english)
+        Styled { JadwalMomentFace(summary: face(state, k, stale: stale), kind: k, surface: .small, english: state.english) }
+            .liveDirection(english: state.english)
     }
 }
 
@@ -84,15 +97,15 @@ struct JadwalMomentLiveActivity: Widget {
             let theme = JadwalTheme.theme(k)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
-                    JadwalMomentFace(summary: summary, kind: k, surface: .expanded, english: s.english) { HideButton(kind: k, english: s.english) }
+                    Styled { JadwalMomentFace(summary: summary, kind: k, surface: .expanded, english: s.english) { HideButton(kind: k, english: s.english) } }
                         .liveDirection(english: s.english)
                 }
             } compactLeading: {
-                LiveCompactLeading(summary: summary, theme: theme)
+                Styled { LiveCompactLeading(summary: summary, theme: theme) }
             } compactTrailing: {
-                LiveCompactTrailing(summary: summary, theme: theme).liveDirection(english: true)
+                Styled { LiveCompactTrailing(summary: summary, theme: theme) }.liveDirection(english: true)
             } minimal: {
-                LiveMinimal(summary: summary, theme: theme)
+                Styled { LiveMinimal(summary: summary, theme: theme) }
             }
             .keylineTint(JadwalPalette.gold)
             .widgetURL(url(s))
