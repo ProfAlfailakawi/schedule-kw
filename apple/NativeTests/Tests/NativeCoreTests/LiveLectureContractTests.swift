@@ -128,4 +128,31 @@ final class LiveLectureContractTests: XCTestCase {
         let json = String(data: try! JSONEncoder().encode(state), encoding: .utf8)!
         XCTAssertFalse(json.contains("اسم مقرر") || json.contains("فلان"))
     }
+
+    // MARK: A stored reading never undoes what the server said
+
+    func testOnlyAReadingFromTodayMayTouchTheCards() {
+        let now = Date(timeIntervalSince1970: 1_796_540_000)   // a Sunday morning in Kuwait
+        XCTAssertTrue(LiveSyncTrust.isToday(now.addingTimeInterval(-3 * 3600), now: now))
+        XCTAssertFalse(LiveSyncTrust.isToday(now.addingTimeInterval(-24 * 3600), now: now), "yesterday's reading is not today's")
+        XCTAssertFalse(LiveSyncTrust.isToday(nil, now: now), "no reading yet: the launch must not end a card the server started")
+    }
+
+    func testAnOldReadingDoesNotOverwriteAChangedRoomOrACancellation() {
+        let derived = state()
+        let now = derived.start.addingTimeInterval(-1_800)
+        let old = now.addingTimeInterval(-2 * 3600)
+        XCTAssertFalse(LiveSyncTrust.mayRewrite(existing: state(.room), derived: derived, readAt: old, now: now))
+        XCTAssertFalse(LiveSyncTrust.mayRewrite(existing: state(.cancelled), derived: derived, readAt: old, now: now))
+        var moved = derived; moved.room = "Z9"
+        XCTAssertFalse(LiveSyncTrust.mayRewrite(existing: moved, derived: derived, readAt: old, now: now), "the server's newer room stands")
+        XCTAssertTrue(LiveSyncTrust.mayRewrite(existing: derived, derived: derived, readAt: old, now: now), "same words: the stale date may still move on")
+    }
+
+    func testAFreshReadingMayRewrite() {
+        let derived = state()
+        let now = derived.start.addingTimeInterval(-1_800)
+        XCTAssertTrue(LiveSyncTrust.mayRewrite(existing: state(.room), derived: derived, readAt: now.addingTimeInterval(-60), now: now))
+        XCTAssertFalse(LiveSyncTrust.mayRewrite(existing: state(.room), derived: derived, readAt: now.addingTimeInterval(-LiveSyncTrust.freshFor - 1), now: now))
+    }
 }

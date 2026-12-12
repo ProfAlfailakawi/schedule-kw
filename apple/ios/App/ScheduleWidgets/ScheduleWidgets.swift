@@ -986,6 +986,9 @@ struct IslandTimer: View {
         .foregroundStyle(Brand.gold)
         .multilineTextAlignment(.trailing)
         .environment(\.layoutDirection, .leftToRight)
+        // The system draws this timer in the numerals of the locale it is given. The compact and expanded-trailing island regions
+        // do not go through `liveDirection`, so on an Arabic phone they drew Arabic-Indic digits beside the Latin clock below.
+        .environment(\.locale, Locale(identifier: state.english ? "en_US_POSIX" : "ar_KW@numbers=latn"))
     }
 }
 

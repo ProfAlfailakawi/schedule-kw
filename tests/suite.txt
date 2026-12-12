@@ -57,6 +57,7 @@ test:web-push
 test:apns-push
 test:live-lecture-logic
 test:live-lecture-service
+test:live-lecture-widget
 test:updating-page
 test:id-types
 test:inbox-live

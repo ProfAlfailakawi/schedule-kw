@@ -73,6 +73,12 @@ final class LiveLecture {
         let now = Date()
         // «إخفاء لليوم»: nothing returns to the Lock Screen until the next Kuwait day. «سحب» hides that one lecture only.
         let hiddenToday = LiveDismissal.isHidden(storedDay: defaults.string(forKey: LiveDismissal.key), at: now)
+        // A reading from another Kuwait day, or none yet (the stored one is read at launch before the page speaks): the cards on the
+        // Lock Screen may be ones the server started or moved on, so this run neither ends nor rewrites them. «إخفاء لليوم» still ends them.
+        if !hiddenToday, !LiveSyncTrust.isToday(briefing?.updatedAt, now: now) {
+            kit.refreshStartRegistration()
+            return
+        }
         var desired: (lecture: BriefLecture, running: Bool)?
         if !hiddenToday, let b = briefing, let f = b.focus(at: now), f.running || f.lecture.start.timeIntervalSince(now) <= Self.startsBefore || preview,
            !LiveHide.isHidden(key: f.lecture.key, stored: defaults.string(forKey: Key.swiped)) {
@@ -86,8 +92,10 @@ final class LiveLecture {
             let state = l.liveState(after: b.lectures.filter { $0.start > l.start }.count, english: english)
             // The card turns from «upcoming» to «running» by its own dates; stale at the start so the view re-reads them, at the end so a finished card never shows 0:00.
             let content = ActivityContent(state: state, staleDate: desired.running ? l.end : l.start, relevanceScore: desired.running ? 100 : 50)
-            if let current = kit.activity(plan.keep) { kit.update(current, content: content) }
-            else { kit.request(NextLectureAttributes(lecture: l.key), content: content) }
+            if let current = kit.activity(plan.keep) {
+                // An old reading never overwrites what the server already said on this card (room changed, cancelled).
+                if LiveSyncTrust.mayRewrite(existing: current.content.state, derived: state, readAt: b.updatedAt, now: now) { kit.update(current, content: content) }
+            } else { kit.request(NextLectureAttributes(lecture: l.key), content: content) }
         }
         kit.refreshStartRegistration()
         #endif

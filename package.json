@@ -269,6 +269,7 @@
     "test:apns-push": "tsx tests/apns-push-audit.ts",
     "test:live-lecture-logic": "tsx tests/live-lecture-logic-audit.ts",
     "test:live-lecture-service": "tsx tests/live-lecture-service-audit.ts",
+    "test:live-lecture-widget": "tsx tests/live-lecture-widget-audit.ts",
     "test:updating-page": "tsx tests/updating-page-audit.ts",
     "test:changes-baseline": "tsx tests/changes-baseline-audit.ts",
     "test:approval-scope": "tsx tests/approval-scope-audit.ts",
