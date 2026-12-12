@@ -26,7 +26,7 @@ The module is called `WatchKitKit` so it can never be confused with Apple's own 
 `#if os(watchOS)`), compiled by the watch targets; the Mac build sees it as empty.
 
 ## Adopt it in another app
-1. `node scripts/sync-watch-kit.mjs <repo-root>` from schedule-kw (see Drift), run in a worktree of the other repository.
+1. `node apple/tools/sync-watch-kit.mjs <repo-root>` from schedule-kw (see Drift), run in a worktree of the other repository.
 2. In Xcode add `apple/WatchKit/Sources/Core` and `Views` as a group (path `../../WatchKit/Sources` from `ios/App`), and add the files to the targets as listed above:
    iPhone app: `WatchKitSnapshot`, `WatchKitLink`. Watch app: all of `Core` and `Views`. Watch widgets: `WatchKitSnapshot`, `WatchKitStore`, `WatchKitWords`, `WatchKitFreshness`, `WatchKitHaptics`, `WatchKitPatterns`, `WatchKitTheme`.
 3. iPhone: set `WatchKitPhoneLink.shared.source = { now in <your snapshot> }` and call `WatchKitPhoneLink.shared.activate()` at launch; call `schedulePush()` when the stored reading changes. Build the snapshot with `WatchSnapshot.make(...)` from the reading your widgets already store.
@@ -38,4 +38,4 @@ The module is called `WatchKitKit` so it can never be confused with Apple's own 
 `MANIFEST.sha256` lists every file. `node verify.mjs` fails when a file differs from it or a new file is not listed.
 Compare two copies with `node verify.mjs --against <other>/apple/WatchKit`.
 Change the kit only in schedule-kw, run `node apple/WatchKit/verify.mjs --write`, then copy the folder with
-`node scripts/sync-watch-kit.mjs <repo-root>...` (run it in a worktree of each repository, on a branch). `--check` changes nothing and exits 1 if a copy differs.
+`node apple/tools/sync-watch-kit.mjs <repo-root>...` (run it in a worktree of each repository, on a branch). `--check` changes nothing and exits 1 if a copy differs.

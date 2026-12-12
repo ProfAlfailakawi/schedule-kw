@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Copies apple/WatchKit from this repository (schedule-kw, the source of truth) byte for byte into other repositories.
-//   node scripts/sync-watch-kit.mjs <repo-root>...           copy, then verify each copy
-//   node scripts/sync-watch-kit.mjs --check <repo-root>...   change nothing; exit 1 if a copy differs
+//   node apple/tools/sync-watch-kit.mjs <repo-root>...           copy, then verify each copy
+//   node apple/tools/sync-watch-kit.mjs --check <repo-root>...   change nothing; exit 1 if a copy differs
 // It refuses a destination on main/master, with uncommitted changes in the kit folder, or with a symbolic link on the way,
 // unless --force (which skips only the branch and uncommitted checks, never the symbolic-link ones).
 // Each <repo-root> is a checkout (or a worktree) of another app's repository. Run it in a worktree on a branch, never in an
@@ -10,10 +10,10 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, rmdirSync, unlinkSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { manifestOf } from '../apple/WatchKit/verify.mjs';
+import { manifestOf } from '../WatchKit/verify.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-export const SOURCE = resolve(here, '../apple/WatchKit');
+export const SOURCE = resolve(here, '../WatchKit');
 const KIT = 'apple/WatchKit';
 // Not in the manifest, but part of the folder.
 const EXTRA = ['MANIFEST.sha256', '.gitignore'];
@@ -119,7 +119,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const force = args.includes('--force');
   const roots = args.filter((a) => !a.startsWith('--')).map((a) => resolve(a));
   if (roots.length === 0) {
-    console.error('usage: node scripts/sync-watch-kit.mjs [--check] [--force] <repo-root>...');
+    console.error('usage: node apple/tools/sync-watch-kit.mjs [--check] [--force] <repo-root>...');
     process.exit(2);
   }
   if (manifestOf(SOURCE) !== readFileSync(join(SOURCE, 'MANIFEST.sha256'), 'utf8')) {

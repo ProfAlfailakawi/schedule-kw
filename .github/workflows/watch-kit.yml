@@ -8,7 +8,7 @@ on:
       - 'apple/WatchKit/**'
       - 'apple/watch/**'
       - 'apple/ios/App/App/WatchLink.swift'
-      - 'scripts/sync-watch-kit.mjs'
+      - 'apple/tools/sync-watch-kit.mjs'
       - '.github/workflows/watch-kit.yml'
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
       - name: The kit matches MANIFEST.sha256
         run: node apple/WatchKit/verify.mjs
       - name: The sync script sees this copy as identical to itself
-        run: node scripts/sync-watch-kit.mjs --check "$GITHUB_WORKSPACE"
+        run: node apple/tools/sync-watch-kit.mjs --check "$GITHUB_WORKSPACE"
       - name: Nothing on the wrist that must not be there
         run: |
           if grep -rnE 'AVSpeech|AVAudio|URLSession|WKWebView' apple/watch apple/WatchKit/Sources --include='*.swift'; then

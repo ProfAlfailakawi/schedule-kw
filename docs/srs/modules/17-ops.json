@@ -60,7 +60,6 @@
     "firestore.indexes.json",
     "firebase.json",
     "scripts/run-tests.mjs",
-    "scripts/sync-watch-kit.mjs",
     "scripts/stamp-build.mjs",
     "scripts/stamp-sw.mjs",
     "scripts/verify-pwa.mjs",
