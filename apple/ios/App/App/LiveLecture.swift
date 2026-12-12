@@ -86,7 +86,11 @@ final class LiveLecture {
         }
         let plan = LiveReconcile.plan(kit.cards(), desired: desired?.lecture.key)
         for id in plan.forget { kit.unregister(id) }
-        for id in plan.end { kit.end(kit.activity(id)) }
+        // Ending a card on «nothing to show» needs a reading that is young: an old one may not know what the server moved on.
+        // «إخفاء لليوم» is the person's own word and always ends.
+        if hiddenToday || LiveSyncTrust.isFresh(briefing?.updatedAt, now: now) {
+            for id in plan.end { kit.end(kit.activity(id)) }
+        }
         if let desired, let b = briefing {
             let l = desired.lecture
             let state = l.liveState(after: b.lectures.filter { $0.start > l.start }.count, english: english)
@@ -94,7 +98,10 @@ final class LiveLecture {
             let content = ActivityContent(state: state, staleDate: desired.running ? l.end : l.start, relevanceScore: desired.running ? 100 : 50)
             if let current = kit.activity(plan.keep) {
                 // An old reading never overwrites what the server already said on this card (room changed, cancelled).
-                if LiveSyncTrust.mayRewrite(existing: current.content.state, derived: state, readAt: b.updatedAt, now: now) { kit.update(current, content: content) }
+                if LiveSyncTrust.mayRewrite(existing: current.content.state, derived: state, readAt: b.updatedAt, now: now) {
+                    kit.update(current, content: ActivityContent(state: LiveSyncTrust.rewritten(existing: current.content.state, derived: state),
+                                                                 staleDate: content.staleDate, relevanceScore: content.relevanceScore))
+                }
             } else { kit.request(NextLectureAttributes(lecture: l.key), content: content) }
         }
         kit.refreshStartRegistration()

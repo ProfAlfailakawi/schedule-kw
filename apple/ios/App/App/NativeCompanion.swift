@@ -70,6 +70,7 @@ final class Companion: ObservableObject {
     func becameActive() {
         if ShellModel.shared.signedIn { ShellModel.shared.brief() }
         syncLive()
+        JadwalMoments.shared.refresh()
     }
 
     private func forget() {
@@ -85,6 +86,7 @@ final class Companion: ObservableObject {
         WidgetCenter.shared.reloadAllTimelines()
         WatchLink.shared.signedOut()   // and the Apple Watch forgets the day too
         endLive()
+        JadwalMoments.shared.forget()
         UserDefaults.standard.removeObject(forKey: LiveDismissal.key)   // «إخفاء لليوم» was the last person's choice
         lastCollect = .distantPast
     }

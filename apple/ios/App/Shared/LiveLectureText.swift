@@ -111,21 +111,47 @@ struct NextLectureAttributes: ActivityAttributes {
 /// A reading from another Kuwait day (or none yet) leaves the cards alone; an old reading from today never rewrites a card the
 /// server may have changed.
 enum LiveSyncTrust {
-    /// A reading this young is what the page just showed the person, so it may rewrite the card.
+    /// A reading this young is what the page just showed the person, so it may rewrite or end the card.
     static let freshFor: TimeInterval = 10 * 60
+    /// A phone's clock may run a little ahead of the page's: a reading time up to this far ahead counts as now.
+    static let maxSkew: TimeInterval = 5 * 60
+
+    /// The reading's time, never later than now. A time further ahead than `maxSkew` is a wrong clock or a bad payload: nil, and
+    /// the reading is trusted for nothing.
+    static func clamped(_ readAt: Date?, now: Date) -> Date? {
+        guard let readAt else { return nil }
+        if readAt > now.addingTimeInterval(maxSkew) { return nil }
+        return min(readAt, now)
+    }
 
     /// Only a reading taken on today's Kuwait day may start, end or rewrite anything.
     static func isToday(_ readAt: Date?, now: Date) -> Bool {
-        guard let readAt else { return false }
+        guard let readAt = clamped(readAt, now: now) else { return false }
         return LiveDismissal.day(readAt) == LiveDismissal.day(now)
+    }
+
+    /// The reading is young enough to say «there is nothing to show» and end a card on it.
+    static func isFresh(_ readAt: Date?, now: Date) -> Bool {
+        guard let readAt = clamped(readAt, now: now) else { return false }
+        return now.timeIntervalSince(readAt) <= freshFor
     }
 
     /// Rewrite the card that is already showing this lecture? Yes when the reading is fresh. An older reading only refreshes
     /// the card when it says what the card already says (the stale date and the count after it move on) and the card carries no
     /// «changed» notice; if the server changed the room or cancelled, the card keeps what the server said.
     static func mayRewrite(existing: LiveLectureState, derived: LiveLectureState, readAt: Date, now: Date) -> Bool {
-        if now.timeIntervalSince(readAt) <= freshFor { return true }
+        if isFresh(readAt, now: now) { return true }
         return existing.changed == nil && existing.courseCode == derived.courseCode && existing.room == derived.room
             && existing.start == derived.start && existing.end == derived.end
+    }
+
+    /// What a rewrite writes: the reading's state, with the server's «changed» notice kept while it is the same lecture. A fresh
+    /// reading shows the new room, but it does not know the person has not yet seen that the room changed.
+    static func rewritten(existing: LiveLectureState, derived: LiveLectureState) -> LiveLectureState {
+        guard existing.changed != nil, derived.changed == nil, existing.courseCode == derived.courseCode,
+              existing.start == derived.start, existing.end == derived.end else { return derived }
+        var kept = derived
+        kept.changed = existing.changed
+        return kept
     }
 }

@@ -40,5 +40,47 @@ The small family puts the card on the Smart Stack with no Watch code. The existi
 - `npm run test:live-lecture-logic` (compares the committed `apple/NativeTests/Fixtures/live-lecture-contract.json` with what the server builds now and fails on a difference; `UPDATE_LIVE_CONTRACT=1` rewrites it on purpose), `npm run test:live-lecture-service`, `npm run test:live-lecture-widget` (source checks of the card's views: Latin digits in every timer, every region present).
 - `swift test` in `apple/NativeTests` (`LiveLectureContractTests` decodes that JSON as ActivityKit does) and in `apple/LiveActivityKit`; `node apple/LiveActivityKit/verify.mjs`.
 
+## Approval and deadline cards (phase 9, plan section 6.2 and phase 8)
+
+A second Live Activity type, `JadwalMomentAttributes` (`apple/ios/App/Moments`), for the roles that really use the app. The lecture card above is unchanged except for the sync-trust fixes listed below. **App only: no server part** (see "What app-only means").
+
+### Who gets a card
+Committee chair and standard users (the deadline, the path), department head (what waits for their signature, the deadline, the path), registrar head / college registrar / registrar staff (what waits for review, delivery; extension requests for the first two only), registrar dean and dean / vice dean (delivery, follow-only). **Professors and students get no card** (they receive links and do not enter the app; owner answer, section 8.1). Advisors, administrators and the demo account get none either.
+
+### Cards
+| Kind (`kind` label) | What it shows | Priority class |
+| --- | --- | --- |
+| `path` | where the department's file is: committee, head, registrar, approved | returned: needs you; in progress: follow only; approved: a final «تم الاعتماد», 10 minutes at most, only if a card was already up |
+| `deadline` | the day count to the schedule deadline (a day, not an hour), shown from 7 days before until 3 days after | within 3 days or passed: ends soonest; earlier: follow only |
+| `inbox` | how many schedules wait for your signature (head) or review (registrar), warm after 1 day, hot after 3 | needs you |
+| `extension` | how many departments asked for more time (registrar head, college registrar) | needs you |
+| `delivery` | how many departments delivered, and how many are late, as the term's deadline comes | registrars: ends soonest; deans: follow only |
+
+One card per person: the kit's `LivePriorityEngine` picks one; the rest are the chip «و N غيرها» / «+N more». **A live lecture card outranks every one of these** (a moment card is never up while a lecture card is; the app watches the lecture card's activities for this). A hide is remembered per event (the event key changes when something new happens, for example a new round or a new deadline) and the third hide of a kind asks once whether to stop it; the answer «stop» also switches the kind off on the settings page, which is the way back. Hero numbers are whole days or counts; nothing counts seconds, so nothing can read 0:00. Roles, deadlines and counts come from `/api/approvals/inbox` (read through the app's native session); the card never carries a department, college, person, phone, address or amount.
+
+### Every lock-screen string (Arabic first, English second; Latin digits in both)
+- Deadline: «موعد تسليم الجدول» / "Schedule deadline"; hero «اليوم» / "Today", «غداً» / "Tomorrow", «يومان» / "2 days", «N أيام» / "N days", «N يوماً» / "N days", «انتهى الموعد» / "Past due"; footnote «لم يُسلَّم بعد» / "Not delivered yet"; state word «قريب» / "Near", «متأخر» / "Late".
+- Path: stations «اللجنة، رئيس القسم، التسجيل، الاعتماد» / "Committee, Head, Registrar, Approved"; «عند» / "At"; «المحطة N من 4» / "Station N of 4"; «أُعيد بملاحظات» / "Returned"; «تم الاعتماد» / "Approved" (the kit's pattern words).
+- Inbox: «بانتظار توقيعك» / "Waiting for your signature", «بانتظار مراجعتك» / "Waiting for your review"; hero the count; footnote «الأقدم منذ يوم / يومين / N أيام / N يوماً» / "Oldest N days" (only from one day); state words «عاجل» / "Urgent", «يطول انتظاره» / "Waiting longer" (the kit's).
+- Extension: «طلبات تمديد بانتظارك» / "Extension requests waiting"; the count.
+- Delivery: «أقسام سلّمت جدولها» / "Departments delivered"; hero «X من Y» / "X of Y"; footnote «N متأخرة» / "N late", or «الموعد اليوم / غداً / بعد يومين / بعد N أيام» / "Deadline today / tomorrow / in N days"; state word «متأخر» / "Late".
+- Every card: the chip «و N غيرها» / "+N more"; the button «أخفِ» / "Hide"; when old: «آخر تحديث قديم، افتح التطبيق» / "Last update is old, open the app" with a dash in the island instead of the value.
+- Settings page («المزيد» > «بطاقات الموافقات والمواعيد»): the kind titles and one-line details (`JadwalCardWords`), a footer saying cards update when the app is open, are marked old if time passes, make no sound and carry no names; the one question after a third hide.
+
+### What app-only means (honest limits)
+- A card starts, updates and ends only while the app runs: when it comes to the front (one read at most every 10 minutes), when the changes badge moves (at most once a minute), at sign-in. **A closed app cannot update or end a card.** Every card therefore carries a stale date (90 minutes, never later than the next Kuwait midnight, or the next heat change) and an old card is drawn old (muted, «آخر تحديث قديم»), never as current; the system's own limit (8 hours) ends it. A card whose subject is over (the file was delivered on the web) can stay up, marked old, until the app is opened or the system ends it.
+- No alert, no sound: an app that is closed cannot make one, and one while it is open adds nothing. So there is no alert switch and no quiet hours here, and the kit's control-centre page is not mounted (its alerts, quiet-hours and fallback sections have nothing to control). The ordinary notifications keep their own settings.
+- No push-to-start, no update tokens, nothing registered at any server (`registration` and `startRegistration` return nil, so the kit posts nothing). A server part (a per-role feed, approval-event hooks, a wake chain) is a follow-up; it was not built here because it is a large, separate change to a 12,000-line server and costs a scheduler or always-on service.
+- Not built: a card for advisors' section requests (the data is not read natively), instructors' request counts, a long import job card (page only), a pending room-swap request card (`/api/hall-barter/inbox`, nothing reads it natively), Android (phase 11). No payment-adjacent card exists in this app.
+
+### Sync trust (queued nits, lecture card)
+`LiveSyncTrust` now also gates ending a card on reading age (a reading older than 10 minutes never ends a lecture card; «إخفاء لليوم» still does), a rewrite keeps the server's «changed» notice while it is the same lecture, and a reading time up to 5 minutes ahead of the phone's clock counts as now (further ahead is not trusted).
+
+### Tests and gallery
+`JadwalMomentTests` (rules, roles, the section-10 scenarios with the real `jadwal.live.calm.*` keys, the string audit) and `JadwalLiveGalleryTests` in `apple/NativeTests`. Gallery: `LIVE_GALLERY_DIR=<scratch> swift test --filter JadwalLiveGalleryTests` through `heavy.sh` (every state, light and dark, Arabic and English, accessibility sizes, compact, minimal, Always-On, stand, small).
+
+### Not verified
+No device, no Dynamic Island hardware, no real Live Activity update from the app, no VoiceOver pass, no Always-On display hardware; the card's «أخفِ» button is drawn in the gallery as a plain label (the system draws the real `Button(intent:)`); the inbox's `updatedAt` field and the role ids were read from the server code, not from a live response; push-to-start cannot be tested because there is none.
+
 ## Release note
 Release tooling overrides build numbers: the next Apple build must be higher than 2026121103.
