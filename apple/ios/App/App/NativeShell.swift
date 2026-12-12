@@ -239,6 +239,7 @@ final class ShellModel: ObservableObject {
             // The Apple Watch shows «تغييرات الجدول» with the same count as the menu (none for a role without that screen).
             let changes = (newDock + newGroups.flatMap(\.items)).first { $0.id == "page.scheduleChanges" || $0.id == "scheduleChanges" }
             WatchLink.shared.changesBadge(changes?.badge)
+            JadwalMoments.shared.changesBadge(changes?.badge)
         }
         let destinations = tabs + groups.flatMap(\.items)
         if destinations.map(\.id) != savedDestinations {
@@ -1033,6 +1034,7 @@ struct LiveToggleSection: View {
                     }
                 }
                 .onChange(of: companion.liveEnabled) { _ in selectionHaptic() }
+                JadwalCardsRow()
             } footer: {
                 Text("تظهر قبل بدئها بساعة، برمز المقرر والقاعة وعدٍّ تنازلي في Dynamic Island، وتختفي بانتهائها. لا اسم مقرر ولا أستاذ على شاشة القفل.")
             }

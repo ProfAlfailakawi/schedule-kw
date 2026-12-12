@@ -413,6 +413,8 @@ struct ApprovalInboxRow: Codable, Identifiable, Hashable {
     var late: Bool?
     var suggestedExtensionUntil: String?
     var extensionRequest: ExtensionRequest?
+    /// When the file last changed (the server's ISO time). Only the Lock Screen cards read it.
+    var updatedAt: String?
     var id: String { "\(collegeId):\(sectionId)" }
 
     struct ExtensionRequest: Codable, Hashable {
@@ -423,7 +425,7 @@ struct ApprovalInboxRow: Codable, Identifiable, Hashable {
 
     private enum CodingKeys: String, CodingKey {
         case collegeId, sectionId, collegeName, sectionName, status, statusLabel, round, rowCount, blockingConflicts
-        case openNotes, answeredNotes, pendingAdditions, deadline, late, suggestedExtensionUntil, extensionRequest
+        case openNotes, answeredNotes, pendingAdditions, deadline, late, suggestedExtensionUntil, extensionRequest, updatedAt
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -436,6 +438,7 @@ struct ApprovalInboxRow: Codable, Identifiable, Hashable {
         deadline = try? c.decodeIfPresent(ApprovalDeadline.self, forKey: .deadline)
         late = c.lenientBool(.late); suggestedExtensionUntil = c.lenientString(.suggestedExtensionUntil)
         extensionRequest = try? c.decodeIfPresent(ExtensionRequest.self, forKey: .extensionRequest)
+        updatedAt = c.lenientString(.updatedAt)
     }
 }
 

@@ -15,6 +15,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         WatchLink.shared.activate()
         // The lecture card: clears cards left by a forced quit and receives the tokens of cards the server starts.
         LiveLecture.shared.start()
+        // The approval and deadline cards: clears duplicates left by a forced quit, and steps aside for a lecture card.
+        JadwalMoments.shared.start()
         return true
     }
 

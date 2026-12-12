@@ -14,6 +14,7 @@ struct ScheduleWidgetsBundle: WidgetBundle {
         NextLectureWidget()
         ReadinessWidget()
         if #available(iOS 16.2, *) { NextLectureLiveActivity() }
+        if #available(iOS 16.2, *) { JadwalMomentLiveActivity() }
         if #available(iOS 18.0, *) {
             TodayScheduleControl()
             ScheduleChangesControl()

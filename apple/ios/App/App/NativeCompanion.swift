@@ -45,6 +45,7 @@ final class Companion: ObservableObject {
 
     func signedIn() {
         signedOutWork?.cancel()
+        JadwalMoments.shared.signedIn()   // the first read of a cold launch or a fresh sign-in
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "LivePreviewNow") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 8) { Task { await self.previewSunday() } }
@@ -70,6 +71,9 @@ final class Companion: ObservableObject {
     func becameActive() {
         if ShellModel.shared.signedIn { ShellModel.shared.brief() }
         syncLive()
+        JadwalMoments.shared.refresh()
+        // A «stop this card?» question left by a hide on the Lock Screen is asked now that the app is in front.
+        Task { await JadwalMoments.shared.askIfPending() }
     }
 
     private func forget() {
@@ -85,6 +89,7 @@ final class Companion: ObservableObject {
         WidgetCenter.shared.reloadAllTimelines()
         WatchLink.shared.signedOut()   // and the Apple Watch forgets the day too
         endLive()
+        JadwalMoments.shared.forget()
         UserDefaults.standard.removeObject(forKey: LiveDismissal.key)   // «إخفاء لليوم» was the last person's choice
         lastCollect = .distantPast
     }
