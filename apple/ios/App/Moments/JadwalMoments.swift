@@ -31,6 +31,7 @@ final class JadwalMoments: ObservableObject {
     private var lastReading: JadwalReading?
     private var lastBadge: Int?
     private var refreshing = false
+    private var generation = JadwalGeneration()
     private var hostBox: AnyObject?
     private var observing = false
 
@@ -56,9 +57,9 @@ final class JadwalMoments: ObservableObject {
         host.kit.start()
         Task { [weak self] in
             for await lecture in Activity<NextLectureAttributes>.activityUpdates {
-                self?.reapply()
+                self?.lectureChanged()
                 Task { [weak self] in
-                    for await _ in lecture.activityStateUpdates { self?.reapply() }
+                    for await _ in lecture.activityStateUpdates { self?.lectureChanged() }
                 }
             }
         }
@@ -67,32 +68,51 @@ final class JadwalMoments: ObservableObject {
 
     // MARK: When to read
 
-    /// The app came to the front, or the page said the changes badge moved. Cheap: one read at most every ten minutes unless `force`.
+    /// The app came to the front, the person signed in, or the page said the changes badge moved. Cheap: one read at most every ten
+    /// minutes (a minute when `force`). Foreground only: a read never starts a card from the background.
     func refresh(force: Bool = false) {
         #if canImport(ActivityKit)
-        guard #available(iOS 16.2, *), !refreshing, ShellModel.shared.signedIn, host.kit.enabled else { return }
-        let gap: TimeInterval = force ? 60 : 10 * 60
-        guard Date().timeIntervalSince(lastRefresh) >= gap else { reapply(); return }
+        guard #available(iOS 16.2, *), UIApplication.shared.applicationState == .active else { return }
+        let gate = JadwalRefreshGate(signedIn: ShellModel.shared.signedIn, enabled: host.kit.enabled, refreshing: refreshing, lastRefresh: lastRefresh)
+        guard gate.signedIn, gate.enabled, !gate.refreshing else { return }
+        guard gate.allows(now: Date(), force: force) else { reapply(); return }
         refreshing = true
         lastRefresh = Date()
+        let token = generation.value
         Task {
-            defer { refreshing = false }
-            await read()
+            await read(token: token)
+            // A sign-out in between already reset the flag for the next person: only the run that is still current clears it.
+            if generation.isCurrent(token) { refreshing = false }
         }
         #endif
     }
 
+    /// The person has just signed in (the page shows its navigation): the first read, so a cold launch has cards without waiting for
+    /// the badge to move.
+    func signedIn() { refresh() }
+
+    /// The first badge also reads (a cold launch has no earlier one); after that, only a change of the badge does, at most once a minute.
     func changesBadge(_ badge: Int?) {
         guard badge != lastBadge else { return }
         let first = lastBadge == nil
         lastBadge = badge
-        if !first { refresh(force: true) }
+        refresh(force: !first)
+    }
+
+    /// A lecture card came or went. It outranks these cards, so they leave at once; when it is gone they come back from a real
+    /// read, never from an old reading.
+    private func lectureChanged() {
+        reapply()
+        #if canImport(ActivityKit)
+        if #available(iOS 16.2, *), !lectureCardLive() { refresh(force: true) }
+        #endif
     }
 
     #if canImport(ActivityKit)
     @available(iOS 16.2, *)
-    private func read() async {
+    private func read(token: Int) async {
         await ScheduleNative.me.load()
+        guard generation.isCurrent(token) else { return }
         guard let me = ScheduleNative.me.value else { return }
         // Administrators and the demo account have no cycle of their own to follow.
         let roleID = me.role?.id
@@ -106,12 +126,15 @@ final class JadwalMoments: ObservableObject {
         let service = ScheduleNative.service
         do {
             let terms = try await service.terms()
+            guard generation.isCurrent(token) else { return }
             guard let term = terms.filter({ $0.AdTermClosed != true }).max(by: { $0.AdTermId < $1.AdTermId }) ?? terms.max(by: { $0.AdTermId < $1.AdTermId }) else { return }
             let inbox = try await service.inbox(termId: term.AdTermId)
+            // Someone signed out while this was on the wire: the answer is the previous person's and is dropped.
+            guard generation.isCurrent(token), ShellModel.shared.signedIn else { return }
             let readAt = Date()
             let reading = JadwalReading(
                 roleID: roleID, rows: inbox.rows.map(Self.row), termDeadline: (inbox.termDeadline ?? term.AdTermSubmissionDeadline).map { String($0.prefix(10)) },
-                lateTotal: inbox.totals?.late ?? 0, readAt: readAt, english: english)
+                lateTotal: inbox.totals?.late ?? 0, readAt: readAt, english: english, opensChanges: me.opensChanges)
             // A slow answer must not overwrite a fresher one.
             guard JadwalSync.accepts(readAt: readAt, lastApplied: lastApplied) else { return }
             lastApplied = readAt
@@ -119,7 +142,7 @@ final class JadwalMoments: ObservableObject {
             apply(reading: reading)
         } catch {
             // Offline, refused, or a server error: nothing starts, updates or ends on a failed read. The cards age by themselves.
-            apply(reading: nil)
+            if generation.isCurrent(token) { apply(reading: nil) }
         }
     }
 
@@ -151,7 +174,12 @@ final class JadwalMoments: ObservableObject {
     #if canImport(ActivityKit)
     @available(iOS 16.2, *)
     private func lectureCardLive() -> Bool {
-        Activity<NextLectureAttributes>.activities.contains { $0.activityState == .active || $0.activityState == .stale }
+        // A lecture card that is already over (its end has passed, no fresh reading came to end it) does not hold these cards back.
+        // Bounded: the server's end push still ends it, and the system's own limit does. See apple/LIVE_ACTIVITY.md.
+        let now = Date()
+        return Activity<NextLectureAttributes>.activities.contains {
+            ($0.activityState == .active || $0.activityState == .stale) && $0.content.state.end > now
+        }
     }
 
     @available(iOS 16.2, *)
@@ -179,7 +207,8 @@ final class JadwalMoments: ObservableObject {
         let content = ActivityContent(state: m.state, staleDate: m.staleAt, relevanceScore: score)
         if let current {
             kit.update(current, content: content)
-        } else {
+        } else if UIApplication.shared.applicationState == .active {
+            // Never from the background (the system refuses it, and an activityStateUpdates tick is not a reason to start one).
             kit.request(JadwalMomentAttributes(kind: m.kind.rawValue), content: content)
         }
         book.seen(kind: m.kind, event: m.state.event)
@@ -206,21 +235,38 @@ final class JadwalMoments: ObservableObject {
         if case .askToStop = JadwalCalm.book.hide(kind: kind, event: nil) { Task { await askIfPending() } }
     }
 
-    /// The one question, once per kind. Only with the app in front (a hide from the Lock Screen waits for the next time it opens).
+    /// The one question, once per kind. Only with the app in front: a hide from the Lock Screen stays pending and is asked when the app
+    /// comes to the front (`Companion.becameActive`) or the cards page opens. A question that goes away unanswered stays pending.
     func askIfPending() async {
-        let book = JadwalCalm.book
-        guard let raw = book.askPending, let kind = JadwalKind(rawValue: raw), UIApplication.shared.applicationState == .active,
-              let top = Self.topController() else { return }
-        book.askPending = nil
-        let q = JadwalCardWords.stopQuestion(english: english)
-        let stop: Bool = await withCheckedContinuation { cont in
+        let en = english
+        let stop = await JadwalQuestion.run(book: JadwalCalm.book, appActive: { UIApplication.shared.applicationState == .active }) { _ in
+            guard let top = Self.topController() else { return nil }
+            return await Self.present(on: top, english: en)
+        }
+        if stop == true { reapply() }
+    }
+
+    /// Shows the alert. Resumes exactly once: a button, or nil when the app leaves the front with the alert still up.
+    private static func present(on top: UIViewController, english en: Bool) async -> Bool? {
+        let q = JadwalCardWords.stopQuestion(english: en)
+        return await withCheckedContinuation { (cont: CheckedContinuation<Bool?, Never>) in
+            var done = false
+            var observer: NSObjectProtocol?
+            let finish: (Bool?) -> Void = { answer in
+                guard !done else { return }
+                done = true
+                if let observer { NotificationCenter.default.removeObserver(observer) }
+                cont.resume(returning: answer)
+            }
             let alert = UIAlertController(title: nil, message: q.text, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: q.keep, style: .cancel) { _ in cont.resume(returning: false) })
-            alert.addAction(UIAlertAction(title: q.stop, style: .destructive) { _ in cont.resume(returning: true) })
+            alert.addAction(UIAlertAction(title: q.keep, style: .cancel) { _ in finish(false) })
+            alert.addAction(UIAlertAction(title: q.stop, style: .destructive) { _ in finish(true) })
+            observer = NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak alert] _ in
+                alert?.dismiss(animated: false)
+                finish(nil)
+            }
             top.present(alert, animated: true)
         }
-        book.answer(kind: kind, stop: stop)
-        if stop { reapply() }
     }
 
     private static func topController() -> UIViewController? {
@@ -241,6 +287,8 @@ final class JadwalMoments: ObservableObject {
         #if canImport(ActivityKit)
         if #available(iOS 16.2, *) { host.kit.endAll() }
         #endif
+        generation.forget()
+        refreshing = false
         lastReading = nil
         lastApplied = nil
         lastBadge = nil

@@ -89,6 +89,7 @@ struct JadwalCardsRow: View {
                     Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                 }
             }
+            .task(id: open) { if open { await JadwalMoments.shared.askIfPending() } }
             .sheet(isPresented: $open) {
                 NavigationStack {
                     JadwalCardsScreen(english: en)

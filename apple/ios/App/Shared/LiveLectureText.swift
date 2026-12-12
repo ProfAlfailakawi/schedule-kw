@@ -113,7 +113,8 @@ struct NextLectureAttributes: ActivityAttributes {
 enum LiveSyncTrust {
     /// A reading this young is what the page just showed the person, so it may rewrite or end the card.
     static let freshFor: TimeInterval = 10 * 60
-    /// A phone's clock may run a little ahead of the page's: a reading time up to this far ahead counts as now.
+    /// A reading's time is the phone's own `Date()` when it was taken, not the page's clock. It can only be ahead of «now» if the phone's
+    /// clock was set back since (or the stored time is bad): up to this far ahead counts as now.
     static let maxSkew: TimeInterval = 5 * 60
 
     /// The reading's time, never later than now. A time further ahead than `maxSkew` is a wrong clock or a bad payload: nil, and
@@ -145,10 +146,11 @@ enum LiveSyncTrust {
             && existing.start == derived.start && existing.end == derived.end
     }
 
-    /// What a rewrite writes: the reading's state, with the server's «changed» notice kept while it is the same lecture. A fresh
-    /// reading shows the new room, but it does not know the person has not yet seen that the room changed.
+    /// What a rewrite writes: the reading's state, with the server's «room changed» notice kept while it is the same lecture. A fresh
+    /// reading shows the new room, but it does not know the person has not yet seen that the room changed. «Cancelled» is not kept:
+    /// a lecture the reading still lists as going ahead was reinstated, and the card must not stay cancelled.
     static func rewritten(existing: LiveLectureState, derived: LiveLectureState) -> LiveLectureState {
-        guard existing.changed != nil, derived.changed == nil, existing.courseCode == derived.courseCode,
+        guard existing.changed == .room, derived.changed == nil, existing.courseCode == derived.courseCode,
               existing.start == derived.start, existing.end == derived.end else { return derived }
         var kept = derived
         kept.changed = existing.changed

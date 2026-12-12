@@ -105,7 +105,7 @@ final class JadwalMomentTests: XCTestCase {
 
     func testPathStationsFollowTheStatus() {
         func path(_ status: String) -> JadwalMoment? {
-            JadwalRules.moments(reading("committeeChair", [row(status)]), now: now).first { $0.kind == .path }
+            JadwalRules.moments(reading("committeeChair", [row(status, updated: -3600)]), now: now).first { $0.kind == .path }
         }
         XCTAssertNil(path("drafting"), "nothing to show before the cycle starts")
         XCTAssertEqual(path("committee")?.state.station, 1)
@@ -393,5 +393,99 @@ final class JadwalMomentTests: XCTestCase {
         let s = JadwalMomentState(english: true, event: "p:returned:1", readAt: now)
         let data = try JSONEncoder().encode(s)
         XCTAssertEqual(try JSONDecoder().decode(JadwalMomentState.self, from: data), s)
+    }
+
+    // MARK: Review round: the question, the first read, sign-out, windows
+
+    @MainActor
+    func testTheQuestionWaitsForTheAppAndIsNeverLost() async {
+        let b = book(defaults())
+        b.askPending = "path"
+        var shown = 0
+        // The third hide came from the Lock Screen: the app is not in front, so nothing is asked and nothing is lost.
+        var active = false
+        let none = await JadwalQuestion.run(book: b, appActive: { active }) { _ in shown += 1; return true }
+        XCTAssertNil(none); XCTAssertEqual(shown, 0); XCTAssertEqual(b.askPending, "path")
+        // Inactive then active (the app comes to the front): now it is asked, once.
+        active = true
+        let answer = await JadwalQuestion.run(book: b, appActive: { active }) { _ in shown += 1; return nil }
+        XCTAssertNil(answer, "an alert that went away with no button answers nothing")
+        XCTAssertEqual(shown, 1); XCTAssertEqual(b.askPending, "path", "still pending for the next time")
+        let stop = await JadwalQuestion.run(book: b, appActive: { active }) { _ in shown += 1; return true }
+        XCTAssertEqual(stop, true); XCTAssertEqual(shown, 2)
+        XCTAssertNil(b.askPending)
+        XCTAssertFalse(b.settings.cardAllowed(kind: "path"))
+        let again = await JadwalQuestion.run(book: b, appActive: { active }) { _ in shown += 1; return true }
+        XCTAssertNil(again); XCTAssertEqual(shown, 2, "asked once")
+    }
+
+    func testKeepAnswerKeepsTheKindOn() async {
+        let b = book(defaults())
+        b.askPending = "inbox"
+        let keep = await JadwalQuestion.run(book: b, appActive: { true }) { _ in false }
+        XCTAssertEqual(keep, false)
+        XCTAssertTrue(b.settings.cardAllowed(kind: "inbox"))
+        XCTAssertNil(b.askPending)
+    }
+
+    func testTheFirstReadHappensOnColdLaunchOrSignIn() {
+        // Nothing read yet (a cold launch): the first, unforced read is allowed at once, signed in and in front.
+        var gate = JadwalRefreshGate(signedIn: true, enabled: true, refreshing: false, lastRefresh: .distantPast)
+        XCTAssertTrue(gate.allows(now: now, force: false))
+        gate.signedIn = false
+        XCTAssertFalse(gate.allows(now: now, force: false), "not before sign-in")
+        gate.signedIn = true; gate.refreshing = true
+        XCTAssertFalse(gate.allows(now: now, force: true), "one read at a time")
+        gate.refreshing = false; gate.lastRefresh = now.addingTimeInterval(-120)
+        XCTAssertFalse(gate.allows(now: now, force: false), "ten minutes apart")
+        XCTAssertTrue(gate.allows(now: now, force: true), "a forced one a minute apart")
+        gate.enabled = false
+        XCTAssertFalse(gate.allows(now: now, force: true), "switched off")
+    }
+
+    func testAnAnswerThatStartedBeforeSignOutIsDropped() {
+        var g = JadwalGeneration()
+        let token = g.value
+        XCTAssertTrue(g.isCurrent(token))
+        g.forget()
+        XCTAssertFalse(g.isCurrent(token), "the previous person's read never applies")
+        XCTAssertTrue(g.isCurrent(g.value))
+    }
+
+    func testInProgressShowsOnlyAfterAFreshMove() {
+        func path(_ updated: TimeInterval?) -> JadwalMoment? {
+            JadwalRules.moments(reading("departmentHead", [row("head", updated: updated)]), now: now).first { $0.kind == .path }
+        }
+        XCTAssertNotNil(path(-3600))
+        XCTAssertNotNil(path(-5 * 3600))
+        XCTAssertNil(path(-7 * 3600), "a file that has sat for hours is not news")
+        XCTAssertNil(path(nil), "no move time, no card")
+        XCTAssertNil(path(30 * 86_400), "a wrong clock is trusted for nothing")
+        let back = JadwalRules.moments(reading("departmentHead", [row("returned", updated: -30 * 3600)]), now: now).first { $0.kind == .path }
+        XCTAssertNotNil(back, "a returned file still needs the person, however old")
+    }
+
+    func testAnOldCachedReadingNeverStartsACard() {
+        let r = reading("committeeChair", [row("returned", deadline: 1)], readAt: now.addingTimeInterval(-3 * 3600))
+        let plan = JadwalSync.plan(reading: r, cards: [], lectureCardLive: false, hide: LiveHideMemory(), settings: LiveCalmSettings(), now: now)
+        XCTAssertNil(plan.moment, "born stale: not started")
+        let fresh = reading("committeeChair", [row("returned", deadline: 1)], readAt: now.addingTimeInterval(-60))
+        XCTAssertNotNil(JadwalSync.plan(reading: fresh, cards: [], lectureCardLive: false, hide: LiveHideMemory(), settings: LiveCalmSettings(), now: now).moment)
+    }
+
+    func testReinstatedLectureIsNotKeptCancelled() {
+        let start = now.addingTimeInterval(1800), end = now.addingTimeInterval(5400)
+        let cancelled = LiveLectureState(courseCode: "CS101", room: "B2", start: start, end: end, after: 0, english: false, changed: .cancelled)
+        let derived = LiveLectureState(courseCode: "CS101", room: "B2", start: start, end: end, after: 0, english: false)
+        XCTAssertNil(LiveSyncTrust.rewritten(existing: cancelled, derived: derived).changed)
+    }
+
+    func testCardLinkKnowsWhetherTheRoleHasTheChangesScreen() {
+        let on = JadwalRules.moments(reading("committeeChair", [row("returned")]), now: now).first!.state
+        XCTAssertNil(on.opensChanges)
+        var r = reading("standard", [row("returned")]); r.opensChanges = false
+        XCTAssertEqual(JadwalRules.moments(r, now: now).first!.state.opensChanges, false)
+        let old = try! JSONDecoder().decode(JadwalMomentState.self, from: try! JSONEncoder().encode(on))
+        XCTAssertNil(old.opensChanges, "an older card has no such field")
     }
 }

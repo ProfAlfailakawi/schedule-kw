@@ -88,7 +88,8 @@ final class LiveLecture {
         for id in plan.forget { kit.unregister(id) }
         // Ending a card on «nothing to show» needs a reading that is young: an old one may not know what the server moved on.
         // «إخفاء لليوم» is the person's own word and always ends.
-        if hiddenToday || LiveSyncTrust.isFresh(briefing?.updatedAt, now: now) {
+        let mayEnd = hiddenToday || LiveSyncTrust.isFresh(briefing?.updatedAt, now: now)
+        if mayEnd {
             for id in plan.end { kit.end(kit.activity(id)) }
         }
         if let desired, let b = briefing {
@@ -102,7 +103,10 @@ final class LiveLecture {
                     kit.update(current, content: ActivityContent(state: LiveSyncTrust.rewritten(existing: current.content.state, derived: state),
                                                                  staleDate: content.staleDate, relevanceScore: content.relevanceScore))
                 }
-            } else { kit.request(NextLectureAttributes(lecture: l.key), content: content) }
+            } else if mayEnd || plan.end.isEmpty {
+                // With the other-key card left up (an old reading could not end it), no second lecture card starts: never two at once offline.
+                kit.request(NextLectureAttributes(lecture: l.key), content: content)
+            }
         }
         kit.refreshStartRegistration()
         #endif

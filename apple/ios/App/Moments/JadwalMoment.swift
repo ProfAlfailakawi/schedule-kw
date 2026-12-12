@@ -138,6 +138,8 @@ struct JadwalReading: Equatable {
     /// When the app read it (never later than the phone's own now: see `JadwalClock.clamp`).
     var readAt: Date
     var english = false
+    /// The role has the changes screen (`ScheduleMe.opensChanges`): the card's link goes there; else it only opens the app.
+    var opensChanges = true
 }
 
 struct JadwalMomentState: Codable, Hashable {
@@ -160,6 +162,8 @@ struct JadwalMomentState: Codable, Hashable {
     var others = 0
     var readAt: Date
     var isFinal = false
+    /// Additive: nil (an older card) counts as true.
+    var opensChanges: Bool?
 }
 
 struct JadwalMoment: Equatable {
@@ -179,6 +183,8 @@ enum JadwalRules {
     static let pastDeadlineDays = 3
     static let staleAfter: TimeInterval = 90 * 60
     static let approvedStays: TimeInterval = 10 * 60
+    /// «في الطريق» is follow-only: it shows for this long after the file last moved, then goes (it is not a reason to keep a card up all term).
+    static let inProgressWindow: TimeInterval = 6 * 3600
     static let heat = LiveHeatPolicy(warmAfter: 24 * 3600, hotAfter: 3 * 24 * 3600)
     static let stations = ["اللجنة", "رئيس القسم", "التسجيل", "الاعتماد"]
     static let stationsEnglish = ["Committee", "Head", "Registrar", "Approved"]
@@ -196,7 +202,7 @@ enum JadwalRules {
         guard let audience = JadwalAudience.of(roleID: r.roleID) else { return [] }
         let readAt = JadwalClock.clamp(r.readAt, now: now) ?? now
         var out: [JadwalMoment] = []
-        func base(_ event: String) -> JadwalMomentState { JadwalMomentState(english: r.english, event: event, readAt: readAt) }
+        func base(_ event: String) -> JadwalMomentState { JadwalMomentState(english: r.english, event: event, readAt: readAt, opensChanges: r.opensChanges ? nil : false) }
         func add(_ kind: JadwalKind, _ priority: LivePriorityClass, endsAt: Date? = nil, _ state: JadwalMomentState,
                  staleExtra: Date? = nil, finalAt: Date? = nil) {
             let c = LiveCandidate(key: kind.rawValue, kind: kind.rawValue, priority: priority, endsAt: endsAt, rank: kind.rank,
@@ -225,7 +231,10 @@ enum JadwalRules {
                 var s = base("p:returned:\(row.round)")
                 s.station = 0; s.outcome = "back"
                 add(.path, .needsYou, s)
-            } else if let row = r.rows.filter({ ["committee", "head", "submitted"].contains($0.status) }).min(by: { ($0.station ?? 9) < ($1.station ?? 9) }) {
+            } else if let row = r.rows.filter({ row in
+                ["committee", "head", "submitted"].contains(row.status)
+                    && JadwalClock.clamp(row.updatedAt, now: now).map({ now.timeIntervalSince($0) < inProgressWindow }) == true
+            }).min(by: { ($0.station ?? 9) < ($1.station ?? 9) }) {
                 var s = base("p:\(row.status):\(row.round)")
                 s.station = row.station ?? 1; s.outcome = "in"
                 add(.path, .followOnly, s)
@@ -298,9 +307,53 @@ struct JadwalPlan: Equatable {
     var moment: JadwalMoment?
 }
 
+/// Who may read, and whether a slow answer still belongs to the person who asked. Pure, so the tests can fake the app.
+struct JadwalRefreshGate {
+    var signedIn: Bool
+    var enabled: Bool
+    var refreshing: Bool
+    var lastRefresh: Date
+    func allows(now: Date, force: Bool) -> Bool {
+        guard signedIn, enabled, !refreshing else { return false }
+        return now.timeIntervalSince(lastRefresh) >= (force ? 60 : 10 * 60)
+    }
+}
+
+/// Bumped when the person signs out: an answer that started before then is dropped, whatever it says.
+struct JadwalGeneration: Equatable {
+    private(set) var value = 0
+    mutating func forget() { value += 1 }
+    func isCurrent(_ token: Int) -> Bool { token == value }
+}
+
+/// The one question waits for the app to be in front: a hide from the Lock Screen asks at the next time it is.
+enum JadwalAskGate {
+    static func mayAsk(pending: String?, appActive: Bool) -> Bool { pending != nil && appActive }
+}
+
+/// Puts the one «stop this card?» question when the app is in front. `present` shows it and answers true (stop), false (keep) or nil
+/// (it went away with no button: the app left the front, the screen changed). Nothing answered means nothing is lost: the question
+/// stays pending for the next time the app is in front.
+enum JadwalQuestion {
+    @MainActor
+    static func run(book: JadwalCalmBook, appActive: () -> Bool, present: (JadwalKind) async -> Bool?) async -> Bool? {
+        guard let raw = book.askPending, let kind = JadwalKind(rawValue: raw), JadwalAskGate.mayAsk(pending: raw, appActive: appActive()) else { return nil }
+        book.askPending = nil   // while it is up, a second call finds nothing to ask
+        guard let stop = await present(kind) else { book.askPending = raw; return nil }
+        book.answer(kind: kind, stop: stop)
+        return stop
+    }
+}
+
 enum JadwalSync {
     /// A reading older than the one already applied is ignored: a slow answer must not overwrite a fresher one.
     static func accepts(readAt: Date, lastApplied: Date?) -> Bool { lastApplied.map { readAt >= $0 } ?? true }
+
+    /// A reading may start or move a card only while it is younger than the stale window (and its clock is believable).
+    static func isUsable(_ reading: JadwalReading, now: Date) -> Bool {
+        guard let at = JadwalClock.clamp(reading.readAt, now: now) else { return false }
+        return now.timeIntervalSince(at) < JadwalRules.staleAfter
+    }
 
     /// `reading` is nil when nothing trustworthy was read (offline, signed out, a failed request): then nothing starts, updates or
     /// ends, except that a live lecture card always makes the moment cards leave (one card per person).
@@ -310,6 +363,9 @@ enum JadwalSync {
             return JadwalPlan(keep: nil, end: cards.filter { $0.phase.isLive }.map(\.id), forget: cards.filter { !$0.phase.isLive }.map(\.id), moment: nil)
         }
         guard let reading else { return JadwalPlan(forget: cards.filter { !$0.phase.isLive }.map(\.id)) }
+        // A cached reading that is already past its own stale window is history: it never starts a card (it would be born old), and
+        // it changes none. A real read replaces it.
+        if !isUsable(reading, now: now) { return JadwalPlan(forget: cards.filter { !$0.phase.isLive }.map(\.id)) }
         let moments = JadwalRules.moments(reading, now: now)
         let pick = JadwalRules.pick(moments, hide: hide, settings: settings)
         let lp = LiveReconcile.plan(cards, picking: pick)
@@ -329,7 +385,6 @@ enum JadwalWords {
     static func oldShort(_ en: Bool) -> String { pick(en, "قديم", "Old") }
     static func open(_ en: Bool) -> String { pick(en, "افتح", "Open") }
     static func hide(_ en: Bool) -> String { pick(en, "أخفِ", "Hide") }
-    static func brand(_ en: Bool) -> String { pick(en, "القرار الأكاديمي", "Academic Decision") }
     static func more(_ en: Bool, _ n: Int) -> String? { n > 0 ? (en ? "+\(n) more" : "و\(n) غيرها") : nil }
 
     /// «اليوم» / «غداً» / «يومان» / «5 أيام» / «12 يوماً» / «انتهى الموعد». Latin digits.

@@ -45,6 +45,7 @@ final class Companion: ObservableObject {
 
     func signedIn() {
         signedOutWork?.cancel()
+        JadwalMoments.shared.signedIn()   // the first read of a cold launch or a fresh sign-in
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "LivePreviewNow") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 8) { Task { await self.previewSunday() } }
@@ -71,6 +72,8 @@ final class Companion: ObservableObject {
         if ShellModel.shared.signedIn { ShellModel.shared.brief() }
         syncLive()
         JadwalMoments.shared.refresh()
+        // A «stop this card?» question left by a hide on the Lock Screen is asked now that the app is in front.
+        Task { await JadwalMoments.shared.askIfPending() }
     }
 
     private func forget() {

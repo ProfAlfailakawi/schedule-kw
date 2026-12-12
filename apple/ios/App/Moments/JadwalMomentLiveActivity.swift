@@ -14,7 +14,10 @@ import ActivityKit
 private func kind(_ a: JadwalMomentAttributes) -> JadwalKind { JadwalKind(rawValue: a.kind) ?? .path }
 
 @available(iOS 16.2, *)
-private func url(_ k: JadwalKind) -> URL { URL(string: "schedulekw://open/\(IntentRoute.changes)")! }
+private func url(_ s: JadwalMomentState) -> URL {
+    // The changes screen is for the roles that have it; for the others (the plain maker, the dean) the card just opens the app.
+    URL(string: s.opensChanges == false ? "schedulekw://open" : "schedulekw://open/\(IntentRoute.changes)")!
+}
 
 @available(iOS 16.2, *)
 private func face(_ s: JadwalMomentState, _ k: JadwalKind, stale: Bool) -> LivePatternSummary {
@@ -74,7 +77,7 @@ struct JadwalMomentLiveActivity: Widget {
             }
             .activityBackgroundTint(JadwalPalette.deep)
             .activitySystemActionForegroundColor(JadwalPalette.gold)
-            .widgetURL(url(kind(context.attributes)))
+            .widgetURL(url(context.state))
         } dynamicIsland: { context in
             let k = kind(context.attributes), s = context.state
             let summary = face(s, k, stale: context.isStale)
@@ -92,7 +95,7 @@ struct JadwalMomentLiveActivity: Widget {
                 LiveMinimal(summary: summary, theme: theme)
             }
             .keylineTint(JadwalPalette.gold)
-            .widgetURL(url(k))
+            .widgetURL(url(s))
         }
         .liveSmallFamily()
     }
