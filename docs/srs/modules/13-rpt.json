@@ -3014,8 +3014,8 @@
         "en": "Morning-brief push endpoint"
       },
       "text": {
-        "ar": "يجب على النظام أن يخدم POST /api/internal/morning-brief لجدولةٍ خارجية بسرٍّ في الترويسة x-brief-token يطابق MORNING_BRIEF_TOKEN، فيرسل لكل حسابٍ مسجَّلٍ للتنبيهات تنبيهاً واحداً في اليوم بسطرٍ لكل قسمٍ من أقسامه (حتى ثلاثة) فيه الموانع والأيام الباقية، وسطراً 🔔 لكل تقريرٍ محفوظ بـ«نبّهني إن تغيّر» تغيّر جدولُ قسمه منذ آخر موجز.",
-        "en": "The system shall serve POST /api/internal/morning-brief to an external scheduler with a secret in header x-brief-token matching MORNING_BRIEF_TOKEN, sending each account registered for notifications one notification a day with a line for each of its departments (up to three) holding the blockers and days left, plus a 🔔 line for each report saved with «notify me if it changes» whose department schedule changed since the last brief."
+        "ar": "يجب على النظام أن يخدم POST /api/internal/morning-brief لجدولةٍ خارجية بسرٍّ في الترويسة x-brief-token يطابق MORNING_BRIEF_TOKEN، فيرسل لكل حسابٍ مسجَّلٍ للتنبيهات تنبيهاً واحداً في اليوم بسطرٍ لكل قسمٍ من أقسامه (حتى ثلاثة) فيه الموانع والأيام الباقية بلا اسم القسم، وسطراً 🔔 واحداً بعدد التقارير المحفوظة بـ«نبّهني إن تغيّر» التي تغيّر جدولُ قسمها منذ آخر موجز، بلا أسماء أقسامٍ ولا تقارير (التفصيل داخل التطبيق).",
+        "en": "The system shall serve POST /api/internal/morning-brief to an external scheduler with a secret in header x-brief-token matching MORNING_BRIEF_TOKEN, sending each account registered for notifications one notification a day with a line for each of its departments (up to three) holding the blockers and days left without the department name, plus one 🔔 line counting the reports saved with «notify me if it changes» whose department schedule changed since the last brief, with no department or report names (details stay inside the app)."
       },
       "rationale": {
         "ar": "الخادم بلا مؤقّت عن قصد، فالموعد يأتي من الخارج.",
