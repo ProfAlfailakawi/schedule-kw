@@ -107,7 +107,7 @@ check(/if \(!\(Repository\.isDemoMode\(\) \|\| Repository\.isDemoRequest\(\)\)\)
   && /if \(!\(Repository\.isDemoMode\(\) \|\| Repository\.isDemoRequest\(\)\)\) await pushHooks\.proposalCommitted\(/.test(proposalRoutes),
   "FR-REQ-062 ولا يُدفع شيءٌ من صندوق العرض");
 const push = read("src/server/pushRoutes.ts");
-check(push.includes("if (repeatedForCard(token, message)) return;") && push.includes("clock() - held.at < 60_000"), "FR-NTF-019 التنبيهُ نفسُه إلى الكرت نفسه خلال دقيقة لا يُعاد");
+check(push.includes("if (repeatedForCard(token, message, detail)) return;") && push.includes("if (!records.length || repeatedForCard(token, message)) return;") && push.includes("clock() - held.at < 60_000"), "FR-NTF-019 التنبيهُ نفسُه إلى الكرت نفسه خلال دقيقة لا يُعاد");
 
 /* ── FR-REQ-063: الوارد ───────────────────────────────────────────────────── */
 const facetItems = [

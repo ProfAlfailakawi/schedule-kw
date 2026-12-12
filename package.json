@@ -266,6 +266,7 @@
     "test:notifications": "tsx tests/notification-center-audit.ts",
     "test:bell-yield": "tsx tests/notify-bell-yield-audit.ts",
     "test:web-push": "tsx tests/web-push-audit.ts",
+    "test:notification-privacy": "tsx tests/notification-privacy-audit.ts",
     "test:apns-push": "tsx tests/apns-push-audit.ts",
     "test:live-lecture-logic": "tsx tests/live-lecture-logic-audit.ts",
     "test:live-lecture-service": "tsx tests/live-lecture-service-audit.ts",

@@ -31,7 +31,7 @@ import {
 } from "./webPush";
 import {
   adminRepliesMessage, adminRequestsMessage, adminTestMessage, cardReminderMessage, cardTestMessage, messageMentionsRoom, roomTokensOf,
-  taWindowMessage, teacherDigestMessage, teacherEventFor, proposalCommittedMessage, proposalSentMessage, type TeacherEvent,
+  taWindowMessage, teacherDigestDetail, teacherDigestMessage, teacherEventFor, proposalCommittedMessage, proposalSentMessage, type TeacherEvent,
 } from "./pushMessages";
 import { CARD_TOKEN_PATTERN, cardManifest } from "./pushCard";
 import { registerMorningBriefRoute } from "./morningBriefPush";
@@ -211,10 +211,12 @@ function createPushEngine(deps: PushRouteDeps) {
     const picked = kind === "reply" ? indexes : (request.items || []).map((_, index) => index).filter(recent);
     const events = picked.map(index => teacherEventFor(request, index, kind)).filter((event): event is TeacherEvent => Boolean(event));
     if (!events.length) return;
+    /* النصُّ المفصَّل لا يُرسل: يُبنى لمنع التكرار (قراران مختلفان في الدقيقة نفسها ليسا تكراراً) ولحارس القاعات. */
+    const detail = teacherDigestDetail(events, token);
     const message = teacherDigestMessage(events, token);
     /* القاعدةُ لا تُترك للنصّ وحده: تنبيهٌ فيه أثرُ قاعةٍ لا يُرسل. */
-    if (messageMentionsRoom(message, picked.flatMap(index => roomTokensOf(request.items[index])))) { log("card", "room token in teacher text — not sent"); return; }
-    if (repeatedForCard(token, message)) return;
+    if (messageMentionsRoom(detail, picked.flatMap(index => roomTokensOf(request.items[index])))) { log("card", "room token in teacher text — not sent"); return; }
+    if (repeatedForCard(token, message, detail)) return;
     await deliver(records, message, { urgency: "high", topic: pushTopic(`card:${token}`) });
   }
 
@@ -223,8 +225,8 @@ function createPushEngine(deps: PushRouteDeps) {
    * أو إعادةُ محاولةٍ من الشاشة). وما اختلف نصُّه يستبدل سابقَه على الهاتف بالوسم نفسه.
    */
   const lastCardNote = new Map<string, { text: string; at: number }>();
-  function repeatedForCard(token: string, message: PushMessage): boolean {
-    const key = contextKey(`card:${token}`), text = `${message.title}|${message.body}|${message.url}`;
+  function repeatedForCard(token: string, message: PushMessage, source: PushMessage = message): boolean {
+    const key = contextKey(`card:${token}`), text = `${source.title}|${source.body}|${message.url}`;
     const held = lastCardNote.get(key);
     if (held && held.text === text && clock() - held.at < 60_000) return true;
     if (lastCardNote.size > 2000) lastCardNote.clear();

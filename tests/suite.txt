@@ -406,3 +406,4 @@ test:native-shell-roles
 test:sky-strip
 test:sky-night
 test:native-haptics
+test:notification-privacy

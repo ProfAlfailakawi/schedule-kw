@@ -90,6 +90,23 @@ Each `test:*` script in [package.json](package.json) runs one audit under [tests
 - **Gemini boundary:** [tests/gemini-schedule-layer.ts](tests/gemini-schedule-layer.ts).
 - **Data integrity:** [tests/legacy-data-audit.py](tests/legacy-data-audit.py), [tests/parity_audit.py](tests/parity_audit.py), [tests/location-registry-audit.py](tests/location-registry-audit.py).
 
+## Notification privacy
+
+Every regular push (APNs and Web Push; Live Activities are separate) carries words and counts only: no course, department, person or report names, no times or dates of appointments, no free text. Details open inside the app through the unchanged `url` and `tag` (thread-id). Source: `src/server/pushMessages.ts`, `morningBriefPush.ts`, `accountDeletionWiring.ts`, `staffRecoveryWiring.ts`; test: `npm run test:notification-privacy`.
+
+| Push | Title | Body |
+|---|---|---|
+| Teacher: decision fixed / alternatives / rejected / reply | ✅ ثُبّت طلبك / 🔁 اختر بديلاً لطلبك / ❌ تعذّر طلبك / 💬 ردّ القسم على طلبك (counts when several: «ثُبّت 3 مواعيد») | افتح الجدول للتفاصيل |
+| Teacher: mixed decisions | 📋 قرارات القسم على طلبك | ✅ 1 · 🔁 1 · ❌ 1 |
+| Teacher: proposal sent / committed, training open, reminder, tests | generic titles | generic (reminder/training keep the close date) |
+| Department: new requests / replies | 📥 3 طلبات جديدة — جاهزة للتثبيت / 💬 ردّ على مقترحك | افتح الجدول للتفاصيل |
+| Section request (advising, committee, registration) | 📨 طلب شعبة جديد من الإرشاد / ✅ تم اعتماد طلب الشعبة / 🎓 للتسجيل: 3 طلاب / 📝 سُجّل 2 من 3 / ↩️ اعتذرت لجنة الجدول عن طلب شعبة | counts or fixed sentence |
+| Morning brief | ☀ موجز الصباح | «مانعان · 5 أيام» lines and «🔔 تقريرٌ مراقَب تغيّر» (no department or report names) |
+| Admin: account deletion / staff password recovery | طلب حذف حساب جديد / استُعيدت كلمة سر حسابٍ إداري | افتح الجدول للمراجعة |
+| Masari student reminders | fixed generic sentences (already sanitized) | |
+
+The in-app inbox, bell and cards keep full detail (behind login). `teacherDigestDetail` keeps the detailed text for the one-minute duplicate guard and the room guard only; it is never sent.
+
 ## Deployment
 
 - **Workflow:** [.github/workflows/deploy-schedule.yml](.github/workflows/deploy-schedule.yml) ("Deploy SCHEDULE").
