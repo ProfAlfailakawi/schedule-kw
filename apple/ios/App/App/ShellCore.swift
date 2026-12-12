@@ -242,8 +242,14 @@ enum ShellScript {
                        instructor: r.instructorName || '', room: [r.roomCode, r.roomHall].filter(Boolean).join(' · '),
                        start: String(r.startTime || ''), end: String(r.endTime || '') };
             });
+            // Tomorrow's first lecture as the same answer says it: a time only (the Apple Watch's «غداً» page), no name, no hall.
+            var tomorrow = null;
+            if (d.tomorrow && typeof d.tomorrow === 'object') {
+              tomorrow = { weekend: !!d.tomorrow.weekend, count: Number(d.tomorrow.count) || 0,
+                           first: d.tomorrow.first ? String(d.tomorrow.first.startTime || '') : '' };
+            }
             post({ kind: 'briefing', account: pair.account, term: (d.home && d.home.defaultTermName) || d.latestTermName || '',
-                   weekend: !!d.weekend, empty: !!(d.home && d.home.empty), today: today, signals: signals() });
+                   weekend: !!d.weekend, empty: !!(d.home && d.home.empty), today: today, tomorrow: tomorrow, signals: signals() });
             livePlan(d, today);
           })
           .catch(function () { briefBusy = false; });

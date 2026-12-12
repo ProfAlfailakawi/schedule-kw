@@ -240,6 +240,9 @@ final class ShellModel: ObservableObject {
             let changes = (newDock + newGroups.flatMap(\.items)).first { $0.id == "page.scheduleChanges" || $0.id == "scheduleChanges" }
             WatchLink.shared.changesBadge(changes?.badge)
             JadwalMoments.shared.changesBadge(changes?.badge)
+            // The dot on «الجدول» is the hall swaps waiting (none for a role without that screen).
+            let schedules = (newDock + newGroups.flatMap(\.items)).first { $0.id == "page.schedules" || $0.id == "schedules" }
+            WatchLink.shared.swapsBadge(schedules?.badge)
         }
         let destinations = tabs + groups.flatMap(\.items)
         if destinations.map(\.id) != savedDestinations {

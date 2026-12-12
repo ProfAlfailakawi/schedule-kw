@@ -121,3 +121,12 @@ proposal.
   created by automatic signing at export/upload, the same way as the iPhone app's own extensions.
 * In the archive the watch build carries the iPhone app's version and build number (1.0.7 (9)). On upload,
   the export assigns the build number to every target.
+
+## Phase 2: the wrist by role
+
+- Pages (vertical TabView): role page (committee chair, head, registrar, dean only), today, tomorrow. Advisor, demo and administrator accounts get today and tomorrow only.
+- Data: the phone reads the role from the page's account key and the role numbers from the approvals inbox it already reads (foreground, at most once per 10 minutes). Role facts cross as marker items (`source "wr"`, epoch 0/1) in the kit snapshot, so the kit's focus, timeline and relevance ignore them.
+- Halls: sent only to roles on `WatchRoles.roomRoleIDs` (allow list, fail closed). Instructor-type and unknown roles never get a hall; tests check the encoded bytes.
+- Haptics: pre-lecture call (5/10/15 min, quiet hours 22-07 via the kit), one reminder when today's event changes, chair: returned with notes / approved, head: file arrived for signature. Once per event id.
+- Section 4.5 (silent push to wake the phone): not implemented. It needs a server `background` push type plus a deploy and a native refresh path; none exists today. The watch shows how old the reading is instead.
+- Gaps: professor-request counts, advisor section-request track and the registrar student-phase screen have no phone-held data; Focus/Sleep detection is not available; a background haptic is up to the system.
