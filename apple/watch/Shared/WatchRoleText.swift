@@ -58,7 +58,7 @@ extension WatchText {
         case .idle: return arabic ? "لم يبدأ مسار الاعتماد" : "The approval hasn't started"
         }
     }
-    func notesArrived(_ n: Int) -> String { arabic ? "ملاحظات وصلت: \(n)" : "Notes arrived: \(n)" }
+    func notesArrived(_ n: Int) -> String { arabic ? "تغييرات: \(n)" : "Changes: \(n)" }
     func swapsWaiting(_ n: Int) -> String { arabic ? "مبادلات قاعات تنتظر: \(n)" : "Hall swaps waiting: \(n)" }
 
     // MARK: Head (رئيس القسم)

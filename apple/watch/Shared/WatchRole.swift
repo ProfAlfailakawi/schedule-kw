@@ -20,6 +20,18 @@ import Foundation
 // short list of staff roles that really use this app (`WatchRoles.roomRoleIDs`). It is a list of who MAY,
 // not of who may not: an unknown, missing or new role gets no room.
 
+// MARK: Pages
+
+enum WatchPage: Hashable {
+    case role, today, tomorrow
+
+    /// The page to show: the chosen one, unless it is the role page and the role has gone (an account switch).
+    static func selection(_ chosen: WatchPage?, hasRole: Bool) -> WatchPage {
+        guard let chosen else { return hasRole ? .role : .today }
+        return chosen == .role && !hasRole ? .today : chosen
+    }
+}
+
 // MARK: Roles
 
 enum WatchRole: String, Codable, CaseIterable, Equatable {
@@ -48,10 +60,11 @@ enum WatchRoles {
         }
     }
 
-    /// Every role id that may be shown a hall: the staff roles of the web, and the administrator. Nothing else.
+    /// Every role id that may be shown a hall: the eight staff roles named by the owner. Nothing else: the advisor
+    /// (arguably professor-type), the plain user (could be anyone) and the administrator see lectures without a hall.
     static let roomRoleIDs: Set<String> = [
         "dean", "viceDean", "registrarDean", "registrarHead", "collegeRegistrar", "registrarStaff",
-        "departmentHead", "committeeChair", "advisor", "standard", "admin",
+        "departmentHead", "committeeChair",
     ]
 
     /// Whether this role may be sent a room. Fails closed: an unknown role, or none, is no.

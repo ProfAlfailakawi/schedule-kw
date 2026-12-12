@@ -130,3 +130,12 @@ proposal.
 - Haptics: pre-lecture call (5/10/15 min, quiet hours 22-07 via the kit), one reminder when today's event changes, chair: returned with notes / approved, head: file arrived for signature. Once per event id.
 - Section 4.5 (silent push to wake the phone): not implemented. It needs a server `background` push type plus a deploy and a native refresh path; none exists today. The watch shows how old the reading is instead.
 - Gaps: professor-request counts, advisor section-request track and the registrar student-phase screen have no phone-held data; Focus/Sleep detection is not available; a background haptic is up to the system.
+
+### Phase 2 follow-up notes
+
+- Halls: the allow-list `WatchRoles.roomRoleIDs` is the eight staff roles (dean, viceDean, registrarDean, registrarHead, collegeRegistrar, registrarStaff, departmentHead, committeeChair). The advisor, the plain user (`standard`) and the administrator see their lectures on the wrist without a hall.
+- Best effort: the pre-lecture call and the change reminder are only reliable while the watch app is on screen. When it is suspended they depend on `WKApplication.scheduleBackgroundRefresh`, which the system budgets (a few wakes an hour, at a time it chooses), and a haptic from the background is not guaranteed. A mirrored iPhone local notification for a reliable call is a possible later phase.
+- Old watch, new phone: the role markers count in `items.count` and the kit's decode sets `total = max(total, items.count)`, so a watch build older than this one shows a slightly inflated lecture total (and an undercounted phone-only count) until the embedded watch app updates with the phone app. Transient; documented, not worked around, because the kit is not edited. This build counts lectures only (`lectureTotal`).
+- The kit's on-screen arrival reminder fires on any new snapshot content, not per event id; "once per event id" applies to this phase's own events.
+- The badge on «الجدول» is hall swaps; the chair's count is the menu's «تغييرات الجدول» badge, shown as «تغييرات: N». Head and registrar «افتح على الآيفون» open the schedules list (`page.schedules`); the exact signing screen was not confirmed, so the label stays neutral.
+- Handoff: the iPhone declares the activity type in its `NSUserActivityTypes` (receiving side). The watch only advertises the activity, which needs no plist entry.

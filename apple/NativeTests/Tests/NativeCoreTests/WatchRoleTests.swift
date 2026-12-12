@@ -48,14 +48,14 @@ final class WatchRoleTests: XCTestCase {
 
     func testEveryStaffRoleGetsItsRooms() throws {
         for id in ["dean", "viceDean", "registrarDean", "registrarHead", "collegeRegistrar", "registrarStaff", "departmentHead",
-                   "committeeChair", "advisor", "standard", "admin"] {
+                   "committeeChair"] {
             let s = try crossed(build(role: id))
             XCTAssertEqual(s.lectureItems.map(\.place), ["قاعة 204", "قاعة 204"], id)
         }
     }
 
     func testNoHallForAProfessorTypeRoleOrAnyRoleNotOnTheList() throws {
-        let unlisted: [String?] = ["instructor", "professor", "teacher", "faculty", "visitingInstructor", "student", "guest",
+        let unlisted: [String?] = ["instructor", "professor", "teacher", "faculty", "visitingInstructor", "student", "guest", "advisor", "standard", "admin",
                                    "", "unknown", "Instructor", "COMMITTEECHAIR", " committeeChair", nil]
         for id in unlisted {
             let built = build(role: id, lectures: [lecture(1, 10, place: "قاعة 204 · مبنى 3"), lecture(2, 13, place: "قاعة 117")])
@@ -76,6 +76,51 @@ final class WatchRoleTests: XCTestCase {
         XCTAssertFalse(WatchRoles.mayShowRoom(roleID: nil))
         XCTAssertFalse(WatchRoles.mayShowRoom(roleID: "instructor"))
         XCTAssertTrue(WatchRoles.mayShowRoom(roleID: "committeeChair"))
+        XCTAssertEqual(WatchRoles.roomRoleIDs.count, 8)
+        for id in ["advisor", "standard", "admin"] { XCTAssertFalse(WatchRoles.mayShowRoom(roleID: id), id) }
+    }
+
+    func testAdvisorStandardAndAdminSeeLecturesWithoutAHall() throws {
+        for id in ["advisor", "standard", "admin"] {
+            let s = try crossed(build(role: id))
+            XCTAssertEqual(s.lectureItems.count, 2, id)
+            XCTAssertTrue(s.lectureItems.allSatisfy { $0.place.isEmpty }, id)
+        }
+    }
+
+    // MARK: Scenarios
+
+    func testFirstRunWithoutASnapshotAsksNothingAndTapsNothing() {
+        XCTAssertTrue(WatchEvents.due(nil, now: at(9), callMinutes: 10).isEmpty)
+        XCTAssertEqual(WatchPage.selection(nil, hasRole: false), .today)
+        XCTAssertNil(WatchCalls.nextWake(nil, now: at(9), minutes: 10))
+    }
+
+    func testRoleSwitchDropsTheOldRolesPageAndEvents() throws {
+        let chair = try crossed(build(role: "committeeChair", rows: [row("returned", round: 2)]))
+        XCTAssertEqual(WatchEvents.due(chair, now: at(9, 2), callMinutes: 10).map(\.id), ["ret:2"])
+        let dean = try crossed(build(role: "dean", rows: [row("returned", round: 2)]))
+        XCTAssertEqual(dean.extras.role, .dean)
+        XCTAssertNil(dean.extras.track)
+        XCTAssertTrue(WatchEvents.due(dean, now: at(9, 2), callMinutes: 10).isEmpty)
+        // The page the person was on is gone: back to today. A role without a page of its own has none to fall back from.
+        XCTAssertEqual(WatchPage.selection(.role, hasRole: false), .today)
+        XCTAssertEqual(WatchPage.selection(.role, hasRole: true), .role)
+        XCTAssertEqual(WatchPage.selection(.tomorrow, hasRole: false), .tomorrow)
+        let advisor = try crossed(build(role: "advisor", rows: [row("returned", round: 2)]))
+        XCTAssertNil(advisor.extras.roleRead)
+    }
+
+    func testTwoEventsAtOnceAreBothDueAndEachPlaysOnce() throws {
+        let moved = lecture(2, 13)
+        let s = try crossed(build(role: "committeeChair", rows: [row("returned", round: 2)],
+                                  lectures: [lecture(1, 10), moved], now: at(9, 45), changed: [moved.id]))
+        let due = WatchEvents.due(s, now: at(9, 50), callMinutes: 10)
+        XCTAssertEqual(Set(due.map(\.kind)), [.call, .reminder])
+        XCTAssertTrue(due.contains { $0.id == "ret:2" })
+        var m = WatchEventMemory()
+        XCTAssertEqual(m.take(due, at: at(9, 50)).count, due.count)
+        XCTAssertTrue(m.take(WatchEvents.due(s, now: at(9, 51), callMinutes: 10), at: at(9, 51)).isEmpty, "none plays twice")
     }
 
     func testTheFactsCarryNoHallEither() throws {
@@ -234,7 +279,7 @@ final class WatchRoleTests: XCTestCase {
     // MARK: How the facts cross
 
     func testTheFactsNeverBecomeALectureOfTheDay() throws {
-        let plain = try crossed(build(role: "standard", rows: []))
+        let plain = try crossed(build(role: "committeeChair", rows: []))
         let rich = try crossed(build(role: "committeeChair", rows: [row("committee")], badge: 1, swaps: 1,
                                      tomorrow: WatchTomorrow(kind: .first, first: at(8, day: 9))))
         let now = at(9)

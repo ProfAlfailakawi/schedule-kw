@@ -9,8 +9,6 @@ import SwiftUI
 // Calm on purpose: the brand's deep green field, gold for what is happening now, jade for what comes next, nothing that
 // moves on its own except the countdown. Always On shows clock times instead of seconds.
 
-enum WatchPage: Hashable { case role, today, tomorrow }
-
 struct TodayView: View {
     @ObservedObject private var receiver = WatchReceiver.shared
     @ObservedObject private var runtime = WatchRuntime.shared
@@ -24,7 +22,7 @@ struct TodayView: View {
             TimelineView(.everyMinute) { context in
                 let extras = receiver.snapshot?.extras ?? .empty
                 let hasRole = Self.hasRolePage(receiver.snapshot, extras)
-                TabView(selection: Binding(get: { chosen ?? (hasRole ? .role : .today) }, set: { chosen = $0 })) {
+                TabView(selection: Binding(get: { WatchPage.selection(chosen, hasRole: hasRole) }, set: { chosen = $0 })) {
                     if hasRole {
                         RolePage(snapshot: receiver.snapshot, extras: extras, now: context.date, text: text)
                             .navigationTitle(Self.title(extras.role, text))

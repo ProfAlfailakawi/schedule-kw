@@ -40,7 +40,7 @@ struct RolePage: View {
         } else {
             switch extras.role {
             case .chair: ChairPage(snapshot: snapshot, extras: extras, now: now, text: text)
-            case .head: HeadPage(extras: extras, text: text)
+            case .head: HeadPage(extras: extras, now: now, text: text)
             case .registrar: RegistrarPage(extras: extras, text: text)
             case .dean: DeanPage(extras: extras, text: text)
             default: EmptyView()
@@ -92,13 +92,14 @@ private struct ChairPage: View {
 
 private struct HeadPage: View {
     let extras: WatchExtras
+    let now: Date
     let text: WatchText
 
     var body: some View {
         let waiting = extras.waiting ?? 0
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                WatchCountBadge(count: waiting, oldestAge: extras.signSince.map { Date().timeIntervalSince($0) })
+                WatchCountBadge(count: waiting, oldestAge: extras.signSince.map { now.timeIntervalSince($0) })
                 Text(waiting > 0 ? text.waitingForYou(waiting) : text.nothingWaits)
                     .font(.footnote.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
@@ -106,7 +107,7 @@ private struct HeadPage: View {
             if let n = extras.toSign, n > 0 { Label(text.toSignLine(n), systemImage: "signature").font(.footnote) }
             if let n = extras.additions, n > 0 { Label(text.additionsLine(n), systemImage: "plus.square.on.square").font(.footnote) }
             if waiting > 0 {
-                WatchOpenOnPhone(route: "changes", activityType: WatchRoutes.activityType(bundleID: WatchStyle.phoneBundleID),
+                WatchOpenOnPhone(route: "schedules", activityType: WatchRoutes.activityType(bundleID: WatchStyle.phoneBundleID),
                                  words: text.kit)
             }
         }
@@ -129,7 +130,7 @@ private struct RegistrarPage: View {
             if let n = extras.late, n > 0 { Label(text.lateLine(n), systemImage: "exclamationmark.circle").font(.footnote) }
             if let n = extras.extensions, n > 0 { Label(text.extensionsLine(n), systemImage: "calendar.badge.clock").font(.footnote) }
             if let n = extras.toReview, n > 0 { Label(text.reviewLine(n), systemImage: "tray.full").font(.footnote) }
-            WatchOpenOnPhone(route: "changes", activityType: WatchRoutes.activityType(bundleID: WatchStyle.phoneBundleID),
+            WatchOpenOnPhone(route: "schedules", activityType: WatchRoutes.activityType(bundleID: WatchStyle.phoneBundleID),
                              words: text.kit)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
