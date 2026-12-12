@@ -37,7 +37,7 @@ Deferred. A lecture notification needs the page's session to read today's rows; 
 The small family puts the card on the Smart Stack with no Watch code. The existing Watch app and complications are unchanged.
 
 ## Tests
-- `npm run test:live-lecture-logic`, `npm run test:live-lecture-service` (writes `apple/NativeTests/Fixtures/live-lecture-contract.json`).
+- `npm run test:live-lecture-logic` (compares the committed `apple/NativeTests/Fixtures/live-lecture-contract.json` with what the server builds now and fails on a difference; `UPDATE_LIVE_CONTRACT=1` rewrites it on purpose), `npm run test:live-lecture-service`, `npm run test:live-lecture-widget` (source checks of the card's views: Latin digits in every timer, every region present).
 - `swift test` in `apple/NativeTests` (`LiveLectureContractTests` decodes that JSON as ActivityKit does) and in `apple/LiveActivityKit`; `node apple/LiveActivityKit/verify.mjs`.
 
 ## Release note

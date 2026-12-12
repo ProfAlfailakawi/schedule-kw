@@ -6,7 +6,8 @@
  *   ٤) قاموسُ aps: التواريخ منذ 2001، stale-date لا يكون ماضياً، البدءُ يحمل النوعَ والسمات، والنهايةُ تحمل dismissal-date.
  *   ٥) planDevice: تحديثٌ ولا تنبيهَ لما لم يتغيّر، تنبيهُ تغيّر القاعة مرةً، الإلغاءُ بقراءتين، بطاقةٌ لا يعرفها الخادم تُترك.
  *   ٦) nextBoundary، ومفتاحُ الجهاز يموت بعدم الاستعمال.
- *   ٧) يكتب عقدَ JSON لاختبار Swift (apple/NativeTests/Fixtures/live-lecture-contract.json).
+ *   ٧) يقارن عقدَ JSON الذي يفكّه اختبارُ Swift (apple/NativeTests/Fixtures/live-lecture-contract.json) بما يولّده الخادمُ الآن، فيفشل إن اختلفا.
+ *      لا يكتبه إلا عند طلبٍ صريح: UPDATE_LIVE_CONTRACT=1 npm run test:live-lecture-logic (ثم يُراجَع الفرقُ ويُحفظ مع الطلب).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -115,7 +116,6 @@ check(pausedToday({ pausedDay: "2026-12-06" }, SUNDAY) && !pausedToday({ pausedD
 
 // عقدٌ لاختبار Swift
 const dir = path.join(process.cwd(), "apple/NativeTests/Fixtures");
-fs.mkdirSync(dir, { recursive: true });
 const contract = {
   note: "يولّده tests/live-lecture-logic-audit.ts؛ يفكّه NativeTests/LiveLectureContractTests.swift بـ JSONDecoder الافتراضي كما يفكّ ActivityKit الدفعات.",
   start: JSON.parse(JSON.stringify(start)),
@@ -125,7 +125,18 @@ const contract = {
   english: JSON.parse(JSON.stringify(liveAps("update", liveStateOf(lectures[1], lectures, true), lectures[1].end, { now: at(10, 40), running: false }))),
   expect: { courseCode: "CS101", room: "B12 · قاعة ٣", after: 1, startUnix: Math.floor(at(9) / 1000), endUnix: Math.floor(at(10, 30) / 1000), key: lectures[0].key },
 };
-fs.writeFileSync(path.join(dir, "live-lecture-contract.json"), JSON.stringify(contract, null, 1) + "\n");
+const contractFile = path.join(dir, "live-lecture-contract.json");
+const contractText = JSON.stringify(contract, null, 1) + "\n";
+if (process.env.UPDATE_LIVE_CONTRACT === "1") {
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(contractFile, contractText);
+  console.log("• UPDATE_LIVE_CONTRACT=1: العقدُ أُعيد كتابتُه، راجع الفرق قبل الحفظ");
+} else {
+  // المقارنةُ لا الكتابة: لو أعاد الاختبارُ توليدَ ملفه لقرأ اختبارُ Swift ما كتبه الخادمُ للتوّ ولم يكشف انحرافاً أبداً.
+  const committed = fs.existsSync(contractFile) ? fs.readFileSync(contractFile, "utf8") : "";
+  check(committed === contractText, "عقدُ JSON المحفوظ يطابق ما يولّده الخادمُ الآن (وإلا: UPDATE_LIVE_CONTRACT=1 ثم راجع الفرق)");
+}
+
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
