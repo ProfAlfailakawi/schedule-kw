@@ -42,6 +42,15 @@ enum WatchStyle {
 enum WatchKinds {
     static let next = "ScheduleWatchNext"
     static let day = "ScheduleWatchDay"
+    /// The role's own face: the one number that waits for the person at work.
+    static let role = "ScheduleWatchRole"
+}
+
+extension WatchStyle {
+    /// The iPhone app's bundle id (the handoff's activity type is named after it).
+    static var phoneBundleID: String {
+        (Bundle.main.object(forInfoDictionaryKey: "WKCompanionAppBundleIdentifier") as? String) ?? "com.dralfailakawi.schedule"
+    }
 }
 
 extension WatchStyle {

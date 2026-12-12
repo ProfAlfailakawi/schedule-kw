@@ -124,6 +124,16 @@
 		A7C40B00000000000000091D /* WatchKitPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000908 /* WatchKitPatterns.swift */; };
 		A7C40B00000000000000091E /* WatchKitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000909 /* WatchKitTheme.swift */; };
 		A7C40B000000000000000990 /* WatchKitHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000905 /* WatchKitHaptics.swift */; };
+		A7C40B000000000000000B10 /* WatchRole.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000B01 /* WatchRole.swift */; };
+		A7C40B000000000000000B11 /* WatchRole.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000B01 /* WatchRole.swift */; };
+		A7C40B000000000000000B12 /* WatchRole.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000B01 /* WatchRole.swift */; };
+		A7C40B000000000000000B13 /* WatchRoleText.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000B02 /* WatchRoleText.swift */; };
+		A7C40B000000000000000B14 /* WatchRoleText.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000B02 /* WatchRoleText.swift */; };
+		A7C40B000000000000000B15 /* WatchEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000B03 /* WatchEvents.swift */; };
+		A7C40B000000000000000B16 /* RolePages.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000B04 /* RolePages.swift */; };
+		A7C40B000000000000000B17 /* WatchRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000B05 /* WatchRuntime.swift */; };
+		A7C40B000000000000000B18 /* OpenNextLectureIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000B06 /* OpenNextLectureIntent.swift */; };
+		A7C40B000000000000000B33 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000B32 /* Localizable.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -288,6 +298,14 @@
 		A7C40B000000000000000909 /* WatchKitTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitTheme.swift; sourceTree = "<group>"; };
 		A7C40B00000000000000090A /* WatchKitStateCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitStateCard.swift; sourceTree = "<group>"; };
 		A7C40B00000000000000090B /* WatchKitPatternViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitPatternViews.swift; sourceTree = "<group>"; };
+		A7C40B000000000000000B01 /* WatchRole.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRole.swift; sourceTree = "<group>"; };
+		A7C40B000000000000000B02 /* WatchRoleText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRoleText.swift; sourceTree = "<group>"; };
+		A7C40B000000000000000B03 /* WatchEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchEvents.swift; sourceTree = "<group>"; };
+		A7C40B000000000000000B04 /* RolePages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RolePages.swift; sourceTree = "<group>"; };
+		A7C40B000000000000000B05 /* WatchRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRuntime.swift; sourceTree = "<group>"; };
+		A7C40B000000000000000B06 /* OpenNextLectureIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenNextLectureIntent.swift; sourceTree = "<group>"; };
+		A7C40B000000000000000B30 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A7C40B000000000000000B31 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -519,6 +537,9 @@
 			isa = PBXGroup;
 			children = (
 				A7C40B000000000000000102 /* WatchText.swift */,
+				A7C40B000000000000000B01 /* WatchRole.swift */,
+				A7C40B000000000000000B02 /* WatchRoleText.swift */,
+				A7C40B000000000000000B03 /* WatchEvents.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -537,8 +558,12 @@
 			children = (
 				A7C40B000000000000000105 /* ScheduleWatchApp.swift */,
 				A7C40B000000000000000107 /* TodayView.swift */,
+				A7C40B000000000000000B04 /* RolePages.swift */,
+				A7C40B000000000000000B05 /* WatchRuntime.swift */,
+				A7C40B000000000000000B06 /* OpenNextLectureIntent.swift */,
 				A7C40B000000000000000108 /* Assets.xcassets */,
 				A7C40B000000000000000120 /* InfoPlist.strings */,
+				A7C40B000000000000000B32 /* Localizable.strings */,
 				A7C40B000000000000000109 /* Info.plist */,
 				A7C40B00000000000000010A /* ScheduleWatch.entitlements */,
 			);
@@ -742,6 +767,7 @@
 			files = (
 				A7C40B00000000000000020A /* Assets.xcassets in Resources */,
 				A7C40B00000000000000020B /* InfoPlist.strings in Resources */,
+				A7C40B000000000000000B33 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -798,6 +824,7 @@
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				E9115C7EB452D13CC7B760A5 /* NativeCompanion.swift in Sources */,
 				A7C40B000000000000000202 /* WatchLink.swift in Sources */,
+				A7C40B000000000000000B10 /* WatchRole.swift in Sources */,
 				A7C40B00000000000000090C /* WatchKitSnapshot.swift in Sources */,
 				A7C40B00000000000000090D /* WatchKitLink.swift in Sources */,
 				5164771C2D917037DA653D2D /* ScheduleShared.swift in Sources */,
@@ -862,6 +889,12 @@
 				A7C40B000000000000000214 /* WatchSample.swift in Sources */,
 				A7C40B000000000000000207 /* ScheduleWatchApp.swift in Sources */,
 				A7C40B000000000000000209 /* TodayView.swift in Sources */,
+				A7C40B000000000000000B11 /* WatchRole.swift in Sources */,
+				A7C40B000000000000000B13 /* WatchRoleText.swift in Sources */,
+				A7C40B000000000000000B15 /* WatchEvents.swift in Sources */,
+				A7C40B000000000000000B16 /* RolePages.swift in Sources */,
+				A7C40B000000000000000B17 /* WatchRuntime.swift in Sources */,
+				A7C40B000000000000000B18 /* OpenNextLectureIntent.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -879,6 +912,8 @@
 				A7C40B00000000000000020D /* WatchText.swift in Sources */,
 				A7C40B00000000000000020F /* WatchStyle.swift in Sources */,
 				A7C40B000000000000000215 /* WatchSample.swift in Sources */,
+				A7C40B000000000000000B12 /* WatchRole.swift in Sources */,
+				A7C40B000000000000000B14 /* WatchRoleText.swift in Sources */,
 				A7C40B000000000000000210 /* ScheduleWatchWidgets.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -938,6 +973,15 @@
 				A7C40B00000000000000010C /* en */,
 			);
 			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		A7C40B000000000000000B32 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A7C40B000000000000000B30 /* ar */,
+				A7C40B000000000000000B31 /* en */,
+			);
+			name = Localizable.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

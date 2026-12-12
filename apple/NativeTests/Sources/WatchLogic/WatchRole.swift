@@ -1,0 +1,1 @@
+../../../watch/Shared/WatchRole.swift

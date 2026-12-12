@@ -26,6 +26,11 @@ struct ScheduleWatchApp: App {
         // The system wakes the app in the background when the iPhone sends something (a complication transfer).
         .backgroundTask(.watchConnectivity) {
             await WatchReceiver.shared.drain()
+            await WatchRuntime.shared.woke()
+        }
+        // The call before a lecture: the system wakes the app at (about) the moment it asked for.
+        .backgroundTask(.appRefresh(WatchRuntime.wakeID)) {
+            await WatchRuntime.shared.woke()
         }
     }
 }
