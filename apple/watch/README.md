@@ -3,17 +3,19 @@
 A watchOS companion for the iPhone app: today's lectures as the iPhone app last read them, the running or
 next one first with a live countdown, the day as a timeline, the «تغييرات الجدول» mark, and complications
 plus a Smart Stack card. It has no sign-in and makes no network calls: the iPhone hands it the day.
-This folder is written to be copied to the other apps; the steps are at the end.
+The reusable parts live in the shared kit `apple/WatchKit/` (see its README and WRIST.md): this folder holds only what is
+SCHEDULE's own. The kit is copied byte for byte into the other apps; the steps to adopt it are in its README.
 
 ## Files
 
 | Folder | Built into | What it holds |
 | --- | --- | --- |
-| `Shared/` | iPhone app, watch app, watch widgets, `NativeTests` | `WatchSnapshot.swift`: the snapshot, every rule about it (the next item, the countdown, the states, the timeline dates, relevance, the change ledger). `WatchText.swift`: the words, Arabic first, with English. Pure Foundation, unit tested. |
-| `Common/` | watch app, watch widgets | `WatchVault.swift` (the shared keychain item), `WatchStyle.swift` (brand colours, symbols, widget kinds, language helpers). |
-| `App/` | watch app (`ScheduleWatch`) | The SwiftUI app, `WatchReceiver.swift` (WatchConnectivity), `TodayView.swift`, the icon, `Info.plist`, entitlements, `ar`/`en` `InfoPlist.strings`. |
+| `../WatchKit/` | iPhone app (sender), watch app, watch widgets | The shared kit: `WatchKitSnapshot.swift` (the snapshot, every rule about it: the next item, the countdown, the states, the timeline dates, relevance, the change ledger, the 60-item cap), `WatchKitWords.swift` (the seven standard states), `WatchKitStore.swift` (`WatchVault`, newest wins), `WatchKitLink.swift` (sender and receiver), `WatchKitHaptics*.swift`, `WatchKitFreshness.swift`, the patterns and their views. Pure Foundation where it can be, unit tested. |
+| `Shared/` | watch app, watch widgets, `NativeTests` | `WatchText.swift`: SCHEDULE's own words (its nouns, «محاضرات», `SCHEDULE`), built on `WatchKitWords`. |
+| `Common/` | watch app, watch widgets | `WatchStyle.swift` (brand colours, symbols, widget kinds, `WatchStyle.theme` for the kit's views), `WatchSample.swift` (the gallery's sample day). |
+| `App/` | watch app (`ScheduleWatch`) | The SwiftUI app (`ScheduleWatchApp.swift`, `TodayView.swift`), the icon, `Info.plist`, entitlements, `ar`/`en` `InfoPlist.strings`. The receiver is the kit's `WatchReceiver`. |
 | `Widgets/` | watch widget extension (`ScheduleWatchWidgets`) | Complications (circular, corner, inline, rectangular) and the «يومي» Smart Stack card. |
-| `../ios/App/App/WatchLink.swift` | iPhone app | Builds the snapshot from the stored reading and sends it. |
+| `../ios/App/App/WatchLink.swift` | iPhone app | Builds the snapshot from the stored reading and hands it to the kit's `WatchKitPhoneLink`, which sends it. |
 
 Hooks in the iPhone app (one line each): `AppDelegate` activates `WatchLink` at launch; `Companion.store`
 calls `briefingStored`; `Companion.forget` (sign-out or another account) calls `signedOut`;
@@ -90,25 +92,19 @@ to a circle.
 
 ## Copying the pattern to another app
 
-1. Copy `apple/watch/` and the test file `NativeTests/Tests/NativeCoreTests/WatchSnapshotTests.swift`
-   (plus the `WatchLogic` target and its `Sources/WatchLogic -> ../../watch/Shared` link) if the app has
-   `NativeTests`.
-2. Replace the per-app inputs:
-   * bundle IDs `<iOS bundle id>.watchkitapp` and `.watchkitapp.widgets`, `WKCompanionAppBundleIdentifier`,
-     and the keychain group `$(AppIdentifierPrefix)<iOS bundle id>.watch` (Info.plist `WatchKeychainGroup`
-     and both entitlements files);
-   * `WatchStyle`: the app's own brand tokens (the values its iPhone widgets use) and symbols;
-   * `WatchText`: its nouns and name (here "lectures", «محاضرات», `SCHEDULE`) and its time zone in the sample;
-   * the icon: its own `AppIcon-1024.png`, copied.
-3. Write the app's `WatchLink.swift`: map the reading its iPhone widgets already store onto `WatchItem`
-   (anything with a title, a code, a place, a start and an end) and call it from the same three places:
-   where the reading is stored, where the app forgets the account, and (if it has one) where a pending
-   count is read.
-4. Add the two targets to the Xcode project as listed above (or copy them from this project's
-   `project.pbxproj`, entries prefixed `A7C40B`, with fresh identifiers), the iPhone app's
-   «Embed Watch Content» phase and its dependency on the watch app.
-5. Check: `swift test` in `NativeTests`; build `ScheduleWatch` for `generic/platform=watchOS Simulator`;
-   archive the iPhone `App` scheme and look for `Products/Applications/App.app/Watch/ScheduleWatch.app`.
+Adopt the shared kit first (`../WatchKit/README.md`), then add what is the app's own:
+
+1. Bundle IDs `<iOS bundle id>.watchkitapp` and `.watchkitapp.widgets`, `WKCompanionAppBundleIdentifier`, and the keychain
+   group `$(AppIdentifierPrefix)<iOS bundle id>.watch` (Info.plist `WatchKeychainGroup` and both entitlements files).
+2. `WatchStyle`: the app's own brand tokens (the values its iPhone widgets use) and symbols; `WatchText`: its nouns and name
+   on top of `WatchKitWords`; the icon: its own `AppIcon-1024.png`, copied.
+3. The app's `WatchLink.swift`: map the reading its iPhone widgets already store onto `WatchItem` (anything with a title, a code,
+   a place, a start and an end) and set `WatchKitPhoneLink.shared.source`; call it from where the reading is stored, where the app
+   forgets the account, and (if it has one) where a pending count is read.
+4. Add the two targets to the Xcode project as listed above (or copy them from this project's `project.pbxproj`, entries prefixed
+   `A7C40B`, with fresh identifiers), the iPhone app's «Embed Watch Content» phase and its dependency on the watch app.
+5. Check: `swift test` in `NativeTests` and in `WatchKit`; build `ScheduleWatch` for `generic/platform=watchOS Simulator`;
+   archive the iPhone `App` scheme (with `-destination 'generic/platform=iOS'`) and look for `Products/Applications/App.app/Watch/ScheduleWatch.app`.
 
 Apps that are only a web view (no native reading stored on the iPhone) have nothing for `WatchLink` to send
 yet: they first need the iPhone app to keep a small reading of the page (the way this app's `Companion`

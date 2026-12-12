@@ -89,27 +89,41 @@
 		0DB4ED3BCBB48C42ECAC2446 /* ShellContinuity.swift in Sources */ = {isa = PBXBuildFile; fileRef = E07217ADEE763D2937961006 /* ShellContinuity.swift */; };
 		3F9707C327D7A8A12A59F665 /* ShellNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D2D5942D552F31CDA78B35C /* ShellNotifications.swift */; };
 		5A1A0E0A5C0000000000A001 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 5A1A0E0A5C0000000000A003 /* AppShortcuts.strings */; };
-		A7C40B000000000000000201 /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000101 /* WatchSnapshot.swift */; };
 		A7C40B000000000000000202 /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000110 /* WatchLink.swift */; };
-		A7C40B000000000000000203 /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000101 /* WatchSnapshot.swift */; };
 		A7C40B000000000000000204 /* WatchText.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000102 /* WatchText.swift */; };
-		A7C40B000000000000000205 /* WatchVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000103 /* WatchVault.swift */; };
 		A7C40B000000000000000206 /* WatchStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000104 /* WatchStyle.swift */; };
 		A7C40B000000000000000214 /* WatchSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000114 /* WatchSample.swift */; };
 		A7C40B000000000000000207 /* ScheduleWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000105 /* ScheduleWatchApp.swift */; };
-		A7C40B000000000000000208 /* WatchReceiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000106 /* WatchReceiver.swift */; };
 		A7C40B000000000000000209 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000107 /* TodayView.swift */; };
 		A7C40B00000000000000020A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000108 /* Assets.xcassets */; };
 		A7C40B00000000000000020B /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000120 /* InfoPlist.strings */; };
-		A7C40B00000000000000020C /* WatchSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000101 /* WatchSnapshot.swift */; };
 		A7C40B00000000000000020D /* WatchText.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000102 /* WatchText.swift */; };
-		A7C40B00000000000000020E /* WatchVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000103 /* WatchVault.swift */; };
 		A7C40B00000000000000020F /* WatchStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000104 /* WatchStyle.swift */; };
 		A7C40B000000000000000215 /* WatchSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000114 /* WatchSample.swift */; };
 		A7C40B000000000000000210 /* ScheduleWatchWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B00000000000000010D /* ScheduleWatchWidgets.swift */; };
 		A7C40B000000000000000211 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000120 /* InfoPlist.strings */; };
 		A7C40B000000000000000212 /* ScheduleWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000111 /* ScheduleWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A7C40B000000000000000213 /* ScheduleWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000112 /* ScheduleWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A7C40B00000000000000090C /* WatchKitSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000901 /* WatchKitSnapshot.swift */; };
+		A7C40B00000000000000090D /* WatchKitLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000907 /* WatchKitLink.swift */; };
+		A7C40B00000000000000090E /* WatchKitSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000901 /* WatchKitSnapshot.swift */; };
+		A7C40B00000000000000090F /* WatchKitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000902 /* WatchKitStore.swift */; };
+		A7C40B000000000000000910 /* WatchKitWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000903 /* WatchKitWords.swift */; };
+		A7C40B000000000000000911 /* WatchKitFreshness.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000904 /* WatchKitFreshness.swift */; };
+		A7C40B000000000000000912 /* WatchKitHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000905 /* WatchKitHaptics.swift */; };
+		A7C40B000000000000000913 /* WatchKitHapticPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000906 /* WatchKitHapticPlayer.swift */; };
+		A7C40B000000000000000914 /* WatchKitLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000907 /* WatchKitLink.swift */; };
+		A7C40B000000000000000915 /* WatchKitPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000908 /* WatchKitPatterns.swift */; };
+		A7C40B000000000000000916 /* WatchKitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000909 /* WatchKitTheme.swift */; };
+		A7C40B000000000000000917 /* WatchKitStateCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B00000000000000090A /* WatchKitStateCard.swift */; };
+		A7C40B000000000000000918 /* WatchKitPatternViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B00000000000000090B /* WatchKitPatternViews.swift */; };
+		A7C40B000000000000000919 /* WatchKitSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000901 /* WatchKitSnapshot.swift */; };
+		A7C40B00000000000000091A /* WatchKitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000902 /* WatchKitStore.swift */; };
+		A7C40B00000000000000091B /* WatchKitWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000903 /* WatchKitWords.swift */; };
+		A7C40B00000000000000091C /* WatchKitFreshness.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000904 /* WatchKitFreshness.swift */; };
+		A7C40B00000000000000091D /* WatchKitPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000908 /* WatchKitPatterns.swift */; };
+		A7C40B00000000000000091E /* WatchKitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000909 /* WatchKitTheme.swift */; };
+		A7C40B000000000000000990 /* WatchKitHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C40B000000000000000905 /* WatchKitHaptics.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -246,13 +260,10 @@
 		E07217ADEE763D2937961006 /* ShellContinuity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellContinuity.swift; sourceTree = "<group>"; };
 		8D2D5942D552F31CDA78B35C /* ShellNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellNotifications.swift; sourceTree = "<group>"; };
 		5A1A0E0A5C0000000000A002 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
-		A7C40B000000000000000101 /* WatchSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSnapshot.swift; sourceTree = "<group>"; };
 		A7C40B000000000000000102 /* WatchText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchText.swift; sourceTree = "<group>"; };
-		A7C40B000000000000000103 /* WatchVault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchVault.swift; sourceTree = "<group>"; };
 		A7C40B000000000000000104 /* WatchStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchStyle.swift; sourceTree = "<group>"; };
 		A7C40B000000000000000114 /* WatchSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSample.swift; sourceTree = "<group>"; };
 		A7C40B000000000000000105 /* ScheduleWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleWatchApp.swift; sourceTree = "<group>"; };
-		A7C40B000000000000000106 /* WatchReceiver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchReceiver.swift; sourceTree = "<group>"; };
 		A7C40B000000000000000107 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		A7C40B000000000000000108 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A7C40B000000000000000109 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -266,6 +277,17 @@
 		A7C40B000000000000000111 /* ScheduleWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ScheduleWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A7C40B000000000000000112 /* ScheduleWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ScheduleWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A7C40B000000000000000113 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		A7C40B000000000000000901 /* WatchKitSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitSnapshot.swift; sourceTree = "<group>"; };
+		A7C40B000000000000000902 /* WatchKitStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitStore.swift; sourceTree = "<group>"; };
+		A7C40B000000000000000903 /* WatchKitWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitWords.swift; sourceTree = "<group>"; };
+		A7C40B000000000000000904 /* WatchKitFreshness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitFreshness.swift; sourceTree = "<group>"; };
+		A7C40B000000000000000905 /* WatchKitHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitHaptics.swift; sourceTree = "<group>"; };
+		A7C40B000000000000000906 /* WatchKitHapticPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitHapticPlayer.swift; sourceTree = "<group>"; };
+		A7C40B000000000000000907 /* WatchKitLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitLink.swift; sourceTree = "<group>"; };
+		A7C40B000000000000000908 /* WatchKitPatterns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitPatterns.swift; sourceTree = "<group>"; };
+		A7C40B000000000000000909 /* WatchKitTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitTheme.swift; sourceTree = "<group>"; };
+		A7C40B00000000000000090A /* WatchKitStateCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitStateCard.swift; sourceTree = "<group>"; };
+		A7C40B00000000000000090B /* WatchKitPatternViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitPatternViews.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -366,6 +388,7 @@
 				BE82397E5CB7DA3513499606 /* Shared */,
 				17BA4827B82831608EFDDBB7 /* ScheduleWidgets */,
 				A7C40B000000000000000130 /* Watch */,
+				A7C40B000000000000000921 /* WatchKit */,
 				BA635379E6054865BE8B1373 /* Frameworks */,
 				9D1DBEF59CE5ADE463E35D73 /* LiveActivityKit */,
 				A9D10C0DE00000000000001C /* Moments */,
@@ -495,7 +518,6 @@
 		A7C40B000000000000000131 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
-				A7C40B000000000000000101 /* WatchSnapshot.swift */,
 				A7C40B000000000000000102 /* WatchText.swift */,
 			);
 			path = Shared;
@@ -504,7 +526,6 @@
 		A7C40B000000000000000132 /* Common */ = {
 			isa = PBXGroup;
 			children = (
-				A7C40B000000000000000103 /* WatchVault.swift */,
 				A7C40B000000000000000104 /* WatchStyle.swift */,
 				A7C40B000000000000000114 /* WatchSample.swift */,
 			);
@@ -515,7 +536,6 @@
 			isa = PBXGroup;
 			children = (
 				A7C40B000000000000000105 /* ScheduleWatchApp.swift */,
-				A7C40B000000000000000106 /* WatchReceiver.swift */,
 				A7C40B000000000000000107 /* TodayView.swift */,
 				A7C40B000000000000000108 /* Assets.xcassets */,
 				A7C40B000000000000000120 /* InfoPlist.strings */,
@@ -535,6 +555,41 @@
 			);
 			name = "Watch Widgets";
 			path = Widgets;
+			sourceTree = "<group>";
+		};
+		A7C40B00000000000000091F /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				A7C40B000000000000000901 /* WatchKitSnapshot.swift */,
+				A7C40B000000000000000902 /* WatchKitStore.swift */,
+				A7C40B000000000000000903 /* WatchKitWords.swift */,
+				A7C40B000000000000000904 /* WatchKitFreshness.swift */,
+				A7C40B000000000000000905 /* WatchKitHaptics.swift */,
+				A7C40B000000000000000906 /* WatchKitHapticPlayer.swift */,
+				A7C40B000000000000000907 /* WatchKitLink.swift */,
+				A7C40B000000000000000908 /* WatchKitPatterns.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		A7C40B000000000000000920 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				A7C40B000000000000000909 /* WatchKitTheme.swift */,
+				A7C40B00000000000000090A /* WatchKitStateCard.swift */,
+				A7C40B00000000000000090B /* WatchKitPatternViews.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		A7C40B000000000000000921 /* WatchKit */ = {
+			isa = PBXGroup;
+			children = (
+				A7C40B00000000000000091F /* Core */,
+				A7C40B000000000000000920 /* Views */,
+			);
+			name = WatchKit;
+			path = ../../WatchKit/Sources;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -743,7 +798,8 @@
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				E9115C7EB452D13CC7B760A5 /* NativeCompanion.swift in Sources */,
 				A7C40B000000000000000202 /* WatchLink.swift in Sources */,
-				A7C40B000000000000000201 /* WatchSnapshot.swift in Sources */,
+				A7C40B00000000000000090C /* WatchKitSnapshot.swift in Sources */,
+				A7C40B00000000000000090D /* WatchKitLink.swift in Sources */,
 				5164771C2D917037DA653D2D /* ScheduleShared.swift in Sources */,
 				73CFF560A36EF8C3A06CDDC2 /* LiveLectureText.swift in Sources */,
 				D4445A736E8A8E135F749E66 /* LiveLecture.swift in Sources */,
@@ -790,13 +846,21 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A7C40B000000000000000203 /* WatchSnapshot.swift in Sources */,
+				A7C40B00000000000000090E /* WatchKitSnapshot.swift in Sources */,
+				A7C40B00000000000000090F /* WatchKitStore.swift in Sources */,
+				A7C40B000000000000000910 /* WatchKitWords.swift in Sources */,
+				A7C40B000000000000000911 /* WatchKitFreshness.swift in Sources */,
+				A7C40B000000000000000912 /* WatchKitHaptics.swift in Sources */,
+				A7C40B000000000000000913 /* WatchKitHapticPlayer.swift in Sources */,
+				A7C40B000000000000000914 /* WatchKitLink.swift in Sources */,
+				A7C40B000000000000000915 /* WatchKitPatterns.swift in Sources */,
+				A7C40B000000000000000916 /* WatchKitTheme.swift in Sources */,
+				A7C40B000000000000000917 /* WatchKitStateCard.swift in Sources */,
+				A7C40B000000000000000918 /* WatchKitPatternViews.swift in Sources */,
 				A7C40B000000000000000204 /* WatchText.swift in Sources */,
-				A7C40B000000000000000205 /* WatchVault.swift in Sources */,
 				A7C40B000000000000000206 /* WatchStyle.swift in Sources */,
 				A7C40B000000000000000214 /* WatchSample.swift in Sources */,
 				A7C40B000000000000000207 /* ScheduleWatchApp.swift in Sources */,
-				A7C40B000000000000000208 /* WatchReceiver.swift in Sources */,
 				A7C40B000000000000000209 /* TodayView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -805,9 +869,14 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A7C40B00000000000000020C /* WatchSnapshot.swift in Sources */,
+				A7C40B000000000000000990 /* WatchKitHaptics.swift in Sources */,
+				A7C40B000000000000000919 /* WatchKitSnapshot.swift in Sources */,
+				A7C40B00000000000000091A /* WatchKitStore.swift in Sources */,
+				A7C40B00000000000000091B /* WatchKitWords.swift in Sources */,
+				A7C40B00000000000000091C /* WatchKitFreshness.swift in Sources */,
+				A7C40B00000000000000091D /* WatchKitPatterns.swift in Sources */,
+				A7C40B00000000000000091E /* WatchKitTheme.swift in Sources */,
 				A7C40B00000000000000020D /* WatchText.swift in Sources */,
-				A7C40B00000000000000020E /* WatchVault.swift in Sources */,
 				A7C40B00000000000000020F /* WatchStyle.swift in Sources */,
 				A7C40B000000000000000215 /* WatchSample.swift in Sources */,
 				A7C40B000000000000000210 /* ScheduleWatchWidgets.swift in Sources */,

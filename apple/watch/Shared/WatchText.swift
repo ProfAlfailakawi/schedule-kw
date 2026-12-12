@@ -9,6 +9,11 @@ import Foundation
 struct WatchText {
     let arabic: Bool
 
+    /// The standard states and shared lines (apple/WatchKit): this app only supplies its name and its nouns.
+    var kit: WatchKitWords {
+        WatchKitWords(arabic: arabic, appName: appName, nothingToday: noLectures, nothingShort: noneShort, dayDone: dayDone, holiday: weekend)
+    }
+
     /// The words of the language the watch app runs in (its bundle's preferred localization; Arabic by default).
     static var current: WatchText {
         WatchText(arabic: (Bundle.main.preferredLocalizations.first ?? "ar").hasPrefix("ar"))
@@ -18,23 +23,23 @@ struct WatchText {
     var appName: String { arabic ? "القرار الأكاديمي" : "SCHEDULE" }
 
     // States
-    var today: String { arabic ? "اليوم" : "Today" }
+    var today: String { kit.today }
     var next: String { arabic ? "التالية" : "Next" }
     var running: String { arabic ? "الجارية الآن" : "Now" }
     var noLectures: String { arabic ? "لا محاضرات اليوم" : "No lectures today" }
     var weekend: String { arabic ? "عطلة نهاية الأسبوع" : "It's the weekend" }
     var dayDone: String { arabic ? "انتهت محاضرات اليوم" : "Today's lectures are over" }
-    var signIn: String { arabic ? "سجّل الدخول من تطبيق الآيفون" : "Sign in on the iPhone app" }
-    var waiting: String { arabic ? "افتح \(appName) على الآيفون" : "Open \(appName) on your iPhone" }
-    var waitingDetail: String { arabic ? "يصل جدولك إلى الساعة بعد أول فتح." : "Your schedule comes over after you open it once." }
-    var stale: String { arabic ? "لم يصل جدول اليوم بعد" : "Today's schedule hasn't arrived" }
-    var staleDetail: String { arabic ? "افتح \(appName) على الآيفون ليصل." : "Open \(appName) on your iPhone to bring it over." }
-    var partial: String { arabic ? "بقية اليوم على الآيفون" : "The rest of today is on your iPhone" }
-    var partialDetail: String { arabic ? "افتح \(appName) على الآيفون لتصل." : "Open \(appName) on your iPhone to bring it over." }
+    var signIn: String { kit.signIn }
+    var waiting: String { kit.waiting }
+    var waitingDetail: String { kit.waitingDetail }
+    var stale: String { kit.stale }
+    var staleDetail: String { kit.staleDetail }
+    var partial: String { kit.partial }
+    var partialDetail: String { kit.partialDetail }
     var changes: String { arabic ? "تغييرات الجدول" : "Schedule changes" }
     var changedMark: String { arabic ? "تغيّرت" : "Changed" }
     var noneShort: String { arabic ? "لا محاضرات" : "No lectures" }
-    var openPhoneShort: String { arabic ? "افتح الآيفون" : "Open iPhone" }
+    var openPhoneShort: String { kit.openPhoneShort }
 
     // Widget gallery
     var nextName: String { arabic ? "المحاضرة التالية" : "Next lecture" }
@@ -47,7 +52,7 @@ struct WatchText {
 
     func until(_ clock: String) -> String { arabic ? "حتى \(clock)" : "Until \(clock)" }
     func starts(_ when: String) -> String { arabic ? "تبدأ \(when)" : "Starts \(when)" }
-    func lastUpdate(_ when: String) -> String { arabic ? "آخر تحديث \(when)" : "Updated \(when)" }
+    func lastUpdate(_ when: String) -> String { kit.lastUpdate(when) }
     func after(_ n: Int) -> String { arabic ? "وبعدها \(lectures(n))" : "\(lectures(n)) after" }
 
     /// «محاضرة واحدة» · «محاضرتان» · «3 محاضرات» · «11 محاضرة».
@@ -69,48 +74,10 @@ struct WatchText {
     }
 
     /// «اليوم 10:00» · «أمس 21:40» · «غداً 08:00» · «الأحد 21:40», on the day's own calendar.
-    func when(_ date: Date, now: Date, zone: TimeZone) -> String {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = zone
-        let days = cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: date)).day ?? 0
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = zone
-        f.dateFormat = "HH:mm"
-        let clock = f.string(from: date)
-        let prefix: String
-        switch days {
-        case 0: prefix = today
-        case -1: prefix = arabic ? "أمس" : "Yesterday"
-        case 1: prefix = arabic ? "غداً" : "Tomorrow"
-        default:
-            let weekday = cal.component(.weekday, from: date) - 1
-            let ar = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
-            let en = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-            prefix = (arabic ? ar : en)[((weekday % 7) + 7) % 7]
-        }
-        return "\(prefix) \(clock)"
-    }
+    func when(_ date: Date, now: Date, zone: TimeZone) -> String { kit.when(date, now: now, zone: zone) }
 
     /// A span for VoiceOver: «25 دقيقة» · «ساعتان و10 دقائق» · "1 hour 5 minutes" (rounded up to the minute).
-    func duration(_ seconds: TimeInterval) -> String {
-        let minutes = Int((max(seconds, 0) / 60).rounded(.up))
-        let h = minutes / 60, m = minutes % 60
-        if arabic {
-            func hours(_ n: Int) -> String {
-                switch n { case 1: return "ساعة واحدة"; case 2: return "ساعتان"; case 3...10: return "\(n) ساعات"; default: return "\(n) ساعة" }
-            }
-            func mins(_ n: Int) -> String {
-                switch n { case ...0: return "أقل من دقيقة"; case 1: return "دقيقة واحدة"; case 2: return "دقيقتان"; case 3...10: return "\(n) دقائق"; default: return "\(n) دقيقة" }
-            }
-            if h == 0 { return mins(m) }
-            return m == 0 ? hours(h) : "\(hours(h)) و\(mins(m))"
-        }
-        func hours(_ n: Int) -> String { n == 1 ? "1 hour" : "\(n) hours" }
-        func mins(_ n: Int) -> String { n <= 0 ? "less than a minute" : (n == 1 ? "1 minute" : "\(n) minutes") }
-        if h == 0 { return mins(m) }
-        return m == 0 ? hours(h) : "\(hours(h)) \(mins(m))"
-    }
+    func duration(_ seconds: TimeInterval) -> String { kit.duration(seconds) }
 
     /// What VoiceOver says for the item the watch shows first.
     func focusLabel(_ f: WatchFocus, at now: Date, clock: (Date) -> String) -> String {
