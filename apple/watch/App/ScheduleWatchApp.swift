@@ -9,6 +9,13 @@ import SwiftUI
 @main
 struct ScheduleWatchApp: App {
     init() {
+        WatchKitConfig.relevanceKinds = [WatchKinds.day]
+        #if DEBUG
+        // `-WatchSample YES`: a demo day for reviewing the screens and complications on a simulator.
+        WatchKitConfig.debugSeed = {
+            UserDefaults.standard.bool(forKey: "WatchSample") ? WatchSnapshot.demo(at: Date(), text: .current) : nil
+        }
+        #endif
         WatchReceiver.shared.activate()
     }
 

@@ -118,15 +118,7 @@ private struct Glance {
     }
 
     /// The short line of a state with nothing to count down to.
-    var stateLine: String {
-        switch day {
-        case .waiting, .stale, .partial: return text.openPhoneShort
-        case .signedOut: return text.signIn
-        case .weekend, .empty: return text.noneShort
-        case .finished: return text.dayDone
-        case .focus: return ""
-        }
-    }
+    var stateLine: String { text.kit.shortLine(for: day) }
 
     /// What VoiceOver says for the whole widget: clock times, never «in N minutes» (the widget is only redrawn
     /// at its timeline entries), and for an old reading, when it was read.

@@ -44,18 +44,12 @@ enum WatchKinds {
     static let day = "ScheduleWatchDay"
 }
 
-extension WatchText {
-    /// Clock digits stay Latin in Arabic, as on the web and the iPhone app.
-    var locale: Locale { arabic ? Locale(identifier: "ar-KW@numbers=latn") : Locale.current }
-    var direction: LayoutDirection { arabic ? .rightToLeft : .leftToRight }
+extension WatchStyle {
+    /// The brand tokens the kit's views draw with: jade for what is next, gold for what is happening now.
+    static let theme = WatchKitTheme(accent: jade, highlight: gold, card: deep.opacity(0.6))
 }
 
 extension View {
     /// The watch's language for everything under it: Arabic right to left with Latin digits, or English.
-    func watchLanguage(_ text: WatchText) -> some View {
-        environment(\.layoutDirection, text.direction).environment(\.locale, text.locale)
-    }
-
-    /// A live count («1:24:10») always reads left to right, inside Arabic too.
-    func clockDirection() -> some View { environment(\.layoutDirection, .leftToRight) }
+    func watchLanguage(_ text: WatchText) -> some View { watchLanguage(arabic: text.arabic) }
 }

@@ -21,6 +21,7 @@ struct TodayView: View {
             .containerBackground(WatchStyle.field, for: .navigation)
         }
         .tint(WatchStyle.jade)
+        .watchKitTheme(WatchStyle.theme)
         .watchLanguage(text)
         .onAppear { receiver.ask() }
         .onChange(of: scenePhase) { _, phase in
@@ -58,25 +59,10 @@ private struct DayScreen: View {
 
     @ViewBuilder
     private func lead(_ day: WatchDay) -> some View {
-        switch day {
-        case .focus(let f):
+        if case .focus(let f) = day {
             if let s = snapshot { FocusCard(focus: f, snapshot: s, now: now, text: text) }
-        case .finished:
-            StateCard(symbol: WatchStyle.symbol(for: day), title: text.dayDone, detail: nil, footnote: nil)
-        case .weekend:
-            StateCard(symbol: WatchStyle.symbol(for: day), title: text.noLectures, detail: text.weekend, footnote: nil)
-        case .empty:
-            StateCard(symbol: WatchStyle.symbol(for: day), title: text.noLectures, detail: nil, footnote: nil)
-        case .signedOut:
-            StateCard(symbol: WatchStyle.symbol(for: day), title: text.signIn, detail: nil, footnote: nil)
-        case .waiting:
-            StateCard(symbol: WatchStyle.symbol(for: day), title: text.waiting, detail: text.waitingDetail, footnote: nil)
-        case .stale(let read):
-            StateCard(symbol: WatchStyle.symbol(for: day), title: text.stale, detail: text.staleDetail,
-                      footnote: text.lastUpdate(text.when(read, now: now, zone: snapshot?.timeZone ?? .current)))
-        case .partial(let read):
-            StateCard(symbol: WatchStyle.symbol(for: day), title: text.partial, detail: text.partialDetail,
-                      footnote: text.lastUpdate(text.when(read, now: now, zone: snapshot?.timeZone ?? .current)))
+        } else if let lines = text.kit.card(for: day, now: now, zone: snapshot?.timeZone ?? .current) {
+            WatchKitStateCard(symbol: WatchStyle.symbol(for: day), lines: lines)
         }
     }
 }
@@ -145,44 +131,6 @@ private struct FocusCard: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(text.focusLabel(focus, at: now, clock: snapshot.clock))
-    }
-}
-
-// MARK: - Why there is nothing to count down to
-
-private struct StateCard: View {
-    let symbol: String
-    let title: String
-    let detail: String?
-    let footnote: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: symbol)
-                .font(.title3)
-                .foregroundStyle(WatchStyle.jade)
-                .accessibilityHidden(true)
-            Text(title)
-                .font(.headline)
-                .fixedSize(horizontal: false, vertical: true)
-            if let detail {
-                Text(detail)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let footnote {
-                Text(footnote)
-                    .font(.caption2)
-                    .foregroundStyle(WatchStyle.gold)
-            }
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(WatchStyle.deep.opacity(0.6))
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

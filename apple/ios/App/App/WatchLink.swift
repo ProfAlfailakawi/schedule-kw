@@ -1,5 +1,4 @@
 import Foundation
-import WatchConnectivity
 
 // MARK: - The Apple Watch: the same reading of the day the widgets show
 //
@@ -12,7 +11,8 @@ import WatchConnectivity
 //     (the first reading of the day, a lecture that moved): it wakes the watch app in the background so
 //     the face moves without opening anything. The system allows a limited number of these a day;
 //   • an answer to the watch app's own request when it opens, built from the same stored reading.
-// The watch makes no network calls. See apple/watch/README.md.
+// The watch makes no network calls. The sending itself (the three paths, the sixty-item cap, the quarter-hour rule)
+// is the shared kit's `WatchKitPhoneLink`; this file only decides what SCHEDULE says. See apple/watch/README.md.
 
 @MainActor
 final class WatchLink: NSObject {
@@ -27,7 +27,6 @@ final class WatchLink: NSObject {
     private var ledger: WatchChangeLedger
     /// The «تغييرات الجدول» count from the menu; nil when this role has no such screen.
     private var badge: Int?
-    private var pending: DispatchWorkItem?
 
     private override init() {
         let defaults = UserDefaults.standard
@@ -35,15 +34,12 @@ final class WatchLink: NSObject {
             ?? WatchChangeLedger()
         badge = defaults.object(forKey: Self.badgeKey) as? Int
         super.init()
+        WatchKitPhoneLink.shared.source = { [unowned self] now in self.snapshot(at: now) }
     }
-
-    private var session: WCSession? { WCSession.isSupported() ? WCSession.default : nil }
 
     /// At launch, before anything else: the app may have been started in the background only to answer the watch.
     func activate() {
-        guard let s = session, s.delegate == nil else { return }
-        s.delegate = self
-        s.activate()
+        WatchKitPhoneLink.shared.activate()
     }
 
     // MARK: What the app tells it
@@ -101,55 +97,5 @@ final class WatchLink: NSObject {
     // MARK: Sending
 
     /// Several changes in a row (an account switch is a sign-out and a reading) leave as one.
-    private func schedulePush() {
-        pending?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.push() }
-        pending = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
-    }
-
-    private func push() {
-        guard let s = session, s.activationState == .activated, s.isPaired, s.isWatchAppInstalled else { return }
-        let now = Date()
-        guard let next = snapshot(at: now) else { return }   // nothing readable: the watch keeps what it has
-        let last = WatchSnapshot.from(payload: s.applicationContext)
-        // Nothing new: the same lectures, read earlier the same day. A fresher «last update» is still sent every quarter hour.
-        if let last, next.sameContent(as: last), next.readAt.timeIntervalSince(last.readAt) < 15 * 60 { return }
-        guard let payload = next.payload else { return }
-        do {
-            try s.updateApplicationContext(payload)
-        } catch {
-            NSLog("[Watch] context not sent: %@", String(describing: error))
-        }
-        if s.isComplicationEnabled, s.remainingComplicationUserInfoTransfers > 0,
-           WatchSnapshot.focusChanged(from: last, to: next, at: now) {
-            s.transferCurrentComplicationUserInfo(payload)
-        }
-    }
-}
-
-extension WatchLink: WCSessionDelegate {
-    nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        guard activationState == .activated else { return }
-        Task { @MainActor in WatchLink.shared.schedulePush() }
-    }
-
-    nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
-
-    /// Another watch was paired: start again with it.
-    nonisolated func sessionDidDeactivate(_ session: WCSession) { session.activate() }
-
-    /// The watch app was installed (or removed), or a complication was put on the face.
-    nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
-        Task { @MainActor in WatchLink.shared.schedulePush() }
-    }
-
-    /// The watch app opened and asks for the day: the answer is the stored reading, never a network call.
-    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
-                             replyHandler: @escaping ([String: Any]) -> Void) {
-        guard message[WatchSnapshot.requestKey] != nil else { replyHandler([:]); return }
-        Task { @MainActor in
-            replyHandler(WatchLink.shared.snapshot(at: Date())?.payload ?? [:])   // empty: no snapshot
-        }
-    }
+    private func schedulePush() { WatchKitPhoneLink.shared.schedulePush() }
 }

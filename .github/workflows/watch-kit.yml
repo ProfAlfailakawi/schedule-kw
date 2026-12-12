@@ -1,0 +1,33 @@
+name: Watch kit
+
+# apple/WatchKit is copied byte for byte into every app that has a watch app (source of truth: this repository).
+# This check costs nothing: no macOS runner, only the manifest. The Swift tests run locally (`swift test` in apple/WatchKit and apple/NativeTests).
+on:
+  pull_request:
+    paths:
+      - 'apple/WatchKit/**'
+      - 'apple/watch/**'
+      - 'apple/ios/App/App/WatchLink.swift'
+      - 'scripts/sync-watch-kit.mjs'
+      - '.github/workflows/watch-kit.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  manifest:
+    name: WatchKit matches its manifest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: The kit matches MANIFEST.sha256
+        run: node apple/WatchKit/verify.mjs
+      - name: The sync script sees this copy as identical to itself
+        run: node scripts/sync-watch-kit.mjs --check "$GITHUB_WORKSPACE"
+      - name: Nothing on the wrist that must not be there
+        run: |
+          ! grep -rnE 'AVSpeech|AVAudio|URLSession|WKWebView' apple/watch apple/WatchKit/Sources --include='*.swift'
+          test "$(grep -rl 'WKInterfaceDevice' apple/watch apple/WatchKit/Sources --include='*.swift')" = "apple/WatchKit/Sources/Core/WatchKitHapticPlayer.swift"
