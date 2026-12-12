@@ -34,3 +34,6 @@ schedule-backups/
 
 # تقرير بروفة جولة القبول (npm run rehearsal:acceptance)
 acceptance-report/
+
+# Native Firebase config stays in Google Drive, never in Git.
+/google/android/app/google-services.json
