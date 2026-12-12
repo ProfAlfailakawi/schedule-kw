@@ -134,11 +134,11 @@ const next = (out: any) => { if ("refuse" in out) throw new Error(out.refuse.err
   check(readOnlyRefusal("dean").readOnly === true, "Q4 رسالةُ الرفض كما هي");
 
   const sent = sectionRequestMessage("sent", { id: "1:abc", courseName: "مقدمة في التربية", count: 100, period: "مسائية" });
-  check(sent.title === "📨 طلب شعبة من الإرشاد — «مقدمة في التربية»" && sent.body === "100 طالب · مسائية" && sent.url === "/FSchedule/StudentRegistration" && sent.tag === "section-request-1:abc",
-    "Q4 تنبيهُ اللجنة: المقرر والعدد والفترة، ويفتح كشف التسجيل", sent);
+  check(sent.title === "📨 طلب شعبة جديد من الإرشاد" && sent.body === "100 طالب" && !JSON.stringify(sent).includes("التربية") && !JSON.stringify(sent).includes("مسائية") && sent.url === "/FSchedule/StudentRegistration" && sent.tag === "section-request-1:abc",
+    "Q4 تنبيهُ اللجنة: العددُ وحده بلا مقررٍ ولا فترة، ويفتح كشف التسجيل", sent);
   const approved = sectionRequestMessage("approved-advising", { id: "1:abc", courseName: "مقدمة", approved: 80, listed: 100 });
-  check(approved.title === "✅ تم الاعتماد — «مقدمة»" && approved.body === "اعتُمد 80 من 100", "Q4 تنبيهُ الإرشاد: «تم الاعتماد» ومن اعتُمد", approved);
-  check(sectionRequestMessage("approved-registration", { id: "x", courseName: "مقدمة", approved: 3 }).title === "🎓 للتسجيل: 3 طلاب في «مقدمة»", "Q4 تنبيهُ التسجيل بالعدد");
+  check(approved.title === "✅ تم اعتماد طلب الشعبة" && approved.body === "اعتُمد 80 من 100", "Q4 تنبيهُ الإرشاد: «تم الاعتماد» ومن اعتُمد", approved);
+  check(sectionRequestMessage("approved-registration", { id: "x", courseName: "مقدمة", approved: 3 }).title === "🎓 للتسجيل: 3 طلاب", "Q4 تنبيهُ التسجيل بالعدد");
 }
 
 /* ── Q6 بلا خادم: توزيعُ السعة لا يتعلّق بترتيب الضغط، وسعةُ المسؤول لا تُمسّ ── */

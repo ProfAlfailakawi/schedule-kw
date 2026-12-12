@@ -47,7 +47,7 @@ export function staffRecoveryDeps(): RecoveryDeps {
     notifyAdmins: async (event: RecoveryEvent) => {
       await Repository.saveFeatureDoc(COLLECTION, `event_${event.id}`, event);
       await pushHooks.toAccounts((account: PushAccount) => isPowerUser(account as any),
-        { title: `استُعيدت كلمة سر «${event.name}»`, body: `${event.role} · بالرقم المدني من شاشة الدخول`, url: "/", tag: `staff-recovery:${event.userId}`, at: event.at },
+        { title: "استُعيدت كلمة سر حسابٍ إداري", body: "افتح الجدول للمراجعة", url: "/", tag: `staff-recovery:${event.userId}`, at: event.at },
         `staff-recovery:${event.id}`);
     },
   };

@@ -7,7 +7,7 @@
  *
  * ولكل حسابٍ تنبيهٌ واحد في اليوم: سطرٌ لكل قسمٍ من أقسامه (حتى ثلاثة) فيه الموانع والأيام الباقية.
  * أقسامٌ بلا جدول لا تُذكر، وحسابٌ بلا شيءٍ يُذكر لا يُرسل إليه شيء. مديرُ النظام والعميدان (نطاقُ كلية)
- * لا يصلهم: موجزُهم داخل التطبيق في «ميزان الأقسام». لا أسماء ولا قاعات في النص.
+ * لا يصلهم: موجزُهم داخل التطبيق في «ميزان الأقسام». لا أسماء ولا أقسام ولا قاعات ولا أسماء تقارير في النص: أعدادٌ وكلماتٌ فقط.
  */
 import type { Express, Request, Response } from "express";
 import { timingSafeEqual } from "crypto";
@@ -22,9 +22,9 @@ import { pushTopic, type PushMessage, type PushSubscriptionRecord } from "./webP
 export interface BriefLine { place: string; blockers: number; daysLeft: number | null }
 type Deliver = (records: PushSubscriptionRecord[], message: PushMessage, options?: { urgency?: "high" | "normal" | "low"; topic?: string }) => Promise<{ sent: number; failed: number; removed: number; limited: number }>;
 
-/** ما يُقال في سطرٍ واحد لقسم: «القسم · ٢ مانع · ٥ أيام». لا شيء إن لم يكن فيه ما يُقال. */
-export function briefLineText(line: BriefLine): string {
-  const parts = [line.place];
+/** ما يُقال في سطرٍ واحد لقسم: «٢ مانع · ٥ أيام». بلا اسم القسم (شاشةُ القفل)؛ `withPlace` للتفصيل داخل التطبيق وللاختبار. */
+export function briefLineText(line: BriefLine, withPlace = false): string {
+  const parts = withPlace ? [line.place] : [];
   if (line.blockers > 0) parts.push(countOf(line.blockers, AR.blocker));
   if (line.daysLeft !== null) parts.push(line.daysLeft < 0 ? "انقضى الموعد" : line.daysLeft === 0 ? "التسليم اليوم" : countOf(line.daysLeft, AR.day));
   return parts.join(" · ");
@@ -34,7 +34,8 @@ export function briefLineText(line: BriefLine): string {
 export function briefMessage(lines: BriefLine[], at = new Date().toISOString(), watched: string[] = []): PushMessage | null {
   const worth = lines.filter(line => line.blockers > 0 || (line.daysLeft !== null && line.daysLeft <= 7));
   if (!worth.length && !watched.length) return null;
-  const body = [...worth.slice(0, 3).map(briefLineText), ...watched.slice(0, 3).map(name => `🔔 «${name}»`)].join("\n");
+  /* أعدادٌ وكلماتٌ فقط: لا اسمَ قسمٍ ولا اسمَ تقريرٍ كتبه المستخدم. */
+  const body = [...worth.slice(0, 3).map(line => briefLineText(line) || "افتح الجدول للتفاصيل"), ...(watched.length ? [`🔔 ${watched.length === 1 ? "تقريرٌ مراقَب تغيّر" : `${watched.length} تقارير مراقَبة تغيّرت`}`] : [])].join("\n");
   return { title: "☀ موجز الصباح", body, url: "/FSchedule/MainScheduleReport", tag: "morning-brief", at };
 }
 

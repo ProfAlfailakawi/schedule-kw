@@ -24,7 +24,7 @@ import {
 } from "../src/server/webPush";
 import {
   adminRepliesMessage, adminRequestsMessage, cardTestMessage, messageMentionsRoom, roomTokensOf, scrubRooms, taWindowMessage,
-  teacherDigestMessage, teacherEventFor,
+  teacherDigestDetail, teacherDigestMessage, teacherEventFor,
 } from "../src/server/pushMessages";
 import { cardManifest, CARD_TOKEN_PATTERN, PUSH_CARD_CSS, PUSH_CARD_JS, pushCardHead } from "../src/server/pushCard";
 import { ADMIN_COOLDOWN_MS, awaitingInScope, HOOK_WAIT_MS, pushHooks, registerPushRoutes } from "../src/server/pushRoutes";
@@ -198,14 +198,16 @@ const ROOMY_REQUEST = () => ({
   const rejected = teacherEventFor(request, 2)!;
   const reply = teacherEventFor(request, 2, "reply")!;
   const single = teacherDigestMessage([fixed], request.linkId);
-  check(single.title === "✅ ثُبّت طلبك" && single.body === "مبادئ المحاسبة · الأحد والثلاثاء 10:00", `✅ ثُبّت طلبك · المقرر · الأحد والثلاثاء 10:00 («${single.title} · ${single.body}»)`);
+  check(single.title === "✅ ثُبّت طلبك" && single.body === "افتح الجدول للتفاصيل", `✅ ثُبّت طلبك · نصٌّ عامّ بلا مقررٍ ولا وقت («${single.title} · ${single.body}»)`);
+  check(teacherDigestDetail([fixed], request.linkId).body === "مبادئ المحاسبة · الأحد والثلاثاء 10:00", "والنصُّ المفصَّل باقٍ لمنع التكرار وحارس القاعات ولا يُرسل");
   check(single.url === "/r/card-token-aaaaaaaaaaaaaaaa", "اللمسةُ تفتح كرتَ الأستاذ نفسه");
   const altMsg = teacherDigestMessage([alt], request.linkId);
-  check(altMsg.title === "🔁 اختر بديلاً لطلبك" && altMsg.body === "إحصاء · الاثنين والأربعاء 11:00", `🔁 البديلُ بأيامه ووقته، واسمُ المقرر بلا رمز قاعته («${altMsg.body}»)`);
+  check(altMsg.title === "🔁 اختر بديلاً لطلبك" && altMsg.body === "افتح الجدول للتفاصيل", `🔁 البديلُ: نوعُ الحدث وحده («${altMsg.body}»)`);
+  check(teacherDigestDetail([alt], request.linkId).body === "إحصاء · الاثنين والأربعاء 11:00", "والمفصَّلُ بأيامه ووقته، واسمُ المقرر بلا رمز قاعته");
   check(teacherDigestMessage([rejected], request.linkId).title === "❌ تعذّر طلبك", "❌ تعذّر طلبك");
-  check(teacherDigestMessage([reply], request.linkId).body === "تاريخ الفن · يقترح الخميس 12:00", "💬 ردُّ القسم: ما يقترحه من وقت — لا نصَّ الرسالة");
+  check(teacherDigestMessage([reply], request.linkId).body === "افتح الجدول للتفاصيل" && teacherDigestDetail([reply], request.linkId).body === "تاريخ الفن · يقترح الخميس 12:00", "💬 ردُّ القسم: لا وقتَ ولا نصَّ على القفل");
   const many = teacherDigestMessage([fixed, { ...fixed, course: "الإحصاء" }, { ...fixed, course: "الجبر" }], request.linkId);
-  check(many.title === "✅ ثُبّت 3 مواعيد" && many.body.endsWith("· +2"), `الدفعةُ من نوعٍ واحد تُعدّ: «${many.title}»`);
+  check(many.title === "✅ ثُبّت 3 مواعيد" && many.body === "افتح الجدول للتفاصيل", `الدفعةُ من نوعٍ واحد تُعدّ: «${many.title}»`);
   check(teacherDigestMessage([fixed, fixed], request.linkId).title === "✅ ثُبّت موعدان", "والمثنّى مثنّى: «ثُبّت موعدان»");
   const mixed = teacherDigestMessage([fixed, alt, rejected, reply], request.linkId);
   check(mixed.title === "📋 قرارات القسم على طلبك" && mixed.body === "✅ 1 · 🔁 1 · ❌ 1 · 💬 1", `والمختلطةُ أيقوناتٌ بأعدادها: «${mixed.body}»`);
@@ -231,11 +233,11 @@ const ROOMY_REQUEST = () => ({
   clock += 60_000;
   check(limiter.take("s1") && !limiter.take("s1"), "ثم واحدٌ كل دقيقة");
 
-  check(adminRequestsMessage(1, "تكنولوجيا التعليم").title === "📥 طلب جديد — جاهز للتثبيت", "📥 طلب جديد — جاهز للتثبيت");
+  check(adminRequestsMessage(1, "تكنولوجيا التعليم").body === "افتح الجدول للتفاصيل" && adminRequestsMessage(1, "تكنولوجيا التعليم").title === "📥 طلب جديد — جاهز للتثبيت", "📥 طلب جديد — جاهز للتثبيت");
   check(adminRequestsMessage(2).title === "📥 طلبان جديدان — جاهزان للتثبيت", "📥 طلبان جديدان — جاهزان للتثبيت");
   const three = adminRequestsMessage(3, "تكنولوجيا التعليم");
-  check(three.title === "📥 3 طلبات جديدة — جاهزة للتثبيت" && three.body === "تكنولوجيا التعليم" && three.url === "/FSchedule/InstructorRequests",
-    "📥 3 طلبات جديدة — جاهزة للتثبيت، والقسمُ سطرٌ، واللمسةُ تفتح الوارد");
+  check(three.title === "📥 3 طلبات جديدة — جاهزة للتثبيت" && three.body === "افتح الجدول للتفاصيل" && three.url === "/FSchedule/InstructorRequests",
+    "📥 3 طلبات جديدة — جاهزة للتثبيت، وبلا اسم القسم، واللمسةُ تفتح الوارد");
   check(adminRequestsMessage(11).title === "📥 11 طلباً جديداً — جاهزة للتثبيت", "📥 11 طلباً جديداً");
   check(adminRepliesMessage(1, "", true).title === "🤝 أستاذ وافق على مقترحك — جاهز للتثبيت" && adminRepliesMessage(3).title === "💬 3 ردود على مقترحاتك",
     "الحدثُ الثاني للقسم: 🤝 وافق — جاهز للتثبيت · 💬 3 ردود");
@@ -353,7 +355,7 @@ const ROOMY_REQUEST = () => ({
       const toTeacher = () => sent.filter(entry => entry.endpoint === teacherPhone.endpoint);
       check(toTeacher().length === 1, "✅ قرارُ القسم خرج إلى هاتف الأستاذ قبل أن يعود الخطاف");
       const fixed = open(toTeacher()[0], teacherPhone);
-      check(fixed.title === "✅ ثُبّت طلبك" && fixed.body === "مبادئ المحاسبة · الأحد والثلاثاء 10:00" && fixed.url === `/r/${LIVE}` && toTeacher()[0].headers.Urgency === "high",
+      check(fixed.title === "✅ ثُبّت طلبك" && fixed.body === "افتح الجدول للتفاصيل" && fixed.url === `/r/${LIVE}` && toTeacher()[0].headers.Urgency === "high",
         `«${fixed.title} · ${fixed.body}» إلى كرته`);
       check(!/12\/3|B-204|A-101|مختبر|قاعة|مدرج/.test(JSON.stringify(fixed)), "والتنبيهُ المفكوك نفسه بلا قاعة");
       await pushHooks.requestDecided(decided, 1);
@@ -362,7 +364,7 @@ const ROOMY_REQUEST = () => ({
         `قرارٌ تالٍ: تنبيهٌ يستبدل سابقَه (الوسم نفسه) بحصيلة الدقائق العشر الأخيرة من الطلب نفسه («${batch.title}: ${batch.body}»)`);
       await pushHooks.departmentReplied(decided, 2);
       const reply = open(toTeacher()[2], teacherPhone);
-      check(reply.title === "💬 ردّ القسم على طلبك" && reply.body === "تاريخ الفن · يقترح الخميس 12:00", `💬 ردُّ القسم («${reply.body}»)`);
+      check(reply.title === "💬 ردّ القسم على طلبك" && reply.body === "افتح الجدول للتفاصيل", `💬 ردُّ القسم («${reply.body}»)`);
 
       /* كرتٌ أُوقف بعد الاشتراك: لا يُدفع إليه، وتُمحى اشتراكاته */
       const stale = device("stale");

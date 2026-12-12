@@ -4,6 +4,11 @@
  * سطران لا أكثر: عنوانٌ بأيقونة يُفهم من شاشة القفل، وسطرٌ يقول «أيّ مقرر ومتى».
  * دوالُّ نقيّة لا تقرأ شيئاً، فيُختبر نصُّها كما هو (tests/web-push-audit.ts).
  *
+ * خصوصيةُ شاشة القفل (١٢ ديسمبر): التنبيهُ يحمل **كلماتٍ وأعداداً فقط** — لا اسمَ مقررٍ ولا
+ * قسمٍ ولا طالبٍ ولا مستخدمٍ ولا موعداً ولا نصّاً كتبه أحد. يقول نوعَ الحدث وكم،
+ * وتفاصيلُه بعد فتح التطبيق (الرابطُ والوسمُ كما هما). و`teacherDigestDetail` ذاتُ التفصيل
+ * باقيةٌ لمفتاح منع التكرار وحارس القاعات في pushRoutes.ts فقط، ولا تُرسل.
+ *
  * قاعدةُ المالك في كل ما يصل الأستاذ: **لا اسمَ قاعةٍ ولا رمزَها، أبداً.** فالحدثُ
  * يُبنى من حقولٍ بعينها — اسمُ المقرر، والأيام، ووقتُ البداية — ولا يُمرَّر البندُ
  * كلُّه إلى النصّ. ثم يُمسح من الاسم أيُّ رمزِ قاعةٍ يحمله البندُ نفسُه، احتياطاً
@@ -134,6 +139,9 @@ export function teacherEventFor(request: InstructorRequest, index: number, kind?
   return { kind: "rejected", course, days: [], start: "" };
 }
 
+/** السطرُ الثاني العامّ: لا تفصيلَ على القفل، والتفصيلُ داخل التطبيق. */
+export const GENERIC_BODY = "افتح الجدول للتفاصيل";
+
 const ICON: Record<TeacherEventKind, string> = { fixed: "✅", rejected: "❌", alternatives: "🔁", reply: "💬" };
 
 function singleTeacherMessage(event: TeacherEvent): { title: string; body: string } {
@@ -154,7 +162,7 @@ function singleTeacherMessage(event: TeacherEvent): { title: string; body: strin
  * تنبيهٌ واحدٌ لدفعةٍ من قرارات القسم على كرتٍ واحد: حدثٌ واحد يُقال بتفصيله،
  * وأحداثٌ من نوعٍ واحد تُعدّ («ثُبّت 3 مواعيد»)، والمختلطةُ أيقوناتٌ بأعدادها.
  */
-export function teacherDigestMessage(events: TeacherEvent[], token: string, at = new Date().toISOString()): PushMessage {
+export function teacherDigestDetail(events: TeacherEvent[], token: string, at = new Date().toISOString()): PushMessage {
   const list = events.filter(Boolean);
   const base = { url: cardPath(token), tag: "card-decisions", at };
   if (list.length <= 1) return { ...base, ...singleTeacherMessage(list[0] || { kind: "reply", course: "", days: [], start: "" }) };
@@ -175,6 +183,17 @@ export function teacherDigestMessage(events: TeacherEvent[], token: string, at =
     .map(([kind, n]) => `${ICON[kind]} ${n}`)
     .join(" · ");
   return { ...base, title: "📋 قرارات القسم على طلبك", body: tally };
+}
+
+/**
+ * ما يُرسل فعلاً للأستاذ: نوعُ القرار وعدّه فقط، والنصُّ الثاني عامّ (إلا حصيلةَ الأنواع المختلطة، وهي أعداد).
+ * الوسمُ والرابطُ كما في `teacherDigestDetail`.
+ */
+export function teacherDigestMessage(events: TeacherEvent[], token: string, at = new Date().toISOString()): PushMessage {
+  const detail = teacherDigestDetail(events, token, at);
+  const list = events.filter(Boolean);
+  const mixed = new Set(list.map(event => event.kind)).size > 1;
+  return { ...detail, body: list.length > 1 && mixed ? detail.body : GENERIC_BODY };
 }
 
 /**
@@ -218,12 +237,14 @@ export function cardTestMessage(token: string, at = new Date().toISOString()): P
 
 /**
  * «📥 3 طلبات جديدة — جاهزة للتثبيت»: العددُ ما ينتظر في القسم لحظةَ الإرسال
- * (يُقرأ من الطلبات نفسها)، والسطرُ اسمُ القسم. الوسمُ يستبدل التنبيهَ السابق.
+ * (يُقرأ من الطلبات نفسها)، والسطرُ الثاني عامّ (لا اسمَ قسم). الوسمُ يستبدل التنبيهَ السابق.
  */
 export function adminRequestsMessage(count: number, place = "", at = new Date().toISOString()): PushMessage {
   const n = Math.max(1, Math.round(Number(count) || 0));
   const counted = n === 1 ? `${AR.request.one} ${AR.newAdj.one}` : `${countOf(n, AR.request)} ${nounFor(n, AR.newAdj)}`;
-  return { title: `📥 ${counted} — ${nounFor(n, AR.readyAdj)} للتثبيت`, body: String(place || ""), url: INBOX_PATH, tag: "inbox-requests", at };
+  /* `place` (اسمُ القسم) يبقى في التوقيع لثبات المنادين، ولا يُكتب في التنبيه. */
+  void place;
+  return { title: `📥 ${counted} — ${nounFor(n, AR.readyAdj)} للتثبيت`, body: GENERIC_BODY, url: INBOX_PATH, tag: "inbox-requests", at };
 }
 
 /** الحدثُ الثاني للقسم: الأستاذُ ردّ على مقترحه — وافق فصار جاهزاً، أو اقترح غيره. */
@@ -232,7 +253,8 @@ export function adminRepliesMessage(count: number, place = "", accepted = false,
   const title = n === 1
     ? (accepted ? "🤝 أستاذ وافق على مقترحك — جاهز للتثبيت" : "💬 أستاذ ردّ على مقترحك")
     : `💬 ${countOf(n, AR.reply)} على مقترحاتك`;
-  return { title, body: String(place || ""), url: INBOX_PATH, tag: "inbox-replies", at };
+  void place;
+  return { title, body: GENERIC_BODY, url: INBOX_PATH, tag: "inbox-replies", at };
 }
 
 export function adminTestMessage(at = new Date().toISOString()): PushMessage {
@@ -248,19 +270,19 @@ export type SectionRequestPushKind = "sent" | "approved-advising" | "approved-re
 
 /**
  * سطران لكل طرف: ما حدث في عنوانٍ بأيقونة، و«أيُّ مقررٍ وكم» تحته. الوسمُ للطلب، فيستبدل
- * التنبيهُ التالي عن الطلب نفسه سابقَه على الهاتف. لا اسمَ طالبٍ في تنبيهٍ أبداً: شاشةُ القفل يراها غيرُ صاحبها.
+ * التنبيهُ التالي عن الطلب نفسه سابقَه على الهاتف. لا اسمَ طالبٍ ولا مقرر في تنبيهٍ أبداً: شاشةُ القفل يراها غيرُ صاحبها.
  */
 export function sectionRequestMessage(kind: SectionRequestPushKind, input: { id: string; courseName: string; approved?: number; listed?: number; registered?: number; count?: number; period?: string }, at = new Date().toISOString()): PushMessage {
-  const course = `«${String(input.courseName || "مقرر")}»`;
+  /* `courseName` و`period` يبقيان في التوقيع لثبات المنادين، ولا يُكتبان في التنبيه: المقرر في الكشف بعد الفتح. */
   const tag = `section-request-${String(input.id || "").slice(-24)}`;
   const approved = Math.max(0, Math.round(Number(input.approved) || 0));
   const listed = Math.max(0, Math.round(Number(input.listed) || 0));
   const registered = Math.max(0, Math.round(Number(input.registered) || 0));
   if (kind === "sent") {
-    return { title: `📨 طلب شعبة من الإرشاد — ${course}`, body: [countOf(Math.max(1, Number(input.count) || listed || 1), AR.student), input.period].filter(Boolean).join(" · "), url: REGISTRATION_PATH, tag, at };
+    return { title: "📨 طلب شعبة جديد من الإرشاد", body: countOf(Math.max(1, Number(input.count) || listed || 1), AR.student), url: REGISTRATION_PATH, tag, at };
   }
-  if (kind === "approved-advising") return { title: `✅ تم الاعتماد — ${course}`, body: `اعتُمد ${approved} من ${listed}`, url: REGISTRATION_PATH, tag, at };
-  if (kind === "approved-registration") return { title: `🎓 للتسجيل: ${countOf(Math.max(1, approved), AR.student)} في ${course}`, body: "اعتمدتهم اللجنة · علّم من سُجّل", url: REGISTRATION_PATH, tag, at };
-  if (kind === "registered") return { title: `📝 سُجّل ${registered} من ${approved} في ${course}`, body: "كشفُ الطلب محدَّث", url: REGISTRATION_PATH, tag, at };
-  return { title: `↩️ اعتذرت لجنة الجدول عن ${course}`, body: "السببُ في كشف التسجيل", url: REGISTRATION_PATH, tag, at };
+  if (kind === "approved-advising") return { title: "✅ تم اعتماد طلب الشعبة", body: `اعتُمد ${approved} من ${listed}`, url: REGISTRATION_PATH, tag, at };
+  if (kind === "approved-registration") return { title: `🎓 للتسجيل: ${countOf(Math.max(1, approved), AR.student)}`, body: "اعتمدتهم اللجنة · علّم من سُجّل", url: REGISTRATION_PATH, tag, at };
+  if (kind === "registered") return { title: `📝 سُجّل ${registered} من ${approved}`, body: "كشفُ الطلب محدَّث", url: REGISTRATION_PATH, tag, at };
+  return { title: "↩️ اعتذرت لجنة الجدول عن طلب شعبة", body: "السببُ في كشف التسجيل", url: REGISTRATION_PATH, tag, at };
 }

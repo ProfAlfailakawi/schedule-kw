@@ -73,7 +73,7 @@ check(fuzzyNames("كلام", context.instructors).length === 0 && fuzzyNames("ا
 check(speechToQuestion("جدول ٩ : ٣٠ الثلاثاء ") === "جدول 9:30 الثلاثاء", "الإملاء الصوتي: أرقامٌ عادية وساعةٌ مضبوطة");
 
 /* ── موجز الصباح بالتنبيه ──────────────────────────────────────────────── */
-check(briefLineText({ place: "قسم", blockers: 2, daysLeft: 5 }) === "قسم · مانعان · 5 أيام" && briefLineText({ place: "قسم", blockers: 0, daysLeft: -1 }) === "قسم · انقضى الموعد", "سطر القسم: الموانع والأيام بالعدّ العربي");
+check(briefLineText({ place: "قسم", blockers: 2, daysLeft: 5 }) === "مانعان · 5 أيام" && briefLineText({ place: "قسم", blockers: 0, daysLeft: -1 }, true) === "قسم · انقضى الموعد", "سطر القسم: الموانع والأيام بالعدّ العربي");
 check(briefMessage([{ place: "قسم", blockers: 0, daysLeft: 20 }]) === null, "لا شيء يُذكر ← لا تنبيه");
 const pushed = briefMessage([{ place: "أ", blockers: 1, daysLeft: null }, { place: "ب", blockers: 0, daysLeft: 3 }, { place: "ج", blockers: 0, daysLeft: 30 }]);
 check(pushed?.title === "☀ موجز الصباح" && pushed.body?.split("\n").length === 2 && pushed.tag === "morning-brief", "التنبيه سطرٌ لكل قسمٍ يستحق، بوسمٍ واحد يستبدل سابقه", pushed);
@@ -112,7 +112,7 @@ check(excludedFromRooms([wiRow(1, {})]).length === 0, "موعدٌ سليم لا 
 
 /* ── تنبيه التغيّر ────────────────────────────────────────────────────── */
 const watchedPush = briefMessage([{ place: "أ", blockers: 0, daysLeft: 30 }], undefined, ["قاعات المبنى 1"]);
-check(watchedPush?.body === "🔔 «قاعات المبنى 1»", "تقريرٌ مراقَب تغيّر ← تنبيهٌ ولو لم يكن في الموجز غيرُه", watchedPush);
+check(watchedPush?.body === "🔔 تقريرٌ مراقَب تغيّر" && !String(watchedPush?.body).includes("قاعات"), "تقريرٌ مراقَب تغيّر ← تنبيهٌ ولو لم يكن في الموجز غيرُه", watchedPush);
 check(briefMessage([{ place: "أ", blockers: 0, daysLeft: 30 }], undefined, []) === null, "لا موانع ولا مراقَب تغيّر ← لا تنبيه");
 
 /* ── الجواب السريع ─────────────────────────────────────────────────────── */
