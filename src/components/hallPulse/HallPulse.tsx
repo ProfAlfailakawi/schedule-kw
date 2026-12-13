@@ -2306,7 +2306,7 @@ export default function HallPulse(props: HallPulseProps) {
         {pathsAllowed ? (
           <div className="hp-mode hp-lens" role="group" aria-label="ما يُعرض">
             <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" aria-pressed={mode === "halls"} onClick={() => { setMode("halls"); setPathId(null); setNearFor(null); }}>القاعات</button>
-            <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" aria-pressed={mode === "paths"} onClick={() => { setMode("paths"); setRegOn(false); setSelected(null); setPlan(null); setFreeGlow(false); setWalk(0); setSay("مسارات التنقّل: اختر أستاذاً أو دفعة، أو اضغط انتقالاً من «أصعب التنقلات اليوم» ليُعرض مساره ويمشي مع الساعة."); openSheet(); }}>مسارات التنقّل</button>
+            <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" aria-pressed={mode === "paths"} onClick={() => { setMode("paths"); setRegOn(false); if (day === "week") setDay(viewDay); setSelected(null); setPlan(null); setFreeGlow(false); setWalk(0); setSay("مسارات التنقّل: اختر أستاذاً أو دفعة، أو اضغط انتقالاً من «أصعب التنقلات اليوم» ليُعرض مساره ويمشي مع الساعة."); openSheet(); }}>مسارات التنقّل</button>
           </div>
         ) : null}
         {riversOk ? (
@@ -2315,7 +2315,13 @@ export default function HallPulse(props: HallPulseProps) {
             onClick={() => {
               const next = !riversOn;
               setRiversOn(next);
-              if (next) { setRegOn(false); openSheet(); setSay("حركة الطلبة: بين المحاضرات تجري خطوط ضوءٍ بين المباني، سماكتها تقديرُ من ينتقلون. شغّل اليوم أو اضغط ممرّاً من «أزحم الممرات اليوم»."); }
+              if (next) {
+                /* حركة الحرم طبقةٌ بين المباني؛ أخرج من منظور القاعة واختر يوماً إذا كان المعروض أسبوعاً. */
+                setInsideKey(null); setSelected(null);
+                if (day === "week") setDay(viewDay);
+                setRegOn(false); openSheet();
+                setSay("حركة الطلبة: بين المحاضرات تجري خطوط ضوءٍ بين المباني، سماكتها تقديرُ من ينتقلون. اختر اليوم أو اضغط ممرّاً من «أزحم الممرات اليوم».");
+              }
             }}>
             <svg className="hp-river-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8c3-3 6 3 9 0s6 3 9 0" /><path d="M3 14c3-3 6 3 9 0s6 3 9 0" /><path d="M3 20c3-3 6 3 9 0s6 3 9 0" opacity=".5" /></svg>
             حركة الطلبة

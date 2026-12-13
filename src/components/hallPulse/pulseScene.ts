@@ -241,7 +241,7 @@ export class PulseScene {
   private riverAvoidAt = -1e9;
   private riverTagSize = { w: 0, h: 0 };
   private pathCurves: Array<THREE.Curve<THREE.Vector3> | null> = [];
-  private pathStops: THREE.Vector3[] = [];
+  private pathStops: Array<THREE.Vector3 | null> = [];
   private pathMarker: THREE.Mesh | null = null;
   private pathHalo: THREE.Sprite | null = null;
   private pathMats: THREE.Material[] = [];
@@ -779,16 +779,20 @@ export class PulseScene {
     if (!keys || keys.length < 1) { this.kick(); return; }
     const stops = keys.map(key => {
       const rig = this.rooms.get(key);
-      const p = rig ? rig.group.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3();
+      if (!rig) return null;
+      const p = rig.group.getWorldPosition(new THREE.Vector3());
       p.y += HALL_H * 0.62;
       return p;
     });
+    if (!stops.some(Boolean)) { this.kick(); return; }
     this.pathStops = stops;
-    const core = new THREE.MeshBasicMaterial({ color: PATH_GLOW, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
-    const glow = new THREE.MeshBasicMaterial({ color: PATH_GLOW, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending });
+    /* المسار طبقة إرشادٍ فوق الحرم؛ يبقى مقروءاً حتى حين يمرّ خلف مبنى أو طابق. */
+    const core = new THREE.MeshBasicMaterial({ color: PATH_GLOW, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
+    const glow = new THREE.MeshBasicMaterial({ color: PATH_GLOW, transparent: true, opacity: 0.18, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
     this.pathMats.push(core, glow);
     for (let i = 0; i + 1 < stops.length; i++) {
       const a = stops[i], b = stops[i + 1];
+      if (!a || !b) { this.pathCurves.push(null); continue; }
       const d = a.distanceTo(b);
       if (d < 0.05) { this.pathCurves.push(null); continue; }
       const mid = a.clone().add(b).multiplyScalar(0.5).add(new THREE.Vector3(0, 1.4 + d * 0.22, 0));
@@ -797,20 +801,28 @@ export class PulseScene {
       const g1 = new THREE.TubeGeometry(curve, 48, 0.07, 8, false);
       const g2 = new THREE.TubeGeometry(curve, 48, 0.22, 8, false);
       this.pathGeos.push(g1, g2);
-      this.pathGroup.add(new THREE.Mesh(g1, core), new THREE.Mesh(g2, glow));
+      const line = new THREE.Mesh(g1, core), halo = new THREE.Mesh(g2, glow);
+      line.renderOrder = halo.renderOrder = 12;
+      this.pathGroup.add(line, halo);
     }
     /* حلقةٌ عند كل محطة. */
     const ringGeo = new THREE.TorusGeometry(0.55, 0.05, 8, 40);
     ringGeo.rotateX(Math.PI / 2);
     this.pathGeos.push(ringGeo);
-    stops.forEach(p => { const ring = new THREE.Mesh(ringGeo, core); ring.position.copy(p); ring.position.y -= 0.05; this.pathGroup.add(ring); });
+    stops.forEach(p => {
+      if (!p) return;
+      const ring = new THREE.Mesh(ringGeo, core); ring.renderOrder = 12;
+      ring.position.copy(p); ring.position.y -= 0.05; this.pathGroup.add(ring);
+    });
     const markerGeo = new THREE.SphereGeometry(0.26, 20, 14);
     this.pathGeos.push(markerGeo);
-    const markerMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const haloMat = new THREE.SpriteMaterial({ map: this.glowTex, color: PATH_GLOW, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+    const markerMat = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, depthWrite: false });
+    const haloMat = new THREE.SpriteMaterial({ map: this.glowTex, color: PATH_GLOW, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
     this.pathMats.push(markerMat, haloMat);
     this.pathMarker = new THREE.Mesh(markerGeo, markerMat);
+    this.pathMarker.renderOrder = 13;
     this.pathHalo = new THREE.Sprite(haloMat);
+    this.pathHalo.renderOrder = 13;
     this.pathHalo.scale.set(2.2, 2.2, 1);
     this.pathGroup.add(this.pathMarker, this.pathHalo);
     this.markerHas = false;
@@ -876,16 +888,16 @@ export class PulseScene {
       const color = teacher ? RIVER_TEACHER.clone() : riverColor(riverLoad(river.students), new THREE.Color());
       const len = curve.getLength();
       const mat = (soft: number) => new THREE.ShaderMaterial({
-        vertexShader: RIVER_VERT, fragmentShader: RIVER_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: RIVER_VERT, fragmentShader: RIVER_FRAG, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
         uniforms: { uColor: { value: color.clone() }, uOpacity: { value: 0 }, uTime: { value: 0 }, uLen: { value: len }, uShrink: { value: 0 }, uSoft: { value: soft } },
       });
       const segs = Math.max(32, Math.min(96, Math.round(len * 3)));
       const core = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, radius, 10, false), mat(0));
-      core.renderOrder = 3;
+      core.renderOrder = 9;
       let glow: THREE.Mesh<THREE.TubeGeometry, THREE.ShaderMaterial> | null = null;
       if (!teacher) {
         glow = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, radius * 2.6 + 0.12, 10, false), mat(1));
-        glow.renderOrder = 2;
+        glow.renderOrder = 8;
         this.riverGroup.add(glow);
       }
       this.riverGroup.add(core);
@@ -900,15 +912,16 @@ export class PulseScene {
         geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
         points = new THREE.Points(geo, new THREE.PointsMaterial({
           map: this.glowTex, color: color.clone().lerp(new THREE.Color(0xffffff), 0.45), size: Math.max(0.32, radius * 2.4),
-          transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true,
+          transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true,
         }));
-        points.renderOrder = 4;
+        points.renderOrder = 10;
         points.frustumCulled = false;
         this.riverGroup.add(points);
       }
       /* نبعٌ ومصبّ: توهّجٌ صغير عند طرفي النهر. */
       const feet = teacher ? [] : [a, b].map(p => {
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: color.clone(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: color.clone(), transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+        sp.renderOrder = 7;
         sp.position.copy(p);
         const k = (floor ? 1.2 : 2) + radius * 5;
         sp.scale.set(k, k, 1);
@@ -1537,20 +1550,30 @@ export class PulseScene {
     if (this.pathMarker && this.pathHalo && this.pathStops.length) {
       const st = this.markerState;
       const want = new THREE.Vector3();
-      if (!st) want.copy(this.pathStops[0]);
+      let hasTarget = false;
+      if (!st) {
+        const first = this.pathStops.find((p): p is THREE.Vector3 => p !== null);
+        if (first) { want.copy(first); hasTarget = true; }
+      }
       else if (st.hop != null && this.pathCurves[st.hop]) {
         const p = THREE.MathUtils.clamp(st.progress, 0, 1);
         const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-        want.copy(this.pathCurves[st.hop]!.getPoint(e));
-      } else want.copy(this.pathStops[Math.min(this.pathStops.length - 1, st.stop)] || this.pathStops[0]);
-      const bob = reduced ? 0 : Math.sin(now / 280) * 0.08;
-      if (!this.markerHas) { this.markerPos.copy(want); this.markerHas = true; }
-      this.markerPos.lerp(want, reduced ? 1 : 1 - Math.exp(-dt * 9));
-      this.pathMarker.position.copy(this.markerPos); this.pathMarker.position.y += 0.25 + bob;
-      this.pathHalo.position.copy(this.pathMarker.position);
-      const pm = this.pathHalo.material as THREE.SpriteMaterial;
-      pm.opacity = 0.65 + (reduced ? 0 : 0.3 * Math.sin(now / 220));
-      if (!reduced) busy = true;
+        want.copy(this.pathCurves[st.hop]!.getPoint(e)); hasTarget = true;
+      } else {
+        const index = Math.max(0, Math.min(this.pathStops.length - 1, st.stop));
+        const stop = this.pathStops[index] || this.pathStops.find((p): p is THREE.Vector3 => p !== null) || null;
+        if (stop) { want.copy(stop); hasTarget = true; }
+      }
+      if (hasTarget) {
+        const bob = reduced ? 0 : Math.sin(now / 280) * 0.08;
+        if (!this.markerHas) { this.markerPos.copy(want); this.markerHas = true; }
+        this.markerPos.lerp(want, reduced ? 1 : 1 - Math.exp(-dt * 9));
+        this.pathMarker.position.copy(this.markerPos); this.pathMarker.position.y += 0.25 + bob;
+        this.pathHalo.position.copy(this.pathMarker.position);
+        const pm = this.pathHalo.material as THREE.SpriteMaterial;
+        pm.opacity = 0.65 + (reduced ? 0 : 0.3 * Math.sin(now / 220));
+        if (!reduced) busy = true;
+      }
     }
 
     /* الشبح: يتبع الإصبع بتخفيفٍ سريع، وقوسٌ من قاعة الشعبة إليه؛ ويعود إليها إن رُفض الإفلات. */
@@ -1725,6 +1748,12 @@ export class PulseScene {
     this.world.update(now);
     if (this.interior && (this.mode === "inside" || this.mode === "leaving")) {
       if (this.interior.tick(dt, now, this.W, this.H)) busy = true;
+      /* EffectComposer/scissor views can leave a cropped viewport on the shared renderer.
+         Restore the full canvas before painting the separate room scene. */
+      this.renderer.setRenderTarget(null);
+      this.renderer.setScissorTest(false);
+      this.renderer.setViewport(0, 0, this.W, this.H);
+      this.renderer.clear(true, true, true);
       this.renderer.render(this.interior.scene, this.interior.camera);
     } else if (this.split != null) {
       /* «قبل وبعد»: المشهد نفسه مرتين بالمقصّ — يسار الفاصل «بعد» (الحالة الأساسية)، ويمينه «قبل». */
