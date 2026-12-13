@@ -33,6 +33,10 @@ html[data-device="duo"] body .mobile-topbar{
 }
 html[data-device="duo"] .smart-guide-fab,html[data-device="duo"] .smart-guide-fab.icon-only{right:calc(61px + var(--duo-ir))}
 
+/* Native Duo chrome owns schedule commands. Hide the page's bell from its first paint;
+   ShellCore's rail marker arrives after SwiftUI lays out the side navigation. */
+html[data-native-app="true"][data-device="duo"] body:has(.schedule-page) .notify-bell{visibility:hidden!important}
+
 /* شكل كبسولة التنقّل وأزرارها. */
 html[data-device="duo"][data-shell="app"] body:has(.mobile-bottom-dock) .mobile-bottom-dock{
   display:flex;flex-direction:column;align-items:center;gap:2px;
