@@ -9375,7 +9375,18 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
       },
       { id: "schedule.review", group: "الجدول", label: "مراجعة الاعتماد", keywords: ["review", "اعتماد", "مراجعة"], icon: <ClipboardCheck />, execute: () => setReviewOpen(true) },
       { id: "schedule.focus", group: "العرض", label: focusMode ? "إنهاء التركيز" : "وضع التركيز", keywords: ["focus", "تركيز"], icon: <Focus />, execute: () => { physics.cancel(); setFocusMode(!focusMode); setPresentationMode(false); } },
-      { id: "schedule.present", group: "العرض", label: presentationMode ? "إنهاء العرض" : "وضع العرض", keywords: ["present", "عرض", "شاشة"], icon: <Expand />, execute: () => { setPresentationMode(!presentationMode); setFocusMode(false); if (!presentationMode) changeView("week"); } },
+      { id: "schedule.present", group: "العرض", label: presentationMode ? "إنهاء العرض" : "وضع العرض", keywords: ["present", "عرض", "شاشة"], icon: <Expand />, execute: () => {
+        const root = document.documentElement;
+        const entering = !presentationMode;
+        /* ملء الشاشة اختياري للمتصفح. WKWebView/Android WebView يعرضان السينما داخل التطبيق؛
+           استدعاء Fullscreen API من القشرة الأصلية قد يغادر شاشة التطبيق. */
+        if (entering && !root.hasAttribute("data-native-shell") && document.fullscreenEnabled && !document.fullscreenElement) {
+          void root.requestFullscreen?.().catch(() => undefined);
+        }
+        setPresentationMode(entering);
+        setFocusMode(false);
+        if (entering) changeView("week");
+      } },
       { id: "hue.course", group: "العرض", label: "التلوين حسب المقرر", keywords: ["colour", "color", "لون", "مقرر"], icon: <Palette />, enabled: hueBy !== "course", execute: () => changeHueBasis("course") },
       { id: "hue.instructor", group: "العرض", label: "التلوين حسب الأستاذ", keywords: ["colour", "color", "لون", "استاذ"], icon: <Palette />, enabled: hueBy !== "instructor", execute: () => changeHueBasis("instructor") },
       { id: "hue.room", group: "العرض", label: "التلوين حسب القاعة", keywords: ["colour", "color", "لون", "قاعة"], icon: <Palette />, enabled: hueBy !== "room", execute: () => changeHueBasis("room") },
@@ -9911,13 +9922,12 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
     return () => { delete root.dataset.scheduleWorkspace; };
   }, [focusMode, presentationMode]);
 
-  // A meeting board belongs on the whole screen, not inside a browser chrome.
+  // Leave browser fullscreen only when the schedule presentation is closed.
+  // Native shells keep the presentation inside their WebView.
   useEffect(() => {
-    if (typeof document === "undefined" || !document.documentElement.requestFullscreen) return;
-    if (presentationMode && !document.fullscreenElement) {
-      void document.documentElement.requestFullscreen().catch(() => undefined);
-    }
-    if (!presentationMode && document.fullscreenElement) {
+    if (typeof document === "undefined" || presentationMode) return;
+    const root = document.documentElement;
+    if (!root.hasAttribute("data-native-shell") && document.fullscreenElement === root) {
       void document.exitFullscreen?.().catch(() => undefined);
     }
   }, [presentationMode]);
