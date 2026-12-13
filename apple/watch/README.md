@@ -3,17 +3,19 @@
 A watchOS companion for the iPhone app: today's lectures as the iPhone app last read them, the running or
 next one first with a live countdown, the day as a timeline, the «تغييرات الجدول» mark, and complications
 plus a Smart Stack card. It has no sign-in and makes no network calls: the iPhone hands it the day.
-This folder is written to be copied to the other apps; the steps are at the end.
+The reusable parts live in the shared kit `apple/WatchKit/` (see its README and WRIST.md): this folder holds only what is
+SCHEDULE's own. The kit is copied byte for byte into the other apps; the steps to adopt it are in its README.
 
 ## Files
 
 | Folder | Built into | What it holds |
 | --- | --- | --- |
-| `Shared/` | iPhone app, watch app, watch widgets, `NativeTests` | `WatchSnapshot.swift`: the snapshot, every rule about it (the next item, the countdown, the states, the timeline dates, relevance, the change ledger). `WatchText.swift`: the words, Arabic first, with English. Pure Foundation, unit tested. |
-| `Common/` | watch app, watch widgets | `WatchVault.swift` (the shared keychain item), `WatchStyle.swift` (brand colours, symbols, widget kinds, language helpers). |
-| `App/` | watch app (`ScheduleWatch`) | The SwiftUI app, `WatchReceiver.swift` (WatchConnectivity), `TodayView.swift`, the icon, `Info.plist`, entitlements, `ar`/`en` `InfoPlist.strings`. |
+| `../WatchKit/` | iPhone app (sender), watch app, watch widgets | The shared kit: `WatchKitSnapshot.swift` (the snapshot, every rule about it: the next item, the countdown, the states, the timeline dates, relevance, the change ledger, the 60-item cap), `WatchKitWords.swift` (the seven standard states), `WatchKitStore.swift` (`WatchVault`, newest wins), `WatchKitLink.swift` (sender and receiver), `WatchKitHaptics*.swift`, `WatchKitFreshness.swift`, the patterns and their views. Pure Foundation where it can be, unit tested. |
+| `Shared/` | watch app, watch widgets, `NativeTests` | `WatchText.swift`: SCHEDULE's own words (its nouns, «محاضرات», `SCHEDULE`), built on `WatchKitWords`. |
+| `Common/` | watch app, watch widgets | `WatchStyle.swift` (brand colours, symbols, widget kinds, `WatchStyle.theme` for the kit's views), `WatchSample.swift` (the gallery's sample day). |
+| `App/` | watch app (`ScheduleWatch`) | The SwiftUI app (`ScheduleWatchApp.swift`, `TodayView.swift`), the icon, `Info.plist`, entitlements, `ar`/`en` `InfoPlist.strings`. The receiver is the kit's `WatchReceiver`. |
 | `Widgets/` | watch widget extension (`ScheduleWatchWidgets`) | Complications (circular, corner, inline, rectangular) and the «يومي» Smart Stack card. |
-| `../ios/App/App/WatchLink.swift` | iPhone app | Builds the snapshot from the stored reading and sends it. |
+| `../ios/App/App/WatchLink.swift` | iPhone app | Builds the snapshot from the stored reading and hands it to the kit's `WatchKitPhoneLink`, which sends it. |
 
 Hooks in the iPhone app (one line each): `AppDelegate` activates `WatchLink` at launch; `Companion.store`
 calls `briefingStored`; `Companion.forget` (sign-out or another account) calls `signedOut`;
@@ -90,25 +92,19 @@ to a circle.
 
 ## Copying the pattern to another app
 
-1. Copy `apple/watch/` and the test file `NativeTests/Tests/NativeCoreTests/WatchSnapshotTests.swift`
-   (plus the `WatchLogic` target and its `Sources/WatchLogic -> ../../watch/Shared` link) if the app has
-   `NativeTests`.
-2. Replace the per-app inputs:
-   * bundle IDs `<iOS bundle id>.watchkitapp` and `.watchkitapp.widgets`, `WKCompanionAppBundleIdentifier`,
-     and the keychain group `$(AppIdentifierPrefix)<iOS bundle id>.watch` (Info.plist `WatchKeychainGroup`
-     and both entitlements files);
-   * `WatchStyle`: the app's own brand tokens (the values its iPhone widgets use) and symbols;
-   * `WatchText`: its nouns and name (here "lectures", «محاضرات», `SCHEDULE`) and its time zone in the sample;
-   * the icon: its own `AppIcon-1024.png`, copied.
-3. Write the app's `WatchLink.swift`: map the reading its iPhone widgets already store onto `WatchItem`
-   (anything with a title, a code, a place, a start and an end) and call it from the same three places:
-   where the reading is stored, where the app forgets the account, and (if it has one) where a pending
-   count is read.
-4. Add the two targets to the Xcode project as listed above (or copy them from this project's
-   `project.pbxproj`, entries prefixed `A7C40B`, with fresh identifiers), the iPhone app's
-   «Embed Watch Content» phase and its dependency on the watch app.
-5. Check: `swift test` in `NativeTests`; build `ScheduleWatch` for `generic/platform=watchOS Simulator`;
-   archive the iPhone `App` scheme and look for `Products/Applications/App.app/Watch/ScheduleWatch.app`.
+Adopt the shared kit first (`../WatchKit/README.md`), then add what is the app's own:
+
+1. Bundle IDs `<iOS bundle id>.watchkitapp` and `.watchkitapp.widgets`, `WKCompanionAppBundleIdentifier`, and the keychain
+   group `$(AppIdentifierPrefix)<iOS bundle id>.watch` (Info.plist `WatchKeychainGroup` and both entitlements files).
+2. `WatchStyle`: the app's own brand tokens (the values its iPhone widgets use) and symbols; `WatchText`: its nouns and name
+   on top of `WatchKitWords`; the icon: its own `AppIcon-1024.png`, copied.
+3. The app's `WatchLink.swift`: map the reading its iPhone widgets already store onto `WatchItem` (anything with a title, a code,
+   a place, a start and an end) and set `WatchKitPhoneLink.shared.source`; call it from where the reading is stored, where the app
+   forgets the account, and (if it has one) where a pending count is read.
+4. Add the two targets to the Xcode project as listed above (or copy them from this project's `project.pbxproj`, entries prefixed
+   `A7C40B`, with fresh identifiers), the iPhone app's «Embed Watch Content» phase and its dependency on the watch app.
+5. Check: `swift test` in `NativeTests` and in `WatchKit`; build `ScheduleWatch` for `generic/platform=watchOS Simulator`;
+   archive the iPhone `App` scheme (with `-destination 'generic/platform=iOS'`) and look for `Products/Applications/App.app/Watch/ScheduleWatch.app`.
 
 Apps that are only a web view (no native reading stored on the iPhone) have nothing for `WatchLink` to send
 yet: they first need the iPhone app to keep a small reading of the page (the way this app's `Companion`
@@ -125,3 +121,21 @@ proposal.
   created by automatic signing at export/upload, the same way as the iPhone app's own extensions.
 * In the archive the watch build carries the iPhone app's version and build number (1.0.7 (9)). On upload,
   the export assigns the build number to every target.
+
+## Phase 2: the wrist by role
+
+- Pages (vertical TabView): role page (committee chair, head, registrar, dean only), today, tomorrow. Advisor, demo and administrator accounts get today and tomorrow only.
+- Data: the phone reads the role from the page's account key and the role numbers from the approvals inbox it already reads (foreground, at most once per 10 minutes). Role facts cross as marker items (`source "wr"`, epoch 0/1) in the kit snapshot, so the kit's focus, timeline and relevance ignore them.
+- Halls: sent only to roles on `WatchRoles.roomRoleIDs` (allow list, fail closed). Instructor-type and unknown roles never get a hall; tests check the encoded bytes.
+- Haptics: pre-lecture call (5/10/15 min, quiet hours 22-07 via the kit), one reminder when today's event changes, chair: returned with notes / approved, head: file arrived for signature. Once per event id.
+- Section 4.5 (silent push to wake the phone): not implemented. It needs a server `background` push type plus a deploy and a native refresh path; none exists today. The watch shows how old the reading is instead.
+- Gaps: professor-request counts, advisor section-request track and the registrar student-phase screen have no phone-held data; Focus/Sleep detection is not available; a background haptic is up to the system.
+
+### Phase 2 follow-up notes
+
+- Halls: the allow-list `WatchRoles.roomRoleIDs` is the eight staff roles (dean, viceDean, registrarDean, registrarHead, collegeRegistrar, registrarStaff, departmentHead, committeeChair). The advisor, the plain user (`standard`) and the administrator see their lectures on the wrist without a hall.
+- Best effort: the pre-lecture call and the change reminder are only reliable while the watch app is on screen. When it is suspended they depend on `WKApplication.scheduleBackgroundRefresh`, which the system budgets (a few wakes an hour, at a time it chooses), and a haptic from the background is not guaranteed. A mirrored iPhone local notification for a reliable call is a possible later phase.
+- Old watch, new phone: the role markers count in `items.count` and the kit's decode sets `total = max(total, items.count)`, so a watch build older than this one shows a slightly inflated lecture total (and an undercounted phone-only count) until the embedded watch app updates with the phone app. Transient; documented, not worked around, because the kit is not edited. This build counts lectures only (`lectureTotal`).
+- The kit's on-screen arrival reminder fires on any new snapshot content, not per event id; "once per event id" applies to this phase's own events.
+- The badge on «الجدول» is hall swaps; the chair's count is the menu's «تغييرات الجدول» badge, shown as «تغييرات: N». Head and registrar «افتح على الآيفون» open the schedules list (`page.schedules`); the exact signing screen was not confirmed, so the label stays neutral.
+- Handoff: the iPhone declares the activity type in its `NSUserActivityTypes` (receiving side). The watch only advertises the activity, which needs no plist entry.

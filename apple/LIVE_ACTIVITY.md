@@ -93,3 +93,9 @@ No device, no Dynamic Island hardware, no real Live Activity update from the app
 
 ## Release note
 Release tooling overrides build numbers: the next Apple build must be higher than 2026121103.
+
+## Phase 10 (beauty): what the approval and deadline cards got
+- **Ramadan**: a small moon and a tint on the leading glyph, computed on the device (kit `LiveSeasonCalendar`, no network, no server field). Switch: `JadwalBeauty.seasonsEnabled` (compile-time kill flag; there is no per-person switch because the card is drawn by the widget extension, which shares no App Groups with the app).
+- **Tinted and clear**: `LiveRenderStyleReader` around every region (`JadwalBeauty.tintedEnabled`). Best effort and unverified on a device (Apple documents the mode for widgets, not confirmed for Live Activities).
+- **No celebration**: «تم الاعتماد» and the other endings of these cards are not among the four happy endings of charter 4.4, so nothing celebrates and no server field was added. **No exam or competition season**: the card knows a schedule deadline, not an exam window.
+- Watch and Mac targets do not compile the kit and are unchanged.

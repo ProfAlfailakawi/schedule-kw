@@ -15,6 +15,7 @@ struct ScheduleWatchWidgets: WidgetBundle {
     var body: some Widget {
         NextLectureComplication()
         DayStackWidget()
+        RoleComplication()
     }
 }
 
@@ -90,6 +91,79 @@ struct DayStackWidget: Widget {
     }
 }
 
+// MARK: - «دوري»: the one number of the person's work, on every complication shape
+//
+// Committee chair: «تسليم الجدول: 3 أيام». Head of department: «ينتظر توقيعك: 2». Registrars: «سلّم 14 من 22». Deans: «مقبول 8 من 12».
+// A role with no number of its own (or a reading too old to count on) shows the next lecture instead, so the face is never empty.
+
+struct RoleComplication: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: WatchKinds.role, provider: WatchDayProvider()) { entry in
+            RoleFaceView(entry: entry)
+        }
+        .configurationDisplayName(WatchText.current.roleFaceName)
+        .description(WatchText.current.roleFaceDescription)
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner])
+    }
+}
+
+struct RoleFaceView: View {
+    let entry: WatchEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        let text = WatchText.current
+        let glance = entry.snapshot.flatMap { s -> WatchRoleGlance? in
+            guard s.status == .signedIn else { return nil }
+            return text.roleGlance(s.extras, now: entry.date)
+        }
+        if let glance {
+            numbers(glance)
+                .watchLanguage(text)
+                .containerBackground(for: .widget) { WatchStyle.field }
+        } else {
+            // No number to show: the next lecture, as the other complication draws it.
+            NextLectureView(entry: entry)
+        }
+    }
+
+    @ViewBuilder
+    private func numbers(_ g: WatchRoleGlance) -> some View {
+        let tone = g.tone.map { WatchStyle.theme.color(for: $0) } ?? WatchStyle.gold
+        switch family {
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 0) {
+                    Text(g.big)
+                        .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
+                        .foregroundStyle(tone)
+                    Text(g.caption).font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.6)
+                }
+                .padding(2)
+            }
+        case .accessoryCorner:
+            Text(g.big)
+                .font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
+                .foregroundStyle(tone)
+                .widgetCurvesContent()
+                .widgetLabel { Text(g.caption) }
+        case .accessoryInline:
+            Text(g.line)
+        default:
+            VStack(alignment: .leading, spacing: 1) {
+                Text(g.caption).font(.caption2.weight(.semibold)).foregroundStyle(WatchStyle.jade).widgetAccentable()
+                Text(g.big).font(.system(.title2, design: .rounded).weight(.bold).monospacedDigit()).foregroundStyle(tone)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                Text(g.line).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 // MARK: - What an entry says
 
 private struct Glance {
@@ -118,15 +192,7 @@ private struct Glance {
     }
 
     /// The short line of a state with nothing to count down to.
-    var stateLine: String {
-        switch day {
-        case .waiting, .stale, .partial: return text.openPhoneShort
-        case .signedOut: return text.signIn
-        case .weekend, .empty: return text.noneShort
-        case .finished: return text.dayDone
-        case .focus: return ""
-        }
-    }
+    var stateLine: String { text.kit.shortLine(for: day) }
 
     /// What VoiceOver says for the whole widget: clock times, never «in N minutes» (the widget is only redrawn
     /// at its timeline entries), and for an old reading, when it was read.

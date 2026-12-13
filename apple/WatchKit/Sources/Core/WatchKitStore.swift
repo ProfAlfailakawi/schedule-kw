@@ -10,9 +10,19 @@ import Security
 // The item stays on this watch (…ThisDeviceOnly) and is readable after the first unlock, so a complication
 // can refresh while the watch is locked. The app writes; the widget extension only reads.
 
+/// What keeps the snapshot (the keychain on the watch, memory in tests).
+protocol WatchKitStore {
+    func read() -> WatchSnapshot?
+    /// Replaces the kept snapshot. Returns false when the store refused it.
+    @discardableResult func write(_ snapshot: WatchSnapshot) -> Bool
+}
+
 enum WatchVault {
     private static let service = "watch.snapshot"
     private static let account = "today"
+
+    /// The store the watch app and its widgets use.
+    static let shared: WatchKitStore = VaultStore()
 
     /// From Info.plist (`WatchKeychainGroup`, `$(AppIdentifierPrefix)` expanded at build time). Nil in unsigned builds.
     static var accessGroup: String? {
@@ -51,5 +61,48 @@ enum WatchVault {
             status = SecItemAdd(add as CFDictionary, nil)
         }
         return status == errSecSuccess
+    }
+
+    private struct VaultStore: WatchKitStore {
+        func read() -> WatchSnapshot? { WatchVault.read() }
+        @discardableResult func write(_ snapshot: WatchSnapshot) -> Bool { WatchVault.write(snapshot) }
+    }
+}
+
+/// A store in memory: tests, and the rule «the newest wins» without a keychain.
+final class WatchKitMemoryStore: WatchKitStore {
+    private let lock = NSLock()
+    private var kept: WatchSnapshot?
+    /// Set to make the next writes fail, as a locked keychain does.
+    var refusesWrites = false
+
+    init(_ kept: WatchSnapshot? = nil) { self.kept = kept }
+
+    func read() -> WatchSnapshot? {
+        lock.lock(); defer { lock.unlock() }
+        return kept
+    }
+
+    @discardableResult func write(_ snapshot: WatchSnapshot) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard !refusesWrites else { return false }
+        kept = snapshot
+        return true
+    }
+}
+
+// MARK: - What arrives, from any queue: the newest wins
+
+enum WatchKitInbox {
+    private static let lock = NSLock()
+
+    /// Keeps `new` when it is newer than the kept snapshot. Returns whether it was kept, what was kept before,
+    /// and whether it says something the watch did not already say (then the faces are reloaded).
+    static func absorb(_ new: WatchSnapshot, into store: WatchKitStore) -> (kept: Bool, before: WatchSnapshot?, changed: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        let before = store.read()
+        guard new.isNewer(than: before), store.write(new) else { return (false, before, false) }
+        return (true, before, !new.sameContent(as: before))
     }
 }

@@ -15,9 +15,25 @@ enum JadwalPalette {
     static let ink = Color(red: 0.03, green: 0.13, blue: 0.11)
 }
 
+/// Phase 10 (charter 4.6 seasons, 4.5 tinted): the cards' two beauty touches, each with a one-line kill switch.
+/// There is no per-person switch on purpose: the card is drawn by the widget extension, which shares no App Groups with the app,
+/// so a setting made in the app could not reach it. Nothing here celebrates: «تم الاعتماد» and the other endings of these cards
+/// are not among the four happy endings of charter 4.4 (delivered, tested, recovered, handed in), so no celebration is wired.
+/// The exam and competition seasons are not wired either: the card knows a schedule deadline, not an exam window.
+enum JadwalBeauty {
+    /// Ramadan only: a small moon and a tint on the leading glyph, computed on the device (kit `LiveSeasonCalendar`). Set false to remove.
+    static let seasonsEnabled = true
+    /// Passes the system's rendering mode to the kit (tinted and clear). Set false to keep the full-colour look in every mode.
+    static let tintedEnabled = true
+}
+
 enum JadwalTheme {
-    /// One identity (gold on the deep green field), one progress shape per kind of card.
-    static func theme(_ kind: JadwalKind) -> LiveTheme {
+    /// One identity (gold on the deep green field), one progress shape per kind of card. `now` only decides the season.
+    static func theme(_ kind: JadwalKind, now: Date = Date(), seasons: Bool = JadwalBeauty.seasonsEnabled) -> LiveTheme {
+        LiveSeasonedTheme(base(kind), now: now, enabled: seasons)
+    }
+
+    private static func base(_ kind: JadwalKind) -> LiveTheme {
         let symbol: String, shape: LiveProgressStyle
         switch kind {
         case .deadline: (symbol, shape) = ("calendar.badge.clock", .drainGauge)
@@ -36,21 +52,22 @@ struct JadwalMomentFace<Accessory: View>: View {
     let kind: JadwalKind
     let surface: LiveSurface
     let english: Bool
+    let now: Date
     let accessory: Accessory
 
-    init(summary: LivePatternSummary, kind: JadwalKind, surface: LiveSurface, english: Bool, @ViewBuilder accessory: () -> Accessory) {
-        self.summary = summary; self.kind = kind; self.surface = surface; self.english = english; self.accessory = accessory()
+    init(summary: LivePatternSummary, kind: JadwalKind, surface: LiveSurface, english: Bool, now: Date = Date(), @ViewBuilder accessory: () -> Accessory) {
+        self.summary = summary; self.kind = kind; self.surface = surface; self.english = english; self.now = now; self.accessory = accessory()
     }
 
     var body: some View {
-        LivePatternView(summary: summary, theme: JadwalTheme.theme(kind), surface: surface, english: english) { accessory }
+        LivePatternView(summary: summary, theme: JadwalTheme.theme(kind, now: now), surface: surface, english: english) { accessory }
             .environment(\.colorScheme, .dark)
     }
 }
 
 extension JadwalMomentFace where Accessory == EmptyView {
-    init(summary: LivePatternSummary, kind: JadwalKind, surface: LiveSurface, english: Bool) {
-        self.init(summary: summary, kind: kind, surface: surface, english: english) { EmptyView() }
+    init(summary: LivePatternSummary, kind: JadwalKind, surface: LiveSurface, english: Bool, now: Date = Date()) {
+        self.init(summary: summary, kind: kind, surface: surface, english: english, now: now) { EmptyView() }
     }
 }
 #endif

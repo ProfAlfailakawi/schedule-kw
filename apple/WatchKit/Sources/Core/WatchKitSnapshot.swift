@@ -1,16 +1,17 @@
 import Foundation
 
-// MARK: - What the iPhone hands the Apple Watch
+// MARK: - What the iPhone hands the Apple Watch (WatchKit: shared, byte-identical in every app)
 //
 // One compact reading of the day: the same reading the iPhone app's widgets and Live Activity already
-// show (for SCHEDULE: today's lectures from the home screen's last reading). It carries no account, no
-// cookie and no token, and the watch makes no network calls. The iPhone sends it with WatchConnectivity
-// (the application context, plus a complication transfer when the item the watch shows has changed);
-// the watch keeps the newest one in a keychain item its complications read too (keychain sharing, no
-// App Group). See apple/watch/README.md.
+// show. It carries no account, no cookie and no token, and the watch makes no network calls. The iPhone
+// sends it with WatchConnectivity (the application context, plus a complication transfer when the item
+// the watch shows has changed); the watch keeps the newest one in a keychain item its complications read
+// too (keychain sharing, no App Group). See apple/WatchKit/README.md and WRIST.md.
 //
-// Generic on purpose: an item is anything with a title, a short code, a place, a start and an end.
-// Another app maps its own reading onto `WatchItem` and keeps the rest of this file as it is.
+// Generic on purpose: an item is anything with a title, a short code, a place, a start and an end, and
+// optionally a symbol, a state word and a count. Another app maps its own reading onto `WatchItem` and
+// keeps the rest of this file as it is. The wrist never gets amounts, names, addresses, phones, grades,
+// ranking or question text: the app's own mapping decides what goes into `title`, `code` and `place`.
 
 /// One timed item of the day.
 struct WatchItem: Codable, Hashable, Identifiable {
@@ -23,6 +24,58 @@ struct WatchItem: Codable, Hashable, Identifiable {
     var place: String
     var start: Date
     var end: Date
+    /// An SF Symbol name for this item; empty means the app's own default symbol.
+    var symbol: String = ""
+    /// One short state word the app defines (a key, never a sentence); empty means none.
+    var state: String = ""
+    /// A count that belongs to the item (people waiting, items left); 0 means none.
+    var count: Int = 0
+
+    init(id: String, source: String, title: String, code: String, place: String, start: Date, end: Date,
+         symbol: String = "", state: String = "", count: Int = 0) {
+        self.id = id
+        self.source = source
+        self.title = title
+        self.code = code
+        self.place = place
+        self.start = start
+        self.end = end
+        self.symbol = symbol
+        self.state = state
+        self.count = count
+    }
+
+    // Lenient on purpose: the three added fields are optional on the wire, so a snapshot from an older iPhone build still reads.
+    private enum CodingKeys: String, CodingKey { case id, source, title, code, place, start, end, symbol, state, count }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        source = try c.decode(String.self, forKey: .source)
+        title = try c.decode(String.self, forKey: .title)
+        code = try c.decode(String.self, forKey: .code)
+        place = try c.decode(String.self, forKey: .place)
+        start = try c.decode(Date.self, forKey: .start)
+        end = try c.decode(Date.self, forKey: .end)
+        symbol = try c.decodeIfPresent(String.self, forKey: .symbol) ?? ""
+        state = try c.decodeIfPresent(String.self, forKey: .state) ?? ""
+        count = max(try c.decodeIfPresent(Int.self, forKey: .count) ?? 0, 0)
+    }
+
+    /// The three added fields are written only when they carry something, so an app that does not use them sends exactly what it always sent.
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(source, forKey: .source)
+        try c.encode(title, forKey: .title)
+        try c.encode(code, forKey: .code)
+        try c.encode(place, forKey: .place)
+        try c.encode(start, forKey: .start)
+        try c.encode(end, forKey: .end)
+        if !symbol.isEmpty { try c.encode(symbol, forKey: .symbol) }
+        if !state.isEmpty { try c.encode(state, forKey: .state) }
+        if count > 0 { try c.encode(count, forKey: .count) }
+    }
 
     enum Phase: String, Codable { case done, running, upcoming }
 
@@ -136,6 +189,9 @@ extension WatchSnapshot {
                 i.title = clip(i.title, 80)
                 i.code = clip(i.code, 24)
                 i.place = clip(i.place, 48)
+                i.symbol = clip(i.symbol, 48)
+                i.state = clip(i.state, 24)
+                i.count = max(i.count, 0)
                 return i
             }
             .sorted { ($0.start, $0.id) < ($1.start, $1.id) }
@@ -168,6 +224,16 @@ extension WatchSnapshot {
         let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
         return t.count > n ? String(t.prefix(n - 1)) + "…" : t
     }
+}
+
+// MARK: - The 60-item cap and "phone only"
+
+extension WatchSnapshot {
+    /// How many of the day's items did not cross (the cap left them out): they are only on the iPhone.
+    var phoneOnly: Int { max(total - items.count, 0) }
+
+    /// Some of the day is only on the iPhone.
+    var hasPhoneOnly: Bool { phoneOnly > 0 }
 }
 
 // MARK: - Days and clocks, in the day's own time zone

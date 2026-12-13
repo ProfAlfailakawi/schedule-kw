@@ -113,7 +113,11 @@ final class Companion: ObservableObject {
     }
 
     private func takeBriefing(_ dict: [String: Any]) {
-        switchAccountIfNeeded((dict["account"] as? String) ?? "")
+        let account = (dict["account"] as? String) ?? ""
+        switchAccountIfNeeded(account)
+        // The Apple Watch: which role this is (for the halls and the role's pages) and tomorrow's first lecture time.
+        WatchLink.shared.identity(account: account)
+        WatchLink.shared.tomorrowRead(dict["tomorrow"] as? [String: Any])
         let rows = dict["today"] as? [[String: Any]] ?? []
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = ScheduleShared.kuwait

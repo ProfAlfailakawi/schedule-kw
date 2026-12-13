@@ -98,6 +98,12 @@ enum NativeEntry {
            let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String {
             return SpotlightIndex.open(id)
         }
+        // «افتح على الآيفون» from the Apple Watch: a short route name, opened as the web's own destination.
+        if activity.activityType == WatchRoutes.activityType(bundleID: Bundle.main.bundleIdentifier ?? ""),
+           let route = activity.userInfo?[WatchRoutes.routeKey] as? String {
+            if let id = WatchRoutes.destination(for: route) { ShellModel.shared.open(id) }
+            return true
+        }
         // The page the person was on, continued from their other device (Handoff).
         return ShellContinuity.shared.continueActivity(activity)
     }

@@ -2,29 +2,75 @@ import SwiftUI
 
 // MARK: - Today, on the wrist
 //
-// The state first (the lecture running now or the next one, with a live countdown; or why there is none),
-// then the day as a vertical timeline, then when the iPhone last read it. Calm on purpose: the brand's deep
-// green field, gold for what is happening now, jade for what comes next, nothing that moves on its own
-// except the countdown. Always On shows clock times instead of seconds.
+// The pages, by role. The first page is the role's own (the deadline and the approval for a committee chair, what waits
+// for a head's signature, how many departments delivered or were accepted for the registrars and the deans); every role
+// then has today (the lecture running now or the next one with a live countdown, the day as a vertical timeline, when the
+// iPhone last read it) and tomorrow (the first lecture). The Digital Crown moves between them: two or three pages at most.
+// Calm on purpose: the brand's deep green field, gold for what is happening now, jade for what comes next, nothing that
+// moves on its own except the countdown. Always On shows clock times instead of seconds.
 
 struct TodayView: View {
     @ObservedObject private var receiver = WatchReceiver.shared
+    @ObservedObject private var runtime = WatchRuntime.shared
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(WatchCalls.defaultsKey) private var callMinutes = WatchCalls.standard
+    @State private var chosen: WatchPage?
     private let text = WatchText.current
 
     var body: some View {
         NavigationStack {
             TimelineView(.everyMinute) { context in
-                DayScreen(snapshot: receiver.snapshot, now: context.date, text: text)
+                let extras = receiver.snapshot?.extras ?? .empty
+                let hasRole = Self.hasRolePage(receiver.snapshot, extras)
+                TabView(selection: Binding(get: { WatchPage.selection(chosen, hasRole: hasRole) }, set: { chosen = $0 })) {
+                    if hasRole {
+                        RolePage(snapshot: receiver.snapshot, extras: extras, now: context.date, text: text)
+                            .navigationTitle(Self.title(extras.role, text))
+                            .tag(WatchPage.role)
+                    }
+                    DayScreen(snapshot: receiver.snapshot, now: context.date, text: text, callMinutes: $callMinutes)
+                        .navigationTitle(text.today)
+                        .tag(WatchPage.today)
+                    TomorrowPage(snapshot: receiver.snapshot, extras: extras, now: context.date, text: text)
+                        .navigationTitle(text.tomorrowTitle)
+                        .tag(WatchPage.tomorrow)
+                }
+                .tabViewStyle(.verticalPage)
             }
-            .navigationTitle(text.today)
-            .containerBackground(WatchStyle.field, for: .navigation)
+            .containerBackground(WatchStyle.field, for: .tabView)
         }
         .tint(WatchStyle.jade)
+        .watchKitTheme(WatchStyle.theme)
         .watchLanguage(text)
-        .onAppear { receiver.ask() }
+        .onAppear {
+            receiver.ask()
+            runtime.arrived(receiver.snapshot, onScreen: scenePhase == .active)
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { receiver.ask() }
+            runtime.arrived(receiver.snapshot, onScreen: phase == .active)
+        }
+        .onChange(of: receiver.snapshot) { _, snapshot in
+            runtime.arrived(snapshot, onScreen: scenePhase == .active)
+        }
+        .onChange(of: callMinutes) { _, _ in runtime.reschedule(receiver.snapshot) }
+        // The Action button (or a shortcut) asked for the next lecture: today's page, at the top.
+        .onChange(of: runtime.nextRequest) { _, _ in chosen = .today }
+    }
+
+    /// The role's page exists for a signed-in reading of a role that has one.
+    static func hasRolePage(_ s: WatchSnapshot?, _ x: WatchExtras) -> Bool {
+        guard let s, s.status == .signedIn, let role = x.role else { return false }
+        return role != .advisor
+    }
+
+    static func title(_ role: WatchRole?, _ text: WatchText) -> String {
+        switch role {
+        case .chair: return text.approvalTitle
+        case .head: return text.signatureTitle
+        case .registrar: return text.deliveryTitle
+        case .dean: return text.acceptanceTitle
+        default: return text.today
         }
     }
 }
@@ -33,6 +79,7 @@ private struct DayScreen: View {
     let snapshot: WatchSnapshot?
     let now: Date
     let text: WatchText
+    @Binding var callMinutes: Int
 
     var body: some View {
         let day = WatchSnapshot.day(snapshot, at: now)
@@ -51,6 +98,7 @@ private struct DayScreen: View {
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                if let s = snapshot, s.status == .signedIn { CallSetting(minutes: $callMinutes, text: text) }
             }
             .padding(.horizontal, 2)
         }
@@ -58,25 +106,28 @@ private struct DayScreen: View {
 
     @ViewBuilder
     private func lead(_ day: WatchDay) -> some View {
-        switch day {
-        case .focus(let f):
+        if case .focus(let f) = day {
             if let s = snapshot { FocusCard(focus: f, snapshot: s, now: now, text: text) }
-        case .finished:
-            StateCard(symbol: WatchStyle.symbol(for: day), title: text.dayDone, detail: nil, footnote: nil)
-        case .weekend:
-            StateCard(symbol: WatchStyle.symbol(for: day), title: text.noLectures, detail: text.weekend, footnote: nil)
-        case .empty:
-            StateCard(symbol: WatchStyle.symbol(for: day), title: text.noLectures, detail: nil, footnote: nil)
-        case .signedOut:
-            StateCard(symbol: WatchStyle.symbol(for: day), title: text.signIn, detail: nil, footnote: nil)
-        case .waiting:
-            StateCard(symbol: WatchStyle.symbol(for: day), title: text.waiting, detail: text.waitingDetail, footnote: nil)
-        case .stale(let read):
-            StateCard(symbol: WatchStyle.symbol(for: day), title: text.stale, detail: text.staleDetail,
-                      footnote: text.lastUpdate(text.when(read, now: now, zone: snapshot?.timeZone ?? .current)))
-        case .partial(let read):
-            StateCard(symbol: WatchStyle.symbol(for: day), title: text.partial, detail: text.partialDetail,
-                      footnote: text.lastUpdate(text.when(read, now: now, zone: snapshot?.timeZone ?? .current)))
+        } else if let lines = text.kit.card(for: day, now: now, zone: snapshot?.timeZone ?? .current) {
+            WatchKitStateCard(symbol: WatchStyle.symbol(for: day), lines: lines)
+        }
+    }
+}
+
+/// «نداء قبل المحاضرة: قبلها بـ 10 دقائق»: one visible button that goes 5, 10, 15 and round.
+private struct CallSetting: View {
+    @Binding var minutes: Int
+    let text: WatchText
+
+    var body: some View {
+        Button {
+            minutes = WatchCalls.cycled(after: minutes)
+        } label: {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(text.callTitle).font(.caption2).foregroundStyle(.secondary)
+                Text(text.callBefore(WatchCalls.valid(minutes))).font(.footnote.weight(.semibold))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -148,44 +199,6 @@ private struct FocusCard: View {
     }
 }
 
-// MARK: - Why there is nothing to count down to
-
-private struct StateCard: View {
-    let symbol: String
-    let title: String
-    let detail: String?
-    let footnote: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: symbol)
-                .font(.title3)
-                .foregroundStyle(WatchStyle.jade)
-                .accessibilityHidden(true)
-            Text(title)
-                .font(.headline)
-                .fixedSize(horizontal: false, vertical: true)
-            if let detail {
-                Text(detail)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let footnote {
-                Text(footnote)
-                    .font(.caption2)
-                    .foregroundStyle(WatchStyle.gold)
-            }
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(WatchStyle.deep.opacity(0.6))
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
 // MARK: - «تغييرات الجدول»
 
 private struct ChangesChip: View {
@@ -228,7 +241,7 @@ private struct DayTimeline: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(text.lectures(snapshot.total))
+            Text(text.lectures(snapshot.lectureTotal))
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 6)

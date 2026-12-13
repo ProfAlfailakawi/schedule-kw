@@ -42,20 +42,23 @@ enum WatchStyle {
 enum WatchKinds {
     static let next = "ScheduleWatchNext"
     static let day = "ScheduleWatchDay"
+    /// The role's own face: the one number that waits for the person at work.
+    static let role = "ScheduleWatchRole"
 }
 
-extension WatchText {
-    /// Clock digits stay Latin in Arabic, as on the web and the iPhone app.
-    var locale: Locale { arabic ? Locale(identifier: "ar-KW@numbers=latn") : Locale.current }
-    var direction: LayoutDirection { arabic ? .rightToLeft : .leftToRight }
+extension WatchStyle {
+    /// The iPhone app's bundle id (the handoff's activity type is named after it).
+    static var phoneBundleID: String {
+        (Bundle.main.object(forInfoDictionaryKey: "WKCompanionAppBundleIdentifier") as? String) ?? "com.dralfailakawi.schedule"
+    }
+}
+
+extension WatchStyle {
+    /// The brand tokens the kit's views draw with: jade for what is next, gold for what is happening now.
+    static let theme = WatchKitTheme(accent: jade, highlight: gold, card: deep.opacity(0.6))
 }
 
 extension View {
     /// The watch's language for everything under it: Arabic right to left with Latin digits, or English.
-    func watchLanguage(_ text: WatchText) -> some View {
-        environment(\.layoutDirection, text.direction).environment(\.locale, text.locale)
-    }
-
-    /// A live count («1:24:10») always reads left to right, inside Arabic too.
-    func clockDirection() -> some View { environment(\.layoutDirection, .leftToRight) }
+    func watchLanguage(_ text: WatchText) -> some View { watchLanguage(arabic: text.arabic) }
 }

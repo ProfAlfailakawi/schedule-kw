@@ -61,6 +61,7 @@
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>com.dralfailakawi.schedule.browsing</string>
+		<string>com.dralfailakawi.schedule.watch.open</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

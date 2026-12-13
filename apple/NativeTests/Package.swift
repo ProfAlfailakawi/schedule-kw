@@ -16,7 +16,7 @@ let package = Package(
         .target(name: "SharedLogic", path: "Sources/Shared"),
         // The Live Activity moments (apple/ios/App/Moments) with the kit files they use, and the macOS shims for the kit's iOS-only view helpers.
         .target(name: "MomentsLogic", path: "Sources/MomentsLogic"),
-        // What the iPhone hands the Apple Watch and what the watch makes of it (apple/watch/Shared).
+        // What the iPhone hands the Apple Watch and what the watch makes of it (apple/WatchKit/Sources/Core with apple/watch/Shared/WatchText.swift).
         .target(name: "WatchLogic", path: "Sources/WatchLogic"),
         .testTarget(name: "NativeCoreTests", dependencies: ["NativeKit", "ScheduleLogic", "MacLogic", "SharedLogic", "WatchLogic", "MomentsLogic"], path: "Tests/NativeCoreTests"),
     ]
