@@ -27,10 +27,12 @@ void import("./styles/deferred.css");
 /* لمسُ تنبيه التطبيق الرسمي (APNs) يفتح صفحتَه؛ يُسجَّل قبل الرسم ليلتقط لمسةَ التشغيل البارد. */
 installNativePushOpen();
 
-document.documentElement.dataset.shell = isNativeApp() || isStandalonePwa() ? "app" : "browser";
+const nativeAppShell = isNativeApp();
+document.documentElement.dataset.nativeApp = nativeAppShell ? "true" : "false";
+document.documentElement.dataset.shell = nativeAppShell || isStandalonePwa() ? "app" : "browser";
 /* داخل التطبيق الرسمي يستبدل الجسرُ window.print بورقة iOS، ولا يُطلق beforeprint كما يفعل المتصفح؛
    فورقةُ طباعة الجدول (usePrintMounted) لم تكن تُركَّب قبل الطباعة الأولى. نُطلقه هنا قبل تسليم الطباعة للجسر. */
-if (isNativeApp() && typeof window.print === "function") {
+if (nativeAppShell && typeof window.print === "function") {
   const nativePrint = window.print.bind(window);
   window.print = () => {
     try { window.dispatchEvent(new Event("beforeprint")); } catch { /* الطباعة أهمّ من الحدث */ }
