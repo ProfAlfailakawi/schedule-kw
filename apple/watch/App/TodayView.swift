@@ -99,6 +99,7 @@ private struct DayScreen: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if let s = snapshot, s.status == .signedIn { CallSetting(minutes: $callMinutes, text: text) }
+                WatchKitQuietHoursLink(arabic: text.kit.arabic)
             }
             .padding(.horizontal, 2)
         }
