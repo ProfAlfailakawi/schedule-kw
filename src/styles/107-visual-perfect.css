@@ -1,0 +1,297 @@
+/* ==========================================================================
+   107 · اللمسة الأخيرة — طلب المالك الصريح (2026-12-14): «الجمال البصري الذي
+   اتفقنا عليه، بلا حذف ولا تغيير أي ميزة».
+   بصريٌّ فقط: لا عنصر يُضاف ولا يُحذف، ولا ترتيب يتغيّر، ولا رابط ولا عدّاد
+   ولا سلوك. كل ما هنا ألوانٌ وظلالٌ وزوايا وزجاجٌ وحركة.
+
+   · الحاسوب: القائمة الجانبية لوحٌ زجاجيٌّ عائم، والوجهة الحالية عدسةٌ خضراء.
+   · الهاتف (شكل ب): الشريط السفلي كبسولةٌ زجاجية عائمة صغيرة، الوجهة الحالية
+     وحدها تُظهر اسمها، والعدسة تنزلق إليها (المؤشّر نفسه من dockMotion.ts).
+     «المزيد» يفتح الدرج كما هو. كل زرٍّ يحمل اسمه في aria-label فلا يضيع شيء
+     على قارئ الشاشة، والأهداف لا تقلّ عن 44px.
+   · الرئيسية: ضوءٌ وظلٌّ ألطف، حبيباتٌ خفيفة على الخلفية، عناوين البطاقات
+     بخطّ الواجهة (التحيّة وحدها بخطّ العرض)، رمزان بلونين، رأسٌ كسماء الفجر،
+     شبكةٌ بنصفين على الشاشات العريضة، ألوانٌ لها معنى، الحرم مبانٍ بنوافذ
+     مضاءة، نافذة اليوم أنعم، كرةٌ تتنفّس أثناء التفكير، أوراقٌ خلف بطاقات
+     التقارير، وأرقام المؤشّرات تتّسع لخانتها فلا تُقصّ.
+   الدوو لا يُمسّ هنا (له طبقاته 80–91 و55)، ولا الطباعة (@media screen).
+   ========================================================================== */
+
+@media screen{
+
+/* ── الرموز ─────────────────────────────────────────────────────────────── */
+:root:not([data-theme="dark"]){
+  --vp-glass:color-mix(in srgb,#ffffff 68%,transparent);
+  --vp-glass-line:rgb(255 255 255 / .85);
+  --vp-glass-edge:color-mix(in srgb,var(--ink) 9%,transparent);
+  --vp-glass-shadow:0 1px 0 rgb(255 255 255 / .9) inset,0 24px 60px -30px rgb(20 40 32 / .34),0 2px 8px -4px rgb(20 40 32 / .12);
+  --vp-card-shadow:0 1px 0 rgb(255 255 255 / .95) inset,0 1px 2px rgb(20 32 27 / .04),0 18px 40px -28px rgb(31 107 82 / .34);
+  --vp-card-shadow-hi:0 1px 0 rgb(255 255 255 / .95) inset,0 2px 4px rgb(20 32 27 / .05),0 28px 56px -30px rgb(31 107 82 / .42);
+  --vp-lens:linear-gradient(180deg,color-mix(in srgb,var(--accent) 14%,#ffffff),color-mix(in srgb,var(--accent) 8%,#ffffff));
+  --vp-lens-ring:color-mix(in srgb,var(--accent) 24%,transparent);
+  --vp-lens-glow:0 8px 18px -10px color-mix(in srgb,var(--accent) 65%,transparent);
+  --vp-gold:#a0701c;
+  --vp-dawn:linear-gradient(162deg,#fff6ea 0%,#f4f6ef 46%,#e7f2f2 100%);
+  --vp-dawn-sun:radial-gradient(420px 220px at 12% -30%,rgb(246 205 140 / .45),transparent 70%);
+  --vp-facade:linear-gradient(180deg,#2c3c36,#1a2622);
+  --vp-facade-ink:#f2eee4;
+  --vp-facade-muted:rgb(242 238 228 / .66);
+  --vp-window-off:rgb(255 236 196 / .14);
+  --vp-window-used:#efc778;
+  --vp-window-live:#8fe8cc;
+  --vp-paper:#fbfaf6;
+  --vp-paper-line:rgb(20 32 27 / .08);
+}
+:root[data-theme="dark"]{
+  --vp-glass:color-mix(in srgb,#0d1413 70%,transparent);
+  --vp-glass-line:rgb(255 255 255 / .1);
+  --vp-glass-edge:rgb(255 255 255 / .08);
+  --vp-glass-shadow:0 1px 0 rgb(255 255 255 / .06) inset,0 30px 70px -30px rgb(0 0 0 / .7);
+  --vp-card-shadow:0 1px 0 rgb(255 255 255 / .05) inset,0 22px 48px -30px rgb(0 0 0 / .75);
+  --vp-card-shadow-hi:0 1px 0 rgb(255 255 255 / .07) inset,0 30px 60px -30px rgb(0 0 0 / .85),0 0 0 1px rgb(105 192 168 / .12);
+  --vp-lens:linear-gradient(180deg,color-mix(in srgb,var(--accent) 26%,#0d1413),color-mix(in srgb,var(--accent) 16%,#0d1413));
+  --vp-lens-ring:color-mix(in srgb,var(--accent) 34%,transparent);
+  --vp-lens-glow:0 8px 20px -10px color-mix(in srgb,var(--accent) 55%,transparent);
+  --vp-gold:#e2bd76;
+  --vp-dawn:linear-gradient(162deg,#141c26 0%,#101816 52%,#0c1512 100%);
+  --vp-dawn-sun:radial-gradient(420px 220px at 12% -30%,rgb(120 130 210 / .22),transparent 70%);
+  --vp-facade:linear-gradient(180deg,#1d2a26,#0f1715);
+  --vp-facade-ink:#eef2ef;
+  --vp-facade-muted:rgb(238 242 239 / .62);
+  --vp-window-off:rgb(255 236 196 / .08);
+  --vp-window-used:#dcae5c;
+  --vp-window-live:#7fe0c4;
+  --vp-paper:#18211f;
+  --vp-paper-line:rgb(255 255 255 / .07);
+}
+
+/* ══ 1 · الحاسوب: القائمة الجانبية لوحٌ زجاجيٌّ عائم ═══════════════════════ */
+@media (min-width:1120px){
+  html:not([data-device="duo"]) .sidebar{
+    top:12px;bottom:12px;inset-inline-start:12px;
+    width:calc(var(--sidebar-w) - 20px);
+    border:1px solid var(--vp-glass-line);
+    border-radius:24px;
+    background:var(--vp-glass);
+    -webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);
+    box-shadow:var(--vp-glass-shadow),0 0 0 .5px var(--vp-glass-edge);
+  }
+  /* الطيّ: عمود أيقوناتٍ عائم، ويتّسع اللوح كاملاً عند الاقتراب كما كان. */
+  html:not([data-device="duo"])[data-rail="closed"] .sidebar{width:56px}
+  html:not([data-device="duo"])[data-rail="closed"] .sidebar:is(:hover,:focus-within){width:calc(var(--sidebar-w) - 20px)}
+  /* ما داخل اللوح شفّافٌ ليظهر الزجاج. */
+  html:not([data-device="duo"]) .sidebar :is(.sidebar-brand,.side-nav){background:transparent!important;border-inline-start:0!important}
+  /* الوجهة الحالية: عدسةٌ خضراء بحافّةٍ مضيئة. */
+  html:not([data-device="duo"]) .sidebar .side-nav :is(.side-nav-link.active,.side-nav-link[aria-current="page"]){
+    background:var(--vp-lens)!important;
+    color:var(--accent-strong)!important;
+    border-radius:14px!important;
+    box-shadow:inset 0 1px 0 rgb(255 255 255 / .55),inset 0 0 0 1px var(--vp-lens-ring),var(--vp-lens-glow);
+  }
+  html[data-theme="dark"]:not([data-device="duo"]) .sidebar .side-nav :is(.side-nav-link.active,.side-nav-link[aria-current="page"]){
+    color:var(--accent-strong)!important;
+    box-shadow:inset 0 1px 0 rgb(255 255 255 / .08),inset 0 0 0 1px var(--vp-lens-ring),var(--vp-lens-glow);
+  }
+  html:not([data-device="duo"]) .sidebar .side-nav .side-nav-link{transition:background-color var(--mo-base,180ms) var(--mo-ease),color var(--mo-base,180ms) var(--mo-ease),box-shadow var(--mo-slow,260ms) var(--mo-ease)}
+}
+
+/* ══ 2 · الهاتف — شكل ب: كبسولةٌ زجاجية عائمة ═══════════════════════════════ */
+@media screen and (max-width:768px),screen and (min-width:721px) and (max-width:1000px) and (min-height:520px) and (max-height:960px) and (orientation:landscape){
+  /* الصفحة تحجز ارتفاع الكبسولة وهي عائمة فوق حافّة الشاشة. */
+  html:not([data-device="duo"]){--dock-h:72px}
+  html:not([data-device="duo"]) .app-main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+
+  html:not([data-device="duo"]) .mobile-bottom-dock{
+    --glass:var(--vp-glass);
+    left:0;right:0;margin-inline:auto;
+    width:min(420px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    bottom:max(10px,calc(env(safe-area-inset-bottom) - 8px));
+    display:flex;align-items:stretch;gap:4px;
+    padding:5px;
+    border-radius:999px;
+    background:var(--glass);
+    -webkit-backdrop-filter:blur(28px) saturate(1.9);backdrop-filter:blur(28px) saturate(1.9);
+    border:1px solid var(--vp-glass-line);
+    box-shadow:var(--vp-glass-shadow),0 0 0 .5px var(--vp-glass-edge);
+  }
+  html:not([data-device="duo"]) .mobile-bottom-dock .mobile-dock-link{
+    flex:1 1 0;min-width:44px;min-height:52px;
+    flex-direction:row;gap:6px;padding:0 10px;
+    border-radius:999px;
+    color:color-mix(in srgb,var(--ink) 70%,transparent);
+  }
+  html:not([data-device="duo"]) .mobile-bottom-dock .mobile-dock-icon svg{width:23px;height:23px;stroke-width:1.9}
+  /* الاسم يظهر للوجهة الحالية وحدها؛ والبقية تحمله في aria-label فلا يغيب عن قارئ الشاشة. */
+  html:not([data-device="duo"]) .mobile-bottom-dock .mobile-dock-link:not(.active):not(.context-active) .mobile-dock-label{
+    position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+  }
+  html:not([data-device="duo"]) .mobile-bottom-dock .mobile-dock-link:is(.active,.context-active){flex-grow:2.3}
+  html:not([data-device="duo"]) .mobile-bottom-dock .mobile-dock-link:is(.active,.context-active) .mobile-dock-label{
+    font-size:13px;font-weight:700;white-space:nowrap;
+    animation:vp-label-in var(--mo-slow,260ms) var(--mo-ease) both;
+  }
+  /* العدسة: المؤشّر المنزلق نفسه، ممتلئاً بلون الهوية مع لمعةٍ زجاجية. */
+  html:not([data-device="duo"]) .mobile-bottom-dock[data-dm-ready]{
+    --dm-ind-bg:linear-gradient(180deg,color-mix(in srgb,var(--accent) 84%,#ffffff),var(--accent));
+    --dm-ind-ring:rgb(255 255 255 / .28);--dm-ind-radius:999px;
+  }
+  html:not([data-device="duo"]) .mobile-bottom-dock .dm-ind{
+    box-shadow:inset 0 1px 0 rgb(255 255 255 / .45),inset 0 0 0 1px var(--dm-ind-ring),0 8px 18px -8px color-mix(in srgb,var(--accent) 75%,transparent);
+  }
+  html:not([data-device="duo"]) .mobile-bottom-dock .mobile-dock-link.active,
+  html[data-theme="dark"]:not([data-device="duo"]) .mobile-bottom-dock .mobile-dock-link.active{color:var(--accent-contrast)}
+  html:not([data-device="duo"]) .mobile-bottom-dock:not([data-dm-ready]) .mobile-dock-link.active{background:var(--accent)}
+  /* «المزيد» حين تكون الوجهة داخله: صبغةٌ هادئة لا تنافس العدسة. */
+  html:not([data-device="duo"]) .mobile-bottom-dock .mobile-dock-link.context-active:not(.active){
+    color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent);
+  }
+  /* لوحة المفاتيح: الكبسولة تنزل وتختفي ثم تعود (الصنف dm-kb قائم). */
+  html:not([data-device="duo"]) .mobile-bottom-dock.dm-kb{transform:translateY(calc(100% + 40px))}
+}
+@keyframes vp-label-in{from{opacity:0;transform:translateX(6px)}to{opacity:1;transform:none}}
+
+/* ══ 3 · الرئيسية ══════════════════════════════════════════════════════════ */
+
+/* ضوءٌ وظلّ: ظلٌّ أخضر خفيف ولمعةٌ علوية، وزوايا موحّدة. */
+:root .schedule-atlas-home :is(.deck-bar,.deck-decision,.deck-signals,.deck-today,.tf-card,.dfp-card,.cl-card,.term-forecast,.deck-chart,.deck-metrics,.dashboard-insights){
+  border-radius:22px!important;
+  box-shadow:var(--vp-card-shadow)!important;
+  transition:box-shadow var(--mo-slow,260ms) var(--mo-ease);
+}
+:root .schedule-atlas-home :is(.deck-signals,.deck-today,.cl-card,.deck-chart,.deck-metrics,.dashboard-insights):hover{box-shadow:var(--vp-card-shadow-hi)!important}
+/* خطّ القرار العلوي يبقى بلون مستواه. */
+:root .schedule-atlas-home .deck-decision{box-shadow:inset 0 3px 0 var(--accent),var(--vp-card-shadow)!important}
+:root .schedule-atlas-home .deck-decision.level-warning{box-shadow:inset 0 3px 0 var(--warning),var(--vp-card-shadow)!important}
+:root .schedule-atlas-home :is(.deck-decision.level-danger,.deck-decision.level-critical){box-shadow:inset 0 3px 0 var(--danger),var(--vp-card-shadow)!important}
+/* الألوان: لا خطّ أخضر فوق بطاقات الفيلم والبصمة والحرم. */
+:root .schedule-atlas-home :is(.tf-card,.dfp-card,.cl-card){border-top-width:1px!important;border-top-color:color-mix(in srgb,var(--ink) 7%,transparent)!important}
+
+/* حبيباتٌ خفيفة على خلفية الرئيسية (نهاراً). */
+:root:not([data-theme="dark"]) .app-main:has(.schedule-atlas-home){
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .08  0 0 0 0 .13  0 0 0 0 .11  0 0 0 .05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(1200px 600px at 85% -10%,#e2efe8 0,transparent 60%),
+    radial-gradient(900px 500px at 0% 110%,#efe9dc 0,transparent 55%)!important;
+  background-size:160px 160px,auto,auto!important;
+}
+
+/* الخطّ: عناوين البطاقات بخطّ الواجهة، والتحيّة وحدها بخطّ العرض. */
+.schedule-atlas-home .deck-decision strong,
+.schedule-atlas-home .surface-head :is(h2,h3){font-family:var(--font-ui);font-weight:700;letter-spacing:-.005em}
+
+/* رموزٌ بلونين: تعبئةٌ خفيفة للأشكال المغلقة وحدها (دوائر ومستطيلات). */
+:is(.schedule-atlas-home,html:not([data-device="duo"]) .mobile-bottom-dock,html:not([data-device="duo"]) .sidebar .side-nav) svg.lucide :is(rect,circle,ellipse){fill:color-mix(in srgb,currentColor 14%,transparent)}
+
+/* رأس الصفحة كسماء الفجر. */
+:root .schedule-atlas-home .deck-bar{
+  background:var(--vp-dawn-sun),var(--vp-dawn)!important;
+  border-color:var(--vp-glass-line)!important;
+}
+.schedule-atlas-home .deck-next-up{
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .28),0 14px 30px -16px color-mix(in srgb,var(--accent) 80%,transparent);
+  background-image:linear-gradient(180deg,rgb(255 255 255 / .12),transparent 60%);
+}
+
+/* اللون بمعنى: عدد محاضرات اليوم بالذهبي، والأحمر للتعارض وحده. */
+.schedule-atlas-home .deck-today-lead>b{color:var(--vp-gold)}
+
+/* ── نافذة اليوم: إطارٌ أنعم وتوهّجٌ عند المرور ── */
+.visual-minimal.schedule-atlas-home .sky-strip .daybar-track{
+  border-radius:18px;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .45),inset 0 -22px 34px -28px rgb(0 0 0 / .28);
+}
+.visual-minimal.schedule-atlas-home .sky-strip .daybar-hour:is(:hover,:focus-visible)>i{
+  filter:brightness(1.14) drop-shadow(0 0 6px color-mix(in srgb,var(--vp-window-used) 70%,transparent));
+}
+
+/* ── الحرم: مبانٍ داكنة بنوافذ مضاءة ── */
+.schedule-atlas-home :is(.cl-building>button,.cl-building-static){
+  background:var(--vp-facade);color:var(--vp-facade-ink);
+  border-color:transparent;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .08),0 10px 22px -14px rgb(0 0 0 / .55);
+}
+.schedule-atlas-home .cl-building.has-live>:is(button,.cl-building-static){border-color:color-mix(in srgb,var(--vp-window-live) 60%,transparent)}
+.schedule-atlas-home .cl-building.has-conflict>:is(button,.cl-building-static){border-color:color-mix(in srgb,var(--danger) 70%,transparent)}
+.schedule-atlas-home .cl-b-code{color:var(--vp-window-used)}
+.schedule-atlas-home .cl-b-meta{color:var(--vp-facade-muted)}
+.schedule-atlas-home .cl-b-meta .live{color:var(--vp-window-live)}
+.schedule-atlas-home .cl-b-halls i{background:var(--vp-window-off);box-shadow:inset 0 0 0 1px rgb(255 236 196 / .12)}
+.schedule-atlas-home .cl-b-halls i.used{background:var(--vp-window-used);box-shadow:0 0 6px 0 color-mix(in srgb,var(--vp-window-used) 55%,transparent)}
+.schedule-atlas-home .cl-b-halls i.live{background:var(--vp-window-live);box-shadow:0 0 8px 1px color-mix(in srgb,var(--vp-window-live) 65%,transparent)}
+.schedule-atlas-home .cl-b-halls i.conflict{background:var(--danger);box-shadow:0 0 8px 1px color-mix(in srgb,var(--danger) 60%,transparent)}
+/* مفتاح الألوان يطابق النوافذ. */
+.schedule-atlas-home .cl-dot.used{background:var(--vp-window-used)}
+.schedule-atlas-home .cl-dot.live{background:var(--vp-window-live);box-shadow:0 0 0 3px color-mix(in srgb,var(--vp-window-live) 28%,transparent)}
+
+/* ── أوراقٌ خلف بطاقات التقارير: ظلّان بلون الورق يطلّان من الأعلى، وينفرجان عند المرور.
+   ظلالٌ لا عناصر زائفة: فلا طبقة جديدة ولا سياق تكديس يحبس نافذةً عائمة. ── */
+:root .schedule-atlas-home :is(.tf-card,.dfp-card,.term-forecast){
+  box-shadow:var(--vp-card-shadow),
+    -6px -7px 0 -1px var(--vp-paper),-6px -7px 0 0 var(--vp-paper-line),
+    7px -4px 0 -1px var(--vp-paper),7px -4px 0 0 var(--vp-paper-line)!important;
+}
+:root .schedule-atlas-home :is(.tf-card,.dfp-card,.term-forecast):hover{
+  box-shadow:var(--vp-card-shadow-hi),
+    -10px -11px 0 -1px var(--vp-paper),-10px -11px 0 0 var(--vp-paper-line),
+    11px -7px 0 -1px var(--vp-paper),11px -7px 0 0 var(--vp-paper-line)!important;
+}
+/* مسافةٌ فوقها تتّسع للأوراق. */
+.schedule-atlas-home>:is(.tf-card,.dfp-card,.term-forecast){margin-top:6px}
+
+/* ── أرقام المؤشّرات: تتّسع لخانتها فلا تُقصّ («1س 28د») ── */
+.schedule-atlas-home .deck-signals{container-type:inline-size;--vp-cols:5}
+.schedule-atlas-home .deck-signals:has(>article:nth-child(4):last-child){--vp-cols:4}
+.schedule-atlas-home .deck-signals:has(>article:nth-child(3):last-child){--vp-cols:3}
+.schedule-atlas-home .deck-signals:has(>article:nth-child(2):last-child){--vp-cols:2}
+.schedule-atlas-home .deck-signals article:not(:has(.signal-ring-row)) b{
+  font-size:clamp(22px,calc((100cqi / var(--vp-cols) - 48px) / 3.3),52px)!important;
+  white-space:nowrap;
+}
+.schedule-atlas-home .deck-signals article>span{text-wrap:balance}
+@media (max-width:560px){
+  .schedule-atlas-home .deck-signals{--vp-cols:2}
+}
+
+/* ── شبكةٌ بنصفين على الشاشات العريضة: الأزواج المتجاورة فقط ── */
+@media (min-width:1280px){
+  .schedule-atlas-home{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--s4);row-gap:var(--s4)}
+  .schedule-atlas-home>*{grid-column:1/-1;min-width:0}
+  .schedule-atlas-home>.tf-card:has(+.dfp-card){grid-column:span 7}
+  .schedule-atlas-home>.tf-card+.dfp-card{grid-column:span 5}
+  .schedule-atlas-home>.cl-card:has(+.term-forecast){grid-column:span 7}
+  .schedule-atlas-home>.cl-card+.term-forecast{grid-column:span 5;align-self:stretch}
+}
+
+/* ══ 4 · كرةٌ تتنفّس أثناء التفكير (شاشة الذكاء) ═══════════════════════════ */
+.intel-loading{gap:18px;align-content:center}
+.intel-loading>span:first-child{
+  display:block;width:72px;height:72px;border-radius:50%;
+  background:
+    radial-gradient(circle at 34% 28%,rgb(255 255 255 / .75),transparent 38%),
+    conic-gradient(from 0deg,var(--accent),var(--vp-gold),color-mix(in srgb,var(--accent) 60%,var(--surface)),var(--accent));
+  box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 10%,transparent),0 18px 40px -14px color-mix(in srgb,var(--accent) 70%,transparent);
+  animation:vp-orb 2.8s var(--mo-ease) infinite alternate;
+}
+@keyframes vp-orb{from{transform:scale(.94) rotate(0deg);filter:saturate(1)}to{transform:scale(1.06) rotate(40deg);filter:saturate(1.25)}}
+
+/* ══ الحذر ═════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion:reduce){
+  .intel-loading>span:first-child{animation:none}
+  html:not([data-device="duo"]) .sidebar .side-nav .side-nav-link,
+  :root .schedule-atlas-home :is(.deck-bar,.deck-decision,.deck-signals,.deck-today,.tf-card,.dfp-card,.cl-card,.term-forecast,.deck-chart,.deck-metrics,.dashboard-insights){transition:none;animation:none}
+  html:not([data-device="duo"]) .mobile-bottom-dock .mobile-dock-label{animation:none!important}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  html:not([data-device="duo"]) :is(.sidebar,.mobile-bottom-dock){
+    --glass:var(--surface);background:var(--surface)!important;
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+}
+@media (prefers-contrast:more){
+  html:not([data-device="duo"]) :is(.sidebar,.mobile-bottom-dock){border-color:var(--ink)!important}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html:not([data-device="duo"]) :is(.sidebar,.mobile-bottom-dock){--glass:var(--surface);background:var(--surface)}
+}
+
+}
