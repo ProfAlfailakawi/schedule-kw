@@ -267,6 +267,30 @@ struct WatchKitQuietHoursLink: View {
     }
 }
 
+/// The same row for a page that has no navigation stack around it (a vertical TabView): the screen opens as a sheet.
+struct WatchKitQuietHoursButton: View {
+    let arabic: Bool
+    @State private var open = false
+    @State private var quiet = WatchQuietHours.chosen()
+
+    var body: some View {
+        Button { open = true } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(arabic ? "وقت الهدوء" : "Quiet hours")
+                    Text(quiet.enabled ? quiet.span : (arabic ? "متوقف" : "Off"))
+                        .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                }
+            } icon: {
+                Image(systemName: "moon.zzz")
+            }
+        }
+        .sheet(isPresented: $open, onDismiss: { quiet = WatchQuietHours.chosen() }) {
+            NavigationStack { WatchKitQuietHoursSettings(arabic: arabic) }
+        }
+    }
+}
+
 /// The person picks when the watch stays still. A tap that falls in these hours is skipped, never saved for later.
 struct WatchKitQuietHoursSettings: View {
     let arabic: Bool
