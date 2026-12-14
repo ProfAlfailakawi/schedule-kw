@@ -1,0 +1,258 @@
+/* ==========================================================================
+   108 · صقل الرئيسية
+   طبقة عرض فقط فوق الهوية الموجودة. لا عناصر جديدة، ولا إخفاء محتوى، ولا
+   تغيير تنقّل أو حالة أو بيانات. شريط السماء الموجود يبقى مصدر الوقت الوحيد.
+   ========================================================================== */
+
+@media screen {
+  :root:not([data-device="duo"]) .schedule-atlas-home {
+    --home-card-shadow:
+      0 1px 0 color-mix(in srgb,var(--surface) 78%,transparent) inset,
+      0 14px 30px -25px color-mix(in srgb,var(--ink) 42%,transparent),
+      0 8px 18px -17px color-mix(in srgb,var(--accent) 38%,transparent);
+    --home-card-shadow-hover:
+      0 1px 0 color-mix(in srgb,var(--surface) 82%,transparent) inset,
+      0 18px 34px -25px color-mix(in srgb,var(--ink) 44%,transparent),
+      0 11px 23px -18px color-mix(in srgb,var(--accent) 44%,transparent);
+    row-gap:var(--s4);
+  }
+
+  /* تهوية هادئة لهوية الصفحة، مع تثبيت خط العرض في التحية فقط. */
+  :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-bar {
+    min-height:76px;
+    padding-inline:var(--s5);
+    border-color:color-mix(in srgb,var(--brass) 17%,var(--line));
+    box-shadow:var(--home-card-shadow);
+  }
+  :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-identity { min-width:0; }
+  :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-identity strong {
+    font-family:var(--font-display);
+    font-size:clamp(21px,2vw,29px);
+    line-height:1.4;
+    letter-spacing:0;
+  }
+  :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-identity small {
+    max-width:min(34vw,360px);
+    line-height:1.5;
+  }
+  :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-chip {
+    min-height:36px;
+    border:1px solid color-mix(in srgb,var(--line) 76%,transparent);
+  }
+
+  /* المحاضرة التالية تقف مقابل حالة الاعتماد على الشاشات الكبيرة. */
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-next-up {
+    position:relative;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-content:center;
+    align-items:center;
+    gap:var(--s1) var(--s4);
+    min-height:100px;
+    padding:var(--s4) var(--s5);
+    border:1px solid color-mix(in srgb,var(--accent-contrast) 18%,transparent);
+    border-radius:var(--r-xl);
+    background:
+      radial-gradient(ellipse 70% 130% at 0% 100%,color-mix(in srgb,var(--brass) 22%,transparent),transparent 70%),
+      linear-gradient(125deg,var(--accent-strong),var(--accent));
+    color:var(--accent-contrast);
+    box-shadow:var(--home-card-shadow);
+    text-decoration:none;
+    transition:box-shadow var(--mo-slow,260ms) var(--mo-ease);
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-next-up:hover {
+    box-shadow:var(--home-card-shadow-hover);
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-next-up:focus-visible {
+    outline:2px solid var(--accent);
+    outline-offset:3px;
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-next-up small {
+    grid-column:1;
+    color:color-mix(in srgb,var(--accent-contrast) 78%,transparent);
+    font-size:var(--t-sm);
+    line-height:1.5;
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-next-up strong {
+    grid-column:1;
+    color:var(--accent-contrast);
+    font-size:clamp(17px,1.65vw,22px);
+    font-weight:700;
+    line-height:1.5;
+    text-wrap:balance;
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-next-up svg {
+    grid-column:2;
+    grid-row:1 / span 2;
+    width:22px;
+    height:22px;
+    color:var(--brass-soft);
+    transition:transform var(--mo-base,180ms) var(--mo-ease);
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-next-up:hover svg { transform:translateX(-3px); }
+
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-decision {
+    min-height:100px;
+    align-content:center;
+    padding:var(--s4) var(--s5);
+    box-shadow:var(--home-card-shadow);
+    transition:box-shadow var(--mo-slow,260ms) var(--mo-ease);
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-decision:not(.level-warning):not(.level-danger):not(.level-critical):hover {
+    box-shadow:var(--home-card-shadow-hover);
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-decision.level-warning {
+    box-shadow:inset 0 3px 0 var(--warning),var(--home-card-shadow);
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home :is(.deck-decision.level-danger,.deck-decision.level-critical) {
+    box-shadow:inset 0 3px 0 var(--danger),var(--home-card-shadow);
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-decision.level-warning:hover {
+    box-shadow:inset 0 3px 0 var(--warning),var(--home-card-shadow-hover);
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home :is(.deck-decision.level-danger,.deck-decision.level-critical):hover {
+    box-shadow:inset 0 3px 0 var(--danger),var(--home-card-shadow-hover);
+  }
+
+  /* نافذة اليوم هي المشهد الرئيسي، والبيانات تبقى واضحة فوق السماء. */
+  :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-today {
+    padding:clamp(22px,2.4vw,var(--s7)) clamp(22px,3vw,var(--s7));
+    border-color:color-mix(in srgb,var(--accent) 18%,var(--line));
+    background:
+      radial-gradient(ellipse 56% 125% at 100% 0%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 68%),
+      radial-gradient(ellipse 40% 120% at 0% 100%,color-mix(in srgb,var(--brass) 7%,transparent),transparent 72%),
+      var(--surface);
+    box-shadow:var(--home-card-shadow);
+  }
+  :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-today :is(.daybar-track,.daybar-scale) {
+    transition:filter var(--mo-slow,260ms) var(--mo-ease);
+  }
+  :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-today:focus-within .daybar-track {
+    filter:saturate(1.08);
+  }
+  :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .sky-strip .daybar-track {
+    height:clamp(88px,8vw,112px);
+    border-radius:var(--r-lg);
+    box-shadow:inset 0 1px 0 color-mix(in srgb,var(--surface) 56%,transparent),
+      inset 0 -1px 0 var(--sky-ground-soft);
+  }
+  :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .sky-strip .daybar-hour>b {
+    border:1px solid color-mix(in srgb,var(--ink) 8%,transparent);
+    box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 10%,transparent);
+  }
+  :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .sky-strip .daybar-hour.now>b {
+    color:var(--brass);
+    font-weight:700;
+  }
+  :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-today-lead b {
+    font-variant-numeric:tabular-nums lining-nums;
+  }
+  :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-today-actions {
+    gap:var(--s3);
+  }
+
+  /* أرقام القرار تُقرأ كمجموعة واحدة، مع إبقاء لون التعارض دلالياً. */
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-signals {
+    gap:0;
+    overflow:hidden;
+    border:1px solid var(--line);
+    border-radius:var(--r-xl);
+    background:var(--surface);
+    box-shadow:var(--home-card-shadow);
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-signals article {
+    min-width:0;
+    padding:var(--s4) var(--s3);
+    border-inline-start-color:var(--line);
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-signals article:not(:has(.signal-ring-row)) b {
+    font-weight:500;
+    font-variant-numeric:tabular-nums lining-nums;
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-signals article>span {
+    line-height:1.5;
+    text-wrap:balance;
+  }
+
+  :root:not([data-device="duo"]) .schedule-atlas-home :is(.deck-chart,.deck-metrics,.dashboard-insights) {
+    box-shadow:var(--home-card-shadow);
+    transition:box-shadow var(--mo-slow,260ms) var(--mo-ease);
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home :is(.deck-chart,.deck-metrics,.dashboard-insights):hover {
+    box-shadow:var(--home-card-shadow-hover);
+  }
+
+  /* لا نضغط البطاقات على الهاتف أو على صفحات Duo. */
+  @media (min-width:1280px) {
+    :root:not([data-device="duo"]) .schedule-atlas-home > .deck-next-up:has(+.deck-decision) {
+      grid-column:span 5;
+      align-self:stretch;
+    }
+    :root:not([data-device="duo"]) .schedule-atlas-home > .deck-next-up + .deck-decision:has(+.deck-today) {
+      grid-column:span 7;
+      align-self:stretch;
+    }
+  }
+  @media (max-width:1119px) {
+    :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-bar {
+      padding-inline:var(--s4);
+    }
+    :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-today {
+      gap:var(--s4);
+    }
+  }
+  @media (max-width:560px) {
+    :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-bar {
+      min-height:0;
+      padding:var(--s3);
+      border-radius:var(--r-xl);
+    }
+    :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-identity strong {
+      font-size:20px;
+      line-height:1.45;
+    }
+    :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-identity small {
+      max-width:52vw;
+      font-size:var(--t-xs);
+    }
+    :root:not([data-device="duo"]) .schedule-atlas-home .deck-next-up {
+      min-height:88px;
+      padding:var(--s3) var(--s4);
+      border-radius:var(--r-lg);
+    }
+    :root:not([data-device="duo"]) .schedule-atlas-home .deck-decision {
+      min-height:88px;
+      padding:var(--s3) var(--s4);
+    }
+    :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-today {
+      padding:var(--s4);
+      border-radius:var(--r-xl);
+    }
+    :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .sky-strip .daybar-track {
+      height:76px;
+    }
+    :root:not([data-device="duo"]) .schedule-atlas-home .deck-signals article {
+      padding:var(--s3) var(--s2);
+    }
+  }
+  @media (max-width:359px) {
+    :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-bar {
+      gap:var(--s2);
+    }
+    :root:not([data-device="duo"]) .visual-minimal.schedule-atlas-home .deck-identity small {
+      max-width:46vw;
+    }
+    :root:not([data-device="duo"]) .schedule-atlas-home .deck-signals article:not(:has(.signal-ring-row)) b {
+      font-size:clamp(19px,7vw,29px)!important;
+    }
+  }
+
+  @media (prefers-reduced-motion:reduce) {
+    :root:not([data-device="duo"]) .schedule-atlas-home :is(.deck-next-up,.deck-next-up svg,.deck-decision,.deck-today .daybar-track,
+      .deck-chart,.deck-metrics,.dashboard-insights) {
+      transition:none!important;
+      animation:none!important;
+    }
+    :root:not([data-device="duo"]) .schedule-atlas-home .deck-next-up:hover svg { transform:none; }
+  }
+}
