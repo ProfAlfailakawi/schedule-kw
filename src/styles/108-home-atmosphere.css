@@ -247,6 +247,51 @@
     }
   }
 
+  /* المؤشرات على الهاتف: رقمٌ واضح، مع مساحةٍ كافية لمعناه. */
+  @media (max-width:560px) {
+    :root:not([data-device="duo"]) .schedule-atlas-home .deck-signals article:not(:has(.signal-ring-row)) b {
+      font-size:clamp(24px,calc((100cqi / var(--vp-cols) - 48px) / 3.9),42px)!important;
+      line-height:1.08;
+      letter-spacing:-.02em;
+    }
+  }
+  :root:not([data-device="duo"]) .schedule-atlas-home .deck-signals article>span {
+    font-size:clamp(12px,2.5vw,14px);
+    line-height:1.5;
+  }
+
+  /* الليل يحتفظ بهدوئه، مع فصلٍ أوضح بين اللوحة وبطاقاتها. */
+  :root[data-theme="dark"]:not([data-device="duo"]) .schedule-atlas-home {
+    --vp-card-shadow:
+      0 1px 0 color-mix(in srgb,var(--ink) 6%,transparent) inset,
+      0 1px 2px rgb(0 0 0 / .24),
+      0 20px 40px -30px color-mix(in srgb,var(--accent) 28%,transparent);
+    --vp-card-shadow-hi:
+      0 1px 0 color-mix(in srgb,var(--ink) 8%,transparent) inset,
+      0 2px 6px rgb(0 0 0 / .3),
+      0 24px 44px -26px color-mix(in srgb,var(--accent) 36%,transparent),
+      0 0 0 1px color-mix(in srgb,var(--accent) 12%,transparent);
+    --home-card-shadow:
+      0 1px 0 color-mix(in srgb,var(--ink) 6%,transparent) inset,
+      0 16px 34px -28px rgb(0 0 0 / .78),
+      0 8px 22px -20px color-mix(in srgb,var(--accent) 26%,transparent);
+    --home-card-shadow-hover:
+      0 1px 0 color-mix(in srgb,var(--ink) 8%,transparent) inset,
+      0 20px 38px -28px rgb(0 0 0 / .82),
+      0 11px 26px -20px color-mix(in srgb,var(--accent) 34%,transparent);
+  }
+  :root[data-theme="dark"]:not([data-device="duo"]) .app-main:has(.schedule-atlas-home) {
+    background-image:
+      radial-gradient(ellipse 72% 34rem at 86% -4%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 72%),
+      radial-gradient(ellipse 54% 30rem at 4% 46%,color-mix(in srgb,var(--brass) 6%,transparent),transparent 76%) !important;
+  }
+  :root[data-theme="dark"]:not([data-device="duo"]) .schedule-atlas-home :is(.deck-bar,.deck-signals,.deck-today,.deck-chart,.deck-metrics,.dashboard-insights) {
+    border-color:color-mix(in srgb,var(--line-strong) 48%,var(--line));
+  }
+  :root[data-theme="dark"]:not([data-device="duo"]) .schedule-atlas-home .deck-signals article {
+    border-inline-start-color:color-mix(in srgb,var(--line-strong) 48%,var(--line));
+  }
+
   @media (prefers-reduced-motion:reduce) {
     :root:not([data-device="duo"]) .schedule-atlas-home :is(.deck-next-up,.deck-next-up svg,.deck-decision,.deck-today .daybar-track,
       .deck-chart,.deck-metrics,.dashboard-insights) {
