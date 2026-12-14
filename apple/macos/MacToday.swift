@@ -37,10 +37,21 @@ final class MacToday: ObservableObject {
 
     func load(force: Bool = false) async {
         let who = ScheduleNative.session.identity
-        guard let who else { stored = nil; failure = nil; loadedAt = nil; loadedFor = nil; return }
-        if who != loadedFor { stored = nil; loadedAt = nil }
+        guard let who else {
+            if stored != nil { stored = nil }
+            if failure != nil { failure = nil }
+            loadedAt = nil; loadedFor = nil
+            return
+        }
+        if who != loadedFor {
+            if stored != nil { stored = nil }
+            loadedAt = nil
+        }
         let day = TimetableLogic.kuwaitDay(Date())
-        if stored?.day != day { stored = nil; loadedAt = nil }   // a new day in Kuwait: read again now
+        if stored?.day != day {
+            if stored != nil { stored = nil }
+            loadedAt = nil
+        }   // a new day in Kuwait: read again now
         if !force, let loadedAt, Date().timeIntervalSince(loadedAt) < 120 { return }
         guard !loading else { return }
         loading = true
@@ -178,6 +189,7 @@ struct MacBrandCard: View {
 struct MacTodayPopover: View {
     @ObservedObject private var today = MacToday.shared
     @ObservedObject private var session = ScheduleNative.session
+    @AppStorage(ScheduleMacApp.menuBarTimeKey) private var showsTime = true
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -190,6 +202,16 @@ struct MacTodayPopover: View {
             } else if let data = today.data {
                 TodayHero(dayName: data.dayName ?? "", weekend: data.weekend == true, rows: today.rows,
                           total: today.total, personal: today.personal)
+                if showsTime, data.weekend != true {
+                    TimelineView(.everyMinute) { context in
+                        if let line = HomeLogic.menuBarLine(today.rows, nowMinutes: TimetableLogic.kuwaitClock(context.date).minutes) {
+                            Label(line, systemImage: "clock")
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(Brand.jade)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                }
                 if !today.rows.isEmpty, data.weekend != true {
                     ScrollView {
                         VStack(spacing: 0) {
@@ -254,22 +276,8 @@ struct MacTodayPopover: View {
 /// start time before it, nothing on a quiet or finished day. Read once when the app starts (and on every
 /// open of the extra); the minute-by-minute change is the Mac's clock, not a new reading.
 struct MacMenuBarLabel: View {
-    @ObservedObject private var today = MacToday.shared
-    @ObservedObject private var session = ScheduleNative.session
-    @AppStorage(ScheduleMacApp.menuBarTimeKey) private var showsTime = true
-
     var body: some View {
-        TimelineView(.everyMinute) { context in
-            let line = showsTime && today.data?.weekend != true
-                ? HomeLogic.menuBarLine(today.rows, nowMinutes: TimetableLogic.kuwaitClock(context.date).minutes) : nil
-            HStack(spacing: 4) {
-                Image(systemName: "calendar.day.timeline.left")
-                if let line { Text(line).monospacedDigit() }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(line.map { "محاضرات اليوم في القرار الأكاديمي، \($0)" } ?? "محاضرات اليوم في القرار الأكاديمي")
-        }
-        .task(id: session.identity ?? "-") { await today.load() }
-        .modifier(MacReopensWindowForIntents())
+        Image(systemName: "calendar.day.timeline.left")
+            .accessibilityLabel("محاضرات اليوم في القرار الأكاديمي")
     }
 }
