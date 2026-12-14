@@ -16,3 +16,12 @@ struct OpenNextLectureIntent: AppIntent {
         return .result()
     }
 }
+
+/// Offers the intent to the system on its own (phase 10), so the person finds it under the Action button and Siri without
+/// building a shortcut first.
+struct ScheduleWatchShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: OpenNextLectureIntent(), phrases: ["افتح المحاضرة القادمة في \(.applicationName)", "Open the next lecture in \(.applicationName)"],
+                    shortTitle: "OpenNextLecture", systemImageName: "calendar")
+    }
+}
