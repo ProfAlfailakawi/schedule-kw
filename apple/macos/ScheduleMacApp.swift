@@ -15,7 +15,7 @@ struct ScheduleMacApp: App {
 
     @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var appDelegate
     @StateObject private var model: ShellModel
-    @AppStorage(ScheduleMacApp.menuBarKey) private var showsMenuBarToday = true
+    @State private var showsMenuBarToday = UserDefaults.standard.object(forKey: ScheduleMacApp.menuBarKey) as? Bool ?? true
 
     init() {
         // The native screens' identity (address, colours, cache) before anything draws.
@@ -39,10 +39,11 @@ struct ScheduleMacApp: App {
         .windowToolbarStyle(.unified)
         .commands { MacCommands(model: model, web: model.web) }
 
-        Settings { MacSettingsView(model: model) }
+        Settings { MacSettingsView(model: model, showsMenuBarToday: $showsMenuBarToday) }
 
         MenuBarExtra(isInserted: $showsMenuBarToday) {
             MacTodayPopover()
+                .modifier(MacReopensWindowForIntents())
         } label: {
             MacMenuBarLabel()
         }
@@ -126,7 +127,7 @@ struct MacCommands: Commands {
 
 struct MacSettingsView: View {
     @ObservedObject var model: ShellModel
-    @AppStorage(ScheduleMacApp.menuBarKey) private var showsMenuBarToday = true
+    @Binding var showsMenuBarToday: Bool
     @AppStorage(ScheduleMacApp.menuBarTimeKey) private var showsMenuBarTime = true
 
     private var version: String {
@@ -151,7 +152,7 @@ struct MacSettingsView: View {
             }
             Section {
                 Toggle("إظهار محاضرات اليوم في شريط القوائم", isOn: $showsMenuBarToday)
-                Toggle("إظهار وقت المحاضرة بجانب الرمز", isOn: $showsMenuBarTime)
+                Toggle("إظهار وقت المحاضرة في لوحة شريط القوائم", isOn: $showsMenuBarTime)
                     .disabled(!showsMenuBarToday)
             } header: {
                 Text("شريط القوائم")
@@ -169,5 +170,8 @@ struct MacSettingsView: View {
         .tint(KitTheme.accent)
         .environment(\.layoutDirection, .rightToLeft)
         .environment(\.locale, Locale(identifier: "ar-u-nu-latn"))
+        .onChange(of: showsMenuBarToday) { value in
+            UserDefaults.standard.set(value, forKey: ScheduleMacApp.menuBarKey)
+        }
     }
 }
