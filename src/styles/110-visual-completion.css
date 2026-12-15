@@ -69,7 +69,8 @@
     backdrop-filter:none!important;
     box-shadow:var(--schedule-content-shadow)!important;
   }
-  .app-main .about-editorial>* {
+  :root:not([data-theme="dark"]) .app-main .about-editorial>*,
+  :root[data-theme="dark"] .app-main .about-editorial>* {
     border-top:1px solid var(--line)!important;
   }
   :root:not([data-theme="dark"]) .app-main :is(
