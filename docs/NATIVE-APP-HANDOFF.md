@@ -1,6 +1,8 @@
-# تسليمُ الدخول من Safari إلى التطبيق الرسمي
+# تسليمُ الدخول من المتصفح إلى التطبيق الرسمي (آبل وWindows)
 
 **الفكرة:** من دخل ببطاقته في Safari ثم حمّل التطبيق وفتحه يجد زراً واحداً «ادخل بحسابك». يضغطه فتسأله آبل «متابعة؟»، ويدخل بحسابه، بلا اسم مستخدم ولا كلمة سر.
+
+يدعم غلاف Windows المكتبي المسار نفسه باستخدام المتصفح الافتراضي في Windows وتحدي PKCE ورمز الخادم لمرة واحدة؛ لا يشارك التطبيق ملفات تعريف الارتباط مع المتصفح.
 
 ## ما صار في الموقع (منشور، لا يحتاج تحديث تطبيق)
 - `GET /app-handoff/start?challenge=<base64url(sha256(verifier))>` بكوكي Safari ← `302` إلى `schedulekw://handoff?code=…` أو `?error=no-session|password-first|bad-request`.
@@ -9,6 +11,14 @@
 - دعوةُ «حمّل التطبيق» تظهر في Safari على أجهزة آبل مرةً واحدة، ولا تظهر داخل التطبيق.
 
 ## المطلوب في التطبيق (تحديث واحد صغير)
+
+### غلاف WinUI 3 على Windows
+1. يحقن الغلاف `__scheduleWindowsShell` في الصفحة، وتُرسل الصفحة `{ type: "schedule-app-handoff", challenge }` إلى WebView2. يبقى `verifier` في الصفحة.
+2. يفتح الغلاف المتصفح الافتراضي على `https://schedule-kw.com/app-handoff/start?challenge=<challenge>`.
+3. يسجّل `windows/Package.appxmanifest` البروتوكول `schedulekw`. عند عودة `schedulekw://handoff?code=…` يتحقق الغلاف من شكل الرمز ويرسله إلى الصفحة بحدث `app-handoff`.
+4. تبدّل الصفحة الرمز والـ`verifier` عبر `GET /app-handoff/redeem` كما في Safari. الإلغاء أو انتهاء المهلة لا ينشئ جلسة.
+
+لا يُخزَّن `verifier` في التطبيق ولا يُرسل مع التحدي إلى المتصفح؛ ولا يثق الغلاف إلا برسائل الصفحة من نطاق التطبيق.
 
 ### العقد
 1. معالجُ رسائلٍ اسمه `appHandoff` على WKWebView الخاص بـCapacitor. الرسالة: `{ challenge: string }`.
