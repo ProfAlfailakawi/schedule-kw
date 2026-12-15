@@ -1,0 +1,150 @@
+/* 110 · إكمال اللغة البصرية المعتمدة — عرض فقط، بلا تغيير للمكوّنات أو السلوك. */
+@media screen {
+  :root {
+    --schedule-content-shadow:
+      0 1px 2px color-mix(in srgb,var(--ink) 4%,transparent),
+      0 16px 38px -28px color-mix(in srgb,var(--accent) 42%,transparent);
+  }
+
+  /* Keep the UI face on every working title; reserve the display face for the
+     existing greeting and the existing hero lines. */
+  .app-main :is(h1,h2,h3,h4,h5,h6),
+  .app-main .page-heading h1 *,
+  .app-main :is(.academic-console>h1.sr-only,.admin-page>h1.sr-only),
+  .app-main .surface-head :is(h2,h3),
+  .app-main .about-editorial h2:first-of-type,
+  .app-main :is(.apb-headline,.dashboard-page .deck-decision strong) {
+    font-family:var(--font-ui)!important;
+  }
+  .app-main .page-heading h1,
+  .app-main :is(.academic-console>h1.sr-only,.admin-page>h1.sr-only) {
+    font-size:clamp(32px,3.2vw,44px)!important;
+    line-height:1.2!important;
+    text-wrap:balance;
+    overflow-wrap:anywhere;
+  }
+  .app-main :is(.page-heading h1,.academic-console>h1.sr-only,.admin-page>h1.sr-only) {
+    color:var(--ink)!important;
+  }
+  .app-main .about-editorial>h1:not(.sr-only),
+  .app-main .schedule-atlas-home .deck-identity strong,
+  .apex-login .apex-login-story h1 {
+    font-family:var(--font-display)!important;
+  }
+
+  /* Content is paper in both themes. Navigation and floating panels keep
+     their existing glass treatment. */
+  .app-main :is(
+    .surface,.form-card,.smart-form,.record-card,.stat-card,.rooms-card,.pr-card,
+    .decision-card,.agenda-card,.user-card,.request-card,.sd-panel,.undo-log-panel,
+    .tm-card,.import-review-card,.review-row-card,.changes-extend-card,.rpc-card,
+    .plan-card,.command-intelligence-card,.room-suggest-card,.degree-rule-card,.deck-decision,
+    .push-card,.sbg-card,.time-slot-card,.deck-bar,.deck-signals,.deck-today,
+    .dashboard-insights,.catalog-master,.academic-inspector,.schedule-control,
+    .living-command-deck,.console-head,.cl-card,.tf-card,.dfp-card,.approval-bar
+  ):not(.notify-panel,.living-panel,.has-conflict,.conflict,.is-error,.level-danger,.level-critical,[data-tone="danger"],[data-tone="error"]) {
+    background:var(--surface)!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+    box-shadow:var(--schedule-content-shadow)!important;
+  }
+
+  /* Remove the presentation-only colored top strokes and positional pastels.
+     Keep selected items in the brand color and keep actual conflict/error
+     treatments intact. */
+  .app-main :is(
+    .deck-bar,.deck-signals,.deck-today,.dashboard-insights,.catalog-master,
+    .academic-inspector,.schedule-control,.approval-bar,.living-command-deck,
+    .console-head,.cl-card,.tf-card,.dfp-card
+  ) {
+    border-top:1px solid var(--line)!important;
+  }
+  .app-main :is(.query-page,.admin-page,.changes-screen,.pr-page,.tf-page,.dfp-page,
+    .copy-page,.intelligence-page,.location-quick-setup,.seats-admin,.teaching-load,
+    .section-schedule-hours,.system-vault-page,.sh-page)
+    > :is(section,details,.master-detail-shell,.admin-quiet-summary,.sh-banner,.pr-state):not(.no-card,.has-conflict,.conflict,.is-error,.level-danger,.level-critical,[data-tone="danger"],[data-tone="error"]) {
+    background:var(--surface)!important;
+    border-top:1px solid var(--line)!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+    box-shadow:var(--schedule-content-shadow)!important;
+  }
+  .app-main .about-editorial>* {
+    border-top:1px solid var(--line)!important;
+  }
+  :root:not([data-theme="dark"]) .app-main :is(
+    .record-card,.master-list>button,.lens-groups>article,.sh-grid>li,
+    .pr-groups>*,.inbox-studio article
+  ):not(.has-conflict,.conflict,.is-error,[data-tone="danger"],[data-tone="error"]) {
+    background:var(--surface)!important;
+    border:1px solid var(--line)!important;
+    border-inline-end:1px solid var(--line)!important;
+  }
+  :root:not([data-theme="dark"]) .app-main :is(
+    .record-card.selected,.record-card[aria-selected="true"],
+    .master-list>button.active,.master-list>button[aria-selected="true"]
+  ) {
+    background:var(--accent-softer)!important;
+    border-color:color-mix(in srgb,var(--accent) 42%,var(--line))!important;
+    color:var(--accent-ink)!important;
+  }
+  :root:not([data-theme="dark"]) .app-main table:not(.week-grid) tbody tr:not(.is-error,.has-conflict,.conflict):not(:has([data-tone="danger"],[data-tone="error"],.is-error,.has-conflict,.conflict)) td {
+    background:var(--surface)!important;
+  }
+  :root:not([data-theme="dark"]) .app-main table:not(.week-grid) tbody tr td:last-child {
+    box-shadow:none!important;
+  }
+  :root:not([data-theme="dark"]) .app-main .week-event:nth-child(n):not(.conflict,.has-conflict,.live-clash,[data-conflict="true"]) {
+    background:var(--accent-softer)!important;
+    color:var(--accent-ink)!important;
+    border-inline-end-color:var(--accent)!important;
+  }
+  :root .schedule-atlas-home .deck-decision {
+    box-shadow:var(--vp-card-shadow)!important;
+  }
+  :root .schedule-atlas-home .deck-decision:is(.level-danger,.level-critical) {
+    box-shadow:inset 0 3px 0 var(--danger),var(--vp-card-shadow)!important;
+  }
+
+  /* A warning can stay legible without using the error palette. */
+  :root .app-main :is(
+    .badge-warning,.sm-chip.warn,.wn-chip:not(.is-free),.fit-chip.tone-warn,
+    .tl-chip-over,.sp-delta-badge[data-tone="warn"],
+    .approval-chip[data-status="returned"],.apb-badge[data-tone="warning"]
+  ) {
+    background:var(--surface-2)!important;
+    border-color:var(--line)!important;
+    color:var(--muted)!important;
+  }
+
+  /* A real monochrome grain sits in the floating navigation glass. */
+  html:not([data-device="duo"]) :is(.sidebar,.mobile-topbar,.mobile-bottom-dock) {
+    background-color:var(--vp-glass)!important;
+    background-image:
+      linear-gradient(180deg,color-mix(in srgb,var(--surface) 10%,transparent),transparent 48%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='.035'/%3E%3C/svg%3E")!important;
+    background-repeat:no-repeat,repeat!important;
+    background-size:auto,180px 180px!important;
+  }
+
+  .app-main :is(button,a,[role="button"],[role="tab"],input,select,textarea):focus-visible {
+    outline:2px solid color-mix(in srgb,var(--accent) 82%,var(--ink))!important;
+    outline-offset:2px;
+  }
+}
+
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  html:not([data-device="duo"]) :is(.sidebar,.mobile-topbar,.mobile-bottom-dock) {
+    background:var(--surface)!important;
+    background-image:none!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+}
+
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  html:not([data-device="duo"]) :is(.sidebar,.mobile-topbar,.mobile-bottom-dock) {
+    background:var(--surface)!important;
+    background-image:none!important;
+  }
+}
