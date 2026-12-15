@@ -76,10 +76,6 @@ struct NativeToolbar: ToolbarContent {
         }
 #endif
         ToolbarItemGroup(placement: .primaryAction) {
-            Menu {
-                Button { openWeb() } label: { Label("افتح هذه الشاشة في الويب", systemImage: "safari") }
-            } label: { Image(systemName: "ellipsis.circle") }
-                .accessibilityLabel("المزيد من الخيارات")
             Button { model.openSearch() } label: { Image(systemName: "magnifyingglass") }
                 .accessibilityLabel("بحث شامل")
             if let fresh = model.guide {
