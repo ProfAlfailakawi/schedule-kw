@@ -81,12 +81,6 @@ struct MacCommands: Commands {
         CommandGroup(after: .toolbar) {
             Button("تحديث") { model.refresh() }
                 .keyboardShortcut("r", modifiers: .command)
-            if model.hasNativeForm {
-                Button(model.showsWebVersion ? "الشاشة الأصلية" : "افتح هذه الشاشة في الويب") {
-                    model.showWebVersion(!model.showsWebVersion)
-                }
-                .keyboardShortcut("u", modifiers: [.command, .shift])
-            }
             Divider()
         }
 
