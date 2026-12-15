@@ -1,0 +1,100 @@
+/* ── عدستان زجاجيتان — بصريتان فقط ──────────────────────────────────────────────
+ *
+ * ١) نافذة اليوم: على الشاشات ذات المؤشّر لوحٌ زجاجيّ يتبع ساعة «سماء اليوم» التي يمرّ عليها المؤشّر
+ *    أو يقف عليها التركيز، وفوقه سطر الساعة نفسه. حين يغادر المؤشّر يستقرّ خافتاً على الساعة الجارية.
+ * ٢) القائمة الجانبية (الحاسوب): خلفيةُ الوجهة النشطة عدسةٌ واحدة تنزلق إلى الصفّ الذي يمرّ عليه المؤشّر
+ *    وتعود إلى النشط حين يغادر.
+ *
+ * المواضع يكتبها src/utils/glassLens.ts متغيّراتٍ على الحاوية (--vp-l*، --vp-n*) مع data-vp-lens، والعدستان
+ * عنصرا ::after/::before فلا عقدة تُضاف ولا نقرة تُلتقط (pointer-events:none). بلا data-vp-lens يبقى كل شيء
+ * كما كان قبل هذا الملف. الطباعة وiPhone Duo خارج الحساب.
+ */
+
+/* ══ 1 · نافذة اليوم ═════════════════════════════════════════════════════════ */
+@media screen and (hover:hover) and (pointer:fine){
+  :root:not([data-device="duo"]) .schedule-atlas-home .daybar.sky-strip[data-vp-lens]::after{
+    content:"";position:absolute;z-index:3;pointer-events:none;
+    left:var(--vp-lx);top:var(--vp-ly);
+    width:calc(var(--vp-lw) + 6px);height:calc(var(--vp-lh) + 6px);
+    transform:translate(-50%,-50%);
+    border-radius:12px;
+    background:linear-gradient(180deg,rgb(255 255 255 / .34),rgb(255 255 255 / .08) 46%,rgb(255 255 255 / .16));
+    -webkit-backdrop-filter:saturate(1.35) brightness(1.06);backdrop-filter:saturate(1.35) brightness(1.06);
+    box-shadow:inset 0 1px 0 rgb(255 255 255 / .75),inset 0 0 0 1px rgb(255 255 255 / .5),
+      0 0 0 1px var(--vp-lens-ring),0 12px 26px -14px color-mix(in srgb,var(--accent) 70%,transparent);
+    transition:left var(--mo-slow,260ms) var(--mo-ease,ease),top var(--mo-slow,260ms) var(--mo-ease,ease),
+      width var(--mo-slow,260ms) var(--mo-ease,ease),opacity var(--mo-base,180ms) var(--mo-ease,ease);
+  }
+  /* في الراحة: إطارٌ خافت حول الساعة الجارية وحدها، لا يزاحم نوافذها النحاسية. */
+  :root:not([data-device="duo"]) .schedule-atlas-home .daybar.sky-strip[data-vp-lens="rest"]::after{
+    opacity:.55;
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+    background:none;
+    box-shadow:inset 0 0 0 1px rgb(255 255 255 / .55),0 0 0 1px color-mix(in srgb,var(--brass) 40%,transparent);
+  }
+  /* سطر الساعة فوق العدسة: الوقت، وعدد المحاضرات، والتعارض إن وُجد. */
+  :root:not([data-device="duo"]) .schedule-atlas-home .daybar.sky-strip[data-vp-lens="on"]::before{
+    content:var(--vp-tip,"");position:absolute;z-index:4;pointer-events:none;
+    left:var(--vp-lx);top:calc(var(--vp-ly) - var(--vp-lh) / 2 - 8px);
+    transform:translate(-50%,-100%);
+    max-width:min(240px,80vw);padding:5px 10px;
+    border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    font-size:12px;font-weight:600;line-height:1.4;color:var(--ink);
+    background:var(--vp-glass);
+    -webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);
+    box-shadow:var(--vp-glass-shadow),0 0 0 .5px var(--vp-glass-edge);
+    transition:left var(--mo-slow,260ms) var(--mo-ease,ease);
+  }
+}
+
+/* ══ 2 · القائمة الجانبية: عدسةٌ واحدة تنزلق ══════════════════════════════════ */
+@media screen and (min-width:1120px){
+  html:not([data-device="duo"]) .sidebar .side-nav[data-vp-lens]{position:relative}
+  html:not([data-device="duo"]) .sidebar .side-nav[data-vp-lens] .side-nav-link{z-index:1}
+  html:not([data-device="duo"]) .sidebar .side-nav[data-vp-lens]::before{
+    content:"";position:absolute;z-index:0;pointer-events:none;
+    left:0;top:0;width:var(--vp-nw);height:var(--vp-nh);
+    transform:translate(var(--vp-nx),var(--vp-ny));
+    border-radius:14px;
+    background:var(--vp-lens);
+    box-shadow:inset 0 1px 0 rgb(255 255 255 / .55),inset 0 0 0 1px var(--vp-lens-ring),var(--vp-lens-glow);
+    transition:transform var(--mo-slow,260ms) var(--mo-ease,ease),width var(--mo-slow,260ms) var(--mo-ease,ease),
+      height var(--mo-slow,260ms) var(--mo-ease,ease),opacity var(--mo-base,180ms) var(--mo-ease,ease);
+  }
+  html[data-theme="dark"]:not([data-device="duo"]) .sidebar .side-nav[data-vp-lens]::before{
+    box-shadow:inset 0 1px 0 rgb(255 255 255 / .08),inset 0 0 0 1px var(--vp-lens-ring),var(--vp-lens-glow);
+  }
+  /* على صفٍّ غير النشط: العدسة أخفّ، والنشط يبقى معروفاً بلونه. */
+  html:not([data-device="duo"]) .sidebar .side-nav[data-vp-lens="hover"]::before{opacity:.72}
+  /* الخلفية صارت العدسة المنزلقة: صفّ النشط وصفّ المرور شفّافان فوقها، ويبقى لون النشط. */
+  html:not([data-device="duo"]) .sidebar .side-nav[data-vp-lens] :is(.side-nav-link.active,.side-nav-link[aria-current="page"]).side-nav-link{
+    background:transparent!important;box-shadow:none!important;
+  }
+  html:not([data-device="duo"]) .sidebar .side-nav[data-vp-lens] .side-nav-link:hover{background:transparent!important}
+}
+
+/* ══ 3 · الهاتف: شرارة التعارض على سطح مبناها، لا فوق رقمه ═══════════════════════
+   في سماءٍ قصيرة (76–84px) يصعد رقمُ أعلى مبنى إلى حافّة الشريط فتغطّيه الشرارة المثبّتة أعلى العمود.
+   هنا تنزل الشرارة إلى سطح المبنى نفسه، تحت الرقم، بالنسبة ذاتها التي يُرسم بها ارتفاعه (--fill × 0.74). */
+@media screen and (max-width:620px),screen and (min-width:721px) and (max-width:1000px) and (min-height:520px) and (max-height:960px) and (orientation:landscape){
+  :root:not([data-device="duo"]) .dashboard-page .sky-strip .daybar-hour>.sky-collision{
+    top:auto;
+    bottom:max(3px,calc(var(--fill,0%) * .74 - 13px));
+    width:8px;height:8px;margin-left:-4px;
+  }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .schedule-atlas-home .daybar.sky-strip[data-vp-lens]::after,
+  .schedule-atlas-home .daybar.sky-strip[data-vp-lens]::before,
+  .sidebar .side-nav[data-vp-lens]::before{transition:none}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  .schedule-atlas-home .daybar.sky-strip[data-vp-lens]::after,
+  .schedule-atlas-home .daybar.sky-strip[data-vp-lens]::before{-webkit-backdrop-filter:none;backdrop-filter:none}
+  .schedule-atlas-home .daybar.sky-strip[data-vp-lens]::before{background:var(--surface)}
+}
+@media print{
+  .schedule-atlas-home .daybar.sky-strip::after,.schedule-atlas-home .daybar.sky-strip::before,
+  .sidebar .side-nav[data-vp-lens]::before{display:none!important}
+}
