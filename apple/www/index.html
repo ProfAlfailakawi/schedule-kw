@@ -39,9 +39,40 @@
 </main>
 <script>
   const target = "https://schedule-kw.com";
-  const go = () => { location.href = target; };
+  const retryKey = "schedule-native-startup-retry";
+  const retryDelays = [1200, 2500, 5000, 10000, 20000, 30000];
+  let attempts = 0;
+  let timer = 0;
+  let navigating = false;
+  try {
+    const state = JSON.parse(sessionStorage.getItem(retryKey) || "null");
+    if (state && Date.now() - state.at < 120000) attempts = Math.min(retryDelays.length - 1, Math.max(0, Number(state.attempts) || 0));
+  } catch (_) {}
+
+  function schedule(delay) {
+    if (navigating) return;
+    clearTimeout(timer);
+    timer = window.setTimeout(go, delay);
+  }
+
+  function go() {
+    if (navigating) return;
+    clearTimeout(timer);
+    if (navigator.onLine === false) {
+      schedule(5000);
+      return;
+    }
+    navigating = true;
+    attempts = Math.min(attempts + 1, retryDelays.length - 1);
+    try { sessionStorage.setItem(retryKey, JSON.stringify({ attempts, at: Date.now() })); } catch (_) {}
+    location.replace(target);
+  }
+
   document.getElementById("retry").addEventListener("click", go);
-  window.addEventListener("online", go);
+  window.addEventListener("online", () => schedule(0));
+  window.addEventListener("offline", () => schedule(5000));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) schedule(0); });
+  schedule(retryDelays[Math.min(attempts, retryDelays.length - 1)]);
 </script>
 </body>
 </html>
