@@ -146,3 +146,7 @@ The system has a bilingual (Arabic/English) Software Requirements Specification 
 > ⚠️ **رقم المقرر سبع خانات فقط:** الكلية (2) ثم القسم (2) ثم المقرر (3)، مثل `0109105`. لا تُعرض الخانات الثلاث المخزّنة ولا `AdCourseId`. **وتصميم التقارير المطبوعة لا يُمسّ:** الإصلاح في البيانات لا في الشكل.
 
 آخر تحديث للتوثيق: 2026-11-12
+
+## Windows
+
+The native Windows desktop app uses WinUI 3 and MSIX. See [windows/README.md](windows/README.md) for build and release details.

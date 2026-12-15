@@ -240,8 +240,10 @@ struct MacWebToolbar: ToolbarContent {
                 Button { model.showWebVersion(false) } label: { Label("الشاشة الأصلية", systemImage: "rectangle.on.rectangle.angled") }
                     .help("ارجع إلى الشاشة الأصلية لهذا القسم")
             }
-            Button { web.reload() } label: { Image(systemName: "arrow.clockwise") }
-                .help("تحديث").accessibilityLabel("تحديث")
+            if web.failure == nil {
+                Button { web.reload() } label: { Image(systemName: "arrow.clockwise") }
+                    .help("تحديث").accessibilityLabel("تحديث")
+            }
             if model.signedIn {
                 Button { model.openSearch() } label: { Image(systemName: "magnifyingglass") }
                     .help("بحث شامل").accessibilityLabel("بحث شامل")

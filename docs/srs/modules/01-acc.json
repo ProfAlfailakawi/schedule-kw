@@ -11,8 +11,8 @@
     "en": "Who signs in, in which role, what they may read or write, and in which department."
   },
   "summary": {
-    "ar": "تصف هذه الوحدة تسجيل الدخول والجلسة وكلمات السر، وإدارة الحسابات من شاشة المستخدمين. وتصف الصفات العشر التي تحدد القراءة أو الكتابة والشاشات والنطاق، وحارس الخادم الذي يفرضها على كل طلب كتابة. كما تصف نطاق الوصول بالكلية والقسم وكيف تُصفّى به البيانات، وحدود المعدّل على الأبواب المجهولة، والبيئة التجريبية، وسجل التدقيق. الخادم هو الحَكَم دائماً، وإخفاء الأزرار في الواجهة تيسيرٌ بصري فقط.",
-    "en": "This module describes sign-in, sessions and passwords, and account administration from the Users screen. It defines the ten roles that decide read or write access, screens and scope, and the server guard that enforces them on every write request. It also covers college and department scope and how data is filtered by it, rate limits on anonymous doors, the demo environment and the audit trail. The server is always the authority; hiding buttons in the interface is only a visual convenience."
+    "ar": "تصف هذه الوحدة تسجيل الدخول والجلسة وكلمات السر، وإدارة الحسابات من شاشة المستخدمين. وتصف الصفات العشر التي تحدد القراءة أو الكتابة والشاشات والنطاق، وحارس الخادم الذي يفرضها على كل طلب كتابة. كما تصف نطاق الوصول بالكلية والقسم وكيف تُصفّى به البيانات، وحدود المعدّل على الأبواب المجهولة، والبيئة التجريبية، وسجل التدقيق. الخادم هو الحَكَم دائماً، وإخفاء الأزرار في الواجهة تيسيرٌ بصري فقط. ويشمل تسليم الجلسة غلاف Windows المكتبي عبر المتصفح الافتراضي ورمزٍ لمرة واحدة مربوط بتحدي PKCE.",
+    "en": "This module describes sign-in, sessions and passwords, and account administration from the Users screen. It defines the ten roles that decide read or write access, screens and scope, and the server guard that enforces them on every write request. It also covers college and department scope and how data is filtered by it, rate limits on anonymous doors, the demo environment and the audit trail. The server is always the authority; hiding buttons in the interface is only a visual convenience. Session handoff also covers the Windows desktop shell through the system browser and a one-time code bound to a PKCE challenge."
   },
   "actors": [
     "rootAdmin",
@@ -88,7 +88,9 @@
     "src/utils/linkedProvidersFlag.ts",
     "src/components/LinkedSignIn.tsx",
     "src/components/LinkedAccountsManager.tsx",
-    "src/components/ProviderMarks.tsx"
+    "src/components/ProviderMarks.tsx",
+    "windows/MainWindow.xaml.cs",
+    "windows/Package.appxmanifest"
   ],
   "screens": [
     {
@@ -3665,11 +3667,11 @@
       "kind": "functional",
       "title": {
         "ar": "تسليم الدخول من المتصفح إلى التطبيق الرسمي",
-        "en": "Handing the browser sign-in over to the official app"
+        "en": "Handing browser sign-in over to the official app"
       },
       "text": {
-        "ar": "يجب أن يتيح النظام لمن دخل في Safari أن ينتقل إلى التطبيق الرسمي بلا كتابة اسمٍ أو كلمة سر: يُصدر الخادم من جلسته رمزاً لمرة واحدة ودقيقتين مربوطاً بتحدٍّ (PKCE) لا يعرفه إلا التطبيق الطالب (GET /app-handoff/start)، ثم يبدّله التطبيق بجلسةٍ جديدة في مخزنه (GET /app-handoff/redeem). ولا يُسلَّم لجلسة التجربة ولا لحسابٍ عليه تغيير كلمته، ويسقط الرمز بسقوط الجلسة الأصلية. وتُعرض في المتصفح على أجهزة آبل دعوةٌ واحدة لتحميل التطبيق.",
-        "en": "The system shall let a person signed in on Safari move to the official app without typing a name or password: the server issues, from that session, a one-time two-minute code bound to a PKCE challenge only the requesting app knows (GET /app-handoff/start), and the app exchanges it for a new session in its own store (GET /app-handoff/redeem). It is never handed over from a demo session or for an account that must change its password, and the code dies when the source session does. The browser on Apple devices shows a single invitation to download the app."
+        "ar": "يجب أن يتيح النظام لمن دخل في Safari أن ينتقل إلى التطبيق الرسمي بلا كتابة اسمٍ أو كلمة سر: يُصدر الخادم من جلسته رمزاً لمرة واحدة ودقيقتين مربوطاً بتحدٍّ (PKCE) لا يعرفه إلا التطبيق الطالب (GET /app-handoff/start)، ثم يبدّله التطبيق بجلسةٍ جديدة في مخزنه (GET /app-handoff/redeem). ولا يُسلَّم لجلسة التجربة ولا لحسابٍ عليه تغيير كلمته، ويسقط الرمز بسقوط الجلسة الأصلية. وتُعرض في المتصفح على أجهزة آبل دعوةٌ واحدة لتحميل التطبيق. وفي غلاف Windows المكتبي يرسل WebView2 تحدي PKCE إلى المضيف، فيفتح المضيف المتصفح الافتراضي على /app-handoff/start، ويعود رمزٌ لمرة واحدة عبر البروتوكول schedulekw://handoff؛ يعيد المضيف الرمز إلى الصفحة، وتبدّله الصفحة مع verifier عبر /app-handoff/redeem. يبقى verifier في الصفحة ولا يُخزَّن في المضيف.",
+        "en": "The system shall let a person signed in on Safari move to the official app without typing a name or password: the server issues, from that session, a one-time two-minute code bound to a PKCE challenge only the requesting app knows (GET /app-handoff/start), and the app exchanges it for a new session in its own store (GET /app-handoff/redeem). It is never handed over from a demo session or for an account that must change its password, and the code dies when the source session does. The browser on Apple devices shows a single invitation to download the app. In the Windows desktop shell, WebView2 sends the PKCE challenge to the host, which opens the system browser at /app-handoff/start. A one-time code returns through the schedulekw://handoff protocol; the host passes it to the page, and the page redeems it with the verifier at /app-handoff/redeem. The verifier stays in the page and is not stored by the host."
       },
       "rationale": {
         "ar": "التطبيق لا يشارك Safari كوكيزه؛ فبدون تسليمٍ يُطلب من كل مدعوٍّ أن يكتب ما لم يكتبه يوماً.",
@@ -3688,6 +3690,10 @@
         {
           "ar": "سقوط الجلسة الأصلية أو حسابٌ عليه تغيير كلمته ← لا تسليم.",
           "en": "A dropped source session, or an account that must change its password, is not handed over."
+        },
+        {
+          "ar": "في Windows: التحدي وحده ينتقل إلى المضيف؛ والمتصفح يعيد رمزاً عبر schedulekw://handoff، ثم تُبدّله الصفحة بالـverifier المحفوظ لديها. الإلغاء أو الرمز الفاسد أو انتهاء المهلة لا ينشئ جلسة.",
+          "en": "On Windows, only the challenge reaches the host; the browser returns a code through schedulekw://handoff, and the page redeems it with its own verifier. Cancellation, an invalid code or timeout creates no session."
         }
       ],
       "evidence": {
@@ -3695,7 +3701,9 @@
           "src/server/appHandoff.ts",
           "src/utils/nativeApp.ts",
           "src/components/GetAppSheet.tsx",
-          "src/components/AppHandoffEntry.tsx"
+          "src/components/AppHandoffEntry.tsx",
+          "windows/MainWindow.xaml.cs",
+          "windows/Package.appxmanifest"
         ],
         "tests": [
           "tests/app-handoff-audit.ts",

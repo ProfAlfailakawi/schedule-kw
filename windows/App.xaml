@@ -1,0 +1,11 @@
+<Application x:Class="Alfailakawi.Windows.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <SolidColorBrush x:Key="BrandAccentBrush" Color="#2C5E4F" />
+            <SolidColorBrush x:Key="BrandCanvasLightBrush" Color="#F2F3EF" />
+            <SolidColorBrush x:Key="BrandCanvasDarkBrush" Color="#141513" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

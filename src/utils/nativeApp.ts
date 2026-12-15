@@ -13,6 +13,16 @@ const DAY = 86_400_000;
 
 const w = (): any => (typeof window === "undefined" ? {} : window);
 
+type WindowsHandoffWindow = {
+  __scheduleWindowsShell?: unknown;
+  chrome?: { webview?: { postMessage: (message: string) => void } };
+};
+
+function windowsHandoffAvailable(): boolean {
+  const win = w() as WindowsHandoffWindow;
+  return win.__scheduleWindowsShell === true && typeof win.chrome?.webview?.postMessage === "function";
+}
+
 /** داخل غلاف Capacitor (التطبيق الرسمي) لا في المتصفح. */
 export const isNativeApp = (): boolean => Boolean(w().Capacitor?.isNativePlatform?.()) || Boolean(w().webkit?.messageHandlers?.appHandoff);
 
@@ -41,7 +51,8 @@ export const APP_OFFER_DOWNLOADED_DAYS = 90;
 
 /* ── التسليم: التطبيق ينفّذ ASWebAuthenticationSession ويردّ الرمز ──────────── */
 
-export const nativeHandoffAvailable = (): boolean => typeof w().webkit?.messageHandlers?.appHandoff?.postMessage === "function";
+export const nativeHandoffAvailable = (): boolean =>
+  typeof w().webkit?.messageHandlers?.appHandoff?.postMessage === "function" || windowsHandoffAvailable();
 /**
  * ورقةُ الدخول بحساب أبل أو قوقل في التطبيق: تنتهي على عنوان https في نطاقنا لا يلتقطه غيرُ التطبيق الرسمي
  * (iOS 17.4 فأحدث). نسخُ التطبيق الأقدم أو iOS الأقدم لا تسجّل هذا المعالج، فلا تظهر الأزرارُ فيها.
@@ -99,6 +110,14 @@ async function runHandoff(options: IdentityHandoffOptions): Promise<string> {
     };
     const timer = window.setTimeout(() => done("failed"), 180_000);
     window.addEventListener("app-handoff", onResult);
-    try { (identity ? w().webkit.messageHandlers.appIdentityHandoff : w().webkit.messageHandlers.appHandoff).postMessage({ challenge }); } catch { done("failed"); }
+    try {
+      if (identity) {
+        w().webkit.messageHandlers.appIdentityHandoff.postMessage({ challenge });
+      } else if (windowsHandoffAvailable()) {
+        (w() as WindowsHandoffWindow).chrome!.webview!.postMessage(JSON.stringify({ type: "schedule-app-handoff", challenge }));
+      } else {
+        w().webkit.messageHandlers.appHandoff.postMessage({ challenge });
+      }
+    } catch { done("failed"); }
   });
 }
