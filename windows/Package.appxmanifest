@@ -17,6 +17,13 @@
       <uap:VisualElements DisplayName="القرار الأكاديمي" Description="SCHEDULE Windows desktop application"
           BackgroundColor="#F2F3EF" Square150x150Logo="Assets\Square150x150Logo.png"
           Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="schedulekw">
+            <uap:DisplayName>جدول القرار الأكاديمي</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
+      </Extensions>
     </Application>
   </Applications>
   <Capabilities>
