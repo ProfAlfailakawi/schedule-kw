@@ -32,6 +32,10 @@ public class ScheduleLiveGalleryTest {
         }
         org.junit.Assert.assertTrue("Schedule notification must be posted", posted);
         UiAutomation automation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        android.accessibilityservice.AccessibilityServiceInfo info = automation.getServiceInfo();
+        info.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+                | android.accessibilityservice.AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
+        automation.setServiceInfo(info);
         try (android.os.ParcelFileDescriptor.AutoCloseInputStream command = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
                 automation.executeShellCommand("cmd statusbar expand-notifications"))) {
             while (command.read() != -1) { /* wait for the shell command */ }
@@ -39,8 +43,10 @@ public class ScheduleLiveGalleryTest {
         boolean visible = false;
         for (int attempt = 0; attempt < 30 && !visible; attempt++) {
             Thread.sleep(500);
-            android.view.accessibility.AccessibilityNodeInfo root = automation.getRootInActiveWindow();
-            if (root != null) visible = !root.findAccessibilityNodeInfosByText(card.title).isEmpty();
+            for (android.view.accessibility.AccessibilityWindowInfo window : automation.getWindows()) {
+                android.view.accessibility.AccessibilityNodeInfo root = window.getRoot();
+                if (root != null && !root.findAccessibilityNodeInfosByText(card.title).isEmpty()) visible = true;
+            }
         }
         org.junit.Assert.assertTrue("Schedule card must be visible in notification shade", visible);
         Thread.sleep(750);

@@ -1,7 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Dispatching;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Windows.Storage.Pickers;
 using System.Net.Http;
@@ -28,7 +27,7 @@ public sealed partial class MainWindow : Window
     private string _adminGoogleState = string.Empty;
     private bool _authFlowBusy;
     private string _scheduleLiveKey = string.Empty;
-    private DispatcherQueueTimer? _scheduleLiveTimer;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _scheduleLiveTimer;
 
     private void ClearScheduleLive()
     {
