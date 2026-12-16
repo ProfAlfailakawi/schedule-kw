@@ -352,6 +352,9 @@ export function createLiveService(deps: LiveDeps) {
           await dispatch(card, liveAps("end", decision.state, t, { now: t, running: decision.running, dismissInS: decision.dismissInS, ...(decision.alert ? { alert: decision.alert } : {}) }),
             decision.alert ? 10 : 5, "end", decision.hash, decision.card ?? {}, true);
           sent += 1;
+          // Reconcile the next lecture after the old activity has ended and
+          // its device registration has been removed.
+          recheck = t + 60_000;
         } else if (card && decision.kind === "none" && decision.card) {
           await store.update<LiveCardRecord>(CARDS, card.id, current => current ? { next: { ...current, ...decision.card }, result: null } : { refuse: null });
           if (decision.card.missingSince) recheck = t + RECHECK_MISSING_MS;

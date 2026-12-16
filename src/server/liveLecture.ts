@@ -127,9 +127,12 @@ export interface LiveLectureState {
   after: number;
   english: boolean;
   changed?: "room" | "cancelled";
+  previousEnd?: number;
 }
 
 export function liveStateOf(lecture: LiveLecture, lectures: readonly LiveLecture[], english: boolean, changed?: "room" | "cancelled"): LiveLectureState {
+  const previous = Math.max(...lectures.filter(l => l.end > l.start && l.end < lecture.start).map(l => l.end));
+  const gap = lecture.start - previous;
   return {
     courseCode: lecture.code,
     room: lecture.room,
@@ -138,6 +141,7 @@ export function liveStateOf(lecture: LiveLecture, lectures: readonly LiveLecture
     after: lectures.filter(l => l.start > lecture.start).length,
     english,
     ...(changed ? { changed } : {}),
+    ...(gap > 0 && gap <= 30 * 60_000 ? { previousEnd: toReferenceSeconds(previous) } : {}),
   };
 }
 

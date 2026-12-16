@@ -94,7 +94,7 @@ final class LiveLecture {
         }
         if let desired, let b = briefing {
             let l = desired.lecture
-            let state = l.liveState(after: b.lectures.filter { $0.start > l.start }.count, english: english)
+            let state = b.liveState(for: l, english: english)
             // The card turns from «upcoming» to «running» by its own dates; stale at the start so the view re-reads them, at the end so a finished card never shows 0:00.
             let content = ActivityContent(state: state, staleDate: desired.running ? l.end : l.start, relevanceScore: desired.running ? 100 : 50)
             if let current = kit.activity(plan.keep) {

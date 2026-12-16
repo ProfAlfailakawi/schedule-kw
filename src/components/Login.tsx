@@ -229,7 +229,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
           </span>
           <h1>
             الجدول
-            <br />
+            <br />{" "}
             <em>يبدأ من قرار.</em>
           </h1>
           <div className="apex-login-principles" aria-hidden="true">

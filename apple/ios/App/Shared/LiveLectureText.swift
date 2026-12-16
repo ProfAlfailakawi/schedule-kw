@@ -21,10 +21,12 @@ struct LiveLectureState: Codable, Hashable {
     var english: Bool
     /// What the server noticed since the person last looked.
     var changed: Change?
+    /// Scheduled end of the preceding lecture, only for a short gap.
+    var previousEnd: Date?
 
     enum Change: String, Codable { case room, cancelled }
 
-    init(courseCode: String, room: String, start: Date, end: Date, after: Int, english: Bool = false, changed: Change? = nil) {
+    init(courseCode: String, room: String, start: Date, end: Date, after: Int, english: Bool = false, changed: Change? = nil, previousEnd: Date? = nil) {
         self.courseCode = courseCode
         self.room = room
         self.start = start
@@ -32,6 +34,13 @@ struct LiveLectureState: Codable, Hashable {
         self.after = after
         self.english = english
         self.changed = changed
+        self.previousEnd = previousEnd
+    }
+
+    func isBetweenLectures(at now: Date) -> Bool {
+        guard changed != .cancelled, let previousEnd, previousEnd <= now, now < start,
+              start.timeIntervalSince(previousEnd) > 0, start.timeIntervalSince(previousEnd) <= 30 * 60 else { return false }
+        return true
     }
 }
 
@@ -79,7 +88,10 @@ extension LiveLectureState {
                      english ? "\(left) minutes left, until \(clock(end))" : "باقي \(left) دقيقة، حتى \(clock(end))"]
         case .upcoming:
             let left = minutes(at: now)
-            parts = [english ? "Next lecture" : "المحاضرة التالية", code, place, moved,
+            let heading = isBetweenLectures(at: now)
+                ? (english ? "Between lectures" : "بين المحاضرتين")
+                : (english ? "Next lecture" : "المحاضرة التالية")
+            parts = [heading, code, place, moved,
                      english ? "starts in \(left) minutes, at \(clock(start))" : "تبدأ بعد \(left) دقيقة، الساعة \(clock(start))"]
         }
         if after > 0, mode(at: now) != .cancelled {
@@ -92,8 +104,16 @@ extension LiveLectureState {
 
 extension BriefLecture {
     /// What the Lock Screen card carries for this lecture: the code and the room, nothing else.
-    func liveState(after: Int, english: Bool = false) -> LiveLectureState {
-        LiveLectureState(courseCode: courseCode, room: room, start: start, end: end, after: after, english: english)
+    func liveState(after: Int, english: Bool = false, previousEnd: Date? = nil) -> LiveLectureState {
+        LiveLectureState(courseCode: courseCode, room: room, start: start, end: end, after: after, english: english, previousEnd: previousEnd)
+    }
+}
+
+extension Briefing {
+    func liveState(for lecture: BriefLecture, english: Bool) -> LiveLectureState {
+        let previous = lectures.filter { $0.end < lecture.start && $0.end > $0.start }.map(\.end).max()
+        let shortGap = previous.flatMap { lecture.start.timeIntervalSince($0) <= 30 * 60 ? $0 : nil }
+        return lecture.liveState(after: lectures.filter { $0.start > lecture.start }.count, english: english, previousEnd: shortGap)
     }
 }
 

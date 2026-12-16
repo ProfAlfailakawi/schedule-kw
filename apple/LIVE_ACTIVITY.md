@@ -1,5 +1,13 @@
 # Lecture Live Activity (القرار الأكاديمي)
 
+### Between nearby lectures
+
+When the timetable has a positive gap of at most 30 minutes, the next lecture card
+shows «بين المحاضرتين» after the previous scheduled end. The room and countdown
+belong to the next lecture. The label describes the schedule, and does not confirm
+that a lecture actually took place. The server rechecks after ending the previous
+activity so it can start the next one. Older clients ignore the optional field.
+
 One card per lecture. It opens one hour before the lecture, counts down to the start, turns into "running" at the start
 by its own dates (no push needed), and ends at the end of the lecture.
 

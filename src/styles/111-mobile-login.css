@@ -1,0 +1,91 @@
+/* A centered, readable sign in on narrow screens. Keep the form in the
+   document flow so browser bars, zoom and the keyboard can scroll it. */
+@media screen and (max-width:600px) and (orientation:portrait) {
+  html body .apex-login {
+    position:relative!important; inset:auto!important;
+    width:100%!important; height:auto!important; max-height:none!important;
+    min-height:var(--login-vh,100svh)!important;
+    overflow:visible!important; overscroll-behavior:auto!important;
+    padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
+      max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;
+    align-items:center; box-sizing:border-box;
+  }
+  html body .apex-login .apex-login-brand {
+    width:100%; justify-content:center; align-self:center;
+    padding:0!important;
+  }
+  html body .apex-login .apex-login-mark,
+  html body .apex-login .apex-login-mark svg {
+    width:44px!important; height:44px!important; flex-basis:44px!important;
+  }
+  html body .apex-login .apex-login-stage {
+    width:100%!important; max-width:420px!important;
+    display:grid!important; grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto auto!important; align-content:center!important;
+    align-items:start!important; flex:1 0 auto!important;
+    height:auto!important; overflow:visible!important;
+    gap:20px!important; padding:20px 0 8px!important;
+  }
+  html body .apex-login .apex-login-story {
+    display:block!important; width:100%!important; max-width:none!important;
+    text-align:center!important; justify-self:center;
+  }
+  html body .apex-login .apex-login-story h1 {
+    margin:0!important; font-size:clamp(27px,8vw,38px)!important;
+    line-height:1.45!important; transform:none!important;
+    letter-spacing:0!important;
+  }
+  html body .apex-login .apex-login-story h1 br { display:none }
+  html body .apex-login .apex-login-kicker,
+  html body .apex-login .apex-login-principles,
+  html body .apex-login .vr-week { display:none!important }
+  html body .apex-login .apex-login-access {
+    width:100%!important; min-width:0!important; max-width:100%!important;
+    padding:clamp(16px,5vw,24px)!important; align-self:start!important;
+    border:1px solid var(--line)!important; border-radius:22px!important;
+    background:var(--surface)!important;
+    box-shadow:0 12px 32px -20px rgb(22 57 44 / .28)!important;
+    box-sizing:border-box;
+  }
+  html body .apex-login .apex-access-head { margin:0!important; text-align:start }
+  html body .apex-login .apex-access-head>span {
+    font-size:12px!important; letter-spacing:0!important;
+  }
+  html body .apex-login .apex-access-title-row {
+    justify-content:space-between; gap:8px; margin-top:2px!important;
+  }
+  html body .apex-login .apex-access-head strong {
+    font-size:25px!important; line-height:1.4!important;
+  }
+  html body .apex-login .apex-login-form {
+    margin-top:16px!important; gap:12px!important;
+  }
+  html body .apex-login .apex-login-form .field input {
+    min-height:46px!important; font-size:16px!important; width:100%; box-sizing:border-box;
+  }
+  html body .apex-login .apex-login-form .btn {
+    min-height:48px!important; margin-top:2px!important;
+  }
+  html body .apex-login .login-forgot-toggle {
+    margin-top:10px!important; min-height:36px; padding:4px 0!important;
+    border:0!important; background:transparent!important; color:var(--accent-ink)!important;
+  }
+  html body .apex-login .apex-login-access footer {
+    display:flex!important; flex-direction:column!important; align-items:stretch!important;
+    gap:8px!important; margin-top:10px!important; padding-top:12px!important;
+    border-top:1px solid var(--line)!important;
+  }
+  html body .apex-login .apex-login-doors {
+    display:flex!important; flex-wrap:wrap!important; gap:8px!important;
+    justify-content:flex-start; min-width:0; width:100%;
+  }
+  html body .apex-login .apex-login-doors .demo-entry-link,
+  html body .apex-login .install-login .install-trigger {
+    min-height:40px!important; height:auto!important; width:auto!important;
+    padding:6px 10px!important; font-size:12px!important;
+  }
+  html body .apex-login .apex-login-signature {
+    order:2; white-space:normal; font-size:12px; color:var(--muted);
+  }
+  html body .apex-login .apex-login-signature small { display:inline!important }
+}

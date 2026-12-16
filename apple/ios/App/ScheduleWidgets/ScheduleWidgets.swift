@@ -933,7 +933,9 @@ private func headline(_ s: LiveLectureState, _ mode: LiveLectureState.Mode) -> S
     case .cancelled: return s.english ? "Cancelled" : "أُلغيت المحاضرة"
     case .ended: return s.english ? "Ended" : "انتهت المحاضرة"
     case .running: return s.english ? "Running now" : "الجارية الآن"
-    case .upcoming: return s.english ? "Next lecture" : "المحاضرة التالية"
+    case .upcoming:
+        if s.isBetweenLectures(at: Date()) { return s.english ? "Between lectures" : "بين المحاضرتين" }
+        return s.english ? "Next lecture" : "المحاضرة التالية"
     }
 }
 
