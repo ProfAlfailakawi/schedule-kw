@@ -106,8 +106,8 @@ const word = () => randomBytes(9).toString("base64url");
 /* ── R6 ── */
 {
   const auth = read("src/server/routes/authRoutes.ts");
-  check(auth.includes("!(user as any).InitialPasswordExpiresAt") && auth.includes("InitialPasswordExpiresAt: adminSetPasswordFields(password).InitialPasswordExpiresAt"), "R6 الموحّدة بلا موعد تأخذ موعدها عند الدخول");
-  check((read("src/server/sectionUsers.ts").match(/\.\.\.adminSetPasswordFields\(initial\)/g) || []).length === 2, "R6 إنشاء حسابات الأقسام والكليات يختم الموعد");
+  check(auth.includes("password === LEGACY_SHARED_PASSWORD && !(user as any).MustChangePassword") && auth.includes('MustChangePassword: true, InitialPasswordExpiresAt: ""'), "R6 الموحّدة تُعلّم للتغيير دون مهلة");
+  check((read("src/server/sectionUsers.ts").match(/\.\.\.adminSetPasswordFields\(initial\)/g) || []).length === 2, "R6 إنشاء حسابات الأقسام والكليات يفرض تغيير الكلمة");
 }
 
 console.log(failed ? `\n${failed} failed` : "\npassword-reset audit passed");

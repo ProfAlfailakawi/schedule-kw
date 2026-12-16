@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Download, Menu, Plus, Share, X } from "lucide-react";
 import { safeStorage } from "../utils/safeStorage";
-import { isAppleBrowser, isNativeApp } from "../utils/nativeApp";
+import { APP_STORE_URL, isAppleBrowser, isNativeApp } from "../utils/nativeApp";
 
 const SEEN_KEY = "schedule-install-seen";
 type InstallVariant = "dashboard" | "login";
@@ -77,8 +77,8 @@ export default function InstallApp({ variant = "dashboard" }: { variant?: Instal
     };
   }, [open]);
 
-  /* على أجهزة آبل التطبيقُ الرسمي هو الدعوة الوحيدة (GetAppSheet): لا دعوتان تتنافسان. */
-  if (isStandalone || installed || isAppleBrowser() || isNativeApp()) return null;
+  /* تبقى دعوة التطبيق الرسمي في لوحة التحكم، ويتيح زر الدخول الوصول إلى المتجر. */
+  if (isStandalone || installed || isNativeApp() || (variant === "dashboard" && isAppleBrowser())) return null;
 
   const discover = () => {
     if (!seen) {
@@ -111,7 +111,11 @@ export default function InstallApp({ variant = "dashboard" }: { variant?: Instal
         <strong>ثبّت القرار الأكاديمي</strong>
         <button type="button" onClick={() => setOpen(false)} aria-label="إغلاق"><X aria-hidden="true" /></button>
       </header>
-      {deferred ? (
+      {isAppleBrowser() ? (
+        <a className="install-go" href={APP_STORE_URL} target="_blank" rel="noopener noreferrer">
+          <Download aria-hidden="true" /> حمّل التطبيق من App Store
+        </a>
+      ) : deferred ? (
         <>
           <p>أصبح التثبيت جاهزًا. أضف القرار الأكاديمي إلى جهازك ليعمل كتطبيق مستقل وتفتحه مباشرة من الشاشة الرئيسية.</p>
           <button type="button" className="install-go" onClick={install}>
@@ -153,6 +157,7 @@ export default function InstallApp({ variant = "dashboard" }: { variant?: Instal
         data-guide-ignore="أداة متصفح مساعدة لتثبيت PWA وليست ميزة تشغيلية داخل القرار الأكاديمي"
       >
         <Download aria-hidden="true" />
+        {variant === "login" ? <span>تحميل البرنامج</span> : null}
       </button>
 
       {open && variant === "login" && typeof document !== "undefined"

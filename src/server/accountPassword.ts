@@ -7,9 +7,8 @@
  * الآن:
  *  • الحسابُ الجديد يولد بكلمةٍ عشوائية خاصةٍ به تُعرض للمسؤول مرّةً عند الإنشاء
  *    (ويملك دائماً تعيينَ غيرها من شاشة المستخدمين)، ويُعلَّم MustChangePassword.
- *  • بطاقاتُ رؤساء الفرق (قرارُ المالك 2026-11-05) تُصدَر بالكلمة الافتراضية DEFAULT_FIRST_PASSWORD:
- *    تُغيَّر عند أول دخول، ويسقط عملُها بعد سبعة أيام (InitialPasswordExpiresAt)، فيُرفض الدخول بها
- *    حتى يعيد المسؤولُ إصدارها. لا تُحفظ نصّاً: بصمتُها وحدها كسائر الكلمات.
+ *  • بطاقاتُ رؤساء الفرق تُصدَر بالكلمة الافتراضية DEFAULT_FIRST_PASSWORD:
+ *    تُغيَّر عند أول دخول ولا تنتهي بمرور الوقت. لا تُحفظ نصّاً في حقل كلمة السر.
  *  • إعادةُ التعيين (قرارُ المالك 2026-11-06): كلمةٌ مؤقتة عشوائية لا تُشتق من بيانات صاحبها، بصمتُها
  *    وحدها محفوظة، تعمل 24 ساعة ولدخولٍ واحد (passwordResets)، ثم يختار صاحبها كلمته.
  *  • الحسابُ القائم الذي ما زال يدخل بالكلمة الموحّدة لا يُقفل: يدخل بها، فيُعلَّم
@@ -18,7 +17,7 @@
 import { createHash, randomInt } from "node:crypto";
 import type { NextFunction, Response } from "express";
 import { AR, countOf } from "../utils/arabicCount";
-import { FIRST_PASSWORD_DAYS, TEMPORARY_PASSWORD_HOURS } from "../utils/seatAccessCard";
+import { TEMPORARY_PASSWORD_HOURS } from "../utils/seatAccessCard";
 import type { AuthenticatedRequest } from "./core/auth";
 
 /** الكلمةُ الموحّدة القديمة: لا تُعطى لحسابٍ جديد، ومن يدخل بها يُطلب منه تغييرها. */
@@ -26,21 +25,18 @@ export const LEGACY_SHARED_PASSWORD = "12345678";
 
 /** الكلمةُ الأولى في بطاقات رؤساء الفرق: هي نفسها القديمة، لكنها الآن معلَّمة ومؤقتة. */
 export const DEFAULT_FIRST_PASSWORD = LEGACY_SHARED_PASSWORD;
-export const INITIAL_PASSWORD_EXPIRED = "انتهت صلاحية الكلمة الأولى. اطلب من مدير النظام إعادة إصدارها.";
 
-const firstPasswordDeadline = (now: number) => new Date(now + FIRST_PASSWORD_DAYS * 86_400_000).toISOString();
-
-/** حقولُ الحساب عند إصدار الكلمة الأولى الافتراضية: يبدأ عدُّ الأيام من لحظة الإصدار. */
-export function defaultFirstPasswordFields(hash: string, vault: string, now = Date.now()) {
-  return { SystemUserPass: hash, SystemUserPassVault: vault, MustChangePassword: true, InitialPasswordExpiresAt: firstPasswordDeadline(now) };
+/** تبقى الكلمة الأولى صالحة حتى يختار صاحب الحساب كلمة سرّه. */
+export function defaultFirstPasswordFields(hash: string, vault: string) {
+  return { SystemUserPass: hash, SystemUserPassVault: vault, MustChangePassword: true, InitialPasswordExpiresAt: "" };
 }
 
-/** كلمةٌ كتبها مسؤولٌ لحسابِ غيره عرفها، فعلى صاحبها تغييرها؛ ومدّتُها تسقط إلا إن كانت الافتراضية. */
-export function adminSetPasswordFields(password: string, now = Date.now()) {
-  return { MustChangePassword: true, InitialPasswordExpiresAt: password === DEFAULT_FIRST_PASSWORD ? firstPasswordDeadline(now) : "" };
+/** كلمة المسؤول تُغيَّر عند أول دخول. */
+export function adminSetPasswordFields(_password: string) {
+  return { MustChangePassword: true, InitialPasswordExpiresAt: "" };
 }
 
-/** هل انتهت الكلمة الأولى؟ يكفي أن يختار صاحبها كلمته ليسقط الحكم، فالمدّة لا تمسّ كلمته هو. */
+/** هل انتهت مهلة كلمة إعادة التعيين المؤقتة؟ */
 export function initialPasswordExpired(user: { MustChangePassword?: boolean; InitialPasswordExpiresAt?: string } | null | undefined, now = Date.now()): boolean {
   if (!user?.MustChangePassword || !user.InitialPasswordExpiresAt) return false;
   const at = Date.parse(user.InitialPasswordExpiresAt);

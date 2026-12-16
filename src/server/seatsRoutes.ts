@@ -27,7 +27,7 @@ const seatAdmin = requirePermission(11);
 import { isScopeAllowed } from "./core/scope";
 import { ACADEMIC_ROLES, roleDefinition, roleLabel } from "../utils/academicRoles";
 import { placeholderInstructorIds } from "../utils/instructorIdentity";
-import { DEFAULT_FIRST_PASSWORD, defaultFirstPasswordFields, generateInitialPassword, initialPasswordExpired, passwordResetId, passwordResetRecord, TEMPORARY_PASSWORD_LENGTH, temporaryPasswordFields } from "./accountPassword";
+import { DEFAULT_FIRST_PASSWORD, defaultFirstPasswordFields, generateInitialPassword, passwordResetId, passwordResetRecord, TEMPORARY_PASSWORD_LENGTH, temporaryPasswordFields } from "./accountPassword";
 import { TEMPORARY_PASSWORD_HOURS } from "../utils/seatAccessCard";
 import {
   activeDeputy, civilTailOf, handOverLedger, isSeatRole, scopeWithin, seatHolderSource, seatMemberBadge, seatTeamRule,
@@ -228,10 +228,10 @@ async function scopeTreeFor(seat: any, mode: "college" | "any") {
 
 const firstPasswordFields = () => defaultFirstPasswordFields(Repository.hashPassword(DEFAULT_FIRST_PASSWORD), Repository.encryptPasswordForVault(DEFAULT_FIRST_PASSWORD));
 
-/** ما تعرفه شاشةُ الفرق عن الكلمة الأولى: موعدُ سقوطها، لا هي. */
-const firstPasswordState = (seat: any) => ({
-  firstPasswordExpiresAt: seat.MustChangePassword && seat.InitialPasswordExpiresAt ? String(seat.InitialPasswordExpiresAt) : "",
-  firstPasswordExpired: initialPasswordExpired(seat),
+/** لا مهلة للكلمة الأولى. */
+const firstPasswordState = (_seat: any) => ({
+  firstPasswordExpiresAt: "",
+  firstPasswordExpired: false,
 });
 
 /** يُطلق الكرسيَّ لشاغلٍ جديد: كلمةٌ أولى، وتغييرٌ إجباري عند الدخول، وإخراجُ كل جهازٍ مفتوح عليه. */

@@ -10,8 +10,6 @@ import { invitationHref } from "./invitationLink";
  *     (كما في «المستخدمون»: لا تُقرأ من الخادم أبداً) فتُضمَّن في جزء # من الرابط؛
  *     وإلا حمل الرابط اسم الدخول وحده.
  */
-/** أيامُ عمل الكلمة الأولى الافتراضية في بطاقة الرئيس. */
-export const FIRST_PASSWORD_DAYS = 7;
 /** ساعاتُ عمل الكلمة المؤقتة ورابط إعادة التعيين. */
 export const TEMPORARY_PASSWORD_HOURS = 24;
 
@@ -85,7 +83,6 @@ export function holderCardModel(input: {
   mustChangePassword: boolean;
   /** ما كتبه المسؤول من الكلمة الأولى؛ يُهمَل إن كان الشاغل قد اختار كلمته. */
   password?: string;
-  /** انتهت الكلمة الأولى: لا تعمل البطاقة حتى يُعاد إصدارها. */
   expired?: boolean;
 }): SeatCardModel {
   const password = input.mustChangePassword ? String(input.password || "").trim() : "";
@@ -101,12 +98,10 @@ export function holderCardModel(input: {
     url,
     caption: seatCaption(input.roleLabel, input.seatName),
     message: [`أهلاً ${input.holderName}`, `بطاقة دخولك إلى فريق «${input.seatName}» في القرار الأكاديمي.`, how, url, `اسم الدخول: ${input.login}`].join("\n"),
-    note: input.expired && !password
-      ? "انتهت الكلمة الأولى، فلن يدخل بها. أعد إصدارها ثم أرسل البطاقة."
-      : !input.mustChangePassword
+    note: !input.mustChangePassword
       ? `اختار ${input.holderName} كلمة سرّه بنفسه، فلا تحملها البطاقة: الرابط يملأ اسم الدخول، ويكتب هو كلمته.`
       : password
-        ? "الكلمة الأولى في الرابط وتعمل سبعة أيام، ويختار كلمته الخاصة عند أول دخول."
+        ? "الكلمة الأولى في الرابط، ويختار كلمته الخاصة عند أول دخول."
         : "ينتظر أن يختار كلمة سرّه. اكتب الكلمة الأولى التي ظهرت عند التسليم لتُضمَّن في الرابط، أو أرسل البطاقة باسم الدخول وحده وأبلغه الكلمة بنفسك.",
     fileStem: "SCHEDULE-seat",
   };
