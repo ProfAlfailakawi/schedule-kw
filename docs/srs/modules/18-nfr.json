@@ -580,8 +580,8 @@
         "en": "Password protection"
       },
       "text": {
-        "ar": "يجب أن تُخزَّن كلمات السر مجزّأة بـ scrypt بملح خاص (64 بايتاً مشتقاً) وتُقارن بمقارنة ثابتة الزمن، وأن يُمنع الدخول بتجزئة قديمة غير scrypt حتى تُعاد التهيئة، وأن تكون الكلمة الجديدة من 8 إلى 128 حرفاً، وأن تكون الكلمة المؤقتة 14 حرفاً صالحة 24 ساعة لدخول واحد دون نسخة قابلة للفك، وأن تُلزم الكلمة الأولى (صالحة 7 أيام) بالتغيير قبل أي مسار غير /auth.",
-        "en": "Passwords shall be stored hashed with scrypt and a per-password salt (64 derived bytes) and compared in constant time; sign-in with a legacy non-scrypt hash shall be blocked until reset; a new password shall be 8 to 128 characters; a temporary password shall be 14 characters valid for 24 hours for a single sign-in with no decryptable copy; and a first password (valid 7 days) shall force a change before any path outside /auth."
+        "ar": "يجب أن تُخزَّن كلمات السر مجزّأة بـ scrypt بملح خاص (64 بايتاً مشتقاً) وتُقارن بمقارنة ثابتة الزمن، وأن يُمنع الدخول بتجزئة قديمة غير scrypt حتى تُعاد التهيئة، وأن تكون الكلمة الجديدة من 8 إلى 128 حرفاً، وأن تكون الكلمة المؤقتة 14 حرفاً صالحة 24 ساعة لدخول واحد دون نسخة قابلة للفك، وأن تُلزم الكلمة الأولى (بلا مهلة زمنية) بالتغيير قبل أي مسار غير /auth.",
+        "en": "Passwords shall be stored hashed with scrypt and a per-password salt (64 derived bytes) and compared in constant time; sign-in with a legacy non-scrypt hash shall be blocked until reset; a new password shall be 8 to 128 characters; a temporary password shall be 14 characters valid for 24 hours for a single sign-in with no decryptable copy; and a first password (without a time limit) shall force a change before any path outside /auth."
       },
       "priority": "must",
       "status": "implemented",
