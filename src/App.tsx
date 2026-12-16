@@ -1,3 +1,4 @@
+import { useScheduleLive } from "./utils/scheduleLive";
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DEMO_SEEDED_EVENT } from "./utils/demoSeedEvent";
 import NotificationCenter from "./components/NotificationCenter";
@@ -656,6 +657,7 @@ export default function App() {
     [scopes, setScopes] = useState<any[]>([]),
     [loading, setLoading] = useState(true);
   usePulse(Boolean(user && !user.IsDemo));
+  useScheduleLive(!loading, Number(user?.SystemUserId || 0), sessionRole.id, Boolean(user?.IsDemo));
   /* النطاق الواحد (src/utils/sharedScope.ts) مفتاحه صاحب الجلسة: يُضبط هنا، في
      الرسم نفسه، لأن الشاشات تقرؤه في أوّل رسمٍ لها — قبل أن يجري أيّ effect هنا. */
   setSharedScopeUser(Number(user?.SystemUserId || 0));

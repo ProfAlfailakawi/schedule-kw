@@ -10,6 +10,7 @@ import { SEEN_LIMIT, seenKey } from "../utils/notificationSeen";
 import { followOpenDialogs } from "../utils/dialogLayer";
 import { listenForPushOpen, pushActiveHere } from "../utils/pushClient";
 import PushCard from "./PushCard";
+import ScheduleLiveSettings from "./ScheduleLiveSettings";
 
 /**
  * ── مركز الإشعارات ──────────────────────────────────────────────────────────
@@ -254,6 +255,7 @@ export default function NotificationCenter({ userKey, onNavigate }: Props) {
             </span>
           </header>
           <PushCard userKey={userKey} />
+          <ScheduleLiveSettings />
           {groups.length ? groups.map(group => (
             <section key={group.id} aria-label={group.label}>
               <h3>{group.label} <span>{group.rows.length}</span></h3>

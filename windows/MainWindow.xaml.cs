@@ -26,6 +26,7 @@ public sealed partial class MainWindow : Window
     private TaskCompletionSource<Uri>? _adminGoogleCallback;
     private string _adminGoogleState = string.Empty;
     private bool _authFlowBusy;
+    private string _scheduleLiveKey = string.Empty;
 
     private static readonly HttpClient AuthHttp = new();
 
@@ -227,6 +228,8 @@ public sealed partial class MainWindow : Window
 
     private void Core_NavigationStarting(CoreWebView2 sender, CoreWebView2NavigationStartingEventArgs args)
     {
+        _scheduleLiveKey = string.Empty;
+        ScheduleLiveBar.IsOpen = false;
         LoadingOverlay.Visibility = Visibility.Visible;
         ErrorOverlay.Visibility = Visibility.Collapsed;
         if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out var uri)) return;
@@ -435,6 +438,24 @@ public sealed partial class MainWindow : Window
                 _ = StartAdminGoogleSignInAsync();
                 return;
             }
+            if (type == "schedule-live-card" && _settings.NativeAuthMode == "schedulekw-handoff")
+            {
+                if (!root.TryGetProperty("data", out var card) || card.ValueKind != JsonValueKind.Object)
+                {
+                    _scheduleLiveKey = string.Empty;
+                    ScheduleLiveBar.IsOpen = false;
+                    return;
+                }
+                var key = ReadString(card, "key");
+                var title = ReadString(card, "title");
+                var detail = ReadString(card, "detail");
+                if (key.Length == 0 || key.Length > 120 || title.Length > 80 || detail.Length > 100) return;
+                _scheduleLiveKey = key;
+                ScheduleLiveBar.Title = title;
+                ScheduleLiveBar.Message = detail;
+                ScheduleLiveBar.IsOpen = true;
+                return;
+            }
             if (type != "native-navigation") return;
             if (!root.TryGetProperty("data", out var data)) return;
 
@@ -460,6 +481,17 @@ public sealed partial class MainWindow : Window
         }
         catch (JsonException) { }
         catch (InvalidOperationException) { }
+    }
+
+    private async void HideScheduleLive_Click(object sender, RoutedEventArgs args)
+    {
+        var key = _scheduleLiveKey;
+        ScheduleLiveBar.IsOpen = false;
+        _scheduleLiveKey = string.Empty;
+        if (key.Length == 0 || Web.CoreWebView2 is null) return;
+        var serialized = JsonSerializer.Serialize(key);
+        await Web.CoreWebView2.ExecuteScriptAsync(
+            $"window.dispatchEvent(new CustomEvent('schedule-live-hide', {{detail:{serialized}}}))");
     }
 
     private void UpdateNativeNavigation(JsonElement items)

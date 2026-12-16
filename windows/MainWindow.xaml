@@ -32,7 +32,19 @@
                         </CommandBar.SecondaryCommands>
                     </CommandBar>
                     <Grid Grid.Row="1">
-                        <controls:WebView2 x:Name="Web" />
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <controls:InfoBar x:Name="ScheduleLiveBar" Grid.Row="0" IsOpen="False"
+                                Severity="Informational" IsClosable="False">
+                                <controls:InfoBar.ActionButton>
+                                    <Button Content="إخفاء" Click="HideScheduleLive_Click" />
+                                </controls:InfoBar.ActionButton>
+                            </controls:InfoBar>
+                            <controls:WebView2 x:Name="Web" Grid.Row="1" />
+                        </Grid>
                         <Border x:Name="LoadingOverlay" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
                                 <ProgressRing IsActive="True" Width="34" Height="34"
