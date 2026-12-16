@@ -51,6 +51,13 @@ const state = liveStateOf(lectures[0], lectures, false);
 check(Object.keys(state).sort().join() === "after,courseCode,end,english,room,start" && state.after === 1, "الحالةُ: رمزٌ وقاعةٌ وزمنان وعددُ ما بعدها ولغة، لا غير");
 check(!/مقرر|أستاذ|فصل|instructor|term|courseName/i.test(JSON.stringify(state)), "لا اسمَ مقرر ولا أستاذ ولا فصل في الحالة");
 check(state.start === (at(9) - APPLE_REFERENCE_MS) / 1000 && toReferenceSeconds(APPLE_REFERENCE_MS) === 0, "التواريخُ ثوانٍ منذ 2001 (كما يفكّ JSONDecoder في Swift)");
+const shortGap = [{ ...lectures[0], end: at(10, 40) }, lectures[1]];
+check(liveStateOf(shortGap[1], shortGap, false).previousEnd === toReferenceSeconds(at(10, 40)),
+  "الفاصل القصير يحمل نهاية الوقت المجدول للمحاضرة السابقة");
+const longNext = { ...lectures[1], start: lectures[1].start + 60_000 };
+check(liveStateOf(longNext, [lectures[0], longNext], false).previousEnd === undefined,
+  "الفاصل الأطول من 30 دقيقة لا يحمل إشارة الانتقال");
+check(liveStateOf(shortGap[0], shortGap, false).previousEnd === undefined, "المحاضرة الأولى بلا انتقال سابق");
 for (const alert of [liveAlerts.start(false), liveAlerts.room(false), liveAlerts.cancelled(false), liveAlerts.start(true), liveAlerts.room(true), liveAlerts.cancelled(true)]) {
   check(!/CS101|MATH|B12|A1|قاعة ٣/.test(alert.title + alert.body), `نصُّ التنبيه بلا رمزٍ ولا قاعة: ${alert.title}`);
 }

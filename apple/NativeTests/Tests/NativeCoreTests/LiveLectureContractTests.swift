@@ -87,6 +87,31 @@ final class LiveLectureContractTests: XCTestCase {
         XCTAssertEqual(state(.cancelled).mode(at: s.start.addingTimeInterval(-60)), .cancelled)
     }
 
+    func testShortGapUsesScheduledEndAndNeverShowsCancelledLectureAsTransition() {
+        let base = state()
+        var s = base
+        s.previousEnd = s.start.addingTimeInterval(-1200)
+        XCTAssertFalse(s.isBetweenLectures(at: s.start.addingTimeInterval(-1201)))
+        XCTAssertTrue(s.isBetweenLectures(at: s.start.addingTimeInterval(-1200)))
+        XCTAssertTrue(s.spoken(at: s.start.addingTimeInterval(-60)).contains("بين المحاضرتين"))
+        XCTAssertFalse(s.isBetweenLectures(at: s.start))
+        s.changed = .cancelled
+        XCTAssertFalse(s.isBetweenLectures(at: s.start.addingTimeInterval(-60)))
+        s.changed = nil
+        s.previousEnd = s.start.addingTimeInterval(-1801)
+        XCTAssertFalse(s.isBetweenLectures(at: s.start.addingTimeInterval(-60)))
+    }
+
+    func testBriefingBuildsShortGapFromActualTimetable() {
+        let first = BriefLecture(id: 1, courseName: "", courseCode: "A", instructor: "", room: "1",
+                                 start: Date(timeIntervalSince1970: 1000), end: Date(timeIntervalSince1970: 2000))
+        let next = BriefLecture(id: 2, courseName: "", courseCode: "B", instructor: "", room: "2",
+                                start: Date(timeIntervalSince1970: 2600), end: Date(timeIntervalSince1970: 3600))
+        let b = Briefing(updatedAt: first.start, termName: "", weekend: false, lectures: [first, next])
+        XCTAssertEqual(b.liveState(for: next, english: false).previousEnd, first.end)
+        XCTAssertNil(b.liveState(for: first, english: false).previousEnd)
+    }
+
     func testMinutesRoundUpAndNeverShowZeroWhileCounting() {
         let s = state()
         XCTAssertEqual(s.minutes(at: s.start.addingTimeInterval(-61)), 2)

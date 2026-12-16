@@ -47,6 +47,11 @@ jobs:
           # ActivityKit and its native tests have no Windows target. Keep this
           # exception restricted to the reviewed Live Activity files.
           activitykit_only = {
+              'apple/ios/App/App/LiveLecture.swift',
+              'apple/ios/App/ScheduleWidgets/ScheduleWidgets.swift',
+              'apple/ios/App/Shared/LiveLectureText.swift',
+              'apple/NativeTests/Tests/NativeCoreTests/LiveLectureContractTests.swift',
+              'apple/NativeTests/Fixtures/live-lecture-contract.json',
               'apple/ios/App/Moments/JadwalMoment.swift',
               'apple/NativeTests/Tests/NativeCoreTests/JadwalMomentTests.swift',
               'apple/LiveActivityKit/MANIFEST.sha256',
