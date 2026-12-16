@@ -27,11 +27,11 @@ export default function ScheduleLiveSettings() {
       ))}
       {state.enabled && labels[state.suggestion] && <div>
         <p>أخفيت بطاقة {labels[state.suggestion]} عدة مرات. هل تريد إيقافها؟</p>
-        <button type="button" onClick={() => void update(async () => {
+        <button type="button" data-guide-ignore="يؤكد إيقاف نوع البطاقة من إعداداتها" onClick={() => void update(async () => {
           await plugin.setKind({ kind: state.suggestion, enabled: false });
           await plugin.acknowledge({ kind: state.suggestion });
         })}>إيقاف</button>
-        <button type="button" onClick={() => void update(() => plugin.acknowledge({ kind: state.suggestion }))}>الإبقاء</button>
+        <button type="button" data-guide-ignore="يغلق اقتراح الإيقاف ويبقي البطاقة مفعلة" onClick={() => void update(() => plugin.acknowledge({ kind: state.suggestion }))}>الإبقاء</button>
       </div>}
     </section>
   );
