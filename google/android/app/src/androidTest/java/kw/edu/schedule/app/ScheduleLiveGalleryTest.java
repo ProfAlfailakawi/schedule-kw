@@ -36,7 +36,14 @@ public class ScheduleLiveGalleryTest {
                 automation.executeShellCommand("cmd statusbar expand-notifications"))) {
             while (command.read() != -1) { /* wait for the shell command */ }
         }
-        Thread.sleep(2000);
+        boolean visible = false;
+        for (int attempt = 0; attempt < 30 && !visible; attempt++) {
+            Thread.sleep(500);
+            android.view.accessibility.AccessibilityNodeInfo root = automation.getRootInActiveWindow();
+            if (root != null) visible = !root.findAccessibilityNodeInfosByText(card.title).isEmpty();
+        }
+        org.junit.Assert.assertTrue("Schedule card must be visible in notification shade", visible);
+        Thread.sleep(750);
         Bitmap screenshot = automation.takeScreenshot();
         org.junit.Assert.assertNotNull("Capture notification shade", screenshot);
         String mode = (context.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
