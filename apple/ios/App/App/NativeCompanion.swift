@@ -279,7 +279,12 @@ final class Companion: ObservableObject {
         KitSpotlight.replace(domain: SpotlightIndex.screensDomain, appName: "القرار الأكاديمي",
                              entries: items.map { KitSpotlight.Entry(id: $0.id, title: $0.label, detail: "القرار الأكاديمي", keywords: [$0.label, "الجدول", "SCHEDULE"]) })
         // Home Screen quick actions: the role's first screens (the dock first), each only opens its destination.
-        let primary = ShellModel.shared.tabs + items.filter { item in !ShellModel.shared.tabs.contains { $0.id == item.id } }
+        let available = ShellModel.shared.tabs + items.filter { item in !ShellModel.shared.tabs.contains { $0.id == item.id } }
+        let preferred = Set<String>()
+        _ = preferred
+        let titles = ["المساعد الذكي", "الذكاء", "الاستعلامات", "جدولي", "الجدول", "البحث", "التنبيهات"]
+        let first = titles.compactMap { title in available.first { $0.label == title } }
+        let primary = first + available.filter { item in !first.contains { $0.id == item.id } }
         UIApplication.shared.shortcutItems = primary.prefix(4).map {
             UIApplicationShortcutItem(type: NativeEntry.shortcutType, localizedTitle: $0.label, localizedSubtitle: nil,
                                       icon: UIApplicationShortcutIcon(systemImageName: ShellSymbols.symbol(for: $0.id)),
