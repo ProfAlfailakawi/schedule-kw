@@ -8,14 +8,13 @@ adb install -r google/android/app/build/outputs/apk/androidTest/debug/app-debug-
 adb shell pm grant kw.edu.schedule.app android.permission.POST_NOTIFICATIONS
 for mode in light dark; do
   if [[ "$mode" == dark ]]; then adb shell cmd uimode night yes; else adb shell cmd uimode night no; fi
+  sleep 2
   for language in ar en; do
     adb shell cmd statusbar collapse
     adb shell am force-stop kw.edu.schedule.app
     result=$(adb shell am instrument -w -e class kw.edu.schedule.app.ScheduleLiveGalleryTest -e language "$language" kw.edu.schedule.app.test/androidx.test.runner.AndroidJUnitRunner)
     echo "$result" | grep -q 'OK (1 test)' || { echo "$result"; exit 1; }
-    adb shell cmd statusbar expand-notifications
-    sleep 3
-    adb exec-out screencap -p > "$out/approval-${language}-${mode}.png"
+    adb exec-out run-as kw.edu.schedule.app cat "files/gallery-${language}-${mode}.png" > "$out/approval-${language}-${mode}.png"
     test -s "$out/approval-${language}-${mode}.png"
   done
 done
