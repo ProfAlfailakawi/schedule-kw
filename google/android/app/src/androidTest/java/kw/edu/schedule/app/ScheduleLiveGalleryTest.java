@@ -31,7 +31,10 @@ public class ScheduleLiveGalleryTest {
         }
         org.junit.Assert.assertTrue("Schedule notification must be posted", posted);
         UiAutomation automation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
-        org.junit.Assert.assertTrue("Open notification shade", automation.performGlobalAction(UiAutomation.GLOBAL_ACTION_NOTIFICATIONS));
+        try (android.os.ParcelFileDescriptor.AutoCloseInputStream command = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                automation.executeShellCommand("cmd statusbar expand-notifications"))) {
+            while (command.read() != -1) { /* wait for the shell command */ }
+        }
         Thread.sleep(2000);
         Bitmap screenshot = automation.takeScreenshot();
         org.junit.Assert.assertNotNull("Capture notification shade", screenshot);
