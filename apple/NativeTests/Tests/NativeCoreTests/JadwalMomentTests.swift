@@ -7,6 +7,19 @@ import XCTest
 // fully closed). The real UserDefaults keys the app uses (`jadwal.live.calm.*`) are what the memory tests write and read.
 
 final class JadwalMomentTests: XCTestCase {
+    func testAudienceMatchesSharedContract() throws {
+        let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Fixtures/jadwal-audience-contract.tsv")
+        let text = try String(contentsOf: fixture, encoding: .utf8)
+        for line in text.split(separator: "\n") {
+            let fields = line.split(separator: "\t").map(String.init)
+            XCTAssertEqual(fields.count, 2)
+            if fields.count == 2 {
+                XCTAssertEqual(JadwalAudience.of(roleID: fields[0])?.rawValue ?? "none", fields[1])
+            }
+        }
+    }
+
     /// 2026-12-12 10:00 in Kuwait.
     let now = Date(timeIntervalSince1970: Double(1_796_000_000 - (1_796_000_000 % 86_400) + 7 * 3600))
     var ymdToday: String { LiveDismissal.day(now) }
