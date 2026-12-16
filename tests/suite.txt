@@ -339,6 +339,7 @@ test:matrix-continuation
 test:srs-doc
 test:srs-route
 test:srs-guards
+test:srs-docker-context
 test:pr-lines-guard
 test:srs-regulation-sync
 test:tsconfig-strictness
