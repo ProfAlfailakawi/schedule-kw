@@ -20,7 +20,57 @@
  * reads stay uncached so no one can be served another department's rows.
  */
 
-type Entry = { value: unknown; expiresAt: number; loading?: Promise<unknown> };
+type Entry = { value: unknown; expiresAt: number; loadedAt?: number; loading?: Promise<unknown> };
+
+/* ── رقمُ النسخة بدل المهلة ──────────────────────────────────────────────────
+   كانت المهلةُ (خمس دقائق) هي ما يجدّد البيانات، فيعيد التسخينُ قراءة ~13 ألف
+   وثيقة كل خمس دقائق ما دام أحدٌ يستخدم الموقع. الآن تُسأل وثيقةُ المنارة (قراءةٌ
+   واحدة، مرةً كل نصف دقيقة على الأكثر) هل كتب غيرُنا؟ فإن تأكدنا بقيت القيمةُ
+   ساعة، وإن لم نتأكد عادت المهلةُ القصيرة كما كانت. الساعةُ مظلةُ أمان لكتابةٍ
+   تجاوزت الخادم. */
+export const VERIFIED_TTL_MS = 60 * 60_000;
+export const VERSION_CHECK_INTERVAL_MS = 30_000;
+type VersionCheck = () => Promise<boolean>;
+let versionCheck: VersionCheck | null = null;
+let versionCheckedAt = 0;
+let versionVerified = false;
+let versionPending: Promise<void> | null = null;
+
+/** `check` drops what another instance changed, and answers whether it could tell. */
+export function setCacheVersionCheck(check: VersionCheck | null): void {
+  versionCheck = check;
+  versionCheckedAt = 0;
+  versionVerified = false;
+  versionPending = null;
+}
+
+async function refreshVersion(): Promise<void> {
+  if (!versionCheck) return;
+  if (versionPending) return versionPending;
+  if (Date.now() - versionCheckedAt < VERSION_CHECK_INTERVAL_MS) return;
+  versionPending = versionCheck()
+    .then(ok => { versionVerified = ok; }, () => { versionVerified = false; })
+    .finally(() => { versionCheckedAt = Date.now(); versionPending = null; });
+  return versionPending;
+}
+
+/** Is a stored entry still good? Without a confirmed version the short TTL rules. */
+function fresh(entry: Entry, now: number, shortTtl: number): boolean {
+  if (entry.expiresAt <= now) return false;
+  return versionVerified || now - (entry.loadedAt ?? now) < shortTtl;
+}
+
+const referenceChangeListeners = new Set<() => void>();
+export function onReferenceInvalidated(listener: () => void) { referenceChangeListeners.add(listener); }
+let referenceGeneration = 0;
+
+/** Another instance changed a catalogue: drop ours without announcing it again. */
+export function clearReferenceCacheQuietly() {
+  referenceGeneration += 1;
+  store.clear();
+  scheduleGeneration += 1;
+  scheduleStore.clear();
+}
 
 /* خمس دقائق كالجداول: نداء التسخين المجدول كل خمس دقائق يجدّدها قبل أن تنتهي،
    وكل كتابةٍ على الكتالوج تمسحها فوراً على هذه النسخة كما كانت. */
@@ -35,6 +85,10 @@ export function setReferenceCacheEnabled(value: boolean) {
 }
 
 export function invalidateReference(...keys: string[]) {
+  referenceGeneration += 1;
+  for (const listener of referenceChangeListeners) {
+    try { listener(); } catch { /* a broken listener must never break a write */ }
+  }
   /* The department instructor-id lists are derived from the course catalogue
      (which course belongs to which department), so any catalogue write drops
      them too, alongside the schedule writes that already clear them. */
@@ -59,15 +113,20 @@ export function invalidateReference(...keys: string[]) {
  */
 export async function cachedReference<T>(key: string, load: () => Promise<T>): Promise<T> {
   if (!enabled) return load();
+  if (versionCheck) await refreshVersion();
   const now = Date.now();
   const hit = store.get(key);
-  if (hit && hit.expiresAt > now) {
+  if (hit && fresh(hit, now, TTL_MS)) {
     if (hit.loading) return hit.loading as Promise<T>;
     return hit.value as T;
   }
+  const generation = referenceGeneration;
   const loading = load().then(
     value => {
-      store.set(key, { value, expiresAt: Date.now() + TTL_MS });
+      const at = Date.now();
+      // Read before a write finished after it: answer the caller, remember nothing.
+      if (generation === referenceGeneration) store.set(key, { value, loadedAt: at, expiresAt: at + entryTtl(TTL_MS) });
+      else if (store.get(key)?.loading === loading) store.delete(key);
       return value;
     },
     error => {
@@ -76,7 +135,7 @@ export async function cachedReference<T>(key: string, load: () => Promise<T>): P
       throw error;
     }
   );
-  store.set(key, { value: hit?.value, expiresAt: now + TTL_MS, loading });
+  store.set(key, { value: hit?.value, loadedAt: now, expiresAt: now + entryTtl(TTL_MS), loading });
   return loading;
 }
 
@@ -115,7 +174,8 @@ const SCHEDULE_TTL_MS = 300_000;
  * not broadcast, so the TTL stays the rows' five minutes, not longer.
  */
 export const INSTRUCTOR_IDS_PREFIX = "instructor-ids:";
-const scheduleStore = new Map<string, { value: unknown; expiresAt: number; loading?: Promise<unknown> }>();
+const scheduleStore = new Map<string, Entry>();
+const entryTtl = (shortTtl: number) => versionCheck ? VERIFIED_TTL_MS : shortTtl;
 
 /**
  * Every schedule write, whichever door it entered by, already clears this
@@ -199,7 +259,9 @@ export function warmupWanted(now = Date.now()): boolean {
 export function expireForWarmup(now = Date.now()): number {
   let expired = 0;
   for (const entry of [...store.values(), ...scheduleStore.values()]) {
-    if (entry.loading || entry.expiresAt - now > WARM_REFRESH_WINDOW_MS) continue;
+    // Both short TTLs are five minutes; without a confirmed version that one ends the entry.
+    const endsAt = versionVerified ? entry.expiresAt : Math.min(entry.expiresAt, (entry.loadedAt ?? now) + TTL_MS);
+    if (entry.loading || endsAt - now > WARM_REFRESH_WINDOW_MS) continue;
     entry.expiresAt = 0;
     expired += 1;
   }
@@ -208,21 +270,23 @@ export function expireForWarmup(now = Date.now()): number {
 
 export async function cachedSchedules<T>(key: string, load: () => Promise<T>): Promise<T> {
   if (!enabled) return load();
+  if (versionCheck) await refreshVersion();
   const now = Date.now();
   const hit = scheduleStore.get(key);
-  if (hit && hit.expiresAt > now) {
+  if (hit && fresh(hit, now, SCHEDULE_TTL_MS)) {
     if (hit.loading) return hit.loading as Promise<T>;
     return hit.value as T;
   }
   const generation = scheduleGeneration;
   const loading = load().then(
     value => {
-      if (generation === scheduleGeneration) scheduleStore.set(key, { value, expiresAt: Date.now() + SCHEDULE_TTL_MS });
+      const at = Date.now();
+      if (generation === scheduleGeneration) scheduleStore.set(key, { value, loadedAt: at, expiresAt: at + entryTtl(SCHEDULE_TTL_MS) });
       return value;
     },
     error => { if (generation === scheduleGeneration) scheduleStore.delete(key); throw error; }
   );
-  scheduleStore.set(key, { value: hit?.value, expiresAt: now + SCHEDULE_TTL_MS, loading });
+  scheduleStore.set(key, { value: hit?.value, loadedAt: now, expiresAt: now + entryTtl(SCHEDULE_TTL_MS), loading });
   return loading;
 }
 
