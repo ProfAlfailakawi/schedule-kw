@@ -15,4 +15,10 @@ database/*.backup
 database/*.firestore-verification.json
 schedule-backups/
 cookies.txt
-google
+# مصدرُ تطبيق الأندرويد يبقى في السياق: وثيقةُ المتطلبات تستشهد بملفاته وصفحتُها تُبنى داخل الصورة
+# (tests/srs-docker-context-audit.ts). يُستبعد منه ما لا مكان له في الصورة: إعداد Firebase الخاص
+# (يُحفظ خارج Git) وما يولّده البناءُ المحلي.
+google/android/app/google-services.json
+google/**/node_modules
+google/**/build
+google/android/.gradle

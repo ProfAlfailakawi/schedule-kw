@@ -1694,6 +1694,10 @@
         {
           "ar": "حارس الأسطر المضافة في CI يقرأ ما يضيفه كل طلب دمج وحده ويرفض العبارات المحجوزة والمعرّفات الخاصة بالمالك خارج ملفات النشر، ولا يمرّ استثناءٌ إلا بسببٍ مكتوب في السطر نفسه؛ ويثبّته test:pr-lines-guard.",
           "en": "The added-lines guard in CI reads only what each pull request adds and refuses reserved wording and owner-private identifiers outside deployment files; an exception passes only with a written reason on the same line, and test:pr-lines-guard pins it."
+        },
+        {
+          "ar": "صفحة الوثيقة تُبنى داخل صورة النشر، فلا يستثني .dockerignore ملفاً تستشهد به الوحدات؛ ويطبّق test:srs-docker-context قواعد الاستثناء على كل مسار مذكور ويُفشل CI إن سقط ملف (حتى لا تردّ الصفحة 404 على الموقع الحي والنشر أخضر).",
+          "en": "The document page is built inside the deployment image, so .dockerignore never excludes a file the modules cite; test:srs-docker-context applies the ignore rules to every cited path and fails CI if one would be lost (so the page cannot return 404 on the live site while the deploy is green)."
         }
       ],
       "evidence": {
@@ -1702,13 +1706,15 @@
           "package.json",
           "tests/suite.txt",
           "scripts/ci/pr-lines-guard.mjs",
+          ".dockerignore",
           "docs/SERVER_MAP.md"
         ],
         "tests": [
           "tests/server-route-parity-audit.ts",
           "tests/public-pages-syntax-audit.ts",
           "tests/tsconfig-strictness-audit.ts",
-          "tests/pr-lines-guard-audit.ts"
+          "tests/pr-lines-guard-audit.ts",
+          "tests/srs-docker-context-audit.ts"
         ]
       }
     },
