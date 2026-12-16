@@ -19,13 +19,16 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - name: Install isolated PDF renderer
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pdf-renderer" playwright@1.56.1 --no-audit --no-fund
+          "$RUNNER_TEMP/pdf-renderer/node_modules/.bin/playwright" install --with-deps chromium
       - name: Render specification
         run: |
           python3 -m venv "$RUNNER_TEMP/srs-venv"
           source "$RUNNER_TEMP/srs-venv/bin/activate"
           python3 -m pip install pypdf
-          npm run srs:pdf
+          NODE_PATH="$RUNNER_TEMP/pdf-renderer/node_modules" npm run srs:pdf
       - uses: actions/upload-artifact@v4
         with:
           name: schedule-srs-pdf
