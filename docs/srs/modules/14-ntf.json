@@ -77,7 +77,12 @@
     "src/server/liveLectureService.ts",
     "src/server/liveLecture.ts",
     "src/server/liveLectureTrigger.ts",
-    "src/server/liveLectureWiring.ts"
+    "src/server/liveLectureWiring.ts",
+    "src/utils/scheduleLive.ts",
+    "src/utils/scheduleWindowsLive.ts",
+    "src/components/ScheduleLiveSettings.tsx",
+    "google/android/app/src/main/java/kw/edu/schedule/app/ScheduleLiveNotice.java",
+    "windows/MainWindow.xaml.cs"
   ],
   "screens": [
     {
@@ -2342,6 +2347,56 @@
           "tests/live-lecture-logic-audit.ts",
           "tests/live-lecture-service-audit.ts"
         ]
+      }
+    },
+    {
+      "id": "FR-NTF-036",
+      "kind": "functional",
+      "title": {
+        "ar": "بطاقات اعتماد الجدول للأدوار",
+        "en": "Role-based schedule approval cards"
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "committeeChair",
+        "standard",
+        "departmentHead",
+        "registrarHead",
+        "collegeRegistrar",
+        "registrarStaff",
+        "registrarDean",
+        "dean",
+        "viceDean"
+      ],
+      "acceptance": [
+        {
+          "ar": "يعرض أندرويد بطاقة واحدة هادئة من وارد الجلسة، ويعرض ويندوز شريطاً أصلياً أثناء فتح التطبيق. تتقدم التوقيعات والمراجعات على المواعيد.",
+          "en": "Android shows one quiet card from the session inbox. Windows shows a native bar while open. Waiting reviews outrank deadlines."
+        },
+        {
+          "ar": "يمكن إخفاء الحدث وتظهر الأحداث الجديدة. تُتاح إعدادات أنواع البطاقات في أندرويد. لا تظهر أسماء أو ملاحظات على شاشة القفل.",
+          "en": "An event can be hidden and new events can appear. Android provides per-kind settings. Lock-screen text excludes names and notes."
+        },
+        {
+          "ar": "لا بطاقات اعتماد للطلاب أو الأساتذة أو المستشارين أو مديري النظام. لا تشمل الميزة المحاضرات أو إرسال ويندوز في الخلفية.",
+          "en": "Students, instructors, advisors and system administrators receive no approval cards. Lecture cards and Windows background delivery are excluded."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "google/android/app/src/main/java/kw/edu/schedule/app/ScheduleLiveNotice.java",
+          "src/utils/scheduleWindowsLive.ts",
+          "windows/MainWindow.xaml.cs"
+        ],
+        "tests": [
+          "tests/schedule-live-audit.ts",
+          "google/android/app/src/test/java/kw/edu/schedule/app/ScheduleLiveRulesTest.java"
+        ]
+      },
+      "text": {
+        "ar": "يعرض أندرويد بطاقة اعتماد واحدة هادئة من وارد الاعتماد المقيّد بصلاحية الجلسة، ويعرض ويندوز شريط معلومات أصلياً أثناء فتح التطبيق. تتقدم التوقيعات والمراجعات المنتظرة على المواعيد، وتُخفى اللحظة المحددة مع إمكانية ظهور حدث جديد. تُطلب صلاحية الإشعارات عند الحاجة، وتُتاح إعدادات الأنواع. لا تظهر أسماء أو ملاحظات على شاشة القفل، ولا تُعرض بطاقات الاعتماد للطلاب أو الأساتذة أو المستشارين أو مديري النظام. لا تشمل البطاقة المحاضرات، ولا يوجد إرسال خلفي لويندوز.",
+        "en": "Android shall show one quiet approval card from the session-scoped inbox. Windows shall show a native information bar while the app is open. Waiting signatures and reviews outrank deadlines. Hiding applies to the event and a new event may appear. Request notification permission when needed and provide per-kind Android controls. Lock-screen text excludes names and notes. Students, instructors, advisors and system administrators receive no approval cards. Lecture cards and Windows background delivery remain outside this feature."
       }
     }
   ],

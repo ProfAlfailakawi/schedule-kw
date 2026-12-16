@@ -1,0 +1,36 @@
+name: Schedule SRS PDF
+on:
+  pull_request:
+    paths:
+      - 'docs/srs/modules/14-ntf.json'
+      - '.github/workflows/schedule-srs-pdf.yml'
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Render specification
+        run: |
+          python3 -m venv "$RUNNER_TEMP/srs-venv"
+          source "$RUNNER_TEMP/srs-venv/bin/activate"
+          python3 -m pip install pypdf
+          npm run srs:pdf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: schedule-srs-pdf
+          path: |
+            docs/srs/pdf/SRS-ar.pdf
+            docs/srs/pdf/SRS-en.pdf
+            docs/srs/pdf/manifest.json
+          if-no-files-found: error
