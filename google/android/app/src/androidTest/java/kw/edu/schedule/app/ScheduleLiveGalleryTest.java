@@ -2,9 +2,7 @@ package kw.edu.schedule.app;
 
 import android.content.Context;
 import android.app.NotificationManager;
-import android.app.UiAutomation;
-import android.graphics.Bitmap;
-import java.io.FileOutputStream;
+import java.io.File;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
@@ -31,31 +29,10 @@ public class ScheduleLiveGalleryTest {
             if (!posted) Thread.sleep(100);
         }
         org.junit.Assert.assertTrue("Schedule notification must be posted", posted);
-        UiAutomation automation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
-        android.accessibilityservice.AccessibilityServiceInfo info = automation.getServiceInfo();
-        info.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
-                | android.accessibilityservice.AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
-        automation.setServiceInfo(info);
-        try (android.os.ParcelFileDescriptor.AutoCloseInputStream command = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
-                automation.executeShellCommand("cmd statusbar expand-notifications"))) {
-            while (command.read() != -1) { /* wait for the shell command */ }
-        }
-        boolean visible = false;
-        for (int attempt = 0; attempt < 30 && !visible; attempt++) {
-            Thread.sleep(500);
-            for (android.view.accessibility.AccessibilityWindowInfo window : automation.getWindows()) {
-                android.view.accessibility.AccessibilityNodeInfo root = window.getRoot();
-                if (root != null && !root.findAccessibilityNodeInfosByText(card.title).isEmpty()) visible = true;
-            }
-        }
-        org.junit.Assert.assertTrue("Schedule card must be visible in notification shade", visible);
-        Thread.sleep(750);
-        Bitmap screenshot = automation.takeScreenshot();
-        org.junit.Assert.assertNotNull("Capture notification shade", screenshot);
-        String mode = (context.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                == android.content.res.Configuration.UI_MODE_NIGHT_YES ? "dark" : "light";
-        try (FileOutputStream out = context.openFileOutput("gallery-" + (english ? "en" : "ar") + "-" + mode + ".png", Context.MODE_PRIVATE)) {
-            org.junit.Assert.assertTrue(screenshot.compress(Bitmap.CompressFormat.PNG, 100, out));
-        } finally { screenshot.recycle(); }
+        File ready = new File(context.getFilesDir(), "gallery-ready");
+        File finish = new File(context.getFilesDir(), "gallery-finish");
+        org.junit.Assert.assertTrue(ready.createNewFile());
+        for (int attempt = 0; attempt < 600 && !finish.exists(); attempt++) Thread.sleep(100);
+        org.junit.Assert.assertTrue("Host captured the notification", finish.exists());
     }
 }
