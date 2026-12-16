@@ -44,7 +44,23 @@ jobs:
               if path.startswith("windows/")
               and PurePosixPath(path).suffix.lower() not in docs
           ]
-          if native and not windows:
+          # ActivityKit and its native tests have no Windows target. Keep this
+          # exception restricted to the reviewed Live Activity files.
+          activitykit_only = {
+              'apple/ios/App/Moments/JadwalMoment.swift',
+              'apple/NativeTests/Tests/NativeCoreTests/JadwalMomentTests.swift',
+              'apple/LiveActivityKit/MANIFEST.sha256',
+              'apple/LiveActivityKit/Sources/LiveKitPatterns.swift',
+              'apple/LiveActivityKit/Tests/LiveActivityKitTests/LiveKitPatternsTests.swift',
+          }
+          def requires_windows(native_paths, windows_paths):
+              return bool(native_paths and not windows_paths and not set(native_paths).issubset(activitykit_only))
+
+          # A new native path must still require Windows parity.
+          assert not requires_windows(activitykit_only, [])
+          assert requires_windows([*activitykit_only, "apple/ios/App/Other.swift"], [])
+          assert not requires_windows(["apple/ios/App/Other.swift"], ["windows/MainWindow.xaml.cs"])
+          if requires_windows(native, windows):
               print("::error::تغيّر كود Apple/Google بلا تغيير مقابل في windows/. أضف تنفيذ Windows أو اشرح استثناء المنتج في وصف PR.")
               print("Native files changed:")
               print("\n".join(f"  - {path}" for path in native))
