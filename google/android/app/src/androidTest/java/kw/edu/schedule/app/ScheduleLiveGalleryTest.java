@@ -16,6 +16,7 @@ public class ScheduleLiveGalleryTest {
     @Test public void postGalleryCard() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         boolean english = "en".equals(InstrumentationRegistry.getArguments().getString("language"));
+        java.util.Locale.setDefault(english ? java.util.Locale.ENGLISH : java.util.Locale.forLanguageTag("ar"));
         ScheduleLiveRules.Card card = new ScheduleLiveRules.Card("path", "gallery:path",
                 english ? "Approval path" : "مسار الاعتماد",
                 english ? "At department head" : "عند رئيس القسم", 100, 0, System.currentTimeMillis() + 600000);
