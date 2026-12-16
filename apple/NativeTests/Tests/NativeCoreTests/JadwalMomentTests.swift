@@ -63,6 +63,15 @@ final class JadwalMomentTests: XCTestCase {
 
     // MARK: The deadline is a day
 
+    func testInvalidDeadlineDatesNeverBecomeLiveCards() {
+        XCTAssertNil(JadwalClock.dayStart("2026-02-29"))
+        XCTAssertNil(JadwalClock.dayStart("2026-04-31"))
+        XCTAssertNil(JadwalClock.dayStart("2026--12-12"))
+        XCTAssertNil(JadwalClock.dayStart("2026-1-12"))
+        XCTAssertNotNil(JadwalClock.dayStart("2028-02-29"))
+        XCTAssertEqual(JadwalClock.dayStart("2026-12-12T10:00:00Z"), JadwalClock.dayStart("2026-12-12"))
+    }
+
     func testDeadlineIsDayGranularAndPassesAtTheEndOfItsDay() {
         func moment(_ offset: Int, status: String = "drafting") -> JadwalMoment? {
             JadwalRules.moments(reading("committeeChair", [row(status, deadline: offset)]), now: now).first { $0.kind == .deadline }
