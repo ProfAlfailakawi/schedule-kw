@@ -94,3 +94,12 @@
   :root:not([data-theme="dark"]) .apex-login-story{animation:none}
 }
 @media print{.apex-login-access,.apex-login-story{animation:none!important}}
+
+/* Keep the download action visible beside the sign-in footer actions. */
+.install-login .install-trigger{
+  width:auto!important;min-width:44px!important;height:44px!important;padding:0 12px!important;
+  gap:7px;border:1px solid var(--line-strong)!important;border-radius:var(--r-full);
+  color:var(--accent-ink)!important;background:var(--accent-softer)!important;
+}
+.install-login .install-trigger span{font-size:12px;font-weight:600;white-space:nowrap}
+.install-login .install-trigger.discoverable::after{display:none}

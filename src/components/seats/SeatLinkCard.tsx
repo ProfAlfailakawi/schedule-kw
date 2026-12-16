@@ -35,7 +35,7 @@ export default function SeatLinkCard({ title, subtitle, url, mobile, message, cr
           <dl className="seat-credentials">
             <div><dt>اسم الدخول</dt><dd dir="ltr">{credentials.login}</dd></div>
             <div><dt><KeyRound aria-hidden="true" /> {temporary ? "الكلمة المؤقتة" : "الكلمة الأولى"}</dt><dd dir="ltr" className="seat-secret">{credentials.password}</dd></div>
-            <p>{temporary ? "تعمل 24 ساعة ولدخولٍ واحد، ويختار صاحبها كلمته الجديدة." : "تعمل سبعة أيام، ويختار صاحبها كلمته الخاصة عند أول دخول."}</p>
+            <p>{temporary ? "تعمل 24 ساعة ولدخولٍ واحد، ويختار صاحبها كلمته الجديدة." : "يختار صاحبها كلمته الخاصة عند أول دخول."}</p>
           </dl>
         ) : null}
         {children}

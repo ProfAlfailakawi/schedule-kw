@@ -460,7 +460,7 @@ export default function SeatPanel({ seatId, source = "seat", onChanged, compact 
             {sheet.kind === "handover" ? (
               <>
                 <h3 className="seat-sheet-title"><ArrowLeftRight aria-hidden="true" />تسليم {detail.seat.name}</h3>
-                <p className="seat-sheet-lead">اختر الرئيس الجديد. تُصدَر له الكلمة الأولى الافتراضية لسبعة أيام، ويغيّرها عند أول دخول، ويخرج كل جهازٍ مفتوح على حساب الفريق{team ? "، ويُجمَّد الأعضاء حتى يقرّر من يستمر" : ""}.</p>
+                <p className="seat-sheet-lead">اختر الرئيس الجديد. تُصدَر له الكلمة الأولى، ويغيّرها عند أول دخول، ويخرج كل جهازٍ مفتوح على حساب الفريق{team ? "، ويُجمَّد الأعضاء حتى يقرّر من يستمر" : ""}.</p>
                 {personForm()}
                 <div className="seat-sheet-actions">
                   <button data-guide-ignore="إجراء في لوحة الفريق (الرئيس والأعضاء والنائب)؛ يحرسه الخادم بصلاحية رئيس الفريق أو مدير النظام" type="button" className="btn btn-primary" disabled={busy || !personReady} onClick={() => void handOver(fromList)}><ArrowLeftRight aria-hidden="true" /> سلّم الرئاسة</button>

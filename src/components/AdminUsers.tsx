@@ -1956,7 +1956,7 @@ export default function AdminUsers({
                 {/* بطاقةُ الكرسي في «الفرق» وحدها؛ وما لا كرسيَّ له (مستخدمٌ عادي، حسابُ إدارة) لا بابَ له غير هذا. */}
                 {hasTeamCard(selected)
                   ? <p className="users-card-moved">بطاقة الدخول لهذا الحساب في «الفرق». <button type="button" className="btn btn-ghost btn-sm" data-guide-ignore="ينتقل إلى شاشة الفرق؛ لا يغيّر بيانات" onClick={() => onNavigate?.("seats")}>افتح الفرق</button></p>
-                  : <AccountInvitation name={selected.Name} login={selected.SystemUserLogin} active={selected.IsActive && !selected.IsLocked} hasPassword={selected.HasPassword} passwordExpired={Boolean((selected as any).MustChangePassword && (selected as any).InitialPasswordExpiresAt && Date.parse((selected as any).InitialPasswordExpiresAt) <= Date.now())} />}
+                  : <AccountInvitation name={selected.Name} login={selected.SystemUserLogin} active={selected.IsActive && !selected.IsLocked} hasPassword={selected.HasPassword} />}
                 {/* Note 26: the permission editor lives here now — pick a user on the
                     left and set exactly what they can reach, with no separate tab. */}
                 <section className="inspector-permissions" aria-label="صلاحيات المستخدم">

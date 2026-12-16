@@ -32,7 +32,7 @@ import { seedDemoRegistrarReports } from "../demoRegistrarReportSeed";
 import { seedDemoWhatChanged } from "../demoWhatChangedSeed";
 import { demoActivityTrail } from "../../db/demoActivityTrail";
 import { dayKeysOf, DAY_LETTERS, requestItemFromRow } from "../../utils/instructorRequestItems";
-import { adminSetPasswordFields, claimPasswordReset, currentPasswordWaived, decidePasswordChange, INITIAL_PASSWORD_EXPIRED, initialPasswordExpired, initialPasswordMark, LEGACY_SHARED_PASSWORD, passwordResetApplies, passwordResetId, type PasswordResetRecord, TEMPORARY_PASSWORD_EXPIRED, TEMPORARY_PASSWORD_USED } from "../accountPassword";
+import { adminSetPasswordFields, claimPasswordReset, currentPasswordWaived, decidePasswordChange, initialPasswordExpired, initialPasswordMark, LEGACY_SHARED_PASSWORD, passwordResetApplies, passwordResetId, type PasswordResetRecord, TEMPORARY_PASSWORD_EXPIRED, TEMPORARY_PASSWORD_USED } from "../accountPassword";
 import { endForRequest, requestFullySettled, weeklyLoadOf, type RequestDayKey } from "../../utils/instructorRequestVerdict";
 import { pushHooks } from "../pushRoutes";
 import { seatIdentity } from "../seats";
@@ -717,11 +717,11 @@ app.post("/api/auth/login", rateLimitLogin, async (req: Request, res: Response) 
     return;
   }
 
-  /* الكلمةُ الأولى انتهت مدّتها: الرفضُ بعد التحقق منها، فلا يكشف لمن لا يعرفها شيئاً. */
+  /* تنتهي مهلة إعادة التعيين فقط، بعد التحقق من كلمة السر. */
   const reset = (user as any).MustChangePassword ? await Repository.getFeatureDoc<PasswordResetRecord>("passwordResets", passwordResetId(user.SystemUserId)) : null;
   const temporary = passwordResetApplies(reset, user.SystemUserPass);
-  if (initialPasswordExpired(user as any)) {
-    res.status(403).json({ error: temporary ? TEMPORARY_PASSWORD_EXPIRED : INITIAL_PASSWORD_EXPIRED, code: "initial-password-expired" });
+  if (temporary && initialPasswordExpired(user as any)) {
+    res.status(403).json({ error: TEMPORARY_PASSWORD_EXPIRED, code: "initial-password-expired" });
     return;
   }
 
@@ -736,9 +736,8 @@ app.post("/api/auth/login", rateLimitLogin, async (req: Request, res: Response) 
 
   /* من يدخل بالكلمة الموحّدة القديمة لا يُقفل: يدخل، ويُعلَّم فلا يصل إلى شيءٍ حتى يختار كلمته
      (passwordChangeGate). والعلامةُ على الحساب لا على الجلسة، فتبقى إن خرج قبل التغيير. */
-  if (password === LEGACY_SHARED_PASSWORD && (!(user as any).MustChangePassword || !(user as any).InitialPasswordExpiresAt)) {
-    /* وحسابٌ مُعلَّمٌ بلا موعد (قبل #362) يأخذ موعده من هذا الدخول، فلا تبقى الكلمة الموحّدة بلا نهاية. */
-    await Repository.updateUser(Number(user.SystemUserId), { MustChangePassword: true, InitialPasswordExpiresAt: adminSetPasswordFields(password).InitialPasswordExpiresAt } as any);
+  if (password === LEGACY_SHARED_PASSWORD && !(user as any).MustChangePassword) {
+    await Repository.updateUser(Number(user.SystemUserId), { MustChangePassword: true, InitialPasswordExpiresAt: "" } as any);
     (user as any).MustChangePassword = true;
   }
 

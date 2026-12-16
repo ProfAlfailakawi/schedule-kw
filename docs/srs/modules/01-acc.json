@@ -1281,12 +1281,12 @@
       "id": "FR-ACC-010",
       "kind": "functional",
       "title": {
-        "ar": "الكلمة الأولى وتعليم الحساب ومدتها",
-        "en": "Initial password, flagging and lifetime"
+        "ar": "الكلمة الأولى وتعليم الحساب",
+        "en": "Initial password and change requirement"
       },
       "text": {
-        "ar": "يجب على النظام أن يعلّم بتغيير الكلمة كل حساب يعيّن مسؤولٌ كلمته لغيره، وأن يُسقط الكلمة الأولى الافتراضية بعد 7 أيام من الإصدار، وأن يعلّم من يدخل بالكلمة الموحّدة القديمة ويعطيه موعداً ولا يقفله.",
-        "en": "The system shall flag for a password change every account whose password an administrator sets for someone else, shall expire the default initial password 7 days after issue, and shall flag, give a deadline to, but not lock out, an account that signs in with the old shared password."
+        "ar": "يجب على النظام أن يعلّم بتغيير الكلمة كل حساب يعيّن مسؤولٌ كلمته لغيره، وأن يقبل الكلمة الأولى الصحيحة دون مهلة زمنية، وأن يعلّم من يدخل بالكلمة الموحّدة القديمة لتغييرها.",
+        "en": "The system shall flag for a password change every account whose password an administrator sets for someone else, shall accept the correct first password without a time limit, and shall flag an account that signs in with the old shared password for change."
       },
       "priority": "must",
       "status": "implemented",
@@ -1297,16 +1297,16 @@
       ],
       "acceptance": [
         {
-          "ar": "إنشاء حساب من «المستخدمون» يضبط MustChangePassword؛ ويملك موعداً (InitialPasswordExpiresAt) إذا كانت الكلمة هي الافتراضية فقط.",
-          "en": "Creating an account from Users sets MustChangePassword and sets a deadline only when the password is the default one."
+          "ar": "إنشاء حساب من «المستخدمون» يضبط MustChangePassword؛ دون موعد انتهاء للكلمة الأولى.",
+          "en": "Creating an account from Users sets MustChangePassword and does not set an expiry for the first password."
         },
         {
-          "ar": "الدخول بعد 7 أيام بالضبط من الإصدار يردّ 403 بالرمز initial-password-expired، وقبل لحظة منه ينجح.",
-          "en": "Signing in exactly 7 days after issue returns 403 with the code initial-password-expired, and one moment earlier succeeds."
+          "ar": "الدخول بالكلمة الأولى الصحيحة بعد سبعة أيام ينجح ويُلزم بتغييرها.",
+          "en": "Signing in with the correct first password after seven days succeeds and requires a change."
         },
         {
-          "ar": "حساب قائم يدخل بالكلمة الموحّدة بلا موعد يأخذ موعداً من هذا الدخول، ولا تُقبل الكلمة الموحّدة كلمةً جديدة.",
-          "en": "An existing account signing in with the shared password and no deadline receives one from that sign-in, and the shared password is refused as a new password."
+          "ar": "حساب قائم يدخل بالكلمة الموحّدة يُعلّم للتغيير دون موعد، ولا تُقبل الكلمة الموحّدة كلمةً جديدة.",
+          "en": "An existing account signing in with the shared password is flagged for change without a deadline, and the shared password is refused as a new password."
         },
         {
           "ar": "الكلمة التي يغيّرها صاحبها بنفسه من «المستخدمون» تسقط عنها مدة الكلمة الأولى فقط.",
@@ -2293,8 +2293,8 @@
         "en": "Order of sign-in checks and those that depend on the password"
       },
       "text": {
-        "ar": "يجب على النظام عند POST /api/auth/login أن يجري الفحوص بترتيب ثابت: خدمة Demo المعزولة تُرفض أولاً، ثم وجود الاسم والكلمة، ثم البحث عن الحساب بالاسم مطابقةً تامة ثم بلا تمييز لحالة الأحرف، ثم التحقق من الكلمة، ثم «غير فعّال» و«مقفل» و«محذوف»، ثم انتهاء الكلمة الأولى أو المؤقتة، ثم احتساب الكلمة المؤقتة لدخول واحد، ثم تعليم من دخل بالكلمة الموحّدة القديمة، ثم فتح الجلسة.",
-        "en": "On POST /api/auth/login the system shall run its checks in a fixed order: an isolated Demo service is refused first, then name and password presence, then account lookup by an exact name match and then a case-insensitive one, then password verification, then inactive, locked and deleted, then expiry of the initial or temporary password, then claiming a temporary password for its single use, then flagging an account that used the old shared password, and only then opening the session."
+        "ar": "يجب على النظام عند POST /api/auth/login أن يجري الفحوص بترتيب ثابت: خدمة Demo المعزولة تُرفض أولاً، ثم وجود الاسم والكلمة، ثم البحث عن الحساب بالاسم مطابقةً تامة ثم بلا تمييز لحالة الأحرف، ثم التحقق من الكلمة، ثم «غير فعّال» و«مقفل» و«محذوف»، ثم انتهاء مهلة الكلمة المؤقتة لإعادة التعيين، ثم احتساب الكلمة المؤقتة لدخول واحد، ثم تعليم من دخل بالكلمة الموحّدة القديمة، ثم فتح الجلسة.",
+        "en": "On POST /api/auth/login the system shall run its checks in a fixed order: an isolated Demo service is refused first, then name and password presence, then account lookup by an exact name match and then a case-insensitive one, then password verification, then inactive, locked and deleted, then expiry of the temporary reset password, then claiming a temporary password for its single use, then flagging an account that used the old shared password, and only then opening the session."
       },
       "rationale": {
         "ar": "من يستبدل الدخول بحسابات الجامعة يحتاج أن يعرف أيّ حكم يتبع كلمة السر المحلية وأيّها يتبع حالة الحساب.",
@@ -4280,8 +4280,8 @@
   ],
   "ownerRules": [
     {
-      "ar": "الكلمة الأولى الافتراضية تُغيَّر عند أول دخول ويسقط عملها بعد سبعة أيام (قرار المالك 2026-11-05).",
-      "en": "The default initial password must be changed at first sign-in and lapses after seven days (owner decision 2026-11-05)."
+      "ar": "الكلمة الأولى تُغيَّر عند أول دخول ولا تنتهي بمرور الوقت.",
+      "en": "The first password must be changed at first sign-in and does not expire with time."
     },
     {
       "ar": "إعادة التعيين بكلمة مؤقتة عشوائية تعمل 24 ساعة ولدخول واحد، ولا تُستعمل أرقام الرقم المدني كلمة سر (قرار المالك 2026-11-06).",
