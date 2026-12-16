@@ -83,6 +83,9 @@ One card per person: the kit's `LivePriorityEngine` picks one; the rest are the 
 - A cancelled lecture the reading lists again (reinstated) is not kept cancelled; a «room changed» notice is kept while it is the same lecture.
 
 ### Sync trust (queued nits, lecture card)
+
+The deadline clock rejects impossible calendar dates (such as 31 April) instead of letting
+Foundation normalize them into another day. An invalid date cannot start a deadline card.
 `LiveSyncTrust` now also gates ending a card on reading age (a reading older than 10 minutes never ends a lecture card; «إخفاء لليوم» still does), a rewrite keeps the server's «changed» notice while it is the same lecture, and a reading time up to 5 minutes ahead of the phone's own clock counts as now (the reading time is the phone's `Date()` when the read finished, not the page's clock) (further ahead is not trusted).
 
 ### Tests and gallery

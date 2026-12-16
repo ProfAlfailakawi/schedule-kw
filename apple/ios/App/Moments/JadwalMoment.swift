@@ -80,9 +80,16 @@ enum JadwalClock {
     /// The start of the Kuwait day named `ymd` («2026-12-20», or an ISO time that starts with it).
     static func dayStart(_ ymd: String?) -> Date? {
         guard let ymd, ymd.count >= 10 else { return nil }
-        let p = ymd.prefix(10).split(separator: "-").compactMap { Int($0) }
-        guard p.count == 3, (1...12).contains(p[1]), (1...31).contains(p[2]), p[0] > 2000 else { return nil }
-        return calendar.date(from: DateComponents(year: p[0], month: p[1], day: p[2]))
+        let parts = ymd.prefix(10).split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
+              let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]),
+              year > 2000, (1...12).contains(month), (1...31).contains(day),
+              let date = calendar.date(from: DateComponents(year: year, month: month, day: day))
+        else { return nil }
+        // Calendar can normalize impossible dates into the following month.
+        let actual = calendar.dateComponents([.year, .month, .day], from: date)
+        guard actual.year == year, actual.month == month, actual.day == day else { return nil }
+        return date
     }
     static func endOfDay(_ ymd: String?) -> Date? { dayStart(ymd).flatMap { calendar.date(byAdding: .day, value: 1, to: $0) } }
 
