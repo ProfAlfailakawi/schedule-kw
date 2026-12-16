@@ -14,4 +14,8 @@ assert.equal(windowsScheduleCard('departmentHead', rows, '2026-12-17', now, [fir
 assert.equal(windowsScheduleCard('departmentHead', [{ status: 'returned', round: 3 }], '2026-12-17', now, [first.key])?.key, 'path:returned:3');
 assert.equal(windowsScheduleCard('dean', rows, '2027-01-30', now, []), null);
 assert.equal(windowsScheduleCard('dean', rows, '2026-12-17', now, [])?.detail, '0 / 2');
+const accepted = windowsScheduleCard('standard', [{ status: 'accepted', updatedAt: new Date(now - 599000).toISOString() }], '', now, []);
+assert.equal(accepted?.expiresAt, now + 1000);
+const moving = windowsScheduleCard('standard', [{ status: 'committee', updatedAt: new Date(now - 21599000).toISOString() }], '', now, []);
+assert.equal(moving?.expiresAt, now + 1000);
 console.log('Schedule desktop live card checks passed');

@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Dispatching;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Windows.Storage.Pickers;
 using System.Net.Http;
@@ -27,6 +28,30 @@ public sealed partial class MainWindow : Window
     private string _adminGoogleState = string.Empty;
     private bool _authFlowBusy;
     private string _scheduleLiveKey = string.Empty;
+    private DispatcherQueueTimer? _scheduleLiveTimer;
+
+    private void ClearScheduleLive()
+    {
+        _scheduleLiveTimer?.Stop();
+        _scheduleLiveKey = string.Empty;
+        ScheduleLiveBar.IsOpen = false;
+    }
+
+    private void ShowScheduleLiveUntil(long expiresAt)
+    {
+        var remaining = expiresAt - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        if (remaining <= 0 || remaining > 5400000) { ClearScheduleLive(); return; }
+        if (_scheduleLiveTimer is null)
+        {
+            _scheduleLiveTimer = DispatcherQueue.CreateTimer();
+            _scheduleLiveTimer.IsRepeating = false;
+            _scheduleLiveTimer.Tick += (_, _) => ClearScheduleLive();
+        }
+        _scheduleLiveTimer.Stop();
+        _scheduleLiveTimer.Interval = TimeSpan.FromMilliseconds(remaining);
+        _scheduleLiveTimer.Start();
+        ScheduleLiveBar.IsOpen = true;
+    }
 
     private static readonly HttpClient AuthHttp = new();
 
@@ -228,8 +253,7 @@ public sealed partial class MainWindow : Window
 
     private void Core_NavigationStarting(CoreWebView2 sender, CoreWebView2NavigationStartingEventArgs args)
     {
-        _scheduleLiveKey = string.Empty;
-        ScheduleLiveBar.IsOpen = false;
+        ClearScheduleLive();
         LoadingOverlay.Visibility = Visibility.Visible;
         ErrorOverlay.Visibility = Visibility.Collapsed;
         if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out var uri)) return;
@@ -442,18 +466,19 @@ public sealed partial class MainWindow : Window
             {
                 if (!root.TryGetProperty("data", out var card) || card.ValueKind != JsonValueKind.Object)
                 {
-                    _scheduleLiveKey = string.Empty;
-                    ScheduleLiveBar.IsOpen = false;
+                    ClearScheduleLive();
                     return;
                 }
                 var key = ReadString(card, "key");
                 var title = ReadString(card, "title");
                 var detail = ReadString(card, "detail");
-                if (key.Length == 0 || key.Length > 120 || title.Length > 80 || detail.Length > 100) return;
+                if (key.Length == 0 || key.Length > 120 || title.Length > 80 || detail.Length > 100
+                    || !card.TryGetProperty("expiresAt", out var expiry) || !expiry.TryGetInt64(out var expiresAt))
+                { ClearScheduleLive(); return; }
                 _scheduleLiveKey = key;
                 ScheduleLiveBar.Title = title;
                 ScheduleLiveBar.Message = detail;
-                ScheduleLiveBar.IsOpen = true;
+                ShowScheduleLiveUntil(expiresAt);
                 return;
             }
             if (type != "native-navigation") return;
@@ -486,8 +511,7 @@ public sealed partial class MainWindow : Window
     private async void HideScheduleLive_Click(object sender, RoutedEventArgs args)
     {
         var key = _scheduleLiveKey;
-        ScheduleLiveBar.IsOpen = false;
-        _scheduleLiveKey = string.Empty;
+        ClearScheduleLive();
         if (key.Length == 0 || Web.CoreWebView2 is null) return;
         var serialized = JsonSerializer.Serialize(key);
         await Web.CoreWebView2.ExecuteScriptAsync(

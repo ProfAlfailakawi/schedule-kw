@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 type Row = { status?: string; round?: number; pendingAdditions?: number; extensionRequest?: unknown;
   updatedAt?: string; deadline?: { effective?: string } };
-type Card = { key: string; title: string; detail: string; priority: number; rank: number };
+type Card = { key: string; title: string; detail: string; priority: number; rank: number; expiresAt: number };
 const maker = ['committeeChair', 'standard'];
 const registrar = ['registrarHead', 'collegeRegistrar', 'registrarStaff'];
 const leader = ['registrarDean', 'dean', 'viceDean'];
@@ -19,8 +19,8 @@ function days(value: string | undefined, now: number) {
 export function windowsScheduleCard(role: string, rows: Row[], deadline: string, now: number, hidden: string[]): Card | null {
   if (!eligible(role) || !rows.length) return null;
   const cards: Card[] = [];
-  const add = (key: string, title: string, detail: string, priority: number, rank: number) =>
-    cards.push({ key, title, detail, priority, rank });
+  const add = (key: string, title: string, detail: string, priority: number, rank: number, expiresAt = now + 5400000) =>
+    cards.push({ key, title, detail, priority, rank, expiresAt });
   const stamp = (r: Row) => Date.parse(r.updatedAt || '') || 0;
   if (maker.includes(role) || role === 'departmentHead') {
     const open = rows.filter(r => ['draft', 'drafting', 'committee', 'head', 'returned'].includes(r.status || ''));
@@ -33,11 +33,11 @@ export function windowsScheduleCard(role: string, rows: Row[], deadline: string,
       stamp(r) <= now + 300000 && now - stamp(r) < 21600000).sort((a, b) => Number(b.status === 'committee') - Number(a.status === 'committee'))[0];
     if (returned) add('path:returned:' + (returned.round || 0), 'أُعيد بملاحظات', 'عند اللجنة', 300, 0);
     else if (moving) add('path:' + moving.status + ':' + (moving.round || 0), 'مسار الاعتماد',
-      moving.status === 'committee' ? 'عند رئيس القسم' : 'عند التسجيل', 100, 0);
+      moving.status === 'committee' ? 'عند رئيس القسم' : 'عند التسجيل', 100, 0, Math.min(now + 5400000, stamp(moving) + 21600000));
     else if (rows.every(r => r.status === 'accepted')) {
       const last = Math.max(...rows.map(stamp));
       if (last > 0 && last <= now + 300000 && now - last < 600000)
-        add('path:accepted:' + Math.max(...rows.map(r => r.round || 0)), 'اعتُمد الجدول', 'اكتمل الاعتماد', 100, 0);
+        add('path:accepted:' + Math.max(...rows.map(r => r.round || 0)), 'اعتُمد الجدول', 'اكتمل الاعتماد', 100, 0, Math.min(now + 5400000, last + 600000));
     }
   }
   if (role === 'departmentHead' || registrar.includes(role)) {
@@ -83,7 +83,7 @@ export function useWindowsScheduleLive(ready: boolean, userId: number, role: str
         const inbox = await get('/api/approvals/inbox?termId=' + term.AdTermId);
         const card = windowsScheduleCard(me.role.id, inbox.rows || [], inbox.termDeadline || '', Date.now(), readHidden());
         if (active) post(card);
-      } catch { /* Keep the last card until the next successful read. */ }
+      } catch { if (active) post(null); }
     };
     const hide = (event: Event) => {
       const key = (event as CustomEvent<string>).detail;
