@@ -23,6 +23,11 @@ final class Companion: ObservableObject {
         didSet { UserDefaults.standard.set(liveEnabled, forKey: "liveLecture"); syncLive() }
     }
 
+    /// Whether the lecture card may be up: its own choice, under the page's main switch.
+    static var lectureCardOn: Bool {
+        (UserDefaults.standard.object(forKey: "liveLecture") as? Bool ?? true) && !JadwalCalm.book.settings.allOff
+    }
+
     private var tick: Timer?
     private var signedOutWork: DispatchWorkItem?
     private var lastCollect: Date = .distantPast
@@ -196,7 +201,7 @@ final class Companion: ObservableObject {
         #if DEBUG
         NSLog("[Live] sync enabled=%d lectures=%d focus=%d", liveEnabled ? 1 : 0, briefing?.lectures.count ?? -1, briefing?.focus(at: Date()) == nil ? 0 : 1)
         #endif
-        LiveLecture.shared.sync(briefing: briefing, enabled: liveEnabled, preview: Self.previewLive)
+        LiveLecture.shared.sync(briefing: briefing, enabled: Self.lectureCardOn, preview: Self.previewLive)
     }
 
     #if DEBUG

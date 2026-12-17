@@ -55,6 +55,7 @@ final class JadwalMoments: ObservableObject {
         guard #available(iOS 16.2, *), !observing else { return }
         observing = true
         host.kit.start()
+        if JadwalCalm.book.settings.allOff { host.kit.endAll() }
         Task { [weak self] in
             for await lecture in Activity<NextLectureAttributes>.activityUpdates {
                 self?.lectureChanged()
@@ -185,7 +186,7 @@ final class JadwalMoments: ObservableObject {
     @available(iOS 16.2, *)
     private func apply(reading: JadwalReading?, endAllWhenNone: Bool = false, now: Date = Date()) {
         let kit = host.kit
-        guard kit.enabled else { kit.endAll(); return }
+        guard kit.enabled, !JadwalCalm.book.settings.allOff else { kit.endAll(); return }
         // No cards for this role (or another role signed in): whatever is up goes. A failed read never gets here.
         if endAllWhenNone { kit.endAll(); lastReading = nil; return }
         let book = JadwalCalm.book
@@ -278,6 +279,10 @@ final class JadwalMoments: ObservableObject {
 
     /// The settings page saved a change: cards of a kind that went off leave now; one that came on appears at the next read.
     func settingsChanged() {
+        #if canImport(ActivityKit)
+        // Off means off: the finished cards' last minutes go too.
+        if #available(iOS 16.2, *), JadwalCalm.book.settings.allOff { host.kit.endAll() }
+        #endif
         reapply()
         refresh(force: true)
     }

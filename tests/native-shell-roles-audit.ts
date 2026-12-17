@@ -20,7 +20,7 @@ const widgets = fs.readFileSync("apple/ios/App/ScheduleWidgets/ScheduleWidgets.s
 const css = fs.readFileSync("src/styles/98-refresh-bold.css", "utf8");
 
 check(shell.includes("var sidebarGroups") && /ForEach\(model\.sidebarGroups\)/.test(shell), "R1 الشريط الجانبي يبنى من sidebarGroups");
-check(/List\(selection: Binding\(get: \{ model\.sidebarActive \}/.test(shell), "R1 التحديد يتبع الصفحة الرئيسية أيضاً");
+check(/List\(selection: Binding\(get: \{ model\.lockPageOpen \? LockScreenPlace\.id : model\.sidebarActive \}/.test(shell), "R1 التحديد يتبع الصفحة الرئيسية أيضاً");
 check(shell.includes('homeFallbacks: Set<String> = ["schedules", "intelligence"]'), "R2 بديلٌ للوجهتين اللتين لا تملكهما كل الصفات");
 check(/if tab == nil, menu == nil, Self\.homeFallbacks\.contains\(bare\)/.test(shell), "R2 يُستعمل البديل فقط حين تغيب الوجهة");
 check(widgets.includes("private var hasReading") && widgets.includes("entry.briefing?.headline"), "R3 الودجت يميّز غياب القراءة");

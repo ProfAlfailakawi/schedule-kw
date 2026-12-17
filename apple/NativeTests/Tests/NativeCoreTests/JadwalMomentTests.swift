@@ -511,3 +511,31 @@ final class JadwalMomentTests: XCTestCase {
         XCTAssertNil(old.opensChanges, "an older card has no such field")
     }
 }
+
+final class LockScreenMainSwitchTests: XCTestCase {
+    func testMainSwitchOffOutlivesAChangeOfPersonAndKeepsTheChoicesUnderneath() {
+        let defaults = UserDefaults(suiteName: "lock-page-\(UUID().uuidString)")!
+        let book = JadwalCalmBook(store: LiveCalmStore(prefix: "t", defaults: defaults))
+        var settings = LiveCalmSettings()
+        settings.setCard("path", on: false)
+        settings.allOff = true
+        book.saveEdit(settings, seen: ["path": true])
+        XCTAssertTrue(book.settings.allOff)
+        XCTAssertEqual(book.settings.disabledCards, ["path"], "the main switch is not an edit of every card")
+        var back = book.settings
+        back.allOff = false
+        book.saveEdit(back, seen: ["path": false])
+        XCTAssertTrue(book.settings.cardAllowed(kind: "inbox"))
+        XCTAssertFalse(book.settings.cardAllowed(kind: "path"))
+        book.saveEdit(settings, seen: ["path": false])
+        book.forgetPerson()
+        XCTAssertTrue(book.settings.allOff)
+    }
+
+    func testEveryKindOffBecomesTheMainSwitchOff() {
+        var settings = LiveCalmSettings()
+        settings.setCard(LockScreenPageRules.lecture, on: false)
+        XCTAssertTrue(LockScreenPageRules.normalised(settings, kinds: [LockScreenPageRules.lecture]).allOff)
+        XCTAssertFalse(LockScreenPageRules.normalised(settings, kinds: [LockScreenPageRules.lecture, "path"]).allOff)
+    }
+}
