@@ -198,7 +198,7 @@ struct SectionProvider: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: ScheduleSectionIntent, in context: Context) async -> Timeline<SectionEntry> {
-        let answer = await GlanceSource<ScheduleGlance>.schedule.refresh()
+        let answer = await ScheduleRefresh.shared.refresh()
         let t = BriefProvider.timeline(failed: answer == .failed, needle: true, section: choice(configuration).section)
         return Timeline(entries: t.entries.map { entry($0, configuration) }, policy: t.policy)
     }

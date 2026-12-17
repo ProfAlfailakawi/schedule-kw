@@ -16,6 +16,7 @@ const check = (ok: unknown, label: string) => {
 };
 
 const docs = new Map<string, any>();
+const io = { gets: 0, writes: 0, lists: 0 };
 const users = new Map<number, any>();
 let assigns = new Map<number, Array<{ AdCollegeId: number; AdSectionId: number }>>();
 let generation = 1;
@@ -23,15 +24,15 @@ let scheduleReads = 0;
 let rows: any[] = [];
 const sections = [{ AdSectionId: 100, AdCollegeId: 1, AdSectionName: "تقنيات التعليم" }, { AdSectionId: 200, AdCollegeId: 1, AdSectionName: "المناهج" }];
 Object.assign(Repository as any, {
-  getFeatureDoc: async (c: string, id: string) => structuredClone(docs.get(`${c}/${id}`) ?? null),
-  listFeatureDocs: async (c: string) => [...docs].filter(([k]) => k.startsWith(`${c}/`)).map(([, v]) => structuredClone(v)),
-  saveFeatureDoc: async (c: string, id: string, row: any) => { docs.set(`${c}/${id}`, structuredClone(row)); return row; },
+  getFeatureDoc: async (c: string, id: string) => (io.gets++, structuredClone(docs.get(`${c}/${id}`) ?? null)),
+  listFeatureDocs: async (c: string) => (io.lists++, [...docs].filter(([k]) => k.startsWith(`${c}/`)).map(([, v]) => structuredClone(v))),
+  saveFeatureDoc: async (c: string, id: string, row: any) => { io.writes++; docs.set(`${c}/${id}`, structuredClone(row)); return row; },
   updateFeatureDoc: async (c: string, id: string, fn: any) => {
     const out = fn(structuredClone(docs.get(`${c}/${id}`) ?? null));
     if ("refuse" in out) return { ok: false, result: out.refuse };
-    docs.set(`${c}/${id}`, out.next); return { ok: true, result: out.result, next: out.next };
+    io.writes++; docs.set(`${c}/${id}`, out.next); return { ok: true, result: out.result, next: out.next };
   },
-  deleteFeatureDoc: async (c: string, id: string) => docs.delete(`${c}/${id}`),
+  deleteFeatureDoc: async (c: string, id: string) => (io.writes++, docs.delete(`${c}/${id}`)),
   getUserById: async (id: number) => users.get(id),
   getUserAssigns: async (id: number) => assigns.get(id) || [],
   getSecurityByUser: async () => [],
@@ -136,6 +137,34 @@ const bearer = { authorization: `Bearer ${KEY}` };
   users.set(7, { ...users.get(7), IsActive: false }); generation++;
   check((await post("/api/widget/snapshot", {}, bearer)).status === 401, "حسابٌ أُوقف: 401");
   check((await post("/api/widget/revoke", {}, bearer)).status === 200, "السحبُ يُجاب دائماً");
+
+  // كلمةٌ تغيّرت، وجلساتٌ أُنهيت، وشاغلٌ جديد: المفتاحُ يموت.
+  users.set(7, { ...users.get(7), IsActive: true, SystemUserPass: "h1" }); generation++;
+  const enroll = (key: string) => post("/api/widget/enroll", { key, deviceId: "D1" }, { "x-user": "7" });
+  const read = (key: string) => post("/api/widget/snapshot", {}, { authorization: `Bearer ${key}` });
+  const K2 = "c3".repeat(32), K3 = "d4".repeat(32);
+  await enroll(K2);
+  check((await read(K2)).status === 200, "مفتاحٌ جديد يقرأ");
+  users.set(7, { ...users.get(7), SystemUserPass: "h2" }); generation++;
+  check((await read(K2)).status === 401, "غُيّرت كلمةُ السر: 401");
+  await enroll(K3);
+  await Repository.deleteSessionsForUser(7);
+  check(![...docs.keys()].some(k => k.startsWith("widgetKeys/")) && (await read(K3)).status === 401, "أُنهيت الجلسات: تسقط المفاتيح");
+
+  // الكلفة: قراءةٌ متكررة لا تكتب، والمجهولُ لا يُقرأ مرتين ولا يُكتب عليه، وله سقفٌ لكل عنوان.
+  const K4 = "e5".repeat(32);
+  await enroll(K4); await read(K4);
+  const before = { ...io };
+  for (let i = 0; i < 5; i++) await read(K4);
+  check(io.writes === before.writes && io.gets === before.gets && io.lists === before.lists, "خمسُ قراءاتٍ: لا قراءةَ وثيقةٍ ولا كتابة");
+  const stranger = "f6".repeat(32), at = { ...io };
+  await post("/api/widget/revoke", {}, { authorization: `Bearer ${stranger}` });
+  await read(stranger);
+  check(io.writes === at.writes && io.gets === at.gets + 1, "مفتاحٌ مجهول: قراءةٌ واحدة ولا كتابة");
+  let last = 0;
+  for (let i = 0; i < 70; i++) last = (await read(i.toString(16).padStart(64, "9"))).status;
+  check(last === 429, "سقفُ المجهول لكل عنوان");
+  check((await read(K4)).status === 200, "ومفتاحٌ معروف لا يُحجب به");
 
   server.close();
   console.log(`\n${passed} passed, ${failed} failed`);

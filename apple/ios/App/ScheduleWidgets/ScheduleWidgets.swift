@@ -182,7 +182,7 @@ struct BriefProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<BriefEntry>) -> Void) {
         Task {
-            let answer = await GlanceSource<ScheduleGlance>.schedule.refresh()
+            let answer = await ScheduleRefresh.shared.refresh()
             completion(Self.timeline(failed: answer == .failed, needle: needle, section: nil))
         }
     }
@@ -199,7 +199,7 @@ struct BriefProvider: TimelineProvider {
         let midnight = dates.last!
         // With a key, ask again on the system's schedule; without one (signed out) midnight is enough.
         let again = GlanceSource<ScheduleGlance>.schedule.vault.text(.key) == nil
-            ? midnight : min(midnight, GlanceSchedule.reload(now: now, active: !(today.briefing?.lectures.isEmpty ?? true), failed: failed))
+            ? midnight : min(midnight, ScheduleRefresh.next(now: now, failed: failed))
         return Timeline(entries: entries, policy: .after(again))
     }
 }

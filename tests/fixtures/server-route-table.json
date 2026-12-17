@@ -8061,8 +8061,8 @@
    ],
    "path": "/api/widget/enroll",
    "name": "bound dispatch",
-   "call": "a2a63ba584e41b02",
-   "site": "src/server/scheduleWidget.ts:198",
+   "call": "bd1190c75455a289",
+   "site": "src/server/scheduleWidget.ts:272",
    "regexp": "/^\\/api\\/widget\\/enroll\\/?$/i",
    "end": true
   },
@@ -8073,8 +8073,8 @@
    ],
    "path": "/api/widget/snapshot",
    "name": "bound dispatch",
-   "call": "5a8a5089f5cfa8d6",
-   "site": "src/server/scheduleWidget.ts:208",
+   "call": "e39d79e6ef10ad09",
+   "site": "src/server/scheduleWidget.ts:285",
    "regexp": "/^\\/api\\/widget\\/snapshot\\/?$/i",
    "end": true
   },
@@ -8085,8 +8085,8 @@
    ],
    "path": "/api/widget/revoke",
    "name": "bound dispatch",
-   "call": "f16326c6081ceac5",
-   "site": "src/server/scheduleWidget.ts:216",
+   "call": "5b9b5d3acf80e938",
+   "site": "src/server/scheduleWidget.ts:294",
    "regexp": "/^\\/api\\/widget\\/revoke\\/?$/i",
    "end": true
   },
@@ -8098,7 +8098,7 @@
    "path": "/api/widget/wake",
    "name": "bound dispatch",
    "call": "97985ef7a52c76f9",
-   "site": "src/server/scheduleWidget.ts:217",
+   "site": "src/server/scheduleWidget.ts:299",
    "regexp": "/^\\/api\\/widget\\/wake\\/?$/i",
    "end": true
   },

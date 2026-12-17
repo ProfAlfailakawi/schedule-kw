@@ -2421,8 +2421,8 @@
       ],
       "acceptance": [
         {
-          "ar": "حساب أُوقف أو صفة تغيّرت: القراءة التالية 401 ويُحذف سجلّ المفتاح.",
-          "en": "A disabled account or a changed role: the next read answers 401 and the key record is deleted."
+          "ar": "حساب أُوقف أو صفة تغيّرت أو كلمة سرّ تغيّرت أو شاغل كرسي تبدّل أو جلسات أُنهيت: القراءة التالية 401 ويُحذف سجلّ المفتاح.",
+          "en": "A disabled account, a changed role or password, a new seat holder or ended sessions: the next read answers 401 and the key record is deleted."
         },
         {
           "ar": "نطاق يتجاوز 12 قسماً، ومدير النظام، والعرض التجريبي: لا قراءة.",

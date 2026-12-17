@@ -12,6 +12,31 @@ extension GlanceSource where Reading == ScheduleGlance {
     }
 }
 
+/// One request for all of a device's widgets: the system rebuilds their timelines together, so an answer under two
+/// minutes old serves the others. A push arrives later than that and asks again.
+actor ScheduleRefresh {
+    static let shared = ScheduleRefresh()
+    static let reuse: TimeInterval = 2 * 60
+    /// The next ordinary reading. Lectures are kept on the phone and changes are pushed, so seldom is enough.
+    static func next(now: Date, failed: Bool) -> Date { now.addingTimeInterval(failed ? 60 * 60 : 6 * 60 * 60) }
+
+    private var last: (key: String, at: Date, answer: GlanceAnswer<ScheduleGlance>)?
+    private var running: Task<GlanceAnswer<ScheduleGlance>?, Never>?
+
+    func refresh() async -> GlanceAnswer<ScheduleGlance>? {
+        if let running { return await running.value }
+        let source = GlanceSource<ScheduleGlance>.schedule
+        guard let key = source.vault.text(.key) else { return nil }
+        if let last, last.key == key, Date().timeIntervalSince(last.at) < Self.reuse { return last.answer }
+        let task = Task { await source.refresh() }
+        running = task
+        let answer = await task.value
+        running = nil
+        if let answer { last = (key, Date(), answer) }
+        return answer
+    }
+}
+
 #if canImport(WidgetKit)
 /// iOS 26 and later: the system hands the widgets their own push token; the next reading carries it to the server.
 @available(iOS 26.0, *)

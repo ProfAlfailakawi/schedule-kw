@@ -22,12 +22,15 @@ import { clockMinutes, DAY_FLAGS } from "./liveLecture";
 import { liveWakeAuth, WindowBudget, type TriggerAuthOptions } from "./liveLectureTrigger";
 import { bookLiveWake } from "./liveLectureWiring";
 import { seatIdentity } from "./seats";
-import { createGlance, glanceBearer, glanceSha, type GlanceRecord, type GlanceStore } from "./widgetGlance";
+import { createGlance, glanceBearer, glanceSha, GLANCE_TTL_MS, type GlanceRecord, type GlanceStore } from "./widgetGlance";
 
 /** من نطاقُه أوسعُ من هذا (عميدٌ، تسجيلُ الجامعة) ليس له «يومٌ» تقوله ودجت. */
 export const MAX_WIDGET_SECTIONS = 12;
 const MAX_PER_DAY = 40;
-const MAX_KEYS = 600;
+const MAX_CACHE = 2000;
+const RECORD_FRESH_MS = 60 * 60_000;
+const UNKNOWN_FRESH_MS = 10 * 60_000;
+const LIST_FRESH_MS = 6 * 60 * 60_000;
 const PUSH_DELAY_MS = 90_000;
 const PUSH_GAP_MS = 15 * 60_000;
 
@@ -50,11 +53,13 @@ export function widgetReading(rows: readonly FSchedule[], codeOf: (courseId: num
   return { english, sections: ids.map(id => ({ id, name: String(nameOf(id) || "").slice(0, 60) })), days };
 }
 
-type Scope = { u: number; m?: string; r: string };
+/** `s`: بصمةُ كلمة السر وشاغل الكرسي وقت التسجيل. تغيّرت أيٌّ منهما: المفتاحُ يموت. */
+type Scope = { u: number; m?: string; r: string; s?: string };
+const holderStamp = (user: any) => glanceSha(`${user?.SystemUserPass || ""}|${user?.SeatActor ? `${user.SeatActor.kind}:${user.SeatActor.memberId || ""}:${user.Name || ""}` : ""}`).slice(0, 16);
 const readScope = (record: GlanceRecord): Scope | null => {
   try {
     const s = JSON.parse(String(record.scope || ""));
-    return Number(s?.u) > 0 ? { u: Number(s.u), r: String(s.r || ""), ...(s.m ? { m: String(s.m) } : {}) } : null;
+    return Number(s?.u) > 0 ? { u: Number(s.u), r: String(s.r || ""), s: String(s.s || ""), ...(s.m ? { m: String(s.m) } : {}) } : null;
   } catch { return null; }
 };
 
@@ -73,35 +78,94 @@ function createIdentityReader(now: () => number) {
       const identity = await seatIdentity(user, scope.m, assigns, security.map(item => Number(item.FormNameId)));
       if (identity) req = { user: identity.user, userId: scope.u, scopes: identity.scopes, permissions: identity.permissions, query: {} } as unknown as AuthenticatedRequest;
     }
-    if (cache.size > MAX_KEYS) cache.clear();
+    if (cache.size > MAX_CACHE) cache.clear();
     cache.set(key, { at: now(), generation, req });
     return req;
   };
 }
 
-/** مخزنُ المفاتيح فوق وثائق الميزات. القائمةُ تُقرأ مرةً وتخدم كلَّ من يُسأل عنه في الدقيقة نفسها. */
-export function featureGlanceStore(now: () => number = Date.now): GlanceStore & { owners(): Promise<string[]> } {
+/**
+ * مخزنُ المفاتيح فوق وثائق الميزات، بأقلّ قراءةٍ وكتابة: سجلُّ المفتاح في الذاكرة ساعةً (والمجهولُ عشرَ دقائق) ما لم يتغيّر
+ * جيلُ الهويات، والقائمةُ تُقرأ كاملةً (بلا سقفٍ غير مرتّب) وتُعدَّل في مكانها مع كل كتابة، والمنتهي يُحذف حين يُقرأ.
+ */
+export function featureGlanceStore(now: () => number = Date.now) {
   type Row = { id: string; record: GlanceRecord };
-  let listed: { at: number; rows: Promise<Row[]> } | null = null;
-  const list = (maxAge: number) => {
-    if (!listed || now() - listed.at >= maxAge) {
-      const rows = Repository.listFeatureDocs<Row>("widgetKeys", "", MAX_KEYS);
-      listed = { at: now(), rows };
-      rows.catch(() => { listed = null; });
-    }
-    return listed.rows;
+  type Cached = { at: number; generation: number; record: GlanceRecord | null };
+  const cache = new Map<string, Cached>();
+  let list: { at: number; rows: Map<string, GlanceRecord> } | null = null;
+  let loading: Promise<Map<string, GlanceRecord>> | null = null;
+
+  const keep = (id: string, record: GlanceRecord | null) => {
+    if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value!);
+    cache.set(id, { at: now(), generation: Repository.identityGeneration(), record });
+    if (record) list?.rows.set(id, record); else list?.rows.delete(id);
   };
-  return {
-    get: async id => (await Repository.getFeatureDoc<Row>("widgetKeys", id))?.record ?? null,
-    set: async (id, record) => { await Repository.saveFeatureDoc("widgetKeys", id, { id, record: JSON.parse(JSON.stringify(record)) }); listed = null; },
-    patch: async (id, value) => {
-      await Repository.updateFeatureDoc<Row>("widgetKeys", id, current => current
-        ? { next: { id, record: JSON.parse(JSON.stringify({ ...current.record, ...value })) }, result: null } : { refuse: null });
-      listed = null;
+  const fresh = (id: string) => {
+    const hit = cache.get(id);
+    return hit && hit.generation === Repository.identityGeneration() && now() - hit.at < (hit.record ? RECORD_FRESH_MS : UNKNOWN_FRESH_MS) ? hit : null;
+  };
+
+  async function rows(maxAge: number): Promise<Map<string, GlanceRecord>> {
+    if (list && now() - list.at < maxAge) return list.rows;
+    loading ??= (async () => {
+      const all = await Repository.listFeatureDocs<Row>("widgetKeys");
+      const live = new Map<string, GlanceRecord>();
+      for (const row of all) {
+        if (now() - row.record.updatedAt > GLANCE_TTL_MS) await Repository.deleteFeatureDoc("widgetKeys", row.id);
+        else live.set(row.id, row.record);
+      }
+      list = { at: now(), rows: live };
+      return live;
+    })().finally(() => { loading = null; });
+    return loading;
+  }
+
+  const get = async (id: string): Promise<GlanceRecord | null> => {
+    const hit = fresh(id);
+    if (hit) return hit.record;
+    const record = (await Repository.getFeatureDoc<Row>("widgetKeys", id))?.record ?? null;
+    keep(id, record);
+    return record;
+  };
+
+  const store: GlanceStore = {
+    get,
+    set: async (id, value) => {
+      const record = JSON.parse(JSON.stringify(value)) as GlanceRecord;
+      await Repository.saveFeatureDoc("widgetKeys", id, { id, record });
+      keep(id, record);
     },
-    remove: async id => { await Repository.deleteFeatureDoc("widgetKeys", id); listed = null; },
-    byOwner: async owner => (await list(60_000)).filter(row => row.record.owner === owner),
-    owners: async () => [...new Set((await list(30 * 60_000)).map(row => row.record.owner))],
+    patch: async (id, value) => {
+      const out = await Repository.updateFeatureDoc<Row, GlanceRecord | null>("widgetKeys", id, current => {
+        if (!current) return { refuse: null };
+        const record = JSON.parse(JSON.stringify({ ...current.record, ...value })) as GlanceRecord;
+        return { next: { id, record }, result: record };
+      });
+      keep(id, out.result);
+    },
+    // ما لا سجلَّ له لا يُكتب عليه حذف.
+    remove: async id => {
+      if (!(await get(id))) return;
+      await Repository.deleteFeatureDoc("widgetKeys", id);
+      keep(id, null);
+    },
+    byOwner: async owner => [...(await rows(LIST_FRESH_MS))].filter(([, record]) => record.owner === owner).map(([id, record]) => ({ id, record })),
+  };
+
+  return {
+    ...store,
+    /** مفتاحٌ معروفٌ في الذاكرة؛ وما ليس معروفاً يُحسب على عنوانه إن لم يوجد. */
+    known: (id: string) => !!fresh(id)?.record,
+    owners: async (maxAge = LIST_FRESH_MS) => [...new Set([...(await rows(maxAge)).values()].map(record => record.owner))],
+    /** انتهت جلساتُ هذا الحساب: تسقط مفاتيحُه. `memberId` غيرُ مُمرَّر: الجميع؛ null: صاحبُ الحساب وحده. */
+    async revokeSessions(userId: number, memberId: string | null | undefined): Promise<void> {
+      const prefix = `u${userId}:`;
+      const gone = [...(await rows(0))].filter(([, record]) => memberId === undefined ? record.owner.startsWith(prefix) : record.owner === `${prefix}${memberId || ""}`);
+      for (const [id] of gone) {
+        await Repository.deleteFeatureDoc("widgetKeys", id);
+        keep(id, null);
+      }
+    },
   };
 }
 
@@ -134,7 +198,7 @@ export function registerScheduleWidgetRoutes(app: Express, deps: ScheduleWidgetD
     if (!scope) return "refused";
     const req = await identityOf(scope);
     // صفةٌ تغيّرت: المفتاحُ لصفةٍ لم تعد، فيُسحب.
-    if (!req || String(req.user.Role || "") !== scope.r) return "refused";
+    if (!req || String(req.user.Role || "") !== scope.r || holderStamp(req.user) !== scope.s) return "refused";
     if (req.user.IsAdminUser) return null;
     const sections = await scopeSectionIdsFor(req);
     if (!sections.size || sections.size > MAX_WIDGET_SECTIONS) return null;
@@ -159,7 +223,7 @@ export function registerScheduleWidgetRoutes(app: Express, deps: ScheduleWidgetD
   /** يُقال لكل صاحب مفتاح؛ ومن لم يتغيّر عنده شيءٌ لا يُرسل إليه. */
   async function dispatch(): Promise<void> {
     let failed = 0;
-    for (const owner of await store.owners()) {
+    for (const owner of await store.owners(30 * 60_000)) {
       try { await glance.changed(owner, { urgent: true }); }
       catch (error) { failed += 1; console.warn("[Widgets] push not delivered:", String((error as Error)?.message || error)); }
     }
@@ -183,12 +247,22 @@ export function registerScheduleWidgetRoutes(app: Express, deps: ScheduleWidgetD
     }
   }
   onSchedulesInvalidated(() => { void noteChange(); });
+  Repository.onSessionsEnded((userId, memberId) => store.revokeSessions(userId, memberId));
 
   const limit = rateLimit({
     windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false,
     keyGenerator: req => `widget:${ipKeyGenerator(String(req.ip || "0.0.0.0"))}`, message: { ok: false },
   });
   const perKey = new WindowBudget(60, 60 * 60_000);
+  const unknown = new WindowBudget(60, 60 * 60_000);
+  /** مفتاحٌ لا نعرفه يُحسب على عنوان سائله؛ ومن استنفد نصيبَه لا تُقرأ له وثيقةٌ جديدة. */
+  async function admit(req: any, res: any, id: string): Promise<boolean> {
+    if (store.known(id)) return true;
+    const ip = ipKeyGenerator(String(req.ip || "0.0.0.0"));
+    if (unknown.exhausted(ip)) { res.status(429).end(); return false; }
+    if (!(await store.get(id))) unknown.spend(ip);
+    return true;
+  }
   const reply = (res: any, answer: { status: number; body?: object }) => answer.body ? res.status(answer.status).json(answer.body) : res.status(answer.status).end();
   const guarded = (fn: (req: any, res: any) => Promise<unknown>): RequestHandler => async (req, res) => {
     try { await fn(req, res); }
@@ -199,7 +273,10 @@ export function registerScheduleWidgetRoutes(app: Express, deps: ScheduleWidgetD
     const user = req.user;
     if (Repository.isDemoRequest() || !(Number(user?.SystemUserId) > 0)) return res.status(403).end();
     const member = user.SeatActor?.memberId ? String(user.SeatActor.memberId) : "";
-    const scope: Scope = { u: Number(user.SystemUserId), r: String(user.Role || ""), ...(member ? { m: member } : {}) };
+    const who: Scope = { u: Number(user.SystemUserId), r: String(user.Role || ""), ...(member ? { m: member } : {}) };
+    const identity = await identityOf(who);
+    if (!identity) return res.status(403).end();
+    const scope: Scope = { ...who, s: holderStamp(identity.user) };
     reply(res, await glance.enroll({
       key: req.body?.key, owner: `u${scope.u}:${member}`, language: req.body?.language, deviceId: req.body?.deviceId,
       scope: JSON.stringify(scope), device: req.body?.device,
@@ -211,9 +288,14 @@ export function registerScheduleWidgetRoutes(app: Express, deps: ScheduleWidgetD
     const id = glanceSha(key);
     if (perKey.exhausted(id)) return res.status(429).end();
     perKey.spend(id);
+    if (!(await admit(req, res, id))) return;
     reply(res, await glance.snapshot(key, { known: req.body?.known, push: req.body?.push }));
   }));
-  app.post("/api/widget/revoke", limit, guarded(async (req, res) => reply(res, await glance.revoke(glanceBearer(req.headers.authorization)))));
+  app.post("/api/widget/revoke", limit, guarded(async (req, res) => {
+    const key = glanceBearer(req.headers.authorization);
+    if (key && !(await admit(req, res, glanceSha(key)))) return;
+    reply(res, await glance.revoke(key));
+  }));
   app.post("/api/widget/wake", limit, liveWakeAuth(deps.trigger) as unknown as RequestHandler, guarded(async (_req, res) => {
     await dispatch();
     res.status(204).end();

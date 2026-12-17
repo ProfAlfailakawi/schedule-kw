@@ -1134,6 +1134,14 @@ async function markRegistrationRunsStale(termId?: number): Promise<void> {
 const identityListeners = new Set<() => void>();
 /** Fired whenever an account, its permissions or its scopes change. */
 /** عدّادٌ يزيد مع كل تغيير هوية: قراءةٌ بدأت قبله لا تُحفظ في ذاكرة الهويات بعده (core/auth.ts). */
+type SessionsEndedListener = (userId: number, memberId: string | null | undefined) => Promise<unknown>;
+const sessionsEndedListeners: SessionsEndedListener[] = [];
+/* تعذّرُ مستمعٍ لا يُفشل تغييرَ الكلمة ولا إنهاءَ العضوية: من يعتمد على هذا له حارسٌ ثانٍ. */
+async function sessionsEnded(userId: number, memberId: string | null | undefined): Promise<void> {
+  if (demoSandboxContext.getStore()) return;
+  for (const listener of sessionsEndedListeners) await listener(userId, memberId).catch(error => console.warn("[Sessions] listener failed:", String(error?.message || error)));
+}
+
 let identityGeneration = 0;
 const IDENTITY_GENERATION_DOC = "_meta/identityGeneration";
 /**
@@ -3640,6 +3648,9 @@ export const Repository = {
    * التسليمُ وإنهاءُ العضوية يعنيان أن الجهاز الذي كان مفتوحاً لا يكمل، لا أن ينتظر خمس عشرة دقيقة.
    * و`memberId = null`: جلساتُ الحساب نفسه وحدها (رئيس الفريق)، وتبقى جلساتُ الأعضاء بروابطهم.
    */
+  /** من يريد أن يعرف بإنهاء الجلسات (مفاتيحُ الودجت تسقط معها). `memberId` كما في deleteSessionsForUser. */
+  onSessionsEnded: (listener: SessionsEndedListener): void => { sessionsEndedListeners.push(listener); },
+
   deleteSessionsForUser: async (userId: number, memberId?: string | null): Promise<number> => {
     const matches = (session: StoredSession) => Number(session.userId) === Number(userId)
       && (memberId === undefined || (memberId === null ? !session.memberId : session.memberId === memberId));
@@ -3661,6 +3672,7 @@ export const Repository = {
       }
     }
     announceIdentityChange();
+    await sessionsEnded(userId, memberId);
     return removed;
   },
 
@@ -3676,6 +3688,7 @@ export const Repository = {
       }
     }
     announceIdentityChange();
+    await sessionsEnded(userId, null);
     return removed;
   },
 
