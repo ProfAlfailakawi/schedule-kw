@@ -1,6 +1,6 @@
 {
  "note": "لقطة مسارات الخادم. تُحدَّث بـ npm run srs:sync عند إضافة مسار أو إزالته، وبعدها يُحدَّث متطلبه.",
- "count": 680,
+ "count": 684,
  "endpoints": [
   "DELETE /api/admin/ads/campaigns/:id",
   "DELETE /api/admin/ads/campaigns/:id/creatives/:crid",
@@ -638,6 +638,10 @@
   "POST /api/users/grant-decision-centre",
   "POST /api/visiting-roster/copy",
   "POST /api/visiting-roster/instructor",
+  "POST /api/widget/enroll",
+  "POST /api/widget/revoke",
+  "POST /api/widget/snapshot",
+  "POST /api/widget/wake",
   "POST /partners/:token/lead",
   "POST /verify/:vid",
   "PUT /api/admin/capacity-exceptions",

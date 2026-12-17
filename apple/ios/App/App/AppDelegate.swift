@@ -24,6 +24,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // ليصل إلى الصفحة عبر حدث "registration".
     func application(_ application: UIApplication,
                      didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        GlanceSilent.received(deviceToken: deviceToken)
         NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications,
                                         object: deviceToken)
     }
@@ -32,6 +33,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                      didFailToRegisterForRemoteNotificationsWithError error: Error) {
         NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications,
                                         object: error)
+    }
+
+    // The widgets' silent refresh (iOS 17 to 25): no text, only «ask again».
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+                     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        guard GlanceSilent.isRefresh(userInfo) else { completionHandler(.noData); return }
+        Task { completionHandler(await ScheduleGlanceApp.refresh() ? .newData : .noData) }
     }
 
     func applicationWillResignActive(_ application: UIApplication) {

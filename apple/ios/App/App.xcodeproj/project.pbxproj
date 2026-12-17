@@ -40,7 +40,14 @@
 		8C4DC067A88CA080336E8104 /* LiveKitCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22E2DAEF372D66E64C026431 /* LiveKitCore.swift */; };
 		D4445A736E8A8E135F749E66 /* LiveLecture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 050772475901BF44BBDEF44D /* LiveLecture.swift */; };
 		04D1C86ECCA068D59920B6ED /* ScheduleShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DA0103634DF39B2E9D70645 /* ScheduleShared.swift */; };
+		E56CEDDA8E62B32822D019CD /* GlanceKitVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F916B23496CDCBE54E1C943 /* GlanceKitVault.swift */; };
+		52F801BDC93BB9F183C03BD6 /* GlanceKitClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D51DCD5736FB4F74693F934F /* GlanceKitClient.swift */; };
+		6B27CEC117C183678D975DF8 /* GlanceKitCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 161F664F2D94010B7D7A8026 /* GlanceKitCore.swift */; };
+		5C2AED63BF872352BB85AB1E /* ScheduleGlanceSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19AC5808156F842A5ECC18A2 /* ScheduleGlanceSource.swift */; };
+		361F4491E6F9A05E4AAFC7F7 /* DayRibbon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5763FAE7CAFD9B1461CCD4F6 /* DayRibbon.swift */; };
+		C32B74ED44C5370ACA7ADB8A /* ScheduleGlance.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B2910D164A52575DF07E27 /* ScheduleGlance.swift */; };
 		12A170FE956229B6B42D5BB3 /* ScheduleWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D71D704FDDA31B4C7372E4 /* ScheduleWidgets.swift */; };
+		FBA9FE42143FCF7F2459EFF6 /* GlanceWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 002BAFD1AAFA26EDFC0CCBED /* GlanceWidgets.swift */; };
 		26D6BD7464402CE687AE0BFB /* NativeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C27AEFC8039BAEED85EBE /* NativeBridge.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
@@ -51,6 +58,12 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		5164771C2D917037DA653D2D /* ScheduleShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DA0103634DF39B2E9D70645 /* ScheduleShared.swift */; };
+		D29122980EA1340C64766CFE /* GlanceKitVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F916B23496CDCBE54E1C943 /* GlanceKitVault.swift */; };
+		D6312A2FA7E60FFAFBC47B5F /* GlanceKitClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D51DCD5736FB4F74693F934F /* GlanceKitClient.swift */; };
+		D9E64F42EA27AF1A6F01292D /* GlanceKitCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 161F664F2D94010B7D7A8026 /* GlanceKitCore.swift */; };
+		9ED81BBFE508950DEE37685C /* ScheduleGlanceSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19AC5808156F842A5ECC18A2 /* ScheduleGlanceSource.swift */; };
+		F96A53B073B92BF1A77EC569 /* DayRibbon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5763FAE7CAFD9B1461CCD4F6 /* DayRibbon.swift */; };
+		B48A415F61814583097748CF /* ScheduleGlance.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B2910D164A52575DF07E27 /* ScheduleGlance.swift */; };
 		52291BD97167DCE56A902628 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 85CCDB3732489B8EDB267EF7 /* PrivacyInfo.xcprivacy */; };
 		52D89C01BBC263F29FA0CCF0 /* ScheduleWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 40BD3135108290E2C902EE74 /* ScheduleWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		66970D0902F466AF04B45B56 /* NetworkWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02EF54D2459FC995898D20A8 /* NetworkWatcher.swift */; };
@@ -66,9 +79,11 @@
 		A1D0C0DE0000000000000C02 /* ShellCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C0DE0000000000000C01 /* ShellCore.swift */; };
 		A1D0C0DE0000000000000006 /* AppLinkLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C0DE0000000000000005 /* AppLinkLogic.swift */; };
 		BEAFD0AEF1A6E7B1F998DC1B /* ScheduleWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D71D704FDDA31B4C7372E4 /* ScheduleWidgets.swift */; };
+		560564971F32682BDE93A0FE /* GlanceWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 002BAFD1AAFA26EDFC0CCBED /* GlanceWidgets.swift */; };
 		BED86A6F05E4EA98FF599AC8 /* OfflineBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CEE3A01CC0DC2267B3D9593 /* OfflineBanner.swift */; };
 		CB4B7CCA7A65FAF5A7D61706 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7B9430D8D8712EA3CA0ED2A2 /* Foundation.framework */; };
 		E9115C7EB452D13CC7B760A5 /* NativeCompanion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FD91EF87E4E2808A321CEEB /* NativeCompanion.swift */; };
+		CFDE990F11D118C468254ED1 /* ScheduleGlanceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C518E89946D68A2953BA2184 /* ScheduleGlanceApp.swift */; };
 		AD72849706D5D5112929EA03 /* KitAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCFD4DC1A81108CC5A7C5E46 /* KitAPI.swift */; };
 		81BA1EACDE89AD60F6BFE19C /* KitConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCB5B093A73ECA4CD724168A /* KitConfig.swift */; };
 		199948381591B6D62012F3DE /* KitMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94ACC52F4CAB44228AE55D7B /* KitMotion.swift */; };
@@ -222,6 +237,12 @@
 		02EF54D2459FC995898D20A8 /* NetworkWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkWatcher.swift; sourceTree = "<group>"; };
 		0CEE3A01CC0DC2267B3D9593 /* OfflineBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineBanner.swift; sourceTree = "<group>"; };
 		0DA0103634DF39B2E9D70645 /* ScheduleShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduleShared.swift; sourceTree = "<group>"; };
+		2F916B23496CDCBE54E1C943 /* GlanceKitVault.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GlanceKitVault.swift; path = ../../../GlanceKit/Sources/GlanceKitVault.swift; sourceTree = "<group>"; };
+		D51DCD5736FB4F74693F934F /* GlanceKitClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GlanceKitClient.swift; path = ../../../GlanceKit/Sources/GlanceKitClient.swift; sourceTree = "<group>"; };
+		161F664F2D94010B7D7A8026 /* GlanceKitCore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GlanceKitCore.swift; path = ../../../GlanceKit/Sources/GlanceKitCore.swift; sourceTree = "<group>"; };
+		19AC5808156F842A5ECC18A2 /* ScheduleGlanceSource.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ScheduleGlanceSource.swift; path = ../Glance/ScheduleGlanceSource.swift; sourceTree = "<group>"; };
+		5763FAE7CAFD9B1461CCD4F6 /* DayRibbon.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DayRibbon.swift; sourceTree = "<group>"; };
+		C4B2910D164A52575DF07E27 /* ScheduleGlance.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduleGlance.swift; sourceTree = "<group>"; };
 		2047B674A9A0E164288AD79D /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		40BD3135108290E2C902EE74 /* ScheduleWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ScheduleWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -237,6 +258,7 @@
 		7B9430D8D8712EA3CA0ED2A2 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		85CCDB3732489B8EDB267EF7 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		8FD91EF87E4E2808A321CEEB /* NativeCompanion.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NativeCompanion.swift; sourceTree = "<group>"; };
+		C518E89946D68A2953BA2184 /* ScheduleGlanceApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduleGlanceApp.swift; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		A1D0C0DE0000000000000001 /* AppHandoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppHandoff.swift; sourceTree = "<group>"; };
@@ -245,6 +267,7 @@
 		A1D0C0DE0000000000000005 /* AppLinkLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLinkLogic.swift; sourceTree = "<group>"; };
 		A1D0C0DE0000000000000007 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		B5D71D704FDDA31B4C7372E4 /* ScheduleWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduleWidgets.swift; sourceTree = "<group>"; };
+		002BAFD1AAFA26EDFC0CCBED /* GlanceWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlanceWidgets.swift; sourceTree = "<group>"; };
 		C1E98AE387AE0A1C4B23ED93 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		C2D4C574AB918E78C78CF407 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		F2E1D0C9B8A7F6E5D4C3B2A1 /* NativeShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeShell.swift; sourceTree = "<group>"; };
@@ -382,6 +405,7 @@
 			isa = PBXGroup;
 			children = (
 				B5D71D704FDDA31B4C7372E4 /* ScheduleWidgets.swift */,
+				002BAFD1AAFA26EDFC0CCBED /* GlanceWidgets.swift */,
 				00617CB1DC00D3B808E61952 /* Info.plist */,
 				53DA43743B7A1E4D8C303F1F /* ScheduleWidgets.entitlements */,
 			);
@@ -451,6 +475,7 @@
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 				8FD91EF87E4E2808A321CEEB /* NativeCompanion.swift */,
+				C518E89946D68A2953BA2184 /* ScheduleGlanceApp.swift */,
 				050772475901BF44BBDEF44D /* LiveLecture.swift */,
 				A7C40B000000000000000110 /* WatchLink.swift */,
 				EC7FF95C733CEED4F1497EF1 /* NativeKit */,
@@ -475,6 +500,12 @@
 			isa = PBXGroup;
 			children = (
 				0DA0103634DF39B2E9D70645 /* ScheduleShared.swift */,
+				2F916B23496CDCBE54E1C943 /* GlanceKitVault.swift */,
+				D51DCD5736FB4F74693F934F /* GlanceKitClient.swift */,
+				161F664F2D94010B7D7A8026 /* GlanceKitCore.swift */,
+				19AC5808156F842A5ECC18A2 /* ScheduleGlanceSource.swift */,
+				5763FAE7CAFD9B1461CCD4F6 /* DayRibbon.swift */,
+				C4B2910D164A52575DF07E27 /* ScheduleGlance.swift */,
 				9DA88F3D3B0844C6E4F7DC49 /* LiveLectureText.swift */,
 			);
 			name = Shared;
@@ -787,7 +818,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				12A170FE956229B6B42D5BB3 /* ScheduleWidgets.swift in Sources */,
+				FBA9FE42143FCF7F2459EFF6 /* GlanceWidgets.swift in Sources */,
 				04D1C86ECCA068D59920B6ED /* ScheduleShared.swift in Sources */,
+				E56CEDDA8E62B32822D019CD /* GlanceKitVault.swift in Sources */,
+				52F801BDC93BB9F183C03BD6 /* GlanceKitClient.swift in Sources */,
+				6B27CEC117C183678D975DF8 /* GlanceKitCore.swift in Sources */,
+				5C2AED63BF872352BB85AB1E /* ScheduleGlanceSource.swift in Sources */,
+				361F4491E6F9A05E4AAFC7F7 /* DayRibbon.swift in Sources */,
+				C32B74ED44C5370ACA7ADB8A /* ScheduleGlance.swift in Sources */,
 				0741333D049F5E48BE12E56F /* LiveLectureText.swift in Sources */,
 				8C4DC067A88CA080336E8104 /* LiveKitCore.swift in Sources */,
 				393D287E7441BC40DCF905FA /* LiveKitViews.swift in Sources */,
@@ -823,11 +861,18 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				E9115C7EB452D13CC7B760A5 /* NativeCompanion.swift in Sources */,
+				CFDE990F11D118C468254ED1 /* ScheduleGlanceApp.swift in Sources */,
 				A7C40B000000000000000202 /* WatchLink.swift in Sources */,
 				A7C40B000000000000000B10 /* WatchRole.swift in Sources */,
 				A7C40B00000000000000090C /* WatchKitSnapshot.swift in Sources */,
 				A7C40B00000000000000090D /* WatchKitLink.swift in Sources */,
 				5164771C2D917037DA653D2D /* ScheduleShared.swift in Sources */,
+				D29122980EA1340C64766CFE /* GlanceKitVault.swift in Sources */,
+				D6312A2FA7E60FFAFBC47B5F /* GlanceKitClient.swift in Sources */,
+				D9E64F42EA27AF1A6F01292D /* GlanceKitCore.swift in Sources */,
+				9ED81BBFE508950DEE37685C /* ScheduleGlanceSource.swift in Sources */,
+				F96A53B073B92BF1A77EC569 /* DayRibbon.swift in Sources */,
+				B48A415F61814583097748CF /* ScheduleGlance.swift in Sources */,
 				73CFF560A36EF8C3A06CDDC2 /* LiveLectureText.swift in Sources */,
 				D4445A736E8A8E135F749E66 /* LiveLecture.swift in Sources */,
 				35474689C29AB02E40F107F0 /* LiveKitCore.swift in Sources */,
@@ -847,6 +892,7 @@
 				A9D10C0DE000000000000012 /* JadwalMoments.swift in Sources */,
 				A9D10C0DE000000000000013 /* JadwalCardsScreen.swift in Sources */,
 				BEAFD0AEF1A6E7B1F998DC1B /* ScheduleWidgets.swift in Sources */,
+				560564971F32682BDE93A0FE /* GlanceWidgets.swift in Sources */,
 				AD72849706D5D5112929EA03 /* KitAPI.swift in Sources */,
 				81BA1EACDE89AD60F6BFE19C /* KitConfig.swift in Sources */,
 				199948381591B6D62012F3DE /* KitMotion.swift in Sources */,

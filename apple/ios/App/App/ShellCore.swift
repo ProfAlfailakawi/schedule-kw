@@ -249,7 +249,7 @@ enum ShellScript {
                            first: d.tomorrow.first ? String(d.tomorrow.first.startTime || '') : '' };
             }
             post({ kind: 'briefing', account: pair.account, term: (d.home && d.home.defaultTermName) || d.latestTermName || '',
-                   weekend: !!d.weekend, empty: !!(d.home && d.home.empty), today: today, tomorrow: tomorrow, signals: signals() });
+                   weekend: !!d.weekend, empty: !!(d.home && d.home.empty), today: today, tomorrow: tomorrow, signals: signals(), demo: isDemo });
             livePlan(d, today);
           })
           .catch(function () { briefBusy = false; });

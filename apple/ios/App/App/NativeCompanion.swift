@@ -87,6 +87,7 @@ final class Companion: ObservableObject {
         UIApplication.shared.shortcutItems = []   // the Home Screen quick actions are this role's screens: none for the next person
         ShellContinuity.shared.stop()
         WidgetCenter.shared.reloadAllTimelines()
+        ScheduleGlanceApp.forget()   // the widgets' own key and week
         WatchLink.shared.signedOut()   // and the Apple Watch forgets the day too
         endLive()
         JadwalMoments.shared.forget()
@@ -144,6 +145,7 @@ final class Companion: ObservableObject {
                             conflicts: briefing?.conflicts, readiness: briefing?.readiness, headline: briefing?.headline)
         merge(dict["signals"] as? [String: Any], into: &next)
         store(next)
+        ScheduleGlanceApp.sync(account: account, demo: (dict["demo"] as? Bool) ?? false)
     }
 
     private func takeSignals(_ s: [String: Any]?) {

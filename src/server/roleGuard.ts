@@ -41,6 +41,8 @@ export const SESSION_WRITE_PATHS = new Set([
   "/push/subscribe", "/push/subscribe-native", "/push/unsubscribe", "/push/test",
   // خطةُ بطاقة المحاضرة على القفل (liveLectureRoutes.ts): جهازُ صاحب الحساب وما رآه في لوحته، لا بياناتُ الجدول.
   "/live-lecture/plan",
+  // مفتاحُ قراءة ودجت صاحب الحساب وسحبُه (scheduleWidget.ts): جهازُه وحده، لا بياناتُ الجدول.
+  "/widget/enroll",
   // تغييرُ كلمة سرّ الحساب نفسه: العميدُ والمرشدُ ومن أُنشئ بكلمةٍ أولى يغيّرها كغيره. المسارُ
   // نفسه يتحقق من الكلمة الحالية أو الأولى (authRoutes.ts)، وعضوُ الفريق ممنوعٌ في seatsRoutes.
   "/auth/change-password",

@@ -3452,7 +3452,9 @@ export type FeatureCollection =
   | "sectionNumbers"
   /* بطاقةُ المحاضرة على شاشة القفل (src/server/liveLectureRoutes.ts): جهازٌ بمفتاحه وخطته، وبطاقتُه المعروضة، وسجلُّ ما فُتح له.
      لا اسمَ مقرر ولا أستاذ: رقمُ الصفّ ومعرّفُ قسمه فقط. */
-  | "liveLectureDevices" | "liveLectureCards" | "liveLectureLedger";
+  | "liveLectureDevices" | "liveLectureCards" | "liveLectureLedger"
+  /* مفاتيحُ قراءة الودجت (src/server/scheduleWidget.ts): بصمةُ المفتاح وصاحبُه، بلا اسمٍ ولا جدول. */
+  | "widgetKeys";
 /** «👣 الأثر»: ما يُقرأ من كل سطر (لا مفاتيحُ القراءة نفسها)، وحدُّ السجلّ المحلّي والتجريبي. */
 const ACTIVITY_TRAIL_FIELDS = ["id", "at", "term", "u", "tu", "m", "dk", "who", "seat", "role", "kind", "area", "target", "detail", "before", "after", "c", "s", "t", "row"];
 const ACTIVITY_TRAIL_LOCAL_LIMIT = 5000;
