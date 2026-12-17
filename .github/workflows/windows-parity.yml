@@ -88,6 +88,7 @@ jobs:
               "src/server/widgetGlance.ts",
               "src/utils/scheduleGlance.ts",
               "tests/schedule-widget-audit.ts",
+              "tests/server-route-parity-audit.ts",
           }
           changed = {f for f in paths if not f.endswith(".md")}
           allowed = allowed or (changed <= android_widgets and reason)

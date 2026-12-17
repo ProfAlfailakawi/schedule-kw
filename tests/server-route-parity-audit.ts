@@ -279,7 +279,11 @@ const updatedRegistrarVerify = (r:Row) => r.kind==="route" && r.methods.length==
    permission checks and session flow remain in place. Password reset expiry
    and the change gate are covered by password-reset-audit and first-login-password-audit. */
 const updatedLogin = (r: Row) => r.kind === "route" && r.methods.length === 1 && r.methods[0] === "post" && r.path === "/api/auth/login";
-const identity = (r: Row) => `${mp(r)} ${updatedLogin(r) ? "[login-password-lifetime-audited]" : updatedRegistrarVerify(r) ? "[registrar-verify-audited]" : updatedAuthorityReport(r) ? "[report-handler-audited]" : updatedLocationEdit(r) ? "[location-edit-audited]" : updatedCoreqSuggest(r) ? "[coreq-suggest-audited]" : updatedPlanFacts(r) ? "[plan-facts-audited]" : updatedPlanSheetTerm(r) ? "[plan-sheet-term-audited]" : updatedTeacherCheck(r) ? "[teacher-check-audited]" : updatedTaConversion(r) ? "[ta-conversion-audited]" : updatedPersonCards(r) ? "[person-cards-audited]" : updatedProposalCommit(r) ? "[proposal-commit-audited]" : updatedStaffStop(r) ? "[staff-stop-audited]" : r.call || "-"} ${r.name}`;
+/* One intentional payload extension for the Android widgets: the snapshot read also passes the device's
+   FCM token (`fcm`) to the glance store. Same path, rate limits, bearer key check and reply; behaviour is
+   pinned by tests/schedule-widget-audit.ts instead of call-text parity. */
+const updatedWidgetSnapshot = (r: Row) => r.kind === "route" && r.methods.length === 1 && r.methods[0] === "post" && r.path === "/api/widget/snapshot";
+const identity = (r: Row) => `${mp(r)} ${updatedWidgetSnapshot(r) ? "[widget-snapshot-audited]" : updatedLogin(r) ? "[login-password-lifetime-audited]" : updatedRegistrarVerify(r) ? "[registrar-verify-audited]" : updatedAuthorityReport(r) ? "[report-handler-audited]" : updatedLocationEdit(r) ? "[location-edit-audited]" : updatedCoreqSuggest(r) ? "[coreq-suggest-audited]" : updatedPlanFacts(r) ? "[plan-facts-audited]" : updatedPlanSheetTerm(r) ? "[plan-sheet-term-audited]" : updatedTeacherCheck(r) ? "[teacher-check-audited]" : updatedTaConversion(r) ? "[ta-conversion-audited]" : updatedPersonCards(r) ? "[person-cards-audited]" : updatedProposalCommit(r) ? "[proposal-commit-audited]" : updatedStaffStop(r) ? "[staff-stop-audited]" : r.call || "-"} ${r.name}`;
 const positions = new Map<string, number[]>();
 after.forEach((r, i) => { const k = identity(r); if (!positions.has(k)) positions.set(k, []); positions.get(k)!.push(i); });
 const seen = new Map<string, number>();
