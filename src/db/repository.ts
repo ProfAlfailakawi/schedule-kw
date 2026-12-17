@@ -16,7 +16,7 @@ import { normalizeArabicText } from "../utils/arabicText";
 import fs from "fs";
 import { chooseStudentCaseSecret, STUDENT_CASE_SECRET_CONFLICT_MESSAGE, type StudentCaseSecretChoice } from "../server/studentCaseSecret";
 import { AsyncLocalStorage } from "async_hooks";
-import { cachedReference, cachedSchedules, invalidateReference, invalidateSchedules, INSTRUCTOR_IDS_PREFIX, REFERENCE_KEYS } from "./referenceCache";
+import { setCacheVersionCheck, onReferenceInvalidated, clearReferenceCacheQuietly, clearScheduleCacheQuietly, cachedReference, cachedSchedules, invalidateReference, invalidateSchedules, INSTRUCTOR_IDS_PREFIX, REFERENCE_KEYS } from "./referenceCache";
 import path from "path";
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "crypto";
 import { getApps, initializeApp, cert } from "firebase-admin/app";
@@ -3462,9 +3462,40 @@ const featureDocId = (id: string) => String(id || "").replace(/\//g, "_").slice(
 /* This process's name on the change beacon (beaconEcho.ts). Random per start,
    not per revision: two copies of one revision are still two writers. */
 const BEACON_WRITER = `w${randomUUID().replace(/-/g, "").slice(0, 12)}`;
+/* ما رأيناه آخر مرة من المنارة: كتابات الجداول وكتابات المراجع، الكل ونصيبُنا. */
+let beaconSeen: { rows: BeaconCount; catalog: BeaconCount } | null = null;
+async function checkCacheVersion(): Promise<boolean> {
+  if (!firestoreDb) return false;
+  const snapshot = await demoSandboxContext.exit(() => firestoreDb!.doc("_meta/schedulesChanged").get());
+  const count = (total: string, mine: string): BeaconCount => ({
+    serial: Number(snapshot.get(total) || 0), mine: Number(snapshot.get(`${mine}.${BEACON_WRITER}`) || 0),
+  });
+  const next = { rows: count("serial", "writers"), catalog: count("catalog", "catalogWriters") };
+  if (beaconSeen && foreignWrites(beaconSeen.catalog, next.catalog) > 0) clearReferenceCacheQuietly();
+  else if (beaconSeen && foreignWrites(beaconSeen.rows, next.rows) > 0) clearScheduleCacheQuietly();
+  beaconSeen = next;
+  return true;
+}
+let catalogMarkQueued = false;
+/** أخبر النسخ الأخرى أن مرجعاً تغيّر (فصل، كلية، قسم، أستاذ، مقرر). */
+function markCatalogChanged(): void {
+  if (!firestoreDb || demoSandboxContext.getStore() || catalogMarkQueued) return;
+  catalogMarkQueued = true;
+  queueMicrotask(() => {
+    catalogMarkQueued = false;
+    void firestoreDb!.doc("_meta/schedulesChanged").set({
+      catalog: FieldValue.increment(1),
+      catalogWriters: { [BEACON_WRITER]: FieldValue.increment(1) },
+    }, { merge: true }).catch(() => undefined);
+  });
+}
+
 /* A writers map this long is mostly processes long gone; it is cleared, and
    the only cost is one needless refresh on whichever instances are alive. */
 const BEACON_WRITERS_LIMIT = 64;
+
+onReferenceInvalidated(markCatalogChanged);
+setCacheVersionCheck(checkCacheVersion);
 
 export const Repository = {
   getStudentCaseSecret: async (): Promise<string> => getOrCreateStudentCaseSecret(),

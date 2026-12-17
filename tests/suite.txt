@@ -245,6 +245,7 @@ test:appointment-forms
 test:regulation-exception
 test:regulation-exception-paths
 test:final-audit-gaps
+test:version-gated-cache
 test:request-room-capacity
 test:request-room-seat-rule
 test:request-room-seat-http
