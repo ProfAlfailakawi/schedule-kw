@@ -84,7 +84,8 @@
     "google/android/app/src/main/java/kw/edu/schedule/app/ScheduleLiveNotice.java",
     "windows/MainWindow.xaml.cs",
     "src/server/scheduleWidget.ts",
-    "src/server/widgetGlance.ts"
+    "src/server/widgetGlance.ts",
+    "src/utils/scheduleGlance.ts"
   ],
   "screens": [
     {
@@ -2431,12 +2432,17 @@
         {
           "ar": "WIDGET_GLANCE=off يوقف القراءة وWIDGET_PUSH=off يوقف الدفع.",
           "en": "WIDGET_GLANCE=off stops the reading and WIDGET_PUSH=off stops pushes."
+        },
+        {
+          "ar": "ودجت أندرويد تأخذ مفتاحها من الصفحة المسجَّلة وتفقده عند الخروج، وتُنبَّه عبر FCM برسالة بلا محتوى حين يُضبط WIDGET_FCM_PROJECT.",
+          "en": "The Android widgets get their key from the signed-in page and lose it on sign-out; with WIDGET_FCM_PROJECT set they are nudged by a content-free FCM message."
         }
       ],
       "evidence": {
         "code": [
           "src/server/scheduleWidget.ts",
           "src/server/widgetGlance.ts",
+          "src/utils/scheduleGlance.ts",
           "apple/ios/App/ScheduleWidgets/GlanceWidgets.swift"
         ],
         "tests": [

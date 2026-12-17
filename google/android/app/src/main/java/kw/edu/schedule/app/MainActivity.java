@@ -6,6 +6,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
+import kw.edu.glancekit.GlanceKit;
+import kw.edu.glancekit.GlancePlugin;
 
 public class MainActivity extends BridgeActivity {
 
@@ -16,8 +18,16 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ScheduleLivePlugin.class);
         registerPlugin(NavShortcutsPlugin.class);
+        registerPlugin(GlancePlugin.class);
         super.onCreate(savedInstanceState);
         if (savedInstanceState == null) openAppLink(getIntent());
+    }
+
+    /** The widgets read once on the way in; the key is given by the signed-in page (scheduleGlance.ts). */
+    @Override
+    public void onResume() {
+        super.onResume();
+        GlanceKit.requestRefresh(getApplicationContext());
     }
 
     @Override

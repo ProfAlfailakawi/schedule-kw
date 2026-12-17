@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="gw_field_top">#12453B</color>
+    <color name="gw_field_deep">#08211C</color>
+    <color name="gw_gold">#E2BD76</color>
+    <color name="gw_jade">#5FBFA6</color>
+    <color name="gw_text">#FFFFFF</color>
+    <color name="gw_soft">#CCFFFFFF</color>
+    <color name="gw_dim">#99FFFFFF</color>
+</resources>

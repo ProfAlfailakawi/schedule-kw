@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gw_next_name">محاضرتي القادمة</string>
+    <string name="gw_next_description">وقت محاضرتك القادمة وقاعتها.</string>
+    <string name="gw_day_name">يومي كله</string>
+    <string name="gw_day_description">يومك على خيطٍ واحد، وفي الحجم الكبير أسبوعك كله.</string>
+    <string name="gw_sample_title">محاضرتي القادمة</string>
+    <string name="gw_sample_big">10:00 ص</string>
+    <string name="gw_sample_support">101 · B-204</string>
+    <string name="gw_sample_day">يومي</string>
+    <string name="gw_sample_line">10:00 ص · B-204</string>
+</resources>

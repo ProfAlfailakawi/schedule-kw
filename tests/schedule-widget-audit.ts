@@ -77,6 +77,7 @@ const widgets = registerScheduleWidgetRoutes(app, {
   },
   trigger: { serviceAccount: () => "sa@x", audienceHosts: () => "h.example", verify: async token => { if (token !== "good") throw new Error("bad"); return { email: "sa@x", email_verified: true, aud: "https://h.example/api/widget/wake" }; } },
   now: () => clock,
+  sendFcm: async token => { sent.push(`fcm:${token.slice(0, 4)}`); return { sent: true }; },
   send: async (kind, token) => { sent.push(`${kind}:${token.slice(0, 4)}`); return { ok: true, gone: false, status: 200 }; },
   book: async at => { booked.push(at); },
   env: {},
@@ -150,6 +151,17 @@ const bearer = { authorization: `Bearer ${KEY}` };
   await enroll(K3);
   await Repository.deleteSessionsForUser(7);
   check(![...docs.keys()].some(k => k.startsWith("widgetKeys/")) && (await read(K3)).status === 401, "أُنهيت الجلسات: تسقط المفاتيح");
+
+  // أندرويد: رمزُ FCM يأتي مع القراءة، والتغيّرُ يُدفع إليه برسالةٍ بلا محتوى.
+  users.set(7, { ...users.get(7), IsActive: true }); generation++;
+  const K5 = "a7".repeat(32);
+  await post("/api/widget/enroll", { key: K5, deviceId: "ANDROID1" }, { "x-user": "7" });
+  await post("/api/widget/snapshot", { fcm: "f".repeat(90) }, { authorization: `Bearer ${K5}` });
+  rows[0] = row(1, 100, "9:00", { AdRoomCode: "D4" });
+  clock += 60 * 60_000;
+  sent.length = 0;
+  await widgets.dispatch();
+  check(sent.includes("fcm:ffff"), "ودجت أندرويد تُنبَّه عبر FCM");
 
   // الكلفة: قراءةٌ متكررة لا تكتب، والمجهولُ لا يُقرأ مرتين ولا يُكتب عليه، وله سقفٌ لكل عنوان.
   const K4 = "e5".repeat(32);
