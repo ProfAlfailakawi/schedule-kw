@@ -55,6 +55,12 @@ final class LiveLecture {
         #if canImport(ActivityKit)
         guard #available(iOS 16.2, *) else { return }
         host.kit.start()
+        // Switched off stays off: nothing of an earlier run stays up, and no push-to-start token is left at the server.
+        if !Companion.lectureCardOn {
+            host.kit.endAll()
+            startRemoved = true
+            host.kit.removeStartRegistration(extra: ["deviceId": deviceID])
+        }
         #endif
     }
 
@@ -165,6 +171,11 @@ final class LiveLecture {
     #if canImport(ActivityKit)
     @available(iOS 16.2, *)
     fileprivate func registrationBody(_ activity: Activity<NextLectureAttributes>, token: String) -> [String: String]? {
+        // A card the server started just before the switch went off: it goes, and its token is not registered.
+        guard Companion.lectureCardOn else {
+            Task { @MainActor in self.host.kit.end(activity) }
+            return nil
+        }
         guard let deviceKey else { return nil }
         return ["activityId": activity.id, "token": token, "key": activity.attributes.lecture,
                 "endSec": String(Int(activity.content.state.end.timeIntervalSince1970)),
@@ -173,7 +184,7 @@ final class LiveLecture {
 
     @available(iOS 16.2, *)
     fileprivate func startBody(token: String) -> [String: String]? {
-        guard let deviceKey else { return nil }
+        guard Companion.lectureCardOn, let deviceKey else { return nil }
         return ["token": token, "deviceId": deviceID, "deviceKey": deviceKey, "language": english ? "en" : "ar",
                 "os": String(ProcessInfo.processInfo.operatingSystemVersion.majorVersion)]
     }

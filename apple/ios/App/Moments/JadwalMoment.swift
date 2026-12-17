@@ -26,6 +26,17 @@ enum JadwalKind: String, CaseIterable, Codable {
 
     /// The static labels the kit's counters and hide memory are keyed by (see `LiveMetrics.cleanKind`).
     static let labels: Set<String> = Set(allCases.map(\.rawValue))
+    /// The settings page's picture of this kind (a system symbol).
+    var symbol: String {
+        switch self {
+        case .deadline: return "calendar.badge.clock"
+        case .path: return "point.topleft.down.curvedto.point.bottomright.up"
+        case .inbox: return "signature"
+        case .extensionRequests: return "clock.arrow.circlepath"
+        case .delivery: return "tray.and.arrow.down"
+        }
+    }
+
     /// The written order of the role's table inside one priority class (lower first).
     var rank: Int {
         switch self {
@@ -486,6 +497,21 @@ enum JadwalFace {
     }
 }
 
+/// The lecture card as a kind on the page (it is not a `JadwalKind`: its choice is stored by `Companion`).
+enum LockScreenPageRules {
+    static let lecture = "lecture"
+
+    /// Every kind off one by one is the same as the main switch off: say it that way, and keep nothing switched off behind it,
+    /// so switching on again brings the cards back.
+    static func normalised(_ settings: LiveCalmSettings, kinds: [String]) -> LiveCalmSettings {
+        guard !settings.allOff, !kinds.isEmpty, kinds.allSatisfy({ settings.disabledCards.contains($0) }) else { return settings }
+        var out = settings
+        out.disabledCards.subtract(kinds)
+        out.allOff = true
+        return out
+    }
+}
+
 // MARK: What the phone remembers (pure, so it is tested: relaunch, hide, the one question, the counters)
 
 /// The calm charter's memory for this app's kinds: the person's switches, the hidden events, the counters, the event last shown
@@ -569,11 +595,12 @@ struct JadwalCalmBook {
     func saveEdit(_ edited: LiveCalmSettings, seen: [String: Bool]) -> [String: Bool] {
         var next = edited
         let before = settings
+        func on(_ s: LiveCalmSettings, _ k: String) -> Bool { !s.disabledCards.contains(k) }
         var now: [String: Bool] = [:]
         for kind in JadwalKind.allCases {
             let k = kind.rawValue
-            if edited.cardAllowed(kind: k) == (seen[k] ?? before.cardAllowed(kind: k)) { next.setCard(k, on: before.cardAllowed(kind: k)) }
-            now[k] = next.cardAllowed(kind: k)
+            if on(edited, k) == (seen[k] ?? on(before, k)) { next.setCard(k, on: on(before, k)) }
+            now[k] = on(next, k)
         }
         settings = next
         for kind in JadwalKind.allCases where !before.cardAllowed(kind: kind.rawValue) && next.cardAllowed(kind: kind.rawValue) { turnedOn(kind) }
@@ -583,7 +610,10 @@ struct JadwalCalmBook {
     /// Another person on this phone (or nobody): the last person's switches, hidden events and questions go. The counters hold no
     /// person (static labels and counts) and stay.
     func forgetPerson() {
+        // The main switch is the device's: off stays off for whoever signs in next.
+        let off = settings.allOff
         store.remove("settings")
+        if off { var s = LiveCalmSettings(); s.allOff = true; settings = s }
         store.remove("hide")
         store.defaults.removeObject(forKey: name("askPending"))
         for kind in JadwalKind.allCases {
@@ -629,8 +659,6 @@ enum JadwalCardWords {
         case .delivery: return JadwalWords.pick(en, "كم قسماً سلّم جدوله مع اقتراب الموعد.", "How many departments delivered as the deadline comes.")
         }
     }
-    static func settingsRowTitle(english en: Bool) -> String { JadwalWords.pick(en, "بطاقات الموافقات والمواعيد", "Approval and deadline cards") }
-    static func settingsRowDetail(english en: Bool) -> String { JadwalWords.pick(en, "أي بطاقة تظهر على شاشة القفل", "Which cards show on the Lock Screen") }
     static func cardsFooter(english en: Bool) -> String {
         JadwalWords.pick(en, "تتحدّث البطاقة حين تفتح التطبيق، وتُعلَّم «قديمة» إن مضى وقت دون تحديث. بلا صوت، وبلا أسماء على شاشة القفل.",
                          "A card updates when you open the app, and is marked old if time passes without an update. No sound, and no names on the Lock Screen.")

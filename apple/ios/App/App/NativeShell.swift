@@ -299,6 +299,8 @@ final class ShellModel: ObservableObject {
     /// A destination asked for from outside the app (widget, Siri, menu command, Spotlight).
     /// The shell selects it the same way a tap would.
     @Published var request: ShellRequest?
+    /// «شاشة القفل» is the page on screen (pushed in «المزيد», or in the sidebar's detail column), so folding keeps it.
+    @Published var lockPageOpen = false
 
     func open(_ id: String) {
         whenSignedIn { self.request = ShellRequest(id: id) }
@@ -618,10 +620,20 @@ struct TabsShell: View {
                 .tabItem { Label("المزيد", systemImage: ShellSymbols.symbol(for: ShellScript.moreID)) }
                 .tag(ShellScript.moreID)
         }
-        .onAppear { follow(model.dockActive) }
+        .onAppear {
+            // Folded while «شاشة القفل» was on screen: it stays on screen.
+            if model.lockPageOpen {
+                selection = ShellScript.moreID
+                morePath = [LockScreenPlace.id]
+                return
+            }
+            follow(model.dockActive)
+        }
+        .onChange(of: morePath) { if !$0.contains(LockScreenPlace.id) { model.lockPageOpen = false } }
         .onReceive(model.$dockActive) { follow($0) }
         .onReceive(model.$request) { r in
             guard let r else { return }
+            model.lockPageOpen = false
             let target = model.resolve(r.id)
             if let tab = target.tab {
                 if selection == tab { model.openDock(tab) } else { choose(tab) }
@@ -638,6 +650,7 @@ struct TabsShell: View {
             return
         }
         selection = new
+        model.lockPageOpen = false
         selectionHaptic()
         if new == ShellScript.moreID { morePath = [] } else { model.openDock(new) }
     }
@@ -719,7 +732,9 @@ struct MoreView: View {
                 } footer: {
                     Text("تبديل الصفة، البيئة التجريبية، الحساب وتسجيل الخروج — كما في قائمة الموقع.")
                 }
-                LiveToggleSection()
+                if #available(iOS 16.2, *) {
+                    Section { NavigationLink(value: LockScreenPlace.id) { LockScreenRow() } }
+                }
             }
             .navigationTitle("المزيد")
             // Shown once (MaxDisplayCount 1), and done for good once the list has been seen. onAppear also
@@ -727,7 +742,12 @@ struct MoreView: View {
             .onAppear { AppQuickAccessTipRow.markSeen() }
             .onDisappear { AppQuickAccessTipRow.done() }
             .navigationDestination(for: String.self) { id in
-                if let kind = NativeScreenKind.kind(for: id) {
+                if id == LockScreenPlace.id, #available(iOS 16.2, *) {
+                    LockScreenSettingsView()
+                        // The same top capsule as every page opened from here (Duo closed).
+                        .toolbar { ToolbarItemGroup(placement: .primaryAction) { ScheduleRailButtons(model: model) } }
+                        .onAppear { model.lockPageOpen = true }
+                } else if let kind = NativeScreenKind.kind(for: id) {
                     NativeHost(placement: .stack, stopsAtBottomBar: true) { openWeb in
                         NativeScreens.view(kind, model: model, openWeb: openWeb, embedded: true)
                     }
@@ -808,7 +828,7 @@ struct SplitShell: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $visibility) {
-            List(selection: Binding(get: { model.sidebarActive }, set: choose)) {
+            List(selection: Binding(get: { model.lockPageOpen ? LockScreenPlace.id : model.sidebarActive }, set: choose)) {
                 TodaySection(model: model)
                 ForEach(model.sidebarGroups) { group in
                     Section(group.title) {
@@ -822,7 +842,9 @@ struct SplitShell: View {
                     }
                     .tag(Optional(ShellScript.fullMenuID))
                 }
-                LiveToggleSection()
+                if #available(iOS 16.2, *) {
+                    Section { LockScreenRow().tag(Optional(LockScreenPlace.id)) }
+                }
             }
             .navigationTitle("القرار الأكاديمي")
             // While the sidebar is on screen it owns the page's commands (search, «؟», the bell).
@@ -833,13 +855,19 @@ struct SplitShell: View {
         } detail: {
             // Top and bottom only: the sidebar floats over the detail column and reports itself
             // as a side safe area, so the page must stop at it rather than run underneath.
-            splitDetail
+            Group {
+                if model.lockPageOpen, #available(iOS 16.2, *) {
+                    NavigationStack { LockScreenSettingsView() }
+                } else {
+                    splitDetail
+                }
+            }
                 .toolbar(.hidden, for: .navigationBar)
                 // The page has no menu of its own here, and the bar that would carry the
                 // system sidebar button is hidden: whenever the sidebar is away, this title bar
                 // (never anything floating over the page) brings it back and carries the commands.
                 // A native screen has its own navigation bar, which takes the button instead.
-                .duoMenuBar(shown: visibility == .detailOnly && !nativeScreenOnTop,
+                .duoMenuBar(shown: visibility == .detailOnly && !nativeScreenOnTop && !model.lockPageOpen,
                             title: model.label(for: model.sidebarActive ?? model.dockActive ?? ""),
                             open: revealSidebar) {
                     HStack(spacing: 8) { ScheduleRailButtons(model: model) }
@@ -886,9 +914,11 @@ struct SplitShell: View {
         })
         .onReceive(model.$request) { r in
             guard let r else { return }
+            model.lockPageOpen = false
             let target = model.resolve(r.id)
             if let menu = target.menu { choose(menu) } else if let tab = target.tab { choose(tab) }
         }
+        .onChange(of: model.sidebarActive) { _ in model.lockPageOpen = false }
     }
 
     private func revealSidebar() {
@@ -921,7 +951,16 @@ struct SplitShell: View {
     }
 
     private func choose(_ id: String?) {
-        guard let id, id != model.sidebarActive else { return }
+        guard let id else { return }
+        if id == LockScreenPlace.id {
+            selectionHaptic()
+            model.lockPageOpen = true
+            if overlaysPage { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { visibility = .detailOnly } }
+            return
+        }
+        let wasLockPage = model.lockPageOpen
+        model.lockPageOpen = false
+        guard wasLockPage || id != model.sidebarActive else { return }
         selectionHaptic()
         model.openSidebar(id)
         if overlaysPage { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { visibility = .detailOnly } }
@@ -1025,33 +1064,18 @@ struct PressScale: ButtonStyle {
     }
 }
 
-struct LiveToggleSection: View {
-    @ObservedObject private var companion = Companion.shared
+/// The one row that opens «شاشة القفل», in «المزيد» (pushed) and in the sidebar (detail column).
+struct LockScreenRow: View {
     var body: some View {
-        if LiveSupport.available {
-            Section {
-                Toggle(isOn: $companion.liveEnabled) {
-                    HStack(spacing: 12) {
-                        IconTile(symbol: "lock.iphone")
-                        Text("المحاضرة التالية على شاشة القفل")
-                    }
-                }
-                .onChange(of: companion.liveEnabled) { _ in selectionHaptic() }
-                JadwalCardsRow()
-            } footer: {
-                Text("تظهر قبل بدئها بساعة، برمز المقرر والقاعة وعدٍّ تنازلي في Dynamic Island، وتختفي بانتهائها. لا اسم مقرر ولا أستاذ على شاشة القفل.")
-            }
+        HStack(spacing: 12) {
+            IconTile(symbol: "lock.iphone")
+            Text(LiveLecture.shared.english ? "Lock Screen" : "شاشة القفل")
         }
     }
 }
 
-enum LiveSupport {
-    static var available: Bool {
-        #if canImport(ActivityKit)
-        if #available(iOS 16.2, *) { return ActivityAuthorizationInfo().areActivitiesEnabled }
-        #endif
-        return false
-    }
+enum LockScreenPlace {
+    static let id = "__lock"
 }
 
 #if DEBUG

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		7C10C50000000000000000A1 /* LiveKitScreenPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C10C50000000000000000F1 /* LiveKitScreenPage.swift */; };
 		A9D10C0DE00000000000000C /* LiveKitCalm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D10C0DE000000000000001 /* LiveKitCalm.swift */; };
 		A9D10C0DE00000000000000D /* LiveKitCalmState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D10C0DE000000000000002 /* LiveKitCalmState.swift */; };
 		A9D10C0DE00000000000000E /* LiveKitPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D10C0DE000000000000003 /* LiveKitPatterns.swift */; };
@@ -217,6 +218,7 @@
 		A9D10C0DE000000000000003 /* LiveKitPatterns.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitPatterns.swift; sourceTree = "<group>"; };
 		A9D10C0DE000000000000004 /* LiveKitPatternViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitPatternViews.swift; sourceTree = "<group>"; };
 		A9D10C0DE000000000000005 /* LiveKitControlCenter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitControlCenter.swift; sourceTree = "<group>"; };
+		7C10C50000000000000000F1 /* LiveKitScreenPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveKitScreenPage.swift; sourceTree = "<group>"; };
 		A9D10C0DE00000000000001D /* LiveKitSeasons.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitSeasons.swift; sourceTree = "<group>"; };
 		A9D10C0DE00000000000001E /* LiveKitCelebration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCelebration.swift; sourceTree = "<group>"; };
 		A9D10C0DE00000000000001F /* LiveKitCelebrationViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveKitCelebrationViews.swift; sourceTree = "<group>"; };
@@ -393,6 +395,7 @@
 				A9D10C0DE000000000000003 /* LiveKitPatterns.swift */,
 				A9D10C0DE000000000000004 /* LiveKitPatternViews.swift */,
 				A9D10C0DE000000000000005 /* LiveKitControlCenter.swift */,
+				7C10C50000000000000000F1 /* LiveKitScreenPage.swift */,
 				A9D10C0DE00000000000001D /* LiveKitSeasons.swift */,
 				A9D10C0DE00000000000001E /* LiveKitCelebration.swift */,
 				A9D10C0DE00000000000001F /* LiveKitCelebrationViews.swift */,
@@ -883,6 +886,7 @@
 				A9D10C0DE00000000000000D /* LiveKitCalmState.swift in Sources */,
 				A9D10C0DE00000000000000E /* LiveKitPatterns.swift in Sources */,
 				A9D10C0DE00000000000000F /* LiveKitControlCenter.swift in Sources */,
+				7C10C50000000000000000A1 /* LiveKitScreenPage.swift in Sources */,
 				A9D10C0DE000000000000020 /* LiveKitSeasons.swift in Sources */,
 				A9D10C0DE000000000000021 /* LiveKitCelebration.swift in Sources */,
 				A9D10C0DE000000000000022 /* LiveKitCelebrationViews.swift in Sources */,
