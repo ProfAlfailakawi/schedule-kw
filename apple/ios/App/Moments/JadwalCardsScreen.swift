@@ -56,8 +56,9 @@ private struct LockScreenSettingsPage: View {
         }
         var current = book.settings
         current.setCard(lecture, on: Companion.shared.liveEnabled)
+        // Shown only, never saved here: the role may not have arrived yet, and a choice saved for the lecture card alone would
+        // keep the approval and deadline cards off when they appear.
         let tidy = LockScreenPageRules.normalised(current, kinds: kinds.map(\.kind))
-        if tidy != current { save(tidy) }
         _model = StateObject(wrappedValue: LiveControlCenterModel(kinds: kinds, settings: tidy, english: english, onChange: save))
     }
 
