@@ -8,9 +8,11 @@
  *
  * القراءةُ رمزُ المقرر والقاعةُ والوقتُ واسمُ القسم: لا اسمَ أستاذ ولا مقرر ولا طالب، ولا درجة.
  * وصاحبُ المفتاح يُعاد الحكمُ عليه في كل قراءة (حسابُه، وصفتُه، ونطاقُه) بالحَكَم الذي تقرأ به اللوحة.
- * المفاتيحُ: WIDGET_GLANCE=off يوقف القراءة، وWIDGET_PUSH=off يوقف الدفع.
+ * المفاتيحُ: WIDGET_GLANCE=off يوقف القراءة، وWIDGET_PUSH=off يوقف الدفع، وWIDGET_FCM_PROJECT يفتح تحديث أندرويد.
  */
 import type { Express, RequestHandler } from "express";
+import { applicationDefault, getApps, initializeApp } from "firebase-admin/app";
+import { getMessaging } from "firebase-admin/messaging";
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { Repository } from "../db/repository";
 import { onSchedulesInvalidated } from "../db/referenceCache";
@@ -22,7 +24,7 @@ import { clockMinutes, DAY_FLAGS } from "./liveLecture";
 import { liveWakeAuth, WindowBudget, type TriggerAuthOptions } from "./liveLectureTrigger";
 import { bookLiveWake } from "./liveLectureWiring";
 import { seatIdentity } from "./seats";
-import { createGlance, glanceBearer, glanceSha, GLANCE_TTL_MS, type GlanceRecord, type GlanceStore } from "./widgetGlance";
+import { createGlance, glanceBearer, glanceFcmSender, glanceSha, GLANCE_TTL_MS, type GlanceRecord, type GlanceStore } from "./widgetGlance";
 
 /** من نطاقُه أوسعُ من هذا (عميدٌ، تسجيلُ الجامعة) ليس له «يومٌ» تقوله ودجت. */
 export const MAX_WIDGET_SECTIONS = 12;
@@ -169,12 +171,26 @@ export function featureGlanceStore(now: () => number = Date.now) {
   };
 }
 
+/**
+ * تحديثُ ودجت أندرويد. مشروعُ Firebase الذي سُجّل فيه تطبيق أندرويد غيرُ مشروع هذا الخادم، فلا يُرسل شيءٌ حتى يُسمّى
+ * في WIDGET_FCM_PROJECT ويُعطى حسابُ الخدمة إذن الإرسال فيه. بدونه تتحدث ودجت أندرويد بدورتها وعند فتح التطبيق.
+ */
+function widgetMessaging(projectId: string) {
+  try {
+    const app = getApps().find(item => item.name === "widget-fcm") ?? initializeApp({ projectId, credential: applicationDefault() }, "widget-fcm");
+    return getMessaging(app);
+  } catch {
+    return null;
+  }
+}
+
 export interface ScheduleWidgetDeps {
   requireAuth: RequestHandler;
   trigger: TriggerAuthOptions;
   now?: () => number;
   send?: (kind: "widgets" | "background", token: string) => Promise<ApnsResult>;
   book?: (atMs: number) => Promise<unknown>;
+  sendFcm?: ReturnType<typeof glanceFcmSender>;
   env?: Record<string, string | undefined>;
 }
 
@@ -192,6 +208,7 @@ export function registerScheduleWidgetRoutes(app: Express, deps: ScheduleWidgetD
   const pushOn = () => env.WIDGET_PUSH !== "off";
   const store = featureGlanceStore(now);
   const identityOf = createIdentityReader(now);
+  const fcmProject = String(env.WIDGET_FCM_PROJECT || "").trim();
 
   async function read(record: GlanceRecord): Promise<WidgetReading | null | "refused"> {
     const scope = readScope(record);
@@ -214,6 +231,7 @@ export function registerScheduleWidgetRoutes(app: Express, deps: ScheduleWidgetD
 
   const glance = createGlance({
     store, read, now, readingOn, pushOn, perOwner: 6,
+    sendFcm: deps.sendFcm ?? (fcmProject ? glanceFcmSender(() => widgetMessaging(fcmProject)) : undefined),
     send: async (kind, token) => {
       const result = await (deps.send ? deps.send(kind, token) : apns.sendGlance(token, kind));
       return { sent: result.ok, dead: result.gone, reason: result.skipped ? "APNS_NOT_CONFIGURED" : result.error };
@@ -289,7 +307,7 @@ export function registerScheduleWidgetRoutes(app: Express, deps: ScheduleWidgetD
     if (perKey.exhausted(id)) return res.status(429).end();
     perKey.spend(id);
     if (!(await admit(req, res, id))) return;
-    reply(res, await glance.snapshot(key, { known: req.body?.known, push: req.body?.push }));
+    reply(res, await glance.snapshot(key, { known: req.body?.known, push: req.body?.push, fcm: req.body?.fcm }));
   }));
   app.post("/api/widget/revoke", limit, guarded(async (req, res) => {
     const key = glanceBearer(req.headers.authorization);

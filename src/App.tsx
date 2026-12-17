@@ -1,4 +1,5 @@
 import { useScheduleLive } from "./utils/scheduleLive";
+import { clearScheduleGlance, useScheduleGlance } from "./utils/scheduleGlance";
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DEMO_SEEDED_EVENT } from "./utils/demoSeedEvent";
 import NotificationCenter from "./components/NotificationCenter";
@@ -658,6 +659,7 @@ export default function App() {
     [loading, setLoading] = useState(true);
   usePulse(Boolean(user && !user.IsDemo));
   useScheduleLive(!loading, Number(user?.SystemUserId || 0), sessionRole.id, Boolean(user?.IsDemo));
+  useScheduleGlance(Number(user?.SystemUserId || 0), String((user as any)?.SeatActor?.memberId || ""), sessionRole.id, Boolean(user?.IsDemo));
   /* النطاق الواحد (src/utils/sharedScope.ts) مفتاحه صاحب الجلسة: يُضبط هنا، في
      الرسم نفسه، لأن الشاشات تقرؤه في أوّل رسمٍ لها — قبل أن يجري أيّ effect هنا. */
   setSharedScopeUser(Number(user?.SystemUserId || 0));
@@ -1431,7 +1433,9 @@ export default function App() {
       try {
         const res = await fetch("/api/auth/me"),
           data = await res.json();
+        if (res.status === 401 || (res.ok && !data.user)) clearScheduleGlance();
         if (res.ok && data.user?.MustChangePassword) {
+          clearScheduleGlance();
           setPasswordGate(data);
         } else if (res.ok && data.user) {
           /**
@@ -1762,7 +1766,7 @@ export default function App() {
     data?: { mode: string; real: boolean };
     demo?: { roles?: Array<{ role: string; label: string }>; activeRole?: string; seedStatus?: "preparing" | "ready" | "failed" };
   }) => {
-    if ((data.user as any)?.MustChangePassword) { setPasswordGate(data); return; }
+    if ((data.user as any)?.MustChangePassword) { clearScheduleGlance(); setPasswordGate(data); return; }
     setPasswordGate(null);
     forgetWarmStarts();
     forgetPlanFacts();
@@ -1780,6 +1784,7 @@ export default function App() {
     window.history.replaceState({}, "", pathByView[landingView] || pathByView.dashboard);
   };
   const logout = async () => {
+    clearScheduleGlance();
     /* جهازٌ مشترك لا يحمل تنبيهاتِ من خرج: يُلغى اشتراكُه والجلسةُ ما زالت صالحة (قبل الخروج). */
     await forgetPushDevice().catch(() => undefined);
     if (user) markPushActive(String(user.SystemUserId || user.Name || ""), false);
@@ -1915,7 +1920,7 @@ export default function App() {
         name={String(passwordGate.user?.Name || "")}
         askCurrent={passwordGate.passwordChange?.currentRequired !== false}
         onChanged={() => login({ ...passwordGate, user: { ...passwordGate.user, MustChangePassword: false } })}
-        onLogout={() => { void fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined); suppressPasskeyAuto(); setPasswordGate(null); window.history.replaceState({}, "", "/"); }}
+        onLogout={() => { clearScheduleGlance(); void fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined); suppressPasskeyAuto(); setPasswordGate(null); window.history.replaceState({}, "", "/"); }}
       />
     );
   }

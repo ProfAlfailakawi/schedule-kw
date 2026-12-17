@@ -1152,6 +1152,15 @@
           "ar": "قيمة off توقف دفع تحديث الودجت وحجزَ مهمته.",
           "en": "The value off stops widget refresh pushes and their booking."
         }
+      },
+      {
+        "name": "WIDGET_FCM_PROJECT",
+        "group": "services",
+        "default": "—",
+        "effect": {
+          "ar": "مشروع Firebase لتطبيق أندرويد: يفتح تنبيهَ ودجت أندرويد برسالة بلا محتوى، ويلزمه إذن إرسال لحساب الخدمة. بدونه تتحدث الودجت بدورتها.",
+          "en": "The Android app's Firebase project: turns on the content-free refresh message to Android widgets and needs send permission for the service account. Without it the widgets refresh on their own schedule."
+        }
       }
     ]
   },
