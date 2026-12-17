@@ -24,7 +24,7 @@ export const liveStoreFromRepository = (): LiveStore => ({
 const googleAuth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/cloud-platform"] });
 
 /** يحجز مهمةً واحدةً لهذه الدقيقة. 409 = حُجزت (من هذه النسخة أو غيرها). غيابُ المتغيّرات: لا شيء يُحجز. */
-export async function bookLiveWake(atMs: number, env: Record<string, string | undefined> = process.env, fetcher: typeof fetch = fetch): Promise<boolean> {
+export async function bookLiveWake(atMs: number, env: Record<string, string | undefined> = process.env, fetcher: typeof fetch = fetch, nameFor: (slot: number, attempt: number) => string = wakeTaskName): Promise<boolean> {
   const queue = env.LIVE_WAKE_QUEUE, url = env.LIVE_WAKE_URL, serviceAccountEmail = env.LIVE_TRIGGER_SA;
   if (!queue || !url || !serviceAccountEmail) return false;
   const slot = wakeSlotMs(atMs);
@@ -32,7 +32,7 @@ export async function bookLiveWake(atMs: number, env: Record<string, string | un
   if (!access) throw new Error("no access token");
   const headers = { authorization: `Bearer ${access}`, "content-type": "application/json" };
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const name = `${queue}/tasks/${wakeTaskName(slot, attempt)}`;
+    const name = `${queue}/tasks/${nameFor(slot, attempt)}`;
     const response = await fetcher(`https://cloudtasks.googleapis.com/v2/${queue}/tasks`, {
       method: "POST", headers,
       body: JSON.stringify({ task: { name, scheduleTime: new Date(slot).toISOString(), httpRequest: { url, httpMethod: "POST", oidcToken: { serviceAccountEmail, audience: url } } } }),

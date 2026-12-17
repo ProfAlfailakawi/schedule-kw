@@ -14,6 +14,8 @@ struct ScheduleWidgetsBundle: WidgetBundle {
         if #available(iOS 17.0, *) { ScheduleQuickAccessWidget() }
         NextLectureWidget()
         ReadinessWidget()
+        if #available(iOS 17.0, *) { ScheduleSectionWidget() }
+        if #available(iOS 17.0, *) { ScheduleCarWidget() }
         if #available(iOS 16.2, *) { NextLectureLiveActivity() }
         if #available(iOS 16.2, *) { JadwalMomentLiveActivity() }
         if #available(iOS 18.0, *) {
@@ -132,44 +134,80 @@ struct BriefEntry: TimelineEntry {
     let briefing: Briefing?
     /// The lecture the person stepped to with the widget's buttons (iOS 17), while that choice is fresh.
     var pin: WidgetFocus? = nil
+    /// Nothing held is known to be today's: say «آخر تحديث», never «لا محاضرات».
+    var stale = false
+    /// The reading is more than a day old.
+    var old = false
+    var figuresAged = false
+    var week: ScheduleGlance? = nil
+
+    var relevance: TimelineEntryRelevance? {
+        let score = ScheduleDay.relevance(briefing, at: date)
+        return score > 0 ? TimelineEntryRelevance(score: score) : nil
+    }
+
+    /// The one rule every widget and intent reads by (Shared/ScheduleGlance.swift).
+    static func at(_ date: Date, briefing: Briefing?, saved: GlanceSaved<ScheduleGlance>?, pin: WidgetFocus?, section: Int? = nil) -> BriefEntry {
+        let face = ScheduleDay.face(briefing: briefing, week: saved?.reading, checkedAt: saved?.checkedAt, at: date, section: section)
+        // The kept week is judged by its own age, whatever the app's briefing says.
+        let fresh = face.briefing != nil && saved.map { date.timeIntervalSince($0.checkedAt) < ScheduleDay.expiredAfter } == true
+        return BriefEntry(date: date, briefing: face.briefing, pin: pin, stale: face.stale, old: face.old, figuresAged: face.figuresAged, week: fresh ? saved?.reading : nil)
+    }
+
+    /// What this phone holds now.
+    static func stored() -> (Briefing?, GlanceSaved<ScheduleGlance>?) {
+        (ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile), GlanceSource<ScheduleGlance>.schedule.saved)
+    }
+
+    static var sample: BriefEntry {
+        let now = Date()
+        let lecture = GlanceLecture(id: 0, code: "EDT 210", room: "قاعة 12", start: 600, end: 675, section: 1)
+        return BriefEntry(date: now, briefing: .placeholder,
+                          week: ScheduleGlance(english: false, sections: [GlanceSection(id: 1, name: "تقنيات التعليم")], days: Array(repeating: [lecture], count: 5)))
+    }
 }
 
 @available(iOS 16.1, *)
 struct BriefProvider: TimelineProvider {
-    func placeholder(in context: Context) -> BriefEntry { BriefEntry(date: Date(), briefing: .placeholder) }
+    /// The day thread's needle moves only where a widget draws it.
+    var needle = true
+
+    func placeholder(in context: Context) -> BriefEntry { .sample }
 
     func getSnapshot(in context: Context, completion: @escaping (BriefEntry) -> Void) {
-        let stored = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)
-        let now = Date()
-        completion(BriefEntry(date: now, briefing: stored?.today(at: now) ?? (context.isPreview ? .placeholder : nil), pin: WidgetFocusStore.read()))
+        let (briefing, saved) = BriefEntry.stored()
+        if briefing == nil, context.isPreview { return completion(.sample) }
+        completion(.at(Date(), briefing: briefing, saved: saved, pin: WidgetFocusStore.read()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<BriefEntry>) -> Void) {
-        let now = Date()
-        let stored = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)
-        let pin = WidgetFocusStore.read()
-        // A new entry at every start and end today, so «التالية» moves on by itself,
-        // and one when a chosen lecture fades back to «الآن».
-        var dates = [now]
-        if let stored {
-            dates += stored.changePoints.filter { $0 > now }.prefix(40)
+        Task {
+            let answer = await ScheduleRefresh.shared.refresh()
+            completion(Self.timeline(failed: answer == .failed, needle: needle, section: nil))
         }
-        if let pin, pin.isFresh(at: now) { dates.append(pin.expires) }
-        dates = Array(Set(dates)).sorted()
-        // Each entry sees only its own Kuwait day: an old snapshot never passes for today.
-        let entries = dates.map { BriefEntry(date: $0, briefing: stored?.today(at: $0), pin: pin) }
-        // Ask again at the next Kuwait midnight: a new day has new rows.
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = ScheduleShared.kuwait
-        let midnight = cal.nextDate(after: now, matching: DateComponents(hour: 0, minute: 5), matchingPolicy: .nextTime) ?? now.addingTimeInterval(6 * 3600)
-        completion(Timeline(entries: entries, policy: .after(midnight)))
+    }
+
+    static func timeline(failed: Bool, needle: Bool, section: Int?) -> Timeline<BriefEntry> {
+        let now = Date()
+        let (briefing, saved) = BriefEntry.stored()
+        let pin = WidgetFocusStore.read()
+        let today = BriefEntry.at(now, briefing: briefing, saved: saved, pin: pin, section: section)
+        var dates = ScheduleDay.moments(now: now, lectures: today.briefing?.lectures ?? [], updatedAt: today.briefing?.updatedAt, needle: needle)
+        if let pin, pin.isFresh(at: now), pin.expires < dates.last! { dates = Array(Set(dates + [pin.expires])).sorted() }
+        // Each entry is judged at its own instant: after midnight it shows that day's lectures from the kept week.
+        let entries = dates.map { BriefEntry.at($0, briefing: briefing, saved: saved, pin: pin, section: section) }
+        let midnight = dates.last!
+        // With a key, ask again on the system's schedule; without one (signed out) midnight is enough.
+        let again = GlanceSource<ScheduleGlance>.schedule.vault.text(.key) == nil
+            ? midnight : min(midnight, ScheduleRefresh.next(now: now, failed: failed))
+        return Timeline(entries: entries, policy: .after(again))
     }
 }
 
 // MARK: - Shared pieces
 
 @available(iOS 16.1, *)
-private extension View {
+extension View {
     @ViewBuilder
     func field(_ family: WidgetFamily) -> some View {
         let accessory = family == .accessoryCircular || family == .accessoryRectangular || family == .accessoryInline
@@ -200,7 +238,7 @@ struct BrandField: View {
 }
 
 @available(iOS 16.1, *)
-private struct Eyebrow: View {
+struct Eyebrow: View {
     let text: String
     var symbol: String
     var color: Color = Brand.gold
@@ -213,7 +251,7 @@ private struct Eyebrow: View {
     }
 }
 
-private func scheduleURL(_ id: String) -> URL { URL(string: "schedulekw://open/\(id)")! }
+func scheduleURL(_ id: String) -> URL { URL(string: "schedulekw://open/\(id)")! }
 
 // MARK: - «المحاضرة التالية»
 
@@ -227,6 +265,7 @@ struct NextLectureWidget: Widget {
         .description("محاضرة اليوم التالية وعدٌّ تنازلي حتى بدئها. في الحجمين المتوسط والكبير تنقّل بين محاضرات يومك بالأزرار.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline, .accessoryCircular])
         .accountCarPlayPolicy()
+        .schedulePush()
     }
 }
 
@@ -254,7 +293,7 @@ struct NextLectureView: View {
                 Text(focus.running ? "الآن حتى \(ArabicText.clock(focus.lecture.end)) · \(focus.lecture.title)" : "\(ArabicText.when(focus.lecture.start)) · \(focus.lecture.title)")
                     .privacySensitive()
             } else {
-                Text("لا محاضرات باقية اليوم")
+                Text(entry.stale ? "افتح القرار الأكاديمي للتحديث" : (entry.briefing == nil ? "القرار الأكاديمي" : "لا محاضرات باقية اليوم"))
             }
         case .accessoryCircular:
             ZStack {
@@ -277,7 +316,7 @@ struct NextLectureView: View {
                         .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).privacySensitive()
                 } else {
                     Text("القرار الأكاديمي").font(.system(size: 12, weight: .bold, design: .rounded)).widgetAccentable()
-                    Text("لا محاضرات باقية اليوم").font(.system(size: 14, weight: .semibold)).lineLimit(2)
+                    Text(entry.stale ? "افتح التطبيق للتحديث" : (entry.briefing == nil ? "سجّل الدخول في التطبيق" : "لا محاضرات باقية اليوم")).font(.system(size: 14, weight: .semibold)).lineLimit(2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -297,16 +336,21 @@ struct NextLectureView: View {
                 Text(focus.lecture.title)
                     .font(.system(size: 17, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
-                    .lineLimit(3)
+                    .lineLimit(2)
                     .minimumScaleFactor(0.8)
+                    .privacySensitive()
                 Spacer(minLength: 0)
                 Countdown(lecture: focus.lecture, running: focus.running, size: 22)
+                if let day = entry.briefing?.lectures, day.count > 1 {
+                    ThreadLine(entry: entry, height: 14)
+                }
                 Label(focus.lecture.room.isEmpty ? focus.lecture.courseCode : focus.lecture.room, systemImage: "mappin.and.ellipse")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.white.opacity(0.75))
                     .lineLimit(1)
+                    .privacySensitive()
             } else {
-                EmptyDay(briefing: entry.briefing)
+                EmptyDay(briefing: entry.briefing, stale: entry.stale)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -340,7 +384,7 @@ struct NextLectureView: View {
                 }
                 Spacer(minLength: 0)
                 if let b = entry.briefing {
-                    Text("آخر قراءة \(b.updatedAt, style: .relative)")
+                    Text("آخر تحديث \(b.updatedAt, style: .relative)")
                         .font(.system(size: 10)).foregroundStyle(.white.opacity(0.45)).lineLimit(1)
                 }
             }
@@ -416,19 +460,23 @@ struct Countdown: View {
 }
 
 @available(iOS 16.1, *)
-private struct EmptyDay: View {
+struct EmptyDay: View {
     let briefing: Briefing?
+    var stale = false
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Eyebrow(text: "القرار الأكاديمي", symbol: "calendar")
             Spacer(minLength: 0)
-            Image(systemName: briefing == nil ? "iphone.and.arrow.forward" : (briefing!.weekend ? "sun.max" : "checkmark.seal"))
+            Image(systemName: briefing == nil ? "iphone.and.arrow.forward" : (stale ? "arrow.clockwise" : (briefing!.weekend ? "sun.max" : "checkmark.seal")))
                 .font(.system(size: 26, weight: .semibold))
                 .foregroundStyle(Brand.jade)
-            Text(briefing == nil ? "افتح القرار الأكاديمي مرةً لتظهر هنا محاضراتك" : (briefing!.weekend ? "عطلة نهاية الأسبوع" : "لا محاضرات باقية اليوم"))
+            Text(briefing == nil ? "افتح القرار الأكاديمي مرةً لتظهر هنا محاضراتك" : (stale ? "افتح التطبيق لتحديث جدول اليوم" : (briefing!.weekend ? "عطلة نهاية الأسبوع" : "لا محاضرات باقية اليوم")))
                 .font(.system(size: 14, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
                 .lineLimit(3)
+            if stale, let at = briefing?.updatedAt {
+                Text("آخر تحديث \(at, style: .relative)").font(.system(size: 10)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+            }
         }
     }
 }
@@ -464,7 +512,8 @@ struct StepLectureIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let now = Date()
-        if let b = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)?.today(at: now) {
+        let (briefing, saved) = BriefEntry.stored()
+        if let b = BriefEntry.at(now, briefing: briefing, saved: saved, pin: nil).briefing {
             WidgetFocusStore.write(b.step(delta, at: now, pin: WidgetFocusStore.read()))
         }
         return .result()
@@ -485,7 +534,8 @@ struct FocusLectureIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let now = Date()
-        let b = ScheduleShared.read(Briefing.self, from: ScheduleShared.snapshotFile)?.today(at: now)
+        let (briefing, saved) = BriefEntry.stored()
+        let b = BriefEntry.at(now, briefing: briefing, saved: saved, pin: nil).briefing
         WidgetFocusStore.write(key.isEmpty ? nil : b?.pin(key: key, at: now))
         return .result()
     }
@@ -611,7 +661,7 @@ private struct BrowsingMedium: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         } else {
-            EmptyDay(briefing: entry.briefing)
+            EmptyDay(briefing: entry.briefing, stale: entry.stale)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
@@ -622,7 +672,7 @@ private struct BrowsingMedium: View {
 @available(iOS 16.1, *)
 private struct DayBoard: View {
     let entry: BriefEntry
-    private static let rows = 6
+    private static let rows = 5
 
     var body: some View {
         if let b = entry.briefing, let focus = b.shown(at: entry.date, pin: pinIfInteractive) {
@@ -635,6 +685,7 @@ private struct DayBoard: View {
                 }
                 ShownLecture(focus: focus, titleSize: 19)
                     .frame(height: 112)
+                ThreadLine(entry: entry, height: 18)
                 if #available(iOS 17.0, *) {
                     if focus.count > 1 { LectureControls(focus: focus) }
                 }
@@ -648,7 +699,7 @@ private struct DayBoard: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
-            EmptyDay(briefing: entry.briefing)
+            EmptyDay(briefing: entry.briefing, stale: entry.stale)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
@@ -725,13 +776,14 @@ private struct StationRow: View {
 @available(iOS 16.1, *)
 struct ReadinessWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "Readiness", provider: BriefProvider()) { entry in
+        StaticConfiguration(kind: "Readiness", provider: BriefProvider(needle: false)) { entry in
             ReadinessView(entry: entry)
         }
         .configurationDisplayName("جاهزية الجدول")
         .description("نسبة الجاهزية وعدد التعارضات الحرجة كما تعرضها اللوحة الرئيسية.")
         .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular])
         .accountCarPlayPolicy()
+        .schedulePush()
     }
 }
 
@@ -750,13 +802,16 @@ struct ReadinessView: View {
             .widgetURL(scheduleURL("intelligence"))
     }
 
-    private var readiness: Int? { entry.briefing?.readiness }
+    /// The figures come from the app's own reading only (the merged one drops them after a day too).
+    private var aged: Bool { entry.figuresAged || entry.briefing.map { entry.date.timeIntervalSince($0.updatedAt) >= ScheduleDay.oldAfter } ?? false }
+    private var readiness: Int? { aged ? nil : entry.briefing?.readiness }
     private var conflicts: Int { entry.briefing?.conflicts ?? 0 }
     /// Most roles (deans, registrars, advisors…) are not shown a readiness figure on the home screen.
     /// For them "no conflicts" would be an invention: say what the screen says instead.
-    private var hasReading: Bool { entry.briefing?.readiness != nil || entry.briefing?.conflicts != nil }
+    private var hasReading: Bool { !aged && (entry.briefing?.readiness != nil || entry.briefing?.conflicts != nil) }
     private var status: String {
         if entry.briefing == nil { return "افتح القرار الأكاديمي مرةً" }
+        if aged { return "افتح التطبيق للتحديث" }
         if hasReading { return ArabicText.conflicts(conflicts) }
         return entry.briefing?.headline ?? "لا تُعرض الجاهزية لصفتك"
     }
@@ -822,140 +877,6 @@ private struct Ring: View {
             }
         }
         .frame(width: 78, height: 78)
-    }
-}
-
-// Home Screen reading of the app's existing, role-scoped briefing.
-@available(iOS 17.0, *)
-struct ScheduleQuickAccessWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "ScheduleQuickAccess", provider: BriefProvider()) { entry in
-            QuickPanel(title: "الجدول", tint: Color(red: 0.1451, green: 0.2941, blue: 0.4627),
-                first: ("جدول اليوم", "calendar", scheduleURL("schedules")),
-                second: ("الجاهزية", "checkmark.circle", scheduleURL("intelligence")), reading: reading(entry), symbol: "calendar")
-        }
-        .configurationDisplayName("الجدول · نظرة موجزة")
-        .description("نظرة على المعلومات المتاحة في التطبيق.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
-    }
-
-    private func reading(_ entry: BriefEntry) -> QuickReading? {
-        guard let b = entry.briefing else { return nil }
-        let focus = b.focus(at: entry.date)
-        var metrics: [(String, Int)] = []
-        if let ready = b.readiness { metrics.append(("الجاهزية ٪", ready)) }
-        if let conflicts = b.conflicts { metrics.append(("التعارضات", conflicts)) }
-        let lecture = focus?.lecture
-        return QuickReading(headline: lecture?.courseName ?? b.headline ?? "جدول اليوم",
-            detail: lecture.map { "\($0.room) · " + (focus?.running == true ? "جارية الآن" : "التالية") } ?? b.termName,
-            metrics: metrics, url: scheduleURL("schedules"), date: b.updatedAt,
-            compactHeadline: lecture.map { $0.start.formatted(date: .omitted, time: .shortened) } ?? "جدول اليوم",
-            compactDetail: lecture == nil ? "" : (focus?.running == true ? "محاضرة جارية" : "المحاضرة التالية"))
-    }
-}
-
-@available(iOS 17.0, *)
-private struct QuickReading {
-    var headline: String
-    var detail: String
-    var metrics: [(String, Int)]
-    var url: URL
-    var date: Date?
-    var english = false
-    var progress: Double? = nil
-    var compactHeadline: String? = nil
-    var compactDetail: String? = nil
-}
-
-@available(iOS 17.0, *)
-private struct QuickPanel: View {
-    let title: String
-    let tint: Color
-    let first: (String, String, URL)
-    let second: (String, String, URL)
-    let reading: QuickReading?
-    let symbol: String
-    @Environment(\.widgetFamily) private var family
-
-    var body: some View {
-        Group {
-            if family == .systemSmall {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label(title, systemImage: symbol).font(.caption.weight(.semibold))
-                    Spacer(minLength: 0)
-                    Text(reading?.compactHeadline ?? first.0)
-                        .font(.headline.weight(.semibold)).lineLimit(3)
-                    if let detail = reading?.compactDetail, !detail.isEmpty {
-                        Text(detail).font(.caption).lineLimit(1).foregroundStyle(.white.opacity(0.8))
-                    }
-                }
-            } else {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 7) {
-                Image(systemName: symbol).font(.caption.weight(.semibold))
-                    .padding(6).background(.white.opacity(0.17), in: Circle())
-                Text(title).font(.subheadline.weight(.semibold))
-                Spacer(minLength: 0)
-                if let date = reading?.date {
-                    Text(date, style: .relative).font(.caption2).foregroundStyle(.white.opacity(0.8))
-                }
-            }
-            if let reading {
-                Link(destination: reading.url) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(reading.headline).font(.headline.weight(.semibold)).lineLimit(family == .systemLarge ? 4 : 2)
-                        if !reading.detail.isEmpty {
-                            Text(reading.detail).font(.caption).foregroundStyle(.white.opacity(0.84)).lineLimit(2)
-                        }
-                        if let progress = reading.progress {
-                            ProgressView(value: progress).tint(.white)
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                }.privacySensitive()
-                if !reading.metrics.isEmpty {
-                    HStack(spacing: 6) {
-                        ForEach(Array(reading.metrics.prefix(2).enumerated()), id: \.offset) { _, metric in
-                            HStack(spacing: 5) {
-                                Text("\(metric.1)").font(.subheadline.monospacedDigit().weight(.bold))
-                                Text(metric.0).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 5)
-                            .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 9))
-                        }
-                    }.privacySensitive()
-                }
-            }
-            if family == .systemLarge || reading == nil {
-                Spacer(minLength: 0)
-                HStack(spacing: 8) {
-                    shortcut(first)
-                    shortcut(second)
-                }
-            }
-        }
-            }
-        }
-        .widgetURL(reading?.url ?? first.2)
-        .foregroundStyle(.white)
-        .environment(\.layoutDirection, reading?.english == true ? .leftToRight : .rightToLeft)
-        .containerBackground(for: .widget) {
-            ZStack(alignment: .topTrailing) {
-                LinearGradient(colors: [tint, tint.opacity(0.85), Color(white: 0.09)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                Circle().stroke(.white.opacity(0.08), lineWidth: 20).frame(width: 120, height: 120).offset(x: 35, y: -65)
-            }.clipped()
-        }
-    }
-
-    private func shortcut(_ item: (String, String, URL)) -> some View {
-        Link(destination: item.2) {
-            HStack(spacing: 6) {
-                Image(systemName: item.1).font(.caption.weight(.semibold))
-                Text(item.0).font(.caption.weight(.semibold)).lineLimit(2)
-                Spacer(minLength: 0)
-            }.padding(9).frame(maxWidth: .infinity, alignment: .leading)
-                .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 11))
-        }
     }
 }
 

@@ -1134,6 +1134,14 @@ async function markRegistrationRunsStale(termId?: number): Promise<void> {
 const identityListeners = new Set<() => void>();
 /** Fired whenever an account, its permissions or its scopes change. */
 /** عدّادٌ يزيد مع كل تغيير هوية: قراءةٌ بدأت قبله لا تُحفظ في ذاكرة الهويات بعده (core/auth.ts). */
+type SessionsEndedListener = (userId: number, memberId: string | null | undefined) => Promise<unknown>;
+const sessionsEndedListeners: SessionsEndedListener[] = [];
+/* تعذّرُ مستمعٍ لا يُفشل تغييرَ الكلمة ولا إنهاءَ العضوية: من يعتمد على هذا له حارسٌ ثانٍ. */
+async function sessionsEnded(userId: number, memberId: string | null | undefined): Promise<void> {
+  if (demoSandboxContext.getStore()) return;
+  for (const listener of sessionsEndedListeners) await listener(userId, memberId).catch(error => console.warn("[Sessions] listener failed:", String(error?.message || error)));
+}
+
 let identityGeneration = 0;
 const IDENTITY_GENERATION_DOC = "_meta/identityGeneration";
 /**
@@ -3452,7 +3460,9 @@ export type FeatureCollection =
   | "sectionNumbers"
   /* بطاقةُ المحاضرة على شاشة القفل (src/server/liveLectureRoutes.ts): جهازٌ بمفتاحه وخطته، وبطاقتُه المعروضة، وسجلُّ ما فُتح له.
      لا اسمَ مقرر ولا أستاذ: رقمُ الصفّ ومعرّفُ قسمه فقط. */
-  | "liveLectureDevices" | "liveLectureCards" | "liveLectureLedger";
+  | "liveLectureDevices" | "liveLectureCards" | "liveLectureLedger"
+  /* مفاتيحُ قراءة الودجت (src/server/scheduleWidget.ts): بصمةُ المفتاح وصاحبُه، بلا اسمٍ ولا جدول. */
+  | "widgetKeys";
 /** «👣 الأثر»: ما يُقرأ من كل سطر (لا مفاتيحُ القراءة نفسها)، وحدُّ السجلّ المحلّي والتجريبي. */
 const ACTIVITY_TRAIL_FIELDS = ["id", "at", "term", "u", "tu", "m", "dk", "who", "seat", "role", "kind", "area", "target", "detail", "before", "after", "c", "s", "t", "row"];
 const ACTIVITY_TRAIL_LOCAL_LIMIT = 5000;
@@ -3638,6 +3648,9 @@ export const Repository = {
    * التسليمُ وإنهاءُ العضوية يعنيان أن الجهاز الذي كان مفتوحاً لا يكمل، لا أن ينتظر خمس عشرة دقيقة.
    * و`memberId = null`: جلساتُ الحساب نفسه وحدها (رئيس الفريق)، وتبقى جلساتُ الأعضاء بروابطهم.
    */
+  /** من يريد أن يعرف بإنهاء الجلسات (مفاتيحُ الودجت تسقط معها). `memberId` كما في deleteSessionsForUser. */
+  onSessionsEnded: (listener: SessionsEndedListener): void => { sessionsEndedListeners.push(listener); },
+
   deleteSessionsForUser: async (userId: number, memberId?: string | null): Promise<number> => {
     const matches = (session: StoredSession) => Number(session.userId) === Number(userId)
       && (memberId === undefined || (memberId === null ? !session.memberId : session.memberId === memberId));
@@ -3659,6 +3672,7 @@ export const Repository = {
       }
     }
     announceIdentityChange();
+    await sessionsEnded(userId, memberId);
     return removed;
   },
 
@@ -3674,6 +3688,7 @@ export const Repository = {
       }
     }
     announceIdentityChange();
+    await sessionsEnded(userId, null);
     return removed;
   },
 

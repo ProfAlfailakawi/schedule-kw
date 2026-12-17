@@ -112,10 +112,10 @@ export function createApnsSender(options: ApnsSenderOptions = {}) {
   };
 
 
-  function deliver(token: string, headers: Record<string, string>, payload: string, expiry: (nowSeconds: number) => number, topicSuffix = ""): Promise<ApnsResult> {
+  function deliver(token: string, headers: Record<string, string>, payload: string, expiry: (nowSeconds: number) => number, topicSuffix = "", tokenPattern: RegExp = APNS_TOKEN_PATTERN): Promise<ApnsResult> {
     const config = apnsConfigFromEnv(readEnv());
     if (!config) return Promise.resolve({ ok: false, gone: false, status: 0, skipped: true });
-    if (!APNS_TOKEN_PATTERN.test(token)) return Promise.resolve({ ok: false, gone: true, status: 0, error: "bad token" });
+    if (!tokenPattern.test(token)) return Promise.resolve({ ok: false, gone: true, status: 0, error: "bad token" });
     let jwt: string;
     try { jwt = providerToken(config); }
     catch (error: any) { return Promise.resolve({ ok: false, gone: false, status: 0, error: `key: ${String(error?.message || error)}` }); }
@@ -171,6 +171,14 @@ export function createApnsSender(options: ApnsSenderOptions = {}) {
         "apns-priority": extra.urgency === "very-low" || extra.urgency === "low" ? "5" : "10",
         ...(extra.collapseId ? { "apns-collapse-id": extra.collapseId.slice(0, 64) } : {}),
       }, apnsPayload(message), ttlOf => ttlOf + APNS_TTL_SECONDS);
+    },
+    /** تحديثُ الودجت (widgetGlance.ts): لا بياناتَ فيه، «اسأل من جديد» فقط. توكنُ WidgetKit أقصرُ أو أطولُ من توكن الجهاز. */
+    sendGlance(token: string, kind: "widgets" | "background"): Promise<ApnsResult> {
+      return deliver(token, kind === "widgets"
+        ? { "apns-push-type": "widgets", "apns-priority": "10" }
+        : { "apns-push-type": "background", "apns-priority": "5" },
+        JSON.stringify(kind === "widgets" ? { aps: { "content-changed": true } } : { aps: { "content-available": 1 }, glance: 1 }),
+        now => now + 3600, kind === "widgets" ? ".push-type.widgets" : "", /^[0-9a-fA-F]{16,400}$/);
     },
     /**
      * بطاقةٌ حيّة (ActivityKit): موضوعٌ مختلف (`<bundle>.push-type.liveactivity`) وجسمٌ هو `{ aps }` وحده. الأولوية 5 للتحديث الهادئ

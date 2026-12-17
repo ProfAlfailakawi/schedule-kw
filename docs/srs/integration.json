@@ -1134,6 +1134,24 @@
           "ar": "وقت مفترض لصفحة باب القاعة لتجربتها خارج الدوام؛ للتطوير وحده.",
           "en": "A pretend time for the room door page to try it outside teaching hours; development only."
         }
+      },
+      {
+        "name": "WIDGET_GLANCE",
+        "group": "services",
+        "default": "—",
+        "effect": {
+          "ar": "قيمة off توقف قراءة ودجت الشاشة الرئيسية وتسجيلَ مفاتيحها.",
+          "en": "The value off stops the Home Screen widget reading and key enrollment."
+        }
+      },
+      {
+        "name": "WIDGET_PUSH",
+        "group": "services",
+        "default": "—",
+        "effect": {
+          "ar": "قيمة off توقف دفع تحديث الودجت وحجزَ مهمته.",
+          "en": "The value off stops widget refresh pushes and their booking."
+        }
       }
     ]
   },

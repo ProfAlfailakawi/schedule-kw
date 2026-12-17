@@ -82,7 +82,9 @@
     "src/utils/scheduleWindowsLive.ts",
     "src/components/ScheduleLiveSettings.tsx",
     "google/android/app/src/main/java/kw/edu/schedule/app/ScheduleLiveNotice.java",
-    "windows/MainWindow.xaml.cs"
+    "windows/MainWindow.xaml.cs",
+    "src/server/scheduleWidget.ts",
+    "src/server/widgetGlance.ts"
   ],
   "screens": [
     {
@@ -2397,6 +2399,49 @@
       "text": {
         "ar": "يعرض أندرويد بطاقة اعتماد واحدة هادئة من وارد الاعتماد المقيّد بصلاحية الجلسة، ويعرض ويندوز شريط معلومات أصلياً أثناء فتح التطبيق. تتقدم التوقيعات والمراجعات المنتظرة على المواعيد، وتُخفى اللحظة المحددة مع إمكانية ظهور حدث جديد. تُطلب صلاحية الإشعارات عند الحاجة، وتُتاح إعدادات الأنواع. لا تظهر أسماء أو ملاحظات على شاشة القفل، ولا تُعرض بطاقات الاعتماد للطلاب أو الأساتذة أو المستشارين أو مديري النظام. لا تشمل البطاقة المحاضرات، ولا يوجد إرسال خلفي لويندوز.",
         "en": "Android shall show one quiet approval card from the session-scoped inbox. Windows shall show a native information bar while the app is open. Waiting signatures and reviews outrank deadlines. Hiding applies to the event and a new event may appear. Request notification permission when needed and provide per-kind Android controls. Lock-screen text excludes names and notes. Students, instructors, advisors and system administrators receive no approval cards. Lecture cards and Windows background delivery remain outside this feature."
+      }
+    },
+    {
+      "id": "FR-NTF-037",
+      "kind": "functional",
+      "title": {
+        "ar": "قراءة ودجت الشاشة الرئيسية",
+        "en": "Home Screen widget reading"
+      },
+      "text": {
+        "ar": "يجب على النظام أن يسلّم ودجت iPhone أسبوع صاحب المفتاح في نطاقه عبر POST /api/widget/snapshot (رمز المقرر والقاعة والوقت واسم القسم، بلا اسم شخص ولا مقرر ولا درجة)، بمفتاح قراءة فقط يُسجَّل بالجلسة عبر POST /api/widget/enroll ويُحفظ بصمةً ويُسحب عبر POST /api/widget/revoke، وأن يعيد الحكم على صاحبه في كل قراءة، وأن يحجز تحديثاً واحداً بعد تغيّر الجدول تنفّذه POST /api/widget/wake برمز OIDC.",
+        "en": "The system shall give the iPhone widget the key holder's in-scope week through POST /api/widget/snapshot (course code, room, time and department name; no person's name, course name or grade), using a read-only key registered with the session through POST /api/widget/enroll, stored hashed and withdrawn through POST /api/widget/revoke; it shall re-judge the holder on every read and book one refresh after a schedule change, run by POST /api/widget/wake under an OIDC token."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "committeeChair",
+        "departmentHead",
+        "dean"
+      ],
+      "acceptance": [
+        {
+          "ar": "حساب أُوقف أو صفة تغيّرت أو كلمة سرّ تغيّرت أو شاغل كرسي تبدّل أو جلسات أُنهيت: القراءة التالية 401 ويُحذف سجلّ المفتاح.",
+          "en": "A disabled account, a changed role or password, a new seat holder or ended sessions: the next read answers 401 and the key record is deleted."
+        },
+        {
+          "ar": "نطاق يتجاوز 12 قسماً، ومدير النظام، والعرض التجريبي: لا قراءة.",
+          "en": "A scope above 12 departments, the system admin and the demo get no reading."
+        },
+        {
+          "ar": "WIDGET_GLANCE=off يوقف القراءة وWIDGET_PUSH=off يوقف الدفع.",
+          "en": "WIDGET_GLANCE=off stops the reading and WIDGET_PUSH=off stops pushes."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/server/scheduleWidget.ts",
+          "src/server/widgetGlance.ts",
+          "apple/ios/App/ScheduleWidgets/GlanceWidgets.swift"
+        ],
+        "tests": [
+          "tests/schedule-widget-audit.ts"
+        ]
       }
     }
   ],

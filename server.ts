@@ -35,6 +35,7 @@ import { scheduleAutoTermJob } from "./src/server/autoTerms";
 import { registerPushRoutes } from "./src/server/pushRoutes";
 import { registerLiveLectureRoutes } from "./src/server/liveLectureRoutes";
 import { createProductionLiveService, liveTriggerOptions } from "./src/server/liveLectureWiring";
+import { registerScheduleWidgetRoutes } from "./src/server/scheduleWidget";
 import { eligibleHallsForSection } from "./src/utils/locationRegistry";
 import { state } from "./src/server/core/state";
 import { noteScheduleMutation, scheduleLockRefusal } from "./src/server/core/approvals";
@@ -692,6 +693,9 @@ registerLiveLectureRoutes(app, {
   allowedSections: async req => (req.user?.IsAdminUser || Repository.isDemoRequest()) ? null : scopeSectionIdsFor(req),
   trigger: liveTriggerOptions(),
 });
+
+/* ── ودجت الشاشة الرئيسية (apple/GlanceKit): مفتاحُ قراءةٍ فقط، والتحديثُ حين يتغيّر الجدول (src/server/scheduleWidget.ts). ── */
+registerScheduleWidgetRoutes(app, { requireAuth, trigger: liveTriggerOptions() });
 
 /* ── مساري: رابطٌ دائمٌ واحدٌ للجامعة كلها ────────────────────────────
  *
