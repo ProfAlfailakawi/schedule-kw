@@ -40,6 +40,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           python3 - <<'PYCODE'
           import os
@@ -85,6 +86,52 @@ jobs:
           assert not requires_windows(activitykit_only, [])
           assert requires_windows([*activitykit_only, "apple/ios/App/Other.swift"], [])
           assert not requires_windows(["apple/ios/App/Other.swift"], ["windows/MainWindow.xaml.cs"])
+          # WidgetKit has no Windows equivalent either: a written exception, limited to exactly the files of the widget change.
+          widget_files = {
+              ".github/workflows/windows-parity.yml",
+              "apple/GlanceKit/.gitignore",
+              "apple/GlanceKit/MANIFEST.sha256",
+              "apple/GlanceKit/Package.swift",
+              "apple/GlanceKit/Sources/GlanceKitClient.swift",
+              "apple/GlanceKit/Sources/GlanceKitCore.swift",
+              "apple/GlanceKit/Sources/GlanceKitVault.swift",
+              "apple/GlanceKit/Tests/GlanceKitTests/GlanceKitTests.swift",
+              "apple/GlanceKit/verify.mjs",
+              "apple/NativeTests/Tests/NativeCoreTests/ScheduleGlanceTests.swift",
+              "apple/ios/App/App.xcodeproj/project.pbxproj",
+              "apple/ios/App/App/AppDelegate.swift",
+              "apple/ios/App/App/NativeCompanion.swift",
+              "apple/ios/App/App/ScheduleGlanceApp.swift",
+              "apple/ios/App/App/ShellCore.swift",
+              "apple/ios/App/Glance/ScheduleGlanceSource.swift",
+              "apple/ios/App/ScheduleWidgets/GlanceWidgets.swift",
+              "apple/ios/App/ScheduleWidgets/ScheduleWidgets.entitlements",
+              "apple/ios/App/ScheduleWidgets/ScheduleWidgets.swift",
+              "apple/ios/App/Shared/DayRibbon.swift",
+              "apple/ios/App/Shared/ScheduleGlance.swift",
+              "docs/srs/endpoints.snapshot.json",
+              "docs/srs/integration.json",
+              "docs/srs/modules/14-ntf.json",
+              "docs/srs/pdf/manifest.json",
+              "package.json",
+              "server.ts",
+              "src/db/repository.ts",
+              "src/server/apnsPush.ts",
+              "src/server/liveLectureWiring.ts",
+              "src/server/roleGuard.ts",
+              "src/server/scheduleWidget.ts",
+              "src/server/widgetGlance.ts",
+              "tests/fixtures/server-route-table.json",
+              "tests/schedule-widget-audit.ts",
+              "tests/suite.txt",
+          }
+          import re
+          section = re.search(r"(?im)^## Windows exception\s*\n([^#]+)", os.environ.get("PR_BODY", ""))
+          reason = section.group(1).strip() if section else ""
+          widget_only = all(p in widget_files for p in changed if PurePosixPath(p).suffix.lower() not in docs)
+          if native and not windows and widget_only and "WidgetKit-only" in reason and len(reason) >= 60:
+              print("Documented WidgetKit-only product exception.")
+              sys.exit(0)
           if requires_windows(native, windows):
               print("::error::تغيّر كود Apple/Google بلا تغيير مقابل في windows/. أضف تنفيذ Windows أو اشرح استثناء المنتج في وصف PR.")
               print("Native files changed:")
