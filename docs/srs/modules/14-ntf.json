@@ -82,7 +82,9 @@
     "src/utils/scheduleWindowsLive.ts",
     "src/components/ScheduleLiveSettings.tsx",
     "google/android/app/src/main/java/kw/edu/schedule/app/ScheduleLiveNotice.java",
-    "windows/MainWindow.xaml.cs"
+    "windows/MainWindow.xaml.cs",
+    "src/server/scheduleWidget.ts",
+    "src/server/widgetGlance.ts"
   ],
   "screens": [
     {

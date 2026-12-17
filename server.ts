@@ -387,7 +387,7 @@ app.use("/api", (req: AuthenticatedRequest, res: Response, next: NextFunction) =
   const authEvent = authKind !== null;
   /* «المقروء» في الجرس تفضيلٌ لا تعديل، ويُكتب مع كل ضغطة على إشعار: تسجيله
      يدفن السجلّ كما يدفنه النبض. */
-  const skip = (routePath.startsWith("/auth/") && !authEvent) || routePath.endsWith("/check-conflicts") || routePath === "/telemetry/client" || routePath === "/notifications/seen" || routePath.startsWith("/widget/") || QUIET_API_PATHS.has(routePath);
+  const skip = (routePath.startsWith("/auth/") && !authEvent) || routePath.endsWith("/check-conflicts") || routePath === "/telemetry/client" || routePath === "/notifications/seen" || QUIET_API_PATHS.has(routePath);
   if (!mutating || skip) { next(); return; }
   const startedUser = req.user ? { id: Number(req.user.SystemUserId), name: String(req.user.Name || req.user.SystemUserLogin || "") } : null;
   res.on("finish", () => {
