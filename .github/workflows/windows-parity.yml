@@ -131,7 +131,12 @@ jobs:
               return bool(body) and all(re.match(r"\+\s*#(if (os\(iOS\)|!os\(macOS\))|else|endif)\s*$", l) for l in body)
           mac = bool(native) and all(f.startswith("apple/macos/") or guards_only(f) for f in native) \
               and "Mac-only" in reason and len(reason) >= 60
-          allowed = allowed or mac
+          # Owner-approved standing exception (Dec 18 2026): a small native-only fix. At most 3 files, each a Swift source directly
+          # in apple/ios/App/App/ (no project files, no assets, no web or Windows files), and the PR explains it under
+          # "## Windows exception" with "Native-only fix". Nothing else is widened.
+          small = bool(native) and len(native) <= 3 and all(re.match(r"^apple/ios/App/App/[^/]+\.swift$", f) for f in native) \
+              and "Native-only fix" in reason and len(reason) >= 60
+          allowed = allowed or mac or small
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print("allowed=" + str(allowed).lower(), file=output)
           LOCKRULE
