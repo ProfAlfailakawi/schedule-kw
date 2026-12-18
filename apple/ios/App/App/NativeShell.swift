@@ -697,9 +697,22 @@ struct ScheduleRailButtons: View {
             .accessibilityLabel("المرشد الذكي")
         }
         if let count = model.bell {
-            Button { UISelectionFeedbackGenerator().selectionChanged(); model.openBell() } label: { BellGlyph(count: count) }
+            // A plain symbol, never the numbered BellGlyph: a label with text in it is laid out by the system as an
+            // item of its own, so once the unread count arrived the bell left the capsule for the top of the page
+            // (owner's Duo recording, Dec 18 2026). The red dot of bell.badge says "new"; the count is read aloud.
+            Button { UISelectionFeedbackGenerator().selectionChanged(); model.openBell() } label: { RailBellGlyph(unread: count > 0) }
                 .accessibilityLabel(count > 0 ? "الإشعارات، \(count) جديدة" : "الإشعارات")
         }
+    }
+}
+
+/// The bell in the Duo rail's top capsule: a symbol only, so it always stays with search and «؟».
+struct RailBellGlyph: View {
+    let unread: Bool
+    var body: some View {
+        Image(systemName: unread ? "bell.badge" : "bell")
+            .symbolRenderingMode(unread ? .palette : .monochrome)
+            .foregroundStyle(Brand.warning, Color.accentColor)
     }
 }
 
