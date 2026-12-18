@@ -3,7 +3,7 @@
  *
  * نقيّ بلا React ولا three.js ولا صوت: منحنى ضغط اليوم وأشدّ لحظةٍ فيه، وتوقيت العرض
  * (ثلاثون ثانيةً بتخفيفٍ لا بقفزات)، وحالة كل قاعةٍ قبل الخطة وبعدها، ومقاعد القاعة
- * صفوفاً من سعتها ومن يقف عند الباب فوقها، ومستوى النغمة الخافتة من الازدحام.
+ * صفوفاً من سعتها ومن يقف عند الباب فوقها.
  *
  * عدد الطلبة تقدير (سعة المقرر لكل شعبة) كما في hallPulse.ts. ولا يكتب هذا الملف شيئاً.
  */
@@ -132,14 +132,6 @@ export function cinemaSteps(dayStart: number, dayEnd: number, stop: number | nul
  */
 export function playbackKind(input: { mode: "halls" | "paths"; flat: boolean }): "cinema" | "clock" {
   return input.mode === "halls" && !input.flat ? "cinema" : "clock";
-}
-
-/* ── النغمة الخافتة ──────────────────────────────────────────────────────── */
-/** ازدحام 0–1 نسبةً إلى ذروة اليوم، وتوتّر 0–1 من نسبة من هم فوق السعة. */
-export function soundLevels(point: Pick<PressurePoint, "students" | "over">, peakStudents: number): { crowd: number; tension: number } {
-  const crowd = peakStudents > 0 ? Math.max(0, Math.min(1, point.students / peakStudents)) : 0;
-  const tension = point.students > 0 ? Math.max(0, Math.min(1, point.over / Math.max(1, point.students * 0.12))) : 0;
-  return { crowd, tension };
 }
 
 /* ── قبل وبعد ────────────────────────────────────────────────────────────── */

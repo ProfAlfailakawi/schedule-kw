@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, Clapperboard, Copy, Fingerprint, Maximize2, Minimize2, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { Check, Clapperboard, Copy, Fingerprint, Maximize2, Minimize2, Pause, Play, RotateCcw } from "lucide-react";
 import { deptFingerprintPath, fingerprintGeometry, FINGERPRINT_PALETTES, FINGERPRINT_VIEW, type FingerprintShape } from "../utils/deptFingerprint";
 import { openInApp } from "../utils/pulseLink";
 import { filmScenes, termFilmPath, weekContourShape, type TermFilmData, type TermFilmSceneKey } from "../utils/termFilm";
-import { filmSound, filmSoundSupported, readFilmSoundChoice, writeFilmSoundChoice } from "./termFilmSound";
 import "../styles/term-film.css";
 import TermFilmExport from "./TermFilmExport";
 import { SealBadge } from "./ApprovalSeal";
@@ -23,7 +22,7 @@ import { SealBadge } from "./ApprovalSeal";
  * الخلفية شعاراً في وسط المسرح.
  *
  * يبدأ حين يدخل مجال النظر، ويوقَف ويُعاد، ويُقفز إلى أي مشهد من شريطه أو
- * بالأسهم. والموسيقى اختيارٌ مطفأ حتى يُشغَّل بنقرة. ومن طلب تقليل الحركة يرى
+ * بالأسهم. والفيلم صامت لا صوت فيه. ومن طلب تقليل الحركة يرى
  * كل مشهد ساكناً بأرقامه النهائية بلا دوران ولا عدّ، ولا يبدأ شيءٌ وحده.
  */
 
@@ -262,13 +261,9 @@ export function TermFilmPlayer({ film, onOpenFingerprint }: {
   const [playing, setPlaying] = useState(!reduce);
   const [started, setStarted] = useState(false);
   const [full, setFull] = useState(false);
-  const [visible, setVisible] = useState(() => typeof document === "undefined" || document.visibilityState !== "hidden");
-  const [sound, setSound] = useState(() => filmSoundSupported() && readFilmSoundChoice());
-  const canSound = useMemo(() => filmSoundSupported(), []);
   const elapsed = useRef(0);
   const box = useRef<HTMLDivElement>(null);
   const bars = useRef<Array<HTMLElement | null>>([]);
-  const audible = useRef(false);
   const at = useRef(0);
 
   const paintBars = useCallback((at: number, fraction: number) => {
@@ -278,7 +273,6 @@ export function TermFilmPlayer({ film, onOpenFingerprint }: {
     elapsed.current = 0;
     if (at.current !== next) {
       setLeft(at.current);
-      if (audible.current) filmSound.chime(next, next === scenes.length - 1);
     }
     at.current = next;
     setIndex(next);
@@ -320,21 +314,8 @@ export function TermFilmPlayer({ film, onOpenFingerprint }: {
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
-  useEffect(() => {
-    const onVisibility = () => setVisible(document.visibilityState !== "hidden");
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, []);
-
   const ended = !playing && index === scenes.length - 1 && elapsed.current >= (scenes[index]?.duration || 0);
   const rolling = playing && started && !reduce && !ended;
-
-  /* الموسيقى تجري مع الفيلم فقط: تسكت عند الإيقاف وعند إخفاء التبويب وعند مغادرة الشاشة. */
-  useEffect(() => {
-    audible.current = sound && rolling && visible;
-    if (audible.current) filmSound.play(); else filmSound.hush();
-  }, [sound, rolling, visible]);
-  useEffect(() => () => { audible.current = false; filmSound.hush(); }, []);
 
   /* موضع شعار الختام على المسرح: تستقرّ فيه الخلفية حين يحين مشهده. */
   const placeEmblem = useCallback(() => {
@@ -355,23 +336,13 @@ export function TermFilmPlayer({ film, onOpenFingerprint }: {
     return () => observer.disconnect();
   }, [placeEmblem, scenes, shape, full]);
 
-  /* كل نقرةٍ على أزرار المشغّل توقظ الصوت إن كان مختاراً: لا صوت قبل نقرة. */
-  /* بعد فتح الصوت بنقرة يلحق الفرشةُ الفيلمَ إن كان يجري: الأثر أعلاه جرى قبل وجود سياق الصوت فلم يُسمع شيء. */
-  const wake = () => { if (sound && filmSound.unlock() && audible.current) filmSound.play(); };
   const toggle = () => {
-    wake();
     if (ended) show(0);
     setStarted(true);
     setPlaying(value => ended ? true : !value);
   };
-  const again = () => { wake(); show(0); setStarted(true); setPlaying(!reduce); };
-  const jump = (to: number) => { wake(); show(Math.max(0, Math.min(scenes.length - 1, to))); setStarted(true); };
-  const toggleSound = () => {
-    const next = !sound;
-    writeFilmSoundChoice(next);
-    if (next && !filmSound.unlock()) { setSound(false); return; }
-    setSound(next);
-  };
+  const again = () => { show(0); setStarted(true); setPlaying(!reduce); };
+  const jump = (to: number) => { show(Math.max(0, Math.min(scenes.length - 1, to))); setStarted(true); };
   const onKey = (event: React.KeyboardEvent) => {
     /* المسافة على زرٍّ داخل المشغّل تضغط ذلك الزر، لا تشغّل الفيلم. */
     if (event.key === " " && event.target !== event.currentTarget) return;
@@ -412,9 +383,6 @@ export function TermFilmPlayer({ film, onOpenFingerprint }: {
       {closing && shape && onOpenFingerprint ? <button type="button" className="tf-fp" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined); onOpenFingerprint(); }}
         aria-label="افتح بصمة القسم" title="هذا الشعار بصمة القسم: افتحها" data-guide-ignore="ينتقل إلى بصمة القسم؛ عرضٌ لا يغيّر بيانات">
         <Fingerprint aria-hidden="true" /><span>البصمة</span>
-      </button> : null}
-      {canSound ? <button type="button" className={`tf-icon tf-sound${sound ? " is-on" : ""}`} onClick={toggleSound} aria-pressed={sound} aria-label={sound ? "أوقف الموسيقى" : "شغّل الموسيقى"} title={sound ? "أوقف الموسيقى" : "شغّل الموسيقى"} data-guide-ignore="يشغّل موسيقى فيلم الفصل أو يسكتها على هذا الجهاز؛ عرضٌ لا يغيّر بيانات">
-        {sound ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
       </button> : null}
       {canFull ? <button type="button" className="tf-icon" onClick={fullscreen} aria-label={full ? "اخرج من ملء الشاشة" : "ملء الشاشة"} data-guide-ignore="يعرض فيلم الفصل بملء الشاشة؛ عرضٌ لا فعل">
         {full ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
@@ -524,8 +492,6 @@ export function TermFilmCard({ scope, fingerprint = false }: { scope: TermFilmSc
   const toggleOpen = () => {
     if (!open) {
       asked.current = true;
-      /* نقرةُ «شاهد» نقرةٌ من صاحبها: توقظ الموسيقى إن كان اختارها من قبل. */
-      if (readFilmSoundChoice()) filmSound.unlock();
     }
     setOpen(value => !value);
   };

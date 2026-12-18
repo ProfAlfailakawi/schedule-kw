@@ -8,7 +8,7 @@
  * وموسيقى اختيارية لا تبدأ إلا بنقرة.
  */
 import { strict as assert } from "node:assert";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { buildFingerprint, fingerprintGeometry, fingerprintShape, DEPT_FINGERPRINT_ROLES } from "../src/utils/deptFingerprint";
 import {
   buildFromRows, clashFromCounts, deanFilm, deliveryFromApproval, deptFilm, earlyPhrase, filmScenes, mergeWeekMaps, termFilmPath,
@@ -286,26 +286,10 @@ assert.match(reduced, /\.tf-scene,\.tf-scene\.on,\.tf-scene\.out\{transform:none
 assert.match(reduced, /animation:none/);
 assert.match(reduced, /\.tf-mark,[^{]*\{transition:none\}/);
 
-/* ── الموسيقى: مولَّدة في المتصفح، مطفأة حتى تُشغَّل بنقرة، وتسكت مع الإيقاف وإخفاء التبويب والمغادرة ── */
-const sound = source("src/components/termFilmSound.ts");
-assert.doesNotMatch(sound, /new Audio\(|<audio|\.mp3|\.ogg|\.wav|\.m4a|fetch\(|import .* from "(?!\.)/, "لا ملف صوت ولا مكتبة");
-assert.match(sound, /createOscillator\(\)/);
-assert.match(sound, /=== "1"; \} catch \{ return false; \}/, "مطفأة ما لم يُحفظ اختيارٌ بتشغيلها، والحفظ المغلق لا يكسر شيئاً");
-assert.match(sound, /try \{ window\.localStorage\.setItem\(/);
-assert.match(sound, /if \(!Ctor\) return false;/, "حيث لا AudioContext تسكت بلا خطأ");
-const playBody = sound.slice(sound.indexOf("  play(): void"), sound.indexOf("  /** يُسكت"));
-assert.doesNotMatch(playBody, /new Ctor|audioCtor\(/, "التشغيل لا ينشئ سياق الصوت: ينشئه `unlock` من نقرةٍ فقط");
-assert.match(playBody, /if \(!ctx \|\| !master\) return;/);
-const unlockCalls = [...ui.matchAll(/filmSound\.unlock\(\)/g)].length;
-assert.equal(unlockCalls, 3, "إيقاظ الصوت في ثلاثة مواضع، كلها معالجات نقر: زرّ الموسيقى، وأزرار المشغّل، و«شاهد»");
-assert.match(ui, /const wake = \(\) => \{ if \(sound && filmSound\.unlock\(\) && audible\.current\) filmSound\.play\(\); \};/, "فتح الصوت بنقرةٍ والفيلم يجري يرفع الفرشة فوراً");
-assert.doesNotMatch(ui.replace(/const wake = [^\n]*\n/, "").replace(/const toggleSound = \(\) => \{[\s\S]*?\n  \};/, "").replace(/const toggleOpen = \(\) => \{[\s\S]*?\n  \};/, ""), /filmSound\.unlock/, "ولا إيقاظ خارج معالج نقر");
-assert.match(ui, /audible\.current = sound && rolling && visible;/, "تجري مع الفيلم فقط: تسكت عند الإيقاف وإخفاء التبويب");
-assert.match(ui, /document\.addEventListener\("visibilitychange"/);
-assert.match(ui, /useEffect\(\(\) => \(\) => \{ audible\.current = false; filmSound\.hush\(\); \}, \[\]\);/, "وتسكت عند مغادرة الشاشة");
-assert.match(ui, /aria-pressed=\{sound\}/);
-assert.match(ui, /شغّل الموسيقى/);
+/* ── لا صوت: حُذفت موسيقى الفيلم المولَّدة بقرار المالك (ديسمبر 2026) ── */
+assert.doesNotMatch(ui, /termFilmSound|filmSound|AudioContext|Volume2|VolumeX|الموسيقى/, "فيلم الفصل صامت");
+assert.ok(!existsSync("src/components/termFilmSound.ts"), "لا وحدة صوت");
 
-for (const text of [ui, util, routes, sound]) assert.doesNotMatch(text, /ليش|شلون|وايد|زين /, "نصوص الواجهة بالعربية الفصحى");
+for (const text of [ui, util, routes]) assert.doesNotMatch(text, /ليش|شلون|وايد|زين /, "نصوص الواجهة بالعربية الفصحى");
 
-console.log("✓ فيلم الفصل: أرقامٌ حقيقية، «حتى الآن» قبل الاعتماد ونهائيٌّ بعده، بلا قاعات ولا أرقام مدنية، ورابطٌ يُنسخ باليد؛ وخلفيةٌ من البصمة بلا نص، وأسبوعٌ في لقطة، وختامٌ باسم القسم، وموسيقى لا تبدأ إلا بنقرة");
+console.log("✓ فيلم الفصل: أرقامٌ حقيقية، «حتى الآن» قبل الاعتماد ونهائيٌّ بعده، بلا قاعات ولا أرقام مدنية، ورابطٌ يُنسخ باليد؛ وخلفيةٌ من البصمة بلا نص، وأسبوعٌ في لقطة، وختامٌ باسم القسم، وفيلمٌ صامت بلا صوت");
