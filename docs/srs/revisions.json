@@ -1,3 +1,4 @@
 [
-  { "version": "1.0", "date": "2026-11-07", "changes": { "ar": "الإصدار الأول: الوثيقة الأساس بكل وحداتها، وربط المتطلبات بالكود والاختبارات، والصفحة التفاعلية.", "en": "First release: the baseline document with all its modules, requirement-to-code-and-test traceability, and the interactive page." } }
+  { "version": "1.0", "date": "2026-11-07", "changes": {"ar": "الإصدار الأول: الوثيقة الأساس بكل وحداتها، وربط المتطلبات بالكود والاختبارات، والصفحة التفاعلية.", "en": "First release: the baseline document with all its modules, requirement-to-code-and-test traceability, and the interactive page." } },
+  { "version": "1.1", "date": "2026-12-18", "changes": {"ar": "حُذفت الأصوات المولَّدة بقرار المالك: موسيقى «فيلم الفصل» ونغمة «شغّل اليوم» في نبض القاعات؛ العرضان صامتان بلا زرّ صوت.", "en": "Generated sounds removed by the owner's decision: the «Term film» soundtrack and the hall pulse «Play the day» tone; both views are silent with no sound toggle." } }
 ]

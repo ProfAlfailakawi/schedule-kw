@@ -14,7 +14,7 @@ import {
   planDay, planMoves, suggestHalls, toggleGroup, weeklyHeat, PULSE_DAYS, type PulseDay,
 } from "../src/utils/hallPulse";
 import {
-  beforeAfter, cinemaLegs, cinemaMinute, cinemaSteps, glide, hallStatesAt, peakMoment, playbackKind, pressureAt, pressureCurve, seatLayout, soundLevels, worstMoment,
+  beforeAfter, cinemaLegs, cinemaMinute, cinemaSteps, glide, hallStatesAt, peakMoment, playbackKind, pressureAt, pressureCurve, seatLayout, worstMoment,
   CINEMA_SECONDS, SEAT_DRAW_MAX, STAND_DRAW_MAX,
 } from "../src/utils/hallPulseDay";
 import { openCountOf, registrarLayer, requestBlockText, requestLineText } from "../src/utils/hallPulseRegistrar";
@@ -303,10 +303,6 @@ check(new Set(positions).size === positions.length, "لا قاعتان في ال
   /* مراجعة #637: العرض الذي يقف عند أشدّ لحظة للمجسّم وحده؛ المسطّح والمسارات ساعةٌ تمشي بلا وقوف. */
   check(playbackKind({ mode: "halls", flat: false }) === "cinema" && playbackKind({ mode: "halls", flat: true }) === "clock" && playbackKind({ mode: "paths", flat: false }) === "clock" && playbackKind({ mode: "paths", flat: true }) === "clock", "«شغّل اليوم»: عرضٌ في المجسّم، وساعةٌ عادية في المسطّح وفي مسارات التنقّل");
 
-  /* النغمة: تعلو مع الازدحام وتهدأ مع الفراغ، والتوتّر من التجاوز. */
-  const loud = soundLevels(at, peak.students), quiet = soundLevels(pressureAt(model, base, "fsunday", 9 * 60), peak.students);
-  check(loud.crowd === 1 && quiet.crowd === 0 && quiet.tension === 0 && loud.tension > 0 && loud.tension <= 1, "النغمة: ازدحام 1 عند الذروة و0 في الفراغ، وتوتّرٌ حين تفيض قاعة");
-  check(soundLevels({ students: 50, over: 0 }, 0).crowd === 0 && soundLevels({ students: 10, over: 0 }, 100).tension === 0, "ولا قسمة على صفر، ولا توتّر بلا تجاوز");
 }
 
 /* ── الجولة الثالثة: قبل وبعد ── */
@@ -689,20 +685,14 @@ check(/تقدير/.test(pulse), "عدد الطلبة موسومٌ بأنه تق�
 /* الجولة الثالثة: التوصيل */
 {
   const interior = read("src/components/hallPulse/pulseInterior.ts");
-  const sound = read("src/components/hallPulse/pulseSound.ts");
   const css = read("src/components/hallPulse/hallPulse.css");
   check(/setScissorTest\(true\)/.test(scene) && (scene.match(/new THREE\.WebGLRenderer/g) || []).length === 1 && !/WebGLRenderer/.test(interior), "«قبل وبعد» والقاعة من الداخل بالراسم نفسه (مقصّ)، لا سياق WebGL ثانٍ");
   check(/role="slider"/.test(pulse) && /aria-valuenow=/.test(pulse) && /ArrowLeft/.test(pulse) && /ArrowRight/.test(pulse) && /aria-label="فاصل قبل وبعد/.test(pulse), "الفاصل منزلقٌ باسمٍ وقيمة، والأسهم تحرّكه");
   check(/setCompare\(comparing \? beforeVisuals : null/.test(pulse) && /const compare = useMemo\(\(\) => \(activePlan && day !== "week"/.test(pulse) && /const activePlan = council \? councilPlan : plan/.test(pulse), "الفاصل يظهر مع المراجعة ويزول بزوالها");
-  check(!/fetch\(/.test(read("src/utils/hallPulseDay.ts")) && !/fetch\(/.test(interior) && !/fetch\(/.test(sound) && (pulse.match(/method: "POST"/g) || []).length === 1, "لا كتابة جديدة: الطلب الوحيد المرسَل ما زال طلب الاستعارة الموجود");
+  check(!/fetch\(/.test(read("src/utils/hallPulseDay.ts")) && !/fetch\(/.test(interior) && (pulse.match(/method: "POST"/g) || []).length === 1, "لا كتابة جديدة: الطلب الوحيد المرسَل ما زال طلب الاستعارة الموجود");
   check(/InstancedMesh/.test(interior) && /dispose\(\)/.test(interior) && /this\.interior\?\.dispose\(\)/.test(scene), "مقاعد القاعة وطلبتها InstancedMesh، وتُفرَغ عند الخروج");
+  check(!/AudioContext|createOscillator|soundRef|hp-sound|النغمة/.test(pulse) && !fs.existsSync(path.join(process.cwd(), "src/components/hallPulse/pulseSound.ts")), "نبض القاعات صامت: حُذفت النغمة بقرار المالك");
   check(/e\.key === "Escape"/.test(pulse) && /اخرج/.test(pulse) && /ادخل القاعة/.test(pulse), "«ادخل القاعة» زرٌّ ظاهر، و«اخرج» ومفتاح Escape يعيدان");
-  check(/readSoundChoice/.test(pulse) && /getItem\(KEY\) === "1"/.test(sound) && /try \{[^}]*localStorage/.test(sound), "النغمة مطفأةٌ افتراضاً، واختيارها محفوظٌ بحمايةٍ من التصفّح الخاص");
-  check(!/new Audio\(|<audio|\.mp3|\.wav|\.ogg/.test(sound + pulse) && /createOscillator/.test(sound), "النغمة مركّبة بـWeb Audio وحده: لا ملف صوت");
-  check(/webkitAudioContext/.test(sound) && /catch \{ this\.silence\(\); return false; \}/.test(sound) && /canSound && playbackKind\(\{ mode, flat \}\) === "cinema"/.test(pulse), "وحيث لا AudioContext: لا زرّ ولا خطأ");
-  check(/visibilitychange/.test(pulse) && /if \(cine !== "run"\) soundRef\.current\?\.stop\(\)/.test(pulse) && /soundRef\.current\?\.dispose\(\)/.test(pulse), "النغمة تسكت حين يقف العرض أو يُخفى التبويب أو تُغلق الشاشة");
-  const starts = pulse.match(/soundRef\.current\.start\(\)/g) || [];
-  check(starts.length === 3 && !/useEffect\([^]*?soundRef\.current\.start\(\)[^]*?\}, \[/.test(pulse.slice(pulse.indexOf("const toggleSound"))), "ولا تبدأ إلا من ضغطة المستخدم (تشغيل العرض، أكمل، زرّ النغمة)");
   check(/playbackKind\(\{ mode, flat \}\) === "cinema"\) startCinema\(\); else setPlaying\(true\)/.test(pulse) && /if \(cine !== "off" && playbackKind\(\{ mode, flat \}\) !== "cinema"\) setCine\("off"\)/.test(pulse), "المسطّح لا يدخل العرض، والانتقال إليه أثناءه ينهيه: لا وقوف بلا «أكمل»");
   check(/if \(st\.idx >= st\.steps\.length - 1\) \{ window\.clearInterval\(timer\);[^}]*setCine\("end"\)/.test(pulse) && /st\.steps\[st\.idx\] === st\.stop && arrive\(/.test(pulse), "خطوات تقليل الحركة تنتهي صراحةً، وأشدّ لحظةٍ في أولها يوقف عندها");
   check(/if \(reduced\) \{[\s\S]{0,400}setInterval/.test(pulse) && /if \(!this\.cineFree && !this\.opts\.reduced/.test(scene), "تقليل الحركة: خطواتٌ بدل الانزلاق، ولا حركة كاميرا آلية");

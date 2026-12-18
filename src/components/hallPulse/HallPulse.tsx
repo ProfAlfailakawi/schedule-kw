@@ -21,10 +21,9 @@ import { AR, countOf, type ArabicNoun } from "../../utils/arabicCount";
 import { FLOOR_ORDINALS, OTHER_FLOOR_LABEL, OTHER_FLOOR_RANK, roomPlaceCompact, roomPlaceLabel } from "../../utils/roomFloor";
 import type { FloorMood, HallVisual, InteriorData, PulseScene as PulseSceneType } from "./pulseScene";
 import {
-  beforeAfter, cinemaLegs, cinemaMinute, cinemaSteps, peakMoment, playbackKind, pressureAt, pressureCurve, seatLayout, soundLevels, worstMoment,
+  beforeAfter, cinemaLegs, cinemaMinute, cinemaSteps, peakMoment, playbackKind, pressureAt, pressureCurve, seatLayout, worstMoment,
   type CinemaLeg, type HallState, type PressurePoint,
 } from "../../utils/hallPulseDay";
-import { PulseSound, readSoundChoice, soundAvailable, writeSoundChoice } from "./pulseSound";
 import { HOP_FLAG_LABEL, HOP_KIND_LABEL, buildPaths, markerAt, nearerHalls, rankHops, type CohortInput, type Hop, type MovePath } from "../../utils/movementPaths";
 import { loadPlanFacts } from "../../utils/planFactsCache";
 import { aboutStudents, buildRivers, busiestCrossing, busiestRivers, riverCss, riverLabel, riverLoad, riverRoute, riverSwell, riversAllowed, type River } from "../../utils/studentRivers";
@@ -341,9 +340,6 @@ export default function HallPulse(props: HallPulseProps) {
   /* «اليوم يمرّ أمامك»: off لا عرض، run يجري، worst واقفٌ عند أشدّ لحظة، end انتهى اليوم. */
   const [cine, setCine] = useState<"off" | "run" | "worst" | "end">("off");
   const cineRef = useRef<{ legs: CinemaLeg[]; leg: number; t0: number; steps: number[]; idx: number; stop: number | null } | null>(null);
-  const [soundOn, setSoundOn] = useState(readSoundChoice);
-  const soundRef = useRef<PulseSound | null>(null);
-  const canSound = useMemo(soundAvailable, []);
   /* «قبل وبعد بسحبة»: موضع الفاصل من يسار المشهد؛ يساره «بعد الترتيب» ويمينه «الآن». */
   const [split, setSplit] = useState(0.5);
   /* «القاعة من الداخل». */
@@ -492,7 +488,6 @@ export default function HallPulse(props: HallPulseProps) {
     };
     setMinute(model.dayStart);
     setCine("run");
-    if (soundOn) { soundRef.current = soundRef.current || new PulseSound(); soundRef.current.start(); }
     announce("اليوم يمرّ أمامك في ثلاثين ثانية: الشمس تتحرّك، والقاعات تضيء وتخفت، والعرض يقف عند أشدّ لحظة ضغط.");
   };
   const continueCinema = () => {
@@ -501,7 +496,6 @@ export default function HallPulse(props: HallPulseProps) {
     st.leg = Math.min(st.legs.length - 1, 1); st.t0 = performance.now(); st.stop = null;
     setSelected(null);
     setCine("run");
-    if (soundOn) { soundRef.current = soundRef.current || new PulseSound(); soundRef.current.start(); }
   };
   const closeCinema = () => {
     setCine("off");
@@ -546,26 +540,13 @@ export default function HallPulse(props: HallPulseProps) {
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cine, reduced, model.dayStart, model.dayEnd]);
-  /* النغمة: تجري مع العرض وحده، وتعلو مع الازدحام؛ تسكت حين يقف أو يُخفى التبويب أو تُغلق الشاشة. */
-  useEffect(() => { if (cine !== "run") soundRef.current?.stop(); }, [cine]);
   /* العرض للمجسّم وحده: الانتقال إلى المسطّح أو إلى المسارات أثناءه ينهيه، فلا يقف عند تعليقٍ لا يُرى. */
   useEffect(() => { if (cine !== "off" && playbackKind({ mode, flat }) !== "cinema") setCine("off"); }, [cine, mode, flat]);
   useEffect(() => {
-    if (cine !== "run" || !nowPoint) return;
-    const lv = soundLevels(nowPoint, peak ? peak.students : 0);
-    soundRef.current?.set(lv.crowd, lv.tension);
-  }, [cine, nowPoint, peak]);
-  useEffect(() => {
-    const onHide = () => { if (document.hidden) { soundRef.current?.stop(); setPlaying(false); setCine(c => (c === "run" ? "off" : c)); } };
+    const onHide = () => { if (document.hidden) { setPlaying(false); setCine(c => (c === "run" ? "off" : c)); } };
     document.addEventListener("visibilitychange", onHide);
-    return () => { document.removeEventListener("visibilitychange", onHide); soundRef.current?.dispose(); soundRef.current = null; };
+    return () => document.removeEventListener("visibilitychange", onHide);
   }, []);
-  const toggleSound = () => {
-    const next = !soundOn;
-    setSoundOn(next); writeSoundChoice(next);
-    if (!next) soundRef.current?.stop();
-    else if (cine === "run") { soundRef.current = soundRef.current || new PulseSound(); soundRef.current.start(); }
-  };
 
   /* ── الألوان للمشهد ── */
   const glowKeys = useMemo(() => {
@@ -2243,15 +2224,6 @@ export default function HallPulse(props: HallPulseProps) {
           onClick={() => { if (playing || cine === "run") { stopPlay(); return; } setPending(null); setFreeGlow(false); if (playbackKind({ mode, flat }) === "cinema") startCinema(); else setPlaying(true); }}>
           <span aria-hidden="true" className="hp-play-glyph">{playing || cine === "run" ? <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.2" /><rect x="13.5" y="5" width="4" height="14" rx="1.2" /></svg> : <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M17.5 6.2v11.6a.9.9 0 0 1-1.4.75L7.4 12.75a.9.9 0 0 1 0-1.5l8.7-5.8a.9.9 0 0 1 1.4.75z" /></svg>}</span>
         </button>
-        {canSound && playbackKind({ mode, flat }) === "cinema" ? (
-          <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" className="hp-sound" aria-pressed={soundOn} onClick={toggleSound} disabled={day === "week"}
-            aria-label={soundOn ? "أطفئ النغمة الخافتة مع العرض" : "شغّل نغمةً خافتة مع العرض"} title={soundOn ? "النغمة الخافتة مع العرض: مفعّلة" : "نغمة خافتة مع العرض تعلو مع الازدحام (مطفأة)"}>
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" fillOpacity=".18" />
-              {soundOn ? <><path d="M15.5 9a4.2 4.2 0 0 1 0 6" /><path d="M18 6.5a7.6 7.6 0 0 1 0 11" /></> : <path d="M16 9.5l5 5m0-5l-5 5" />}
-            </svg>
-          </button>
-        ) : null}
         {canSave && mode === "halls" && !regOn ? <button data-guide-ignore="أداة عرضٍ في نبض القاعات: تغيّر ما يُرى أو تفتح مراجعة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" className="hp-btn is-magic" onClick={arrange} disabled={Boolean(plan) || saving || day === "week" || whatIf.length > 0}>✦ رتّب قاعاتي</button> : null}
         {canSave && mode === "halls" && !regOn ? <button data-guide-ignore="يقترح جمع شعب ما بعد الثانية في أقل الطوابق ويفتح مراجعتها؛ معاينة، والحفظ وحده يكتب عبر مسار النقل المعتاد" type="button" className="hp-btn is-evening" onClick={gatherEvening} disabled={Boolean(plan) || saving || whatIf.length > 0}
           title="بعد الثانية ظهراً: اجمع الشعب القليلة في أقل الطوابق، وتنطفئ البقية"><span aria-hidden="true">☾</span> ضمّ المساء</button> : null}
