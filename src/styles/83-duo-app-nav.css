@@ -35,7 +35,12 @@ html[data-device="duo"] .smart-guide-fab,html[data-device="duo"] .smart-guide-fa
 
 /* Native Duo chrome owns schedule commands. Hide the page's bell from its first paint;
    ShellCore's rail marker arrives after SwiftUI lays out the side navigation. */
-html[data-native-app="true"][data-device="duo"] body:has(.schedule-page) .notify-bell{visibility:hidden!important}
+html[data-native-app="true"][data-device="duo"] .notify-bell,
+html[data-native-app="true"][data-device="duo"] .smart-guide-fab{visibility:hidden!important}
+/* Same for the header's own search, help and menu: they show at launch (sign-in, loading) before the marker
+   arrives, then jump into the rail's capsule. The native shell hides the same controls once the rail is ready. */
+html[data-native-app="true"][data-device="duo"] .mobile-topbar button[aria-haspopup="dialog"]{display:none!important}
+html[data-native-app="true"][data-device="duo"] .mobile-topbar button[aria-controls="app-sidebar"]{visibility:hidden!important}
 
 /* شكل كبسولة التنقّل وأزرارها. */
 html[data-device="duo"][data-shell="app"] body:has(.mobile-bottom-dock) .mobile-bottom-dock{
