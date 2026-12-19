@@ -266,7 +266,7 @@ export function adminRepliesMessage(count: number, place = "", accepted = false,
   const n = Math.max(1, Math.round(Number(count) || 0));
   const who = clip(detail.instructor || "", 40);
   const title = n === 1
-    ? (accepted ? (who ? `🤝 ${who} وافق على مقترحك — جاهز للتثبيت` : "🤝 أستاذ وافق على مقترحك — جاهز للتثبيت") : (who ? `💬 ${who} ردّ على مقترحك` : "💬 أستاذ ردّ على مقترحك"))
+    ? (accepted ? (who ? "🤝 " + who + " وافق على مقترحك — جاهز للتثبيت" : "🤝 أستاذ وافق على مقترحك — جاهز للتثبيت") : (who ? "💬 ردّ من " + who + " على مقترحك" : "💬 أستاذ ردّ على مقترحك"))
     : `💬 ${countOf(n, AR.reply)} على مقترحاتك`;
   const body = [clip(detail.course || "", 50), n === 1 ? when(detail.days || [], detail.start || "") : "", clip(place, 40)].filter(Boolean).join(" · ") || GENERIC_BODY;
   return { title, body, url: INBOX_PATH, tag: "inbox-replies", at };

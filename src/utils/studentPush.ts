@@ -12,6 +12,8 @@
  * والعلاماتُ الذرّية في src/server/studentExtras.ts.
  */
 
+import { AR, countOf } from "./arabicCount";
+
 export type StudentPushKind = "wishes-close" | "round-tomorrow" | "plan-ready";
 export const STUDENT_PUSH_KINDS: readonly StudentPushKind[] = ["wishes-close", "round-tomorrow", "plan-ready"];
 
@@ -27,14 +29,13 @@ export interface StudentPushMessageText { title: string; body: string; url: stri
 export interface StudentPushDetail { wishes?: number; window?: number; courses?: number; units?: number }
 
 const num = (value: unknown): number => Math.max(0, Math.round(Number(value) || 0));
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
 
 export function studentPushMessage(kind: StudentPushKind, detail: StudentPushDetail = {}): StudentPushMessageText {
   const wishes = num(detail.wishes), window = num(detail.window), courses = num(detail.courses), units = num(detail.units);
   switch (kind) {
-    case "wishes-close": return { title: "الرغبات تُغلق اليوم", body: wishes > 0 ? `حفظت ${plural(wishes, "رغبة واحدة", "رغبات")} · راجعها قبل الإغلاق` : "راجع رغباتك قبل نهاية اليوم.", url: "/me", tag: "masari-wishes-close" };
-    case "round-tomorrow": return { title: "يبدأ تسجيلك غداً", body: [window > 0 ? `دورك ${window}` : "", courses > 0 ? `جدولك المقترح فيه ${plural(courses, "مقرر واحد", "مقررات")}` : ""].filter(Boolean).join(" · ") || "راجع جدولك المقترح الليلة.", url: "/me", tag: "masari-round-tomorrow" };
-    case "plan-ready": return { title: "جدولك المقترح جاهز", body: courses > 0 ? [plural(courses, "مقرر واحد", "مقررات"), units > 0 ? `${units} وحدة` : ""].filter(Boolean).join(" · ") : "افتح مساري وراجع أسبوعك.", url: "/me", tag: "masari-plan-ready" };
+    case "wishes-close": return { title: "الرغبات تُغلق اليوم", body: wishes > 0 ? `حفظت ${countOf(wishes, AR.wish)} · راجعها قبل الإغلاق` : "راجع رغباتك قبل نهاية اليوم.", url: "/me", tag: "masari-wishes-close" };
+    case "round-tomorrow": return { title: "يبدأ تسجيلك غداً", body: [window > 0 ? `دورك ${window}` : "", courses > 0 ? `جدولك المقترح فيه ${countOf(courses, AR.course)}` : ""].filter(Boolean).join(" · ") || "راجع جدولك المقترح الليلة.", url: "/me", tag: "masari-round-tomorrow" };
+    case "plan-ready": return { title: "جدولك المقترح جاهز", body: courses > 0 ? [countOf(courses, AR.course), units > 0 ? countOf(units, AR.unit) : ""].filter(Boolean).join(" · ") : "افتح مساري وراجع أسبوعك.", url: "/me", tag: "masari-plan-ready" };
   }
 }
 

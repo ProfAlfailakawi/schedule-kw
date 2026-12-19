@@ -102,7 +102,7 @@ Hard limits that stay: no room name or room code for a teacher (`messageMentions
 | Teacher: mixed decisions | 📋 قرارات القسم على طلبك | ✅ 1 · 🔁 1 · ❌ 1 |
 | Teacher: proposal sent / committed, training open, reminder, tests | unchanged | unchanged |
 | Department: new requests | 📥 3 طلبات جديدة — جاهزة للتثبيت | «القسم · آخرها الأستاذ» |
-| Department: instructor replied | 🤝 {الأستاذ} وافق على مقترحك / 💬 {الأستاذ} ردّ على مقترحك | course · day time · department |
+| Department: instructor replied | 🤝 {الأستاذ} وافق على مقترحك / 💬 ردّ من {الأستاذ} على مقترحك | course · day time · department |
 | Section request (advising, committee, registration) | 📨 طلب شعبة جديد من الإرشاد / ✅ تم اعتماد طلب الشعبة / 🎓 للتسجيل / 📝 سُجّل / ↩️ اعتذرت | course · count · period (no student names) |
 | Morning brief | ☀ موجز الصباح | «قسم الرياضيات · مانعان · 5 أيام» lines and «🔔 تقريرٌ مراقَب تغيّر» (report names never) |
 | Admin: account deletion / staff password recovery | 🗑 طلب حذف حساب / 🔐 استُعيدت كلمة سر | name · role (· time) |
