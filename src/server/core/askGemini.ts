@@ -6,17 +6,18 @@
  * ثم تمرّ على دوال الجدول نفسها: ما يقوله النموذجُ لا يصير رقماً في الجواب، ولا يُكتب شيءٌ بسببه.
  *
  * التكلفة صفر قصداً:
- *   - لا يعمل إلا بمفتاحٍ مجانيٍّ منفصل `GEMINI_ASK_API_KEY` (مشروعٌ بلا حساب دفع، فتُرفض الطلبات
- *     عند نفاد الحصة ولا يُسحب شيء). المفتاحُ المعتاد، وهو مربوطٌ بالدفع، لا يُستعمل هنا أبداً.
- *   - سقفٌ يوميٌّ للخادم ولكل مستخدم، فإن بلغه السؤالُ رجع إلى الاقتراحات.
+ *   - لا يعمل إلا بمفتاح `GEMINI_ASK_API_KEY` (قرارُ المالك في ٢٠ ديسمبر ٢٠٢٦: يحمل قيمةَ المفتاح الحالي نفسها).
+ *   - سقفٌ يوميٌّ للخادم (٦٠) ولكل مستخدم (١٠)، فإن بلغه السؤالُ رجع إلى الاقتراحات.
+ *   - ذاكرةُ جوابٍ ليوم الكويت: الجملةُ المكررة (بعد توحيد الحروف) لا تُرسل ثانيةً ولا تُحسب من السقف.
  *   - يُرسل نصُّ السؤال وأسماءُ المقررات والأساتذة الذين في نطاق القارئ فقط: لا أرقامَ مدنية ولا طلبة.
  */
 import type { AskContext, AskKind, AskParsed } from "../../utils/askEngine";
 import { requestGeminiScheduleLayer } from "./gemini";
+import { foldArabic } from "../../utils/askText";
 
 const KINDS: AskKind[] = ["freeRooms", "room", "instructor", "time", "gaps", "topGaps", "topLoad", "roomLoad", "openSections", "conflicts", "quality", "courseSection", "dayCount"];
-const DAILY_SERVER_CAP = Math.max(0, Number(process.env.ASK_GEMINI_DAILY_CAP || 150));
-const DAILY_USER_CAP = Math.max(0, Number(process.env.ASK_GEMINI_USER_CAP || 15));
+const DAILY_SERVER_CAP = Math.max(0, Number(process.env.ASK_GEMINI_DAILY_CAP || 60));
+const DAILY_USER_CAP = Math.max(0, Number(process.env.ASK_GEMINI_USER_CAP || 10));
 
 const kuwaitDay = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 const usage = { day: kuwaitDay(), total: 0, perUser: new Map<number, number>() };
@@ -54,8 +55,15 @@ export function parsedFromModel(json: any, heard: string, ctx: AskContext): AskP
   return { kind, heard, day, time, courseId: courseOk ? courseId : undefined, instructorId: instructorOk ? instructorId : undefined, section, room, superlative };
 }
 
+/** جوابُ النموذج الخام لجملةٍ مكررة؛ يُعاد فحصه على نطاق القارئ الحالي في كل مرة. */
+const remembered = { day: kuwaitDay(), byQuestion: new Map<string, unknown>() };
+
 export async function askGemini(heard: string, ctx: AskContext, userId: number): Promise<AskParsed | null> {
   if (!askGeminiEnabled() || heard.length < 3 || heard.length > 300) return null;
+  const today = kuwaitDay();
+  if (remembered.day !== today) { remembered.day = today; remembered.byQuestion.clear(); }
+  const memoKey = foldArabic(heard);
+  if (memoKey && remembered.byQuestion.has(memoKey)) return parsedFromModel(remembered.byQuestion.get(memoKey), heard, ctx);
   if (!spend(userId)) return null;
   const inScope = new Set(ctx.rows.map(row => Number(row.AdCourseId)));
   const people = new Set(ctx.rows.map(row => Number(row.AdInstructorId)));
@@ -75,5 +83,7 @@ export async function askGemini(heard: string, ctx: AskContext, userId: number):
     output: { kind: "one of kinds", day: "0-4 or null", time: "HH:MM 24h or null", courseId: "id or null", section: "number or null", instructorId: "id or null", room: "string or null", superlative: "most|least|null" },
   }) }], { json: true, key: String(process.env.GEMINI_ASK_API_KEY || ""), budgetMs: 9_000 });
   if (!result || (result as any).failed) return null;
-  return parsedFromModel((result as any).json, heard, ctx);
+  const parsed = parsedFromModel((result as any).json, heard, ctx);
+  if (parsed && memoKey && remembered.byQuestion.size < 500) remembered.byQuestion.set(memoKey, (result as any).json);
+  return parsed;
 }
