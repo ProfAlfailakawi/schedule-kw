@@ -60,7 +60,7 @@ check(lensCount === 16 && deck.includes("ست عشرة عدسة"), `التقار
 
 const geminiCallers = fs.readdirSync("src/server", { recursive: true } as any).map(String).filter(f => f.endsWith(".ts"))
   .filter(f => !f.endsWith(path.join("core", "gemini.ts")) && /from "(\.\.?\/)+(core\/)?gemini"/.test(read(path.join("src/server", f))));
-check(geminiCallers.length === 3 && deck.includes("في ثلاثة مواضع فقط"), `الذكاء الاصطناعي في ثلاثة مواضع فقط (الآن ${geminiCallers.length}: ${geminiCallers.join("، ")})`, "تغيّر استعمال Gemini: راجع ملاحظة شريحة «الذكاء الاصطناعي».");
+check(geminiCallers.length === 3 && deck.includes("في ثلاثة مواضع فقط"), `الذكاء الاصطناعي في ثلاثة مواضع فقط (الآن ${geminiCallers.length}: ${geminiCallers.join("، ")})`, "تغيّر استعمال Gemini: راجع ملاحظة شريحة «الذكاء الاصطناعي»."); // lines-guard: allow الاختبار يعدّ مواضع استدعاء الخدمة الخارجية في الكود
 
 check(WHOLESALE_DELETE_RATIO === 0.3 && deck.includes("حذف أكثر من 30%"), "المحظورات: حدّ الحذف بعد الموعد 30%");
 
