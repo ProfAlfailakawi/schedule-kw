@@ -61,6 +61,8 @@ final class ShellModel: ObservableObject {
     /// iPhone Duo closed: the system sets the tabs down the side (set by the web slot from the real tab bar).
     /// Web-first tab roots read it to keep the rail's top capsule there, and only there.
     @Published var tabsOnSide = false
+    /// iPhone Duo open: the app draws its own rail (`DuoRailShell`), so no system tab bar is expected.
+    @Published var customRail = false
     /// The Duo-closed rail bar is on screen above the selected web tab (set by `WebTabRail`).
     @Published private(set) var duoRailShown = false
     /// The web view is hosted by a top-level web tab's slot and is the page on screen (set by `WebSlotController`).
@@ -375,7 +377,7 @@ final class WebSlotController: UIViewController {
     /// Where the tabs are right now: down the side (iPhone Duo closed) only on positive evidence
     /// (`TabsSide.onSide`); no bar, a hidden one or one not laid out yet is not "side".
     private func noteTabsSide() {
-        guard stopsAtBottomBar, view.window != nil else { return }
+        guard stopsAtBottomBar, view.window != nil, !ShellModel.shared.customRail else { return }
         var side = false
         if let bar = tabBarController?.tabBar {
             let frame = bar.convert(bar.bounds, to: view)
@@ -509,10 +511,10 @@ struct ShellRoot: View {
             Group {
                 if !model.signedIn {
                     WebSlot(placement: .bare).ignoresSafeArea()
-                } else if sizeClass == .regular {
+                } else if sizeClass == .regular && UIDevice.current.userInterfaceIdiom != .phone {
                     SplitShell(model: model)
                 } else {
-                    TabsShell(model: model)
+                    TabsShell(model: model, railMode: sizeClass == .regular)
                         .onDisappear { model.clearDuoRail() }
                 }
             }
@@ -584,7 +586,7 @@ struct WebTabRail<Buttons: View>: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        if active {
+        if active && !shell.customRail {
             let show = shell.tabsOnSide && hasButtons()
             NavigationStack {
                 content
@@ -598,29 +600,25 @@ struct WebTabRail<Buttons: View>: ViewModifier {
             .onChange(of: show) { on in shell.setDuoRail(on) }
         } else {
             content
-                .onAppear { shell.setDuoRail(false) }
+                .onAppear { if !shell.customRail { shell.setDuoRail(false) } }
         }
     }
 }
 
 struct TabsShell: View {
     @ObservedObject var model: ShellModel
+    /// iPhone Duo open: the same rail as closed, drawn by the app (rules v1.1).
+    var railMode = false
     @State private var selection = "dashboard"
     @State private var morePath: [String] = []
 
     var body: some View {
-        TabView(selection: Binding(get: { selection }, set: choose)) {
-            ForEach(model.tabs) { item in
-                TabContent(model: model, id: item.id)
-                    .tabItem { Label(item.label, systemImage: ShellSymbols.symbol(for: item.id)) }
-                    .tag(item.id)
-                    .badge(item.badge)
-            }
-            MoreView(model: model, path: $morePath)
-                .tabItem { Label("المزيد", systemImage: ShellSymbols.symbol(for: ShellScript.moreID)) }
-                .tag(ShellScript.moreID)
-        }
+        Group { if railMode { railBody } else { tabView } }
+        .onDisappear { if railMode { model.customRail = false; model.clearDuoRail() } }
+        .onChange(of: railMode) { on in model.customRail = on; if on { model.setDuoRail(true) } else { model.clearDuoRail() } }
         .onAppear {
+            model.customRail = railMode
+            if railMode { model.setDuoRail(true) }
             // Folded while «شاشة القفل» was on screen: it stays on screen.
             if model.lockPageOpen {
                 selection = ShellScript.moreID
@@ -641,6 +639,41 @@ struct TabsShell: View {
                 selection = ShellScript.moreID
                 morePath = [menu]
             }
+        }
+    }
+
+    private var railTabs: [DuoRailTab] {
+        model.tabs.map { DuoRailTab(id: $0.id, symbol: ShellSymbols.symbol(for: $0.id), label: $0.label, badge: $0.badge) }
+            + [DuoRailTab(id: ShellScript.moreID, symbol: ShellSymbols.symbol(for: ShellScript.moreID), label: "المزيد")]
+    }
+
+    private var railBody: some View {
+        DuoRailShell(tabs: railTabs, selection: selection, select: { choose($0) }) {
+            ZStack {
+                ForEach(model.tabs) { item in
+                    TabContent(model: model, id: item.id)
+                        .opacity(selection == item.id ? 1 : 0)
+                        .allowsHitTesting(selection == item.id)
+                        .accessibilityHidden(selection != item.id)
+                }
+                if selection == ShellScript.moreID { MoreView(model: model, path: $morePath) }
+            }
+        } commands: {
+            ScheduleRailButtons(model: model)
+        }
+    }
+
+    private var tabView: some View {
+        TabView(selection: Binding(get: { selection }, set: choose)) {
+            ForEach(model.tabs) { item in
+                TabContent(model: model, id: item.id)
+                    .tabItem { Label(item.label, systemImage: ShellSymbols.symbol(for: item.id)) }
+                    .tag(item.id)
+                    .badge(item.badge)
+            }
+            MoreView(model: model, path: $morePath)
+                .tabItem { Label("المزيد", systemImage: ShellSymbols.symbol(for: ShellScript.moreID)) }
+                .tag(ShellScript.moreID)
         }
     }
 
