@@ -22,7 +22,7 @@ import { pushTopic, type PushMessage, type PushSubscriptionRecord } from "./webP
 export interface BriefLine { place: string; blockers: number; daysLeft: number | null }
 type Deliver = (records: PushSubscriptionRecord[], message: PushMessage, options?: { urgency?: "high" | "normal" | "low"; topic?: string }) => Promise<{ sent: number; failed: number; removed: number; limited: number }>;
 
-/** ما يُقال في سطرٍ واحد لقسم: «٢ مانع · ٥ أيام». بلا اسم القسم (شاشةُ القفل)؛ `withPlace` للتفصيل داخل التطبيق وللاختبار. */
+/** ما يُقال في سطرٍ واحد لقسم: «٢ مانع · ٥ أيام». `withPlace`: يسبقه اسمُ القسم، وهو ما يُرسل اليوم. */
 export function briefLineText(line: BriefLine, withPlace = false): string {
   const parts = withPlace ? [line.place] : [];
   if (line.blockers > 0) parts.push(countOf(line.blockers, AR.blocker));
@@ -34,8 +34,8 @@ export function briefLineText(line: BriefLine, withPlace = false): string {
 export function briefMessage(lines: BriefLine[], at = new Date().toISOString(), watched: string[] = []): PushMessage | null {
   const worth = lines.filter(line => line.blockers > 0 || (line.daysLeft !== null && line.daysLeft <= 7));
   if (!worth.length && !watched.length) return null;
-  /* أعدادٌ وكلماتٌ فقط: لا اسمَ قسمٍ ولا اسمَ تقريرٍ كتبه المستخدم. */
-  const body = [...worth.slice(0, 3).map(line => briefLineText(line) || "افتح الجدول للتفاصيل"), ...(watched.length ? [`🔔 ${watched.length === 1 ? "تقريرٌ مراقَب تغيّر" : `${watched.length} تقارير مراقَبة تغيّرت`}`] : [])].join("\n");
+  /* اسمُ القسم وأعدادُه (قرار المالك ١٩ ديسمبر)؛ اسمُ التقرير الذي كتبه المستخدم لا يُذكر. */
+  const body = [...worth.slice(0, 3).map(line => briefLineText(line, true) || "افتح الجدول للتفاصيل"), ...(watched.length ? [`🔔 ${watched.length === 1 ? "تقريرٌ مراقَب تغيّر" : `${watched.length} تقارير مراقَبة تغيّرت`}`] : [])].join("\n");
   return { title: "☀ موجز الصباح", body, url: "/FSchedule/MainScheduleReport", tag: "morning-brief", at };
 }
 

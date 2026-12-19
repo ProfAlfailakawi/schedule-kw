@@ -25,7 +25,7 @@ import { offeringBlocked } from "../utils/courseOffering";
 import { DEFAULT_TERM_UNITS } from "../utils/studentProfile";
 import { studentUnitFloorOf } from "../utils/studentUnitCap";
 import {
-  pushMarkerKey, pushTestMessage, studentPushDue, studentPushMessage, type StudentPushKind, type StudentPushMessageText,
+  pushMarkerKey, pushTestMessage, studentPushDue, studentPushMessage, type StudentPushDetail, type StudentPushKind, type StudentPushMessageText,
 } from "../utils/studentPush";
 import { bumpDay } from "../utils/featureHealth";
 import { offeringStatesForTerm } from "./offeringStates";
@@ -202,17 +202,20 @@ export async function runStudentPushTick(options: StudentExtrasOptions & { maxPr
             const needPlan = Boolean(run) && planMode && !sent[pushMarkerKey(termId, "plan-ready")];
             const needRound = Boolean(run) && roundTomorrow && !sent[pushMarkerKey(termId, "round-tomorrow")];
             let planReady = false, roundStart = "";
+            const detail: StudentPushDetail = { wishes: Array.isArray(profile.wishes?.courseIds) && Number(profile.wishes?.termId) === termId ? profile.wishes!.courseIds.length : 0 };
             if (needPlan || needRound) {
               const ticket = await Repository.getRegistrationTicket(termId, profile.fingerprint);
               if (ticket && run && ticket.runId === run.runId) {
-                planReady = needPlan && (ticket.plans.find(plan => plan.label === "A") || ticket.plans[0])?.items.length > 0;
+                const plan = ticket.plans.find(entry => entry.label === "A") || ticket.plans[0];
+                planReady = needPlan && plan?.items.length > 0;
+                detail.courses = plan?.items.length || 0; detail.units = plan?.units || 0; detail.window = Number(ticket.window) || 0;
                 roundStart = needRound ? String(rounds[ticket.window - 1]?.start || "") : "";
               }
             }
             const kind = studentPushDue({ hour, today, termId, mode: reading.mode, until: reading.until || "", planReady, roundStart, sent });
             if (!kind) { report.skipped += 1; return; }
             if (!(await claimMarker(profile.fingerprint, pushMarkerKey(termId, kind), new Date(now).toISOString()))) { report.skipped += 1; return; }
-            const result = await deliver(profile.fingerprint, profile.push?.subs || [], studentPushMessage(kind), { urgency: "normal", topic: pushTopic(`masari:${kind}`) });
+            const result = await deliver(profile.fingerprint, profile.push?.subs || [], studentPushMessage(kind, detail), { urgency: "normal", topic: pushTopic(`masari:${kind}`) });
             report.sent += result.sent; report.removed += result.removed;
           } catch (error) { console.warn("[student-push] profile:", error instanceof Error ? error.message : error); }
         }));

@@ -7,7 +7,8 @@
  *   round-tomorrow  «يبدأ تسجيلك غداً»     ← دورُه في «جدولي المقترح» يبدأ غداً (إن عُرف تاريخُه).
  *   plan-ready      «جدولك المقترح جاهز»   ← ظهر له جدولٌ مقترح في الفصل.
  *
- * لا اسمَ ولا رقمَ في أيٍّ منها: الجهازُ يعرف صاحبه. والقرارُ هنا دالةٌ نقيّة تُختبر بساعةٍ ثابتة؛ الإرسالُ
+ * أعدادٌ وأوقاتٌ فقط (١٩ ديسمبر): عددُ الرغبات، ودورُه، وعددُ مقررات جدوله المقترح ووحداتُه — بلا أسماء مقررات
+ * ولا اسمٍ ولا رقمٍ مدني: الجهازُ يعرف صاحبه. والقرارُ هنا دالةٌ نقيّة تُختبر بساعةٍ ثابتة؛ الإرسالُ
  * والعلاماتُ الذرّية في src/server/studentExtras.ts.
  */
 
@@ -22,11 +23,18 @@ export const WISHES_MORNING_UNTIL = 12;
 
 export interface StudentPushMessageText { title: string; body: string; url: string; tag: string }
 
-export function studentPushMessage(kind: StudentPushKind): StudentPushMessageText {
+/** أعدادٌ من ملفّه وتذكرته إن توفّرت؛ غيابُها يُرجع النصَّ العامّ القديم. */
+export interface StudentPushDetail { wishes?: number; window?: number; courses?: number; units?: number }
+
+const num = (value: unknown): number => Math.max(0, Math.round(Number(value) || 0));
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
+
+export function studentPushMessage(kind: StudentPushKind, detail: StudentPushDetail = {}): StudentPushMessageText {
+  const wishes = num(detail.wishes), window = num(detail.window), courses = num(detail.courses), units = num(detail.units);
   switch (kind) {
-    case "wishes-close": return { title: "الرغبات تُغلق اليوم", body: "راجع رغباتك قبل نهاية اليوم.", url: "/me", tag: "masari-wishes-close" };
-    case "round-tomorrow": return { title: "يبدأ تسجيلك غداً", body: "راجع جدولك المقترح الليلة.", url: "/me", tag: "masari-round-tomorrow" };
-    case "plan-ready": return { title: "جدولك المقترح جاهز", body: "افتح مساري وراجع أسبوعك.", url: "/me", tag: "masari-plan-ready" };
+    case "wishes-close": return { title: "الرغبات تُغلق اليوم", body: wishes > 0 ? `حفظت ${plural(wishes, "رغبة واحدة", "رغبات")} · راجعها قبل الإغلاق` : "راجع رغباتك قبل نهاية اليوم.", url: "/me", tag: "masari-wishes-close" };
+    case "round-tomorrow": return { title: "يبدأ تسجيلك غداً", body: [window > 0 ? `دورك ${window}` : "", courses > 0 ? `جدولك المقترح فيه ${plural(courses, "مقرر واحد", "مقررات")}` : ""].filter(Boolean).join(" · ") || "راجع جدولك المقترح الليلة.", url: "/me", tag: "masari-round-tomorrow" };
+    case "plan-ready": return { title: "جدولك المقترح جاهز", body: courses > 0 ? [plural(courses, "مقرر واحد", "مقررات"), units > 0 ? `${units} وحدة` : ""].filter(Boolean).join(" · ") : "افتح مساري وراجع أسبوعك.", url: "/me", tag: "masari-plan-ready" };
   }
 }
 

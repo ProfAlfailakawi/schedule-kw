@@ -30,7 +30,7 @@ import {
   type PushFetch, type PushMessage, type PushSubscriptionRecord, type PushUrgency, type VapidKeys,
 } from "./webPush";
 import {
-  adminRepliesMessage, adminRequestsMessage, adminTestMessage, cardReminderMessage, cardTestMessage, messageMentionsRoom, roomTokensOf,
+  adminRepliesMessage, adminReplyDetailFor, adminRequestsMessage, adminTestMessage, cardReminderMessage, cardTestMessage, messageMentionsRoom, roomTokensOf,
   taWindowMessage, teacherDigestDetail, teacherDigestMessage, teacherEventFor, proposalCommittedMessage, proposalSentMessage, type TeacherEvent,
 } from "./pushMessages";
 import { CARD_TOKEN_PATTERN, cardManifest } from "./pushCard";
@@ -152,6 +152,14 @@ function createPushEngine(deps: PushRouteDeps) {
     });
   }
 
+  /** اسمُ الأستاذ للموظف (يرى الشيءَ نفسه في الوارد)؛ فشلُ القراءة لا يمنع التنبيه. */
+  async function instructorNameOf(instructorId: number): Promise<string> {
+    try {
+      const rows = await Repository.getInstructors() as any[];
+      return String(rows.find(row => Number(row.AdInstructorId) === Number(instructorId))?.AdInstructorName || "").trim();
+    } catch { return ""; }
+  }
+
   async function placeOf(collegeId: number, sectionId: number): Promise<string> {
     const names = await sectionNames.get(contextKey("push-sections"), async () =>
       new Map((await Repository.getSections() as any[]).map(row => [scopeKey(row.AdCollegeId, row.AdSectionId), String(row.AdSectionName || "")])));
@@ -167,7 +175,7 @@ function createPushEngine(deps: PushRouteDeps) {
   }
 
   /* ── القسم: تنبيهٌ فوري بالعدد الحاضر، يستبدل سابقَه، بتهدئةٍ لكل قسم ─────── */
-  async function noteForAdmins(kind: AdminKind, request: InstructorRequest, scopes: Array<{ collegeId: number; sectionId: number }>, accepted = false) {
+  async function noteForAdmins(kind: AdminKind, request: InstructorRequest, scopes: Array<{ collegeId: number; sectionId: number }>, accepted = false, repliedItems: InstructorRequestItem[] = []) {
     const wanted = [...new Map(scopes.filter(scope => scope.collegeId && scope.sectionId).map(scope => [scopeKey(scope.collegeId, scope.sectionId), scope])).values()];
     if (!wanted.length) return;
     const subscribed = await Repository.listPushSubscriptions({ ownerKind: "user" });
@@ -182,7 +190,10 @@ function createPushEngine(deps: PushRouteDeps) {
       termRequests ||= await Repository.getInstructorRequests(0, 0, Number(request.AdTermId));
       const count = Math.max(1, awaitingInScope(termRequests, kind, scope.collegeId, scope.sectionId));
       const place = await placeOf(scope.collegeId, scope.sectionId);
-      const base = kind === "replies" ? adminRepliesMessage(count, place, accepted) : adminRequestsMessage(count, place);
+      const who = await instructorNameOf(request.AdInstructorId);
+      const base = kind === "replies"
+        ? adminRepliesMessage(count, place, accepted, undefined, adminReplyDetailFor(who, repliedItems))
+        : adminRequestsMessage(count, place, undefined, who);
       const message = { ...base, tag: `${base.tag}-${scopeKey(scope.collegeId, scope.sectionId)}` };
       const records = subscribed.filter(record => recipients.includes(Number(record.userId)));
       await deliver(records, message, { urgency: "normal", topic: pushTopic(`inbox:${kind}:${scopeKey(scope.collegeId, scope.sectionId)}`) });
@@ -280,7 +291,7 @@ function createPushEngine(deps: PushRouteDeps) {
     },
     teacherReplied(request: InstructorRequest, indexes: number[], accepted: boolean) {
       const items = indexes.map(index => request.items[index]).filter(Boolean);
-      return noteForAdmins("replies", request, items.map(item => itemScope(request, item)), accepted);
+      return noteForAdmins("replies", request, items.map(item => itemScope(request, item)), accepted, items);
     },
     requestDecided(request: InstructorRequest, index: number) { return noteForCard(request, [index]); },
     requestFixed(request: InstructorRequest, indexes: number[]) { return noteForCard(request, indexes, "fixed"); },

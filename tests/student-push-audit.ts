@@ -48,8 +48,12 @@ const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "
     check(!/[A-Za-z]{2,}/.test(text) && !/\d{3,}/.test(text) && !text.includes("سارة"), `رسالة ${kind}: بلا اسمٍ ولا رقم ولا لاتينية`);
   }
   check(studentPushMessage("wishes-close").title === "الرغبات تُغلق اليوم" && studentPushMessage("plan-ready").title === "جدولك المقترح جاهز" && studentPushMessage("round-tomorrow").title === "يبدأ تسجيلك غداً", "النصوص كما اعتمدها المالك");
-  check(!/الرادار|تذكرتي|المحاكاة/.test(JSON.stringify(STUDENT_PUSH_KINDS.map(studentPushMessage))), "مفرداتُ مساري: لا «الرادار»");
+  check(!/الرادار|تذكرتي|المحاكاة/.test(JSON.stringify(STUDENT_PUSH_KINDS.map(kind => studentPushMessage(kind)))), "مفرداتُ مساري: لا «الرادار»");
   check(pushTestMessage().title === "هكذا يصلك التذكير", "رسالةُ التجربة");
+  check(studentPushMessage("wishes-close", { wishes: 4 }).body === "حفظت 4 رغبات · راجعها قبل الإغلاق" && studentPushMessage("wishes-close", { wishes: 0 }).body === "راجع رغباتك قبل نهاية اليوم.", "مساري: عددُ الرغبات، وإلا النصُّ العامّ");
+  check(studentPushMessage("round-tomorrow", { window: 2, courses: 5 }).body === "دورك 2 · جدولك المقترح فيه 5 مقررات" && studentPushMessage("round-tomorrow").body === "راجع جدولك المقترح الليلة.", "مساري: دورُه وعددُ مقرراته، وإلا النصُّ العامّ");
+  check(studentPushMessage("plan-ready", { courses: 5, units: 15 }).body === "5 مقررات · 15 وحدة" && studentPushMessage("plan-ready").body === "افتح مساري وراجع أسبوعك.", "مساري: عددُ المقررات والوحدات بلا أسماء، وإلا النصُّ العامّ");
+  check(!/[A-Za-z]{2,}\d|[؀-ۿ]{3,}\s·\s[؀-ۿ]{3,}\s·/.test(studentPushMessage("plan-ready", { courses: 5, units: 15 }).body), "مساري: لا أسماءَ مقررات");
 }
 
 /* ── ٢) المسارات والمخزن ── */

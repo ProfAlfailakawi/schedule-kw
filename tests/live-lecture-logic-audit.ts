@@ -62,6 +62,18 @@ for (const alert of [liveAlerts.start(false), liveAlerts.room(false), liveAlerts
   check(!/CS101|MATH|B12|A1|قاعة ٣/.test(alert.title + alert.body), `نصُّ التنبيه بلا رمزٍ ولا قاعة: ${alert.title}`);
 }
 
+// تفصيلُ التنبيه (١٩ ديسمبر): الرمزُ والقاعةُ والوقتُ، بلا اسم مقرر ولا أستاذ، وغيابُ البيانات يُرجع النصَّ العامّ
+{
+  const info = { code: "ENG202", room: "B3", previousRoom: "A1", startMs: Date.UTC(2026, 11, 20, 7, 0) };
+  const startA = liveAlerts.start(false, info), roomA = liveAlerts.room(false, info), cancelA = liveAlerts.cancelled(false, info);
+  check(startA.title === "محاضرتك القادمة: ENG202" && startA.body === "10:00 · قاعة B3", "تنبيهُ البدء: الرمز · الوقت · القاعة");
+  check(roomA.title === "تغيّرت قاعة ENG202" && roomA.body === "من A1 إلى B3 · 10:00", "تنبيهُ تغيّر القاعة: من وإلى والوقت");
+  check(cancelA.title === "أُلغيت محاضرة ENG202" && cancelA.body === "10:00", "تنبيهُ الإلغاء: الرمز والوقت");
+  check(liveAlerts.start(true, info).title === "Next lecture: ENG202" && liveAlerts.room(true, info).body === "From A1 to B3 · 10:00", "ونسخةُ الإنجليزية");
+  check(liveAlerts.start(false).body === "تبدأ خلال ساعة." && liveAlerts.room(false).title === "تغيّرت قاعة المحاضرة" && liveAlerts.cancelled(false).body === "افتح التطبيق للتفاصيل.", "بلا بيانات: النصُّ العامّ القديم");
+  check(![startA, roomA, cancelA].some(alert => /مقرر|أستاذ|د\./.test(alert.title + alert.body.replace("محاضرة", ""))), "ولا اسمَ مقرر ولا أستاذ");
+}
+
 // aps
 const now = at(8, 5);
 const start = liveAps("start", state, lectures[0].end, { now, running: false, alert: liveAlerts.start(false), lecture: lectures[0].key, inputPushToken: true });
@@ -85,7 +97,7 @@ const phase = planDevice({ ...base, lectures, now: at(9, 0), card: card({ lastHa
 check(phase.kind === "update" && phase.priority === 5 && !phase.alert && phase.running, "من «قادمة» إلى «جارية»: صامتٌ بأولوية 5");
 const moved = lecturesOf([{ ...rows[0], AdRoomCode: "Z9" }, rows[1]], id => codes[id], at(8));
 const room = planDevice({ ...base, lectures: moved, now: at(8, 20), card: card({ lastHash: settled, lastRoom: lectures[0].room }) });
-check(room.kind === "update" && room.alert?.title === liveAlerts.room(false).title && room.priority === 10 && room.after?.roomChangedAt === at(8, 20) && room.card.roomChangedAt === undefined && room.card.lastRoom === undefined && room.state.changed === "room", "تغيّرُ القاعة: تنبيهٌ بلا قيمة القاعة وسطرُ «تغيّرت»");
+check(room.kind === "update" && room.alert?.title.includes(lectures[0].code) && room.alert?.body.includes("Z9") && room.priority === 10 && room.after?.roomChangedAt === at(8, 20) && room.card.roomChangedAt === undefined && room.card.lastRoom === undefined && room.state.changed === "room", "تغيّرُ القاعة: تنبيهٌ بلا قيمة القاعة وسطرُ «تغيّرت»");
 const again = planDevice({ ...base, lectures: moved, now: at(8, 22), card: card({ lastHash: hashOf(room.kind === "update" ? room.state : state, false), lastRoom: "Z9 · قاعة ٣", alertedRoomAt: at(8, 20), roomChangedAt: at(8, 20) }) });
 check(again.kind === "none" || !("alert" in again && again.alert), "القاعةُ نفسُها بعد التنبيه: لا تنبيهَ ثانياً");
 
@@ -94,7 +106,7 @@ const miss1 = planDevice({ ...base, lectures: gone, now: at(8, 30), card: card()
 check(miss1.kind === "none" && miss1.card?.missingSince === at(8, 30), "غابت المحاضرة: قراءةٌ أولى تسجّل ولا تلغي");
 check(planDevice({ ...base, lectures: gone, now: at(8, 30) + 60_000, card: card({ missingSince: at(8, 30) }) }).kind === "none", "قراءةٌ ثانيةٌ بعد دقيقةٍ وحسب: لا إلغاء");
 const miss2 = planDevice({ ...base, lectures: gone, now: at(8, 30) + MISSING_CONFIRM_MS, card: card({ missingSince: at(8, 30) }) });
-check(miss2.kind === "end" && miss2.state.changed === "cancelled" && miss2.dismissInS === CANCELLED_LINGER_S && miss2.alert?.title === liveAlerts.cancelled(false).title, "قراءتان بينهما ثلاثُ دقائق: «أُلغيت» وتبقى عشر دقائق");
+check(miss2.kind === "end" && miss2.state.changed === "cancelled" && miss2.dismissInS === CANCELLED_LINGER_S && "alert" in miss2 && Boolean(miss2.alert?.title.includes("أُلغيت")), "قراءتان بينهما ثلاثُ دقائق: «أُلغيت» وتبقى عشر دقائق");
 check(planDevice({ ...base, lectures: gone, now: at(8, 30) + MISSING_CONFIRM_MS, card: card({ missingSince: at(8, 30), managed: false }) }).kind === "none", "بطاقةٌ لا يعرف الخادمُ صفَّها: لا يلغيها");
 const unmanagedEnd = planDevice({ ...base, lectures: [], now: at(10, 31), card: card({ managed: false, endMs: at(10, 30) }) });
 check(unmanagedEnd.kind === "end" && unmanagedEnd.dismissInS === 0 && !unmanagedEnd.alert, "بطاقةٌ لا يعرفها الخادم تُنهى في وقتها بلا تنبيه");
