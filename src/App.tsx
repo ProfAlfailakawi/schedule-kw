@@ -9,6 +9,7 @@ import {
   Building2,
   CalendarDays,
   ChevronLeft,
+  History,
   Command,
   Compass,
   CopyPlus,
@@ -57,6 +58,11 @@ import type { ReportMode } from "./components/Reports";
 import type { AdminMode } from "./components/AdminUsers";
 import type { AcademicTab } from "./components/AcademicConsole";
 import { safeStorage } from "./utils/safeStorage";
+import AskCard, { AskGlyph } from "./components/ask/AskCard";
+import AskMic from "./components/ask/AskMic";
+import AskMove from "./components/ask/AskMove";
+import { useAsk } from "./components/ask/useAsk";
+import { askSuggestions } from "./utils/askEngine";
 
 import { usePageAwake } from "./utils/pageAwake";
 import { singleDepartmentOf } from "./utils/scopeContext";
@@ -1232,7 +1238,19 @@ export default function App() {
     [query, setQuery] = useState(""),
     [searching, setSearching] = useState(false),
     [searchResults, setSearchResults] = useState<SearchHit[]>([]),
-    [naturalAnswer, setNaturalAnswer] = useState<any>(null);
+    [voiceHeard, setVoiceHeard] = useState(false),
+    [voiceNote, setVoiceNote] = useState("");
+  /* «ابحث أو اسأل»: السؤالُ بالكتابة أو بالصوت يُجاب في النافذة نفسها (src/components/ask). */
+  const ask = useAsk(Number(user?.SystemUserId) || 0);
+  const lastAsked = useRef("");
+  const submitAsk = (text: string, byVoice = false) => {
+    const q = text.trim();
+    if (q.length < 2) return;
+    lastAsked.current = q;
+    setVoiceHeard(byVoice);
+    setQuery(q);
+    void ask.run(q);
+  };
   const [dataMode, setDataMode] = useState<{ mode: string; real: boolean } | null>(null);
   /** True for the last minute before an idle sign-out, so the screen can say so. */
   const [idleWarning, setIdleWarning] = useState(false);
@@ -1577,10 +1595,14 @@ export default function App() {
     if (!searchOpen) {
       setQuery("");
       setSearchResults([]);
-      setNaturalAnswer(null);
+      ask.clear();
+      setVoiceHeard(false);
+      setVoiceNote("");
       return;
     }
     const q = query.trim();
+    /* جوابٌ لجملةٍ تغيّرت لم يعد جوابَها. */
+    if (ask.answer && ask.answer.heard.trim() !== q) ask.setAnswer(null);
     if (q.length < 2) {
       setSearchResults([]);
       return;
@@ -1605,22 +1627,15 @@ export default function App() {
       } finally {
         setSearching(false);
       }
-      // A written question ("قاعات فاضية الثلاثاء 10") is answered directly
-      // instead of being turned into a list of filters to set by hand.
-      if (allowed.schedule && /فاض|فارغ|متاح|شاغر|فراغ|الأحد|الاحد|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|\d/.test(q)) {
-        try {
-          const nr = await fetch(`/api/search/natural?q=${encodeURIComponent(q)}`, { signal: controller.signal });
-          const nd = await nr.json();
-          setNaturalAnswer(nr.ok && nd.intent !== "unknown" ? nd : null);
-        } catch (e: any) {
-          if (e?.name !== "AbortError") setNaturalAnswer(null);
-        }
-      } else {
-        setNaturalAnswer(null);
-      }
     }, 220);
+    /* جملةٌ تبدو سؤالاً (كلمتان فأكثر) تُجاب بالقواعد أثناء الكتابة؛ والنموذجُ لا يُسأل إلا بزرّ الإدخال أو الميكروفون. */
+    const askable = [7, 8, 9, 10, 16, 17].some(id => permissions.includes(id));
+    const live = askable && q.length >= 6 && q.includes(" ") && lastAsked.current !== q
+      ? window.setTimeout(() => { if (!controller.signal.aborted) void ask.run(q, { live: true }); }, 650)
+      : 0;
     return () => {
       clearTimeout(timer);
+      if (live) clearTimeout(live);
       controller.abort();
     };
   }, [query, searchOpen]);
@@ -2347,6 +2362,23 @@ export default function App() {
       safeStorage.set(`schedule-entity-favorites-${user.SystemUserId}`, JSON.stringify(next));
       return next;
     });
+  };
+  /* «افتح الشاشة» من بطاقة الجواب: الباب نفسُه الذي تفتحه نتيجةُ البحث، فلا يُفتح ما لا يملكه القارئ. */
+  const askAllowed = [7, 8, 9, 10, 16, 17].some(id => permissions.includes(id));
+  const askHomeVisible = askAllowed && !ask.answer;
+  const askStarters = askSuggestions(
+    { rooms: hasAny(9, 16) || isPowerAdmin, instructors: hasPerm(8) || isPowerAdmin, courses: hasAny(7, 17) || isPowerAdmin },
+    "", 4,
+  );
+  const canOpenAsk = (view: string) => {
+    const need: Record<string, number> = { schedules: 7, searchInstructor: 8, searchRoom: 9, searchTime: 10, searchAdvanced: 17, reportInstructor: 8, reportRoom: 9, reportTime: 10, reportDepartment: 14 };
+    return need[view] ? hasPerm(need[view]) : false;
+  };
+  const openAsk = (open: { view: string; prefill?: Record<string, unknown> }) => {
+    if (!canOpenAsk(open.view)) return;
+    if (open.prefill && Object.keys(open.prefill).length)
+      sessionStorage.setItem("schedule-report-prefill", JSON.stringify({ mode: open.view, ...open.prefill }));
+    go(open.view as View);
   };
   const openHit = (hit: SearchHit) => {
     rememberEntity(hit);
@@ -3166,9 +3198,18 @@ export default function App() {
               <input
                 ref={searchInput}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="ابحث في كل شيء…"
-                aria-label="بحث شامل"
+                onChange={(e) => { setVoiceHeard(false); setQuery(e.target.value); }}
+                onKeyDown={(e) => {
+                  /* الإدخال بلا صفٍّ مظلَّل يعني «اسأل»؛ ومع صفٍّ مظلَّل يفتحه المعالجُ العامّ. */
+                  if (e.key === "Enter" && !document.querySelector(".spotlight-body .spot-cursor")) { e.preventDefault(); submitAsk(query); }
+                }}
+                placeholder="ابحث أو اسأل…"
+                aria-label="ابحث أو اسأل"
+              />
+              <AskMic
+                onStart={() => { ask.clear(); setQuery(""); setVoiceNote("أسمعك…"); }}
+                onText={(text, final) => { setQuery(text); setVoiceHeard(true); setVoiceNote(final ? "" : "أسمعك…"); if (final && text) submitAsk(text, true); }}
+                onProblem={(text) => { if (text) setVoiceNote(text); }}
               />
               <button
                 type="button"
@@ -3179,45 +3220,27 @@ export default function App() {
                 <X />
               </button>
             </div>
+            {voiceNote ? <p className={`ask-voice-note${voiceNote === "أسمعك…" ? "" : " error"}`} role="status"><i className="dot" aria-hidden="true" />{voiceNote}</p> : null}
             <div className="spotlight-body">
-              {naturalAnswer ? (
-                <section className="answer-card" aria-label="إجابة مباشرة">
-                  <header>
-                    <Sparkles aria-hidden="true" />
-                    <strong>{naturalAnswer.title}</strong>
-                    <b>{Number(naturalAnswer.count || 0).toLocaleString("ar-KW-u-nu-latn")}</b>
-                  </header>
-                  {naturalAnswer.rooms?.length ? (
-                    <div className="answer-rooms">
-                      {naturalAnswer.rooms.slice(0, 24).map((room: any) => (
-                        <span key={`${room.room}-${room.hall}`}>{room.room}<small>{room.hall}</small></span>
-                      ))}
-                    </div>
-                  ) : null}
-                  {naturalAnswer.gaps?.length ? (
-                    <div className="answer-gaps">
-                      {naturalAnswer.gaps.slice(0, 12).map((gap: any, index: number) => (
-                        <div key={index}>
-                          <span>{gap.day}</span>
-                          <time dir="ltr">{formatScheduleTimeRange(gap.from, gap.to)}</time>
-                          <b>{gap.minutes}د</b>
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-                  {naturalAnswer.rows?.length ? (
-                    <div className="answer-rows">
-                      {naturalAnswer.rows.slice(0, 12).map((row: any) => (
-                        <div key={row.id}>
-                          <span className="code-chip">{row.code || "—"}</span>
-                          <strong>{row.name}</strong>
-                          <time dir="ltr">{formatScheduleTimeRange(row.start, row.end)}</time>
-                          <small>{row.room}/{row.hall}</small>
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-                </section>
+              {ask.asking && !ask.answer ? <div className="ask-thinking"><span className="ask-dots" aria-hidden="true"><i /><i /><i /></span>أفكّر…</div> : null}
+              {ask.problem ? <p className="ask-move-note" role="status">{ask.problem}</p> : null}
+              {ask.answer ? (
+                ask.answer.move
+                  ? <AskMove q={ask.answer.heard} userId={Number(user?.SystemUserId) || 0} />
+                  : <AskCard
+                      answer={ask.answer}
+                      heardByVoice={voiceHeard}
+                      canOpen={canOpenAsk}
+                      onOpen={openAsk}
+                      onAsk={(text) => submitAsk(text)}
+                      onEdit={() => { setVoiceHeard(false); searchInput.current?.focus(); }}
+                    />
+              ) : query.trim().length >= 3 && !ask.asking && [7, 8, 9, 10, 16, 17].some(id => permissions.includes(id)) ? (
+                <button data-guide-ignore="جزء من نافذة ابحث أو اسأل؛ تشرحها جولة البحث الشامل" type="button" className="ask-hint" onClick={() => submitAsk(query)}>
+                  <span className="glyph"><AskGlyph icon="sparkles" /></span>
+                  <span><strong>اسأل بدل البحث</strong><small>«{query.trim()}»</small></span>
+                  <ChevronLeft />
+                </button>
               ) : null}
               {commandActions.length ? (
                 <div className="command-actions">
@@ -3234,8 +3257,30 @@ export default function App() {
                   ))}
                 </div>
               ) : null}
-              {query.trim().length < 2 ? (
+              {ask.answer || ask.asking ? null : query.trim().length < 2 ? (
                 <div className="spotlight-home">
+                  {askHomeVisible ? (
+                    <div className="ask-home">
+                      <div className="ask-home-title">
+                        <span className="ask-orb"><AskGlyph icon="sparkles" /></span>
+                        <div><strong>اسأل بكلامك</strong><small>اكتب أو اضغط الميكروفون — بالعامية يمشي</small></div>
+                      </div>
+                      <div className="ask-tiles">
+                        {askStarters.map(item => (
+                          <button data-guide-ignore="جزء من نافذة ابحث أو اسأل؛ تشرحها جولة البحث الشامل" key={item.text} type="button" onClick={() => submitAsk(item.text)}>
+                            <span className="glyph"><AskGlyph icon={item.icon} /></span><span>{item.text}</span>
+                          </button>
+                        ))}
+                      </div>
+                      {ask.recent.length ? (
+                        <div className="ask-recent">
+                          <History aria-hidden="true" />
+                          {ask.recent.map(text => <button data-guide-ignore="جزء من نافذة ابحث أو اسأل؛ تشرحها جولة البحث الشامل" key={text} type="button" onClick={() => submitAsk(text)}>{text}</button>)}
+                          <button data-guide-ignore="جزء من نافذة ابحث أو اسأل؛ تشرحها جولة البحث الشامل" type="button" className="forget" onClick={ask.forget}>امسح</button>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
                   {favoriteViews.length || entityFavorites.length ? (
                     <>
                       <span className="command-group-title">

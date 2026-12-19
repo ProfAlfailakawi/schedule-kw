@@ -112,6 +112,7 @@ test:relay-fixes
 test:locations
 test:pdf-import
 test:gemini-layer
+test:ask-engine
 test:conflicts
 test:behavior
 test:data
