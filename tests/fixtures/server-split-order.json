@@ -1108,7 +1108,10 @@
   "decl:SCHEDULE_WORKSPACE_FORM_ID",
   "decl:reconcileDepartmentHeadPermissions",
   "decl:startServer",
-  "stmt:startServer().catch(error => { console.error(\"Server initialization failed:\", error); process.exitCode = 1; });"
+  "stmt:startServer().catch(error => { console.error(\"Server initialization failed:\", error); process.exitCode = 1; });",
+  "decl:recent",
+  "decl:allowed",
+  "app:post \"/api/ask\""
  ],
  "imports": [
   {

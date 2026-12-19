@@ -1,17 +1,17 @@
 {
-  "hash": "e7fec43d36b94385",
+  "hash": "8aff20a352ca0d70",
   "version": "1.1",
   "date": "2026-11-07",
   "files": {
     "SRS-ar.pdf": {
-      "sha256": "e796d77d9fab00d7ed3fa452ad353b0fb6d1cde934e017ca8e322ad380405398",
-      "pages": 768,
-      "bytes": 30051603
+      "sha256": "ebbcc218d11d00950a79a6822cfe99f4af223311a7afcc91f337d70dbef1ec7a",
+      "pages": 769,
+      "bytes": 30104796
     },
     "SRS-en.pdf": {
-      "sha256": "34ef27c2c376de0b0c1866c0ecdfc6a6b2d6532b13cecf3f013c04421c2691ad",
-      "pages": 740,
-      "bytes": 25884013
+      "sha256": "91854111042a6559a1f08ddda708106d5905961c2a06b3e6e3177bd34c1a9eb9",
+      "pages": 742,
+      "bytes": 25928512
     }
   }
 }

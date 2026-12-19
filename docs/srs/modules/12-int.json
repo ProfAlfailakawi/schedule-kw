@@ -17,6 +17,7 @@
     "src/server/predictiveInsight.ts",
     "src/server/radarInsight.ts",
     "src/server/core/gemini.ts",
+    "src/server/core/askGemini.ts",
     "src/utils/geminiScheduleLayer.ts",
     "src/utils/naturalQuery.ts",
     "src/utils/predictiveIntelligence.ts",
@@ -1769,6 +1770,44 @@
         ],
         "tests": [
           "tests/actual-demand-audit.ts"
+        ]
+      },
+      "inferred": false
+    },
+    {
+      "id": "NFR-INT-081",
+      "kind": "nonfunctional",
+      "title": {
+        "ar": "مفتاح Gemini المجاني المنفصل لـ«ابحث أو اسأل»",
+        "en": "The separate free Gemini key for «Search or ask»"
+      },
+      "text": {
+        "ar": "يجب على النظام ألا يستدعي Gemini لفهم سؤالٍ في «ابحث أو اسأل» (FR-DSH-039) إلا بمفتاحٍ منفصل يقرؤه من GEMINI_ASK_API_KEY، ولا يستعمل مفتاح الخدمة الرئيس GEMINI_API_KEY لذلك أبداً حتى لا تُفوتَر الأسئلة؛ ويرسل نص السؤال وأسماء ما يراه القارئ من مقررات وأساتذة فقط، ويطلب «النيّة» وحدها بصيغة JSON ويتحقق منها قبل استعمالها، بمهلة تسع ثوانٍ، وبسقفٍ يومي عام من ASK_GEMINI_DAILY_CAP (150 افتراضياً) وسقفٍ لكل مستخدم من ASK_GEMINI_USER_CAP (15 افتراضياً) يُحسبان بيوم الكويت. فإن غاب المفتاح أو بلغ السقف أو فشل الطلب رجع إلى أسئلةٍ مقترحة بلا أي خطأ ظاهر.",
+        "en": "The system shall call Gemini to understand a question in «Search or ask» (FR-DSH-039) only with a separate key read from GEMINI_ASK_API_KEY, and shall never use the main service key GEMINI_API_KEY for it so that questions are never billed; it sends only the question text and the names of the courses and instructors the reader can see, asks for the intent alone as JSON and validates it before use, with a nine-second timeout, a global daily cap from ASK_GEMINI_DAILY_CAP (default 150) and a per-user cap from ASK_GEMINI_USER_CAP (default 15), both counted by the Kuwait day. When the key is absent, the cap is reached or the call fails it falls back to suggested questions with no visible error."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "system",
+        "external"
+      ],
+      "acceptance": [
+        {
+          "ar": "بلا GEMINI_ASK_API_KEY ← لا طلب إلى الخدمة حتى لو وُجد GEMINI_API_KEY.",
+          "en": "Without GEMINI_ASK_API_KEY ← no call to the service even when GEMINI_API_KEY exists."
+        },
+        {
+          "ar": "بلوغ السقف اليومي ← لا طلب، وتُعرض أسئلة مقترحة.",
+          "en": "Reaching the daily cap ← no call, and suggested questions are shown."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/server/core/askGemini.ts",
+          "src/server/core/gemini.ts#requestGeminiScheduleLayer"
+        ],
+        "tests": [
+          "tests/ask-engine.ts"
         ]
       },
       "inferred": false

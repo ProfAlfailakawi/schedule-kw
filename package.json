@@ -296,6 +296,7 @@
     "test:guide": "node scripts/guide-behavior-tests.mjs",
     "test:guide:perf": "node scripts/guide-performance-audit.mjs",
     "test:gemini-layer": "tsx tests/gemini-schedule-layer.ts",
+    "test:ask-engine": "tsx tests/ask-engine.ts",
     "test:conflicts": "tsx tests/conflict-parity.ts && tsx tests/client-placeholder-conflicts-audit.ts && tsx tests/row-reasons-audit.ts",
     "test:locations": "python3 tests/location-registry-audit.py",
     "test:visiting-to-faculty": "tsx tests/visiting-to-faculty-audit.ts",

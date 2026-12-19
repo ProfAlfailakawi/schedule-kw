@@ -184,7 +184,7 @@ check(/"pushCooldowns", `brief:\$\{userId\}:\$\{day\}`/.test(pushSource) && /dep
 const reportsUi = read("src/components/Reports.tsx");
 check(/<QueryBrief /.test(reportsUi) && /<QueryInsights/.test(reportsUi) && /<QuerySaved/.test(reportsUi) && /<QueryCompare/.test(reportsUi) && /<QueryEmptyWhy/.test(reportsUi) && !/QueryPrintPreview/.test(reportsUi) && /<QueryPrintMenu/.test(reportsUi), "المكوّنات الجديدة في ملفاتها (components/query) لا داخل Reports.tsx");
 check(!/setBriefOpen\(true\)/.test(reportsUi), "موجز الصباح لا يُفتح من تلقاء نفسه (الزحام عدوّ الوضوح)");
-check(/useSpeechAsk\(/.test(reportsUi) && /speech\.supported/.test(reportsUi), "الميكروفون يظهر حيث يُدعم الصوت فقط");
+check(!/useSpeechAsk\(/.test(reportsUi), "السؤال بالصوت في مكانٍ واحد (ابحث أو اسأل)، لا ميكروفون ثانٍ في الاستعلامات");
 
 /* ── حرّاس المصدر (الجولة الثالثة) ─────────────────────────────────────── */
 const pushSrc = read("src/server/morningBriefPush.ts");
