@@ -7,7 +7,7 @@
    "path": "/",
    "name": "query",
    "call": "7a2ab2ce58b640a2",
-   "site": "server.ts:147",
+   "site": "server.ts:148",
    "regexp": "/^\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -17,7 +17,7 @@
    "path": "/",
    "name": "expressInit",
    "call": "7a2ab2ce58b640a2",
-   "site": "server.ts:147",
+   "site": "server.ts:148",
    "regexp": "/^\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -27,7 +27,7 @@
    "path": "/",
    "name": "wrapped",
    "call": "7a2ab2ce58b640a2",
-   "site": "server.ts:147",
+   "site": "server.ts:148",
    "regexp": "/^\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -37,7 +37,7 @@
    "path": "/",
    "name": "wrapped",
    "call": "befd5937e999ec35",
-   "site": "server.ts:188",
+   "site": "server.ts:189",
    "regexp": "/^\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -47,7 +47,7 @@
    "path": "/",
    "name": "wrapped",
    "call": "77994aca145e1e91",
-   "site": "server.ts:189",
+   "site": "server.ts:190",
    "regexp": "/^\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -61,7 +61,7 @@
    ],
    "name": "wrapped",
    "call": "edfda461e9df8a12",
-   "site": "server.ts:203",
+   "site": "server.ts:204",
    "regexp": "/^\\/api\\/system-backup\\/preview\\/?(?=\\/|$)|^\\/api\\/system-backup\\/import\\/?(?=\\/|$)|^\\/api\\/system-backup\\/import-jobs\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -71,7 +71,7 @@
    "path": "/api/intelligence/drafts",
    "name": "wrapped",
    "call": "a093fd8fe1db8604",
-   "site": "server.ts:210",
+   "site": "server.ts:211",
    "regexp": "/^\\/api\\/intelligence\\/drafts\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -81,7 +81,7 @@
    "path": "/api/landing/inquiry",
    "name": "wrapped",
    "call": "f920940241b9e1eb",
-   "site": "server.ts:212",
+   "site": "server.ts:213",
    "regexp": "/^\\/api\\/landing\\/inquiry\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -91,7 +91,7 @@
    "path": "/",
    "name": "wrapped",
    "call": "5be72f94dfda77ff",
-   "site": "server.ts:213",
+   "site": "server.ts:214",
    "regexp": "/^\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -101,7 +101,7 @@
    "path": "/",
    "name": "wrapped",
    "call": "2eafa85638bf01df",
-   "site": "server.ts:217",
+   "site": "server.ts:218",
    "regexp": "/^\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -111,7 +111,7 @@
    "path": "/api/public",
    "name": "wrapped",
    "call": "02968b60a11535c9",
-   "site": "server.ts:241",
+   "site": "server.ts:242",
    "regexp": "/^\\/api\\/public\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -121,7 +121,7 @@
    "path": "/api/public/request/:token",
    "name": "<anonymous>",
    "call": "a856d7507eeb75dc",
-   "site": "server.ts:242",
+   "site": "server.ts:243",
    "regexp": "/^\\/api\\/public\\/request(?:\\/([^/]+?))\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -131,7 +131,7 @@
    "path": "/api/public/request/:token",
    "name": "<anonymous>",
    "call": "a856d7507eeb75dc",
-   "site": "server.ts:242",
+   "site": "server.ts:243",
    "regexp": "/^\\/api\\/public\\/request(?:\\/([^/]+?))\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -141,7 +141,7 @@
    "path": "/",
    "name": "wrapped",
    "call": "7a5ff31cb6663bce",
-   "site": "server.ts:244",
+   "site": "server.ts:245",
    "regexp": "/^\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -199,7 +199,7 @@
    "path": "/api",
    "name": "wrapped",
    "call": "3ea06d33da4f5d12",
-   "site": "server.ts:247",
+   "site": "server.ts:248",
    "regexp": "/^\\/api\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -209,7 +209,7 @@
    "path": "/api",
    "name": "wrapped",
    "call": "a1a0b03ce1bf4e8a",
-   "site": "server.ts:249",
+   "site": "server.ts:250",
    "regexp": "/^\\/api\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -226,7 +226,7 @@
    ],
    "name": "wrapped",
    "call": "e564cbbe18795929",
-   "site": "server.ts:259",
+   "site": "server.ts:260",
    "regexp": "/^\\/s(?:\\/([^/]+?))\\/?(?=\\/|$)|^\\/q(?:\\/([^/]+?))\\/?(?=\\/|$)|^\\/r(?:\\/([^/]+?))\\/?(?=\\/|$)|^\\/m(?:\\/([^/]+?))\\/?(?=\\/|$)|^\\/t(?:\\/([^/]+?))\\/?(?=\\/|$)|^\\/k(?:\\/([^/]+?))\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -243,7 +243,7 @@
    ],
    "name": "wrapped",
    "call": "461204526a49f82a",
-   "site": "server.ts:260",
+   "site": "server.ts:261",
    "regexp": "/^\\/s(?:\\/([^/]+?))\\/?(?=\\/|$)|^\\/q(?:\\/([^/]+?))\\/?(?=\\/|$)|^\\/r(?:\\/([^/]+?))\\/?(?=\\/|$)|^\\/m(?:\\/([^/]+?))\\/?(?=\\/|$)|^\\/t(?:\\/([^/]+?))\\/?(?=\\/|$)|^\\/k(?:\\/([^/]+?))\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -253,7 +253,7 @@
    "path": "/api",
    "name": "wrapped",
    "call": "f6d8dd021d825aef",
-   "site": "server.ts:264",
+   "site": "server.ts:265",
    "regexp": "/^\\/api\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -263,7 +263,7 @@
    "path": "/api",
    "name": "wrapped",
    "call": "121abe6541ab5012",
-   "site": "server.ts:279",
+   "site": "server.ts:280",
    "regexp": "/^\\/api\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -273,16 +273,6 @@
    "path": "/api",
    "name": "wrapped",
    "call": "e22e25dfe37b51e1",
-   "site": "server.ts:281",
-   "regexp": "/^\\/api\\/?(?=\\/|$)/i",
-   "end": false
-  },
-  {
-   "kind": "middleware",
-   "methods": [],
-   "path": "/api",
-   "name": "wrapped",
-   "call": "142951d177ac9127",
    "site": "server.ts:282",
    "regexp": "/^\\/api\\/?(?=\\/|$)/i",
    "end": false
@@ -292,8 +282,18 @@
    "methods": [],
    "path": "/api",
    "name": "wrapped",
+   "call": "142951d177ac9127",
+   "site": "server.ts:283",
+   "regexp": "/^\\/api\\/?(?=\\/|$)/i",
+   "end": false
+  },
+  {
+   "kind": "middleware",
+   "methods": [],
+   "path": "/api",
+   "name": "wrapped",
    "call": "2addce2097b05bdd",
-   "site": "server.ts:295",
+   "site": "server.ts:296",
    "regexp": "/^\\/api\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -303,7 +303,7 @@
    "path": "/api",
    "name": "wrapped",
    "call": "640b2f8a6f85d24b",
-   "site": "server.ts:328",
+   "site": "server.ts:329",
    "regexp": "/^\\/api\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -313,7 +313,7 @@
    "path": "/api",
    "name": "wrapped",
    "call": "e6717e093d05d78f",
-   "site": "server.ts:340",
+   "site": "server.ts:341",
    "regexp": "/^\\/api\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -323,7 +323,7 @@
    "path": "/api",
    "name": "wrapped",
    "call": "7ed9cf9f7e352fab",
-   "site": "server.ts:344",
+   "site": "server.ts:345",
    "regexp": "/^\\/api\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -333,7 +333,7 @@
    "path": "/api",
    "name": "wrapped",
    "call": "951d966fc98bec65",
-   "site": "server.ts:364",
+   "site": "server.ts:365",
    "regexp": "/^\\/api\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -343,7 +343,7 @@
    "path": "/api",
    "name": "wrapped",
    "call": "98dc25ea0690172d",
-   "site": "server.ts:444",
+   "site": "server.ts:445",
    "regexp": "/^\\/api\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -801,6 +801,18 @@
    "call": "d512ab2fb1567d66",
    "site": "src/server/routes/dashboardRoutes.ts:416",
    "regexp": "/^\\/api\\/search\\/natural\\/?$/i",
+   "end": true
+  },
+  {
+   "kind": "route",
+   "methods": [
+    "post"
+   ],
+   "path": "/api/ask",
+   "name": "bound dispatch",
+   "call": "35c57de3b1820541",
+   "site": "src/server/routes/askRoutes.ts:34",
+   "regexp": "/^\\/api\\/ask\\/?$/i",
    "end": true
   },
   {
@@ -1745,7 +1757,7 @@
    "path": "/api/approvals",
    "name": "wrapped",
    "call": "af020d076c33a14e",
-   "site": "server.ts:457",
+   "site": "server.ts:459",
    "regexp": "/^\\/api\\/approvals\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -1755,7 +1767,7 @@
    "path": "/api/schedule-notes",
    "name": "wrapped",
    "call": "af020d076c33a14e",
-   "site": "server.ts:457",
+   "site": "server.ts:459",
    "regexp": "/^\\/api\\/schedule-notes\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -1765,7 +1777,7 @@
    "path": "/api/instructor-requests",
    "name": "wrapped",
    "call": "af020d076c33a14e",
-   "site": "server.ts:457",
+   "site": "server.ts:459",
    "regexp": "/^\\/api\\/instructor-requests\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -1775,7 +1787,7 @@
    "path": "/api/student-registration",
    "name": "wrapped",
    "call": "335d805687de3091",
-   "site": "server.ts:463",
+   "site": "server.ts:465",
    "regexp": "/^\\/api\\/student-registration\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -7822,7 +7834,7 @@
    "path": "/api/public/push/key",
    "name": "bound dispatch",
    "call": "f45e567638d10548",
-   "site": "src/server/pushRoutes.ts:399",
+   "site": "src/server/pushRoutes.ts:410",
    "regexp": "/^\\/api\\/public\\/push\\/key\\/?$/i",
    "end": true
   },
@@ -7834,7 +7846,7 @@
    "path": "/api/push/status",
    "name": "bound dispatch",
    "call": "d3ba59c2dd7225c0",
-   "site": "src/server/pushRoutes.ts:405",
+   "site": "src/server/pushRoutes.ts:416",
    "regexp": "/^\\/api\\/push\\/status\\/?$/i",
    "end": true
   },
@@ -7846,7 +7858,7 @@
    "path": "/api/push/subscribe",
    "name": "bound dispatch",
    "call": "7b69da436ef27d06",
-   "site": "src/server/pushRoutes.ts:418",
+   "site": "src/server/pushRoutes.ts:429",
    "regexp": "/^\\/api\\/push\\/subscribe\\/?$/i",
    "end": true
   },
@@ -7858,7 +7870,7 @@
    "path": "/api/push/subscribe-native",
    "name": "bound dispatch",
    "call": "19405be0d23c2347",
-   "site": "src/server/pushRoutes.ts:430",
+   "site": "src/server/pushRoutes.ts:441",
    "regexp": "/^\\/api\\/push\\/subscribe-native\\/?$/i",
    "end": true
   },
@@ -7870,7 +7882,7 @@
    "path": "/api/push/unsubscribe",
    "name": "bound dispatch",
    "call": "88fa641b07c13f70",
-   "site": "src/server/pushRoutes.ts:450",
+   "site": "src/server/pushRoutes.ts:461",
    "regexp": "/^\\/api\\/push\\/unsubscribe\\/?$/i",
    "end": true
   },
@@ -7882,7 +7894,7 @@
    "path": "/api/push/test",
    "name": "bound dispatch",
    "call": "02470f3e9ef5a137",
-   "site": "src/server/pushRoutes.ts:460",
+   "site": "src/server/pushRoutes.ts:471",
    "regexp": "/^\\/api\\/push\\/test\\/?$/i",
    "end": true
   },
@@ -7894,7 +7906,7 @@
    "path": "/api/public/push/rotate",
    "name": "bound dispatch",
    "call": "4768c671895eeb90",
-   "site": "src/server/pushRoutes.ts:477",
+   "site": "src/server/pushRoutes.ts:488",
    "regexp": "/^\\/api\\/public\\/push\\/rotate\\/?$/i",
    "end": true
   },
@@ -7906,7 +7918,7 @@
    "path": "/api/public/request/:token/push",
    "name": "bound dispatch",
    "call": "4079035cd504bea9",
-   "site": "src/server/pushRoutes.ts:501",
+   "site": "src/server/pushRoutes.ts:512",
    "regexp": "/^\\/api\\/public\\/request(?:\\/([^/]+?))\\/push\\/?$/i",
    "end": true
   },
@@ -7918,7 +7930,7 @@
    "path": "/api/public/request/:token/push",
    "name": "bound dispatch",
    "call": "0ed304ae15900768",
-   "site": "src/server/pushRoutes.ts:509",
+   "site": "src/server/pushRoutes.ts:520",
    "regexp": "/^\\/api\\/public\\/request(?:\\/([^/]+?))\\/push\\/?$/i",
    "end": true
   },
@@ -7930,7 +7942,7 @@
    "path": "/api/public/request/:token/push/off",
    "name": "bound dispatch",
    "call": "fc3ec2972fc829f6",
-   "site": "src/server/pushRoutes.ts:518",
+   "site": "src/server/pushRoutes.ts:529",
    "regexp": "/^\\/api\\/public\\/request(?:\\/([^/]+?))\\/push\\/off\\/?$/i",
    "end": true
   },
@@ -7942,7 +7954,7 @@
    "path": "/api/public/request/:token/push/test",
    "name": "bound dispatch",
    "call": "4198ea921cef8d41",
-   "site": "src/server/pushRoutes.ts:527",
+   "site": "src/server/pushRoutes.ts:538",
    "regexp": "/^\\/api\\/public\\/request(?:\\/([^/]+?))\\/push\\/test\\/?$/i",
    "end": true
   },
@@ -7954,7 +7966,7 @@
    "path": "/r/:token/manifest.webmanifest",
    "name": "bound dispatch",
    "call": "1b3fe184d33e6b59",
-   "site": "src/server/pushRoutes.ts:540",
+   "site": "src/server/pushRoutes.ts:551",
    "regexp": "/^\\/r(?:\\/([^/]+?))\\/manifest\\.webmanifest\\/?$/i",
    "end": true
   },
@@ -8062,7 +8074,7 @@
    "path": "/api/widget/enroll",
    "name": "bound dispatch",
    "call": "bd1190c75455a289",
-   "site": "src/server/scheduleWidget.ts:272",
+   "site": "src/server/scheduleWidget.ts:290",
    "regexp": "/^\\/api\\/widget\\/enroll\\/?$/i",
    "end": true
   },
@@ -8073,8 +8085,8 @@
    ],
    "path": "/api/widget/snapshot",
    "name": "bound dispatch",
-   "call": "e39d79e6ef10ad09",
-   "site": "src/server/scheduleWidget.ts:285",
+   "call": "37f41f2ea3eaf151",
+   "site": "src/server/scheduleWidget.ts:303",
    "regexp": "/^\\/api\\/widget\\/snapshot\\/?$/i",
    "end": true
   },
@@ -8086,7 +8098,7 @@
    "path": "/api/widget/revoke",
    "name": "bound dispatch",
    "call": "5b9b5d3acf80e938",
-   "site": "src/server/scheduleWidget.ts:294",
+   "site": "src/server/scheduleWidget.ts:312",
    "regexp": "/^\\/api\\/widget\\/revoke\\/?$/i",
    "end": true
   },
@@ -8098,7 +8110,7 @@
    "path": "/api/widget/wake",
    "name": "bound dispatch",
    "call": "97985ef7a52c76f9",
-   "site": "src/server/scheduleWidget.ts:299",
+   "site": "src/server/scheduleWidget.ts:317",
    "regexp": "/^\\/api\\/widget\\/wake\\/?$/i",
    "end": true
   },
@@ -8576,7 +8588,7 @@
    "path": "/api/public/me/extras",
    "name": "bound dispatch",
    "call": "c45913773900a709",
-   "site": "src/server/studentExtras.ts:275",
+   "site": "src/server/studentExtras.ts:278",
    "regexp": "/^\\/api\\/public\\/me\\/extras\\/?$/i",
    "end": true
   },
@@ -8588,7 +8600,7 @@
    "path": "/api/public/me/push",
    "name": "bound dispatch",
    "call": "7159eb972a151a1e",
-   "site": "src/server/studentExtras.ts:287",
+   "site": "src/server/studentExtras.ts:290",
    "regexp": "/^\\/api\\/public\\/me\\/push\\/?$/i",
    "end": true
   },
@@ -8600,7 +8612,7 @@
    "path": "/api/public/me/push/off",
    "name": "bound dispatch",
    "call": "13314e3fea403aa2",
-   "site": "src/server/studentExtras.ts:314",
+   "site": "src/server/studentExtras.ts:317",
    "regexp": "/^\\/api\\/public\\/me\\/push\\/off\\/?$/i",
    "end": true
   },
@@ -8612,7 +8624,7 @@
    "path": "/api/public/me/push/test",
    "name": "bound dispatch",
    "call": "7785e12a38d0963d",
-   "site": "src/server/studentExtras.ts:329",
+   "site": "src/server/studentExtras.ts:332",
    "regexp": "/^\\/api\\/public\\/me\\/push\\/test\\/?$/i",
    "end": true
   },
@@ -8624,7 +8636,7 @@
    "path": "/api/public/me/push/offered",
    "name": "bound dispatch",
    "call": "c3189db7306f7eb7",
-   "site": "src/server/studentExtras.ts:342",
+   "site": "src/server/studentExtras.ts:345",
    "regexp": "/^\\/api\\/public\\/me\\/push\\/offered\\/?$/i",
    "end": true
   },
@@ -8636,7 +8648,7 @@
    "path": "/api/public/me/share",
    "name": "bound dispatch",
    "call": "4bd8533039c8da9a",
-   "site": "src/server/studentExtras.ts:350",
+   "site": "src/server/studentExtras.ts:353",
    "regexp": "/^\\/api\\/public\\/me\\/share\\/?$/i",
    "end": true
   },
@@ -8648,7 +8660,7 @@
    "path": "/api/public/me/share/off",
    "name": "bound dispatch",
    "call": "a8bb1c2f9df00c2f",
-   "site": "src/server/studentExtras.ts:364",
+   "site": "src/server/studentExtras.ts:367",
    "regexp": "/^\\/api\\/public\\/me\\/share\\/off\\/?$/i",
    "end": true
   },
@@ -8658,7 +8670,7 @@
    "path": "/me/share",
    "name": "wrapped",
    "call": "b2032c57ad2af2bf",
-   "site": "src/server/studentExtras.ts:383",
+   "site": "src/server/studentExtras.ts:386",
    "regexp": "/^\\/me\\/share\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -8670,7 +8682,7 @@
    "path": "/me/share/:token",
    "name": "bound dispatch",
    "call": "1855894461646e19",
-   "site": "src/server/studentExtras.ts:387",
+   "site": "src/server/studentExtras.ts:390",
    "regexp": "/^\\/me\\/share(?:\\/([^/]+?))\\/?$/i",
    "end": true
   },
@@ -8682,7 +8694,7 @@
    "path": "/api/landing/inquiry",
    "name": "bound dispatch",
    "call": "86a56dd8eb194b8b",
-   "site": "server.ts:866",
+   "site": "server.ts:868",
    "regexp": "/^\\/api\\/landing\\/inquiry\\/?$/i",
    "end": true
   },
@@ -8728,7 +8740,7 @@
    "path": "/api/*",
    "name": "bound dispatch",
    "call": "c9c21090bf85633a",
-   "site": "server.ts:872",
+   "site": "server.ts:874",
    "regexp": "/^\\/api\\/(.*)\\/?$/i",
    "end": true
   },
@@ -8738,7 +8750,7 @@
    "path": "/",
    "name": "<anonymous>",
    "call": "7221b375400abed2",
-   "site": "server.ts:891",
+   "site": "server.ts:893",
    "regexp": "/^\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -8758,7 +8770,7 @@
    "path": "/landing",
    "name": "wrapped",
    "call": "e268366b7d2b7004",
-   "site": "server.ts:949",
+   "site": "server.ts:951",
    "regexp": "/^\\/landing\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -8768,7 +8780,7 @@
    "path": "/",
    "name": "wrapped",
    "call": "77cbff21f8e1d9ce",
-   "site": "server.ts:953",
+   "site": "server.ts:955",
    "regexp": "/^\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -8778,7 +8790,7 @@
    "path": "/",
    "name": "wrapped",
    "call": "0c4d0ea21521f618",
-   "site": "server.ts:984",
+   "site": "server.ts:986",
    "regexp": "/^\\/?(?=\\/|$)/i",
    "end": false
   },
@@ -8793,7 +8805,7 @@
    ],
    "name": "bound dispatch",
    "call": "41681d79b7200298",
-   "site": "server.ts:1018",
+   "site": "server.ts:1020",
    "regexp": "/^\\/about\\/?$|^\\/about\\/?$/i",
    "end": true
   },
@@ -8808,7 +8820,7 @@
    ],
    "name": "bound dispatch",
    "call": "9278349069ab46dd",
-   "site": "server.ts:1019",
+   "site": "server.ts:1021",
    "regexp": "/^\\/contact\\/?$|^\\/contact\\/?$/i",
    "end": true
   },
@@ -8823,7 +8835,7 @@
    ],
    "name": "bound dispatch",
    "call": "5463795a9b2ff5c7",
-   "site": "server.ts:1020",
+   "site": "server.ts:1022",
    "regexp": "/^\\/terms\\/?$|^\\/terms\\/?$/i",
    "end": true
   },
@@ -8838,7 +8850,7 @@
    ],
    "name": "bound dispatch",
    "call": "0b23aa5cb08f94f1",
-   "site": "server.ts:1021",
+   "site": "server.ts:1023",
    "regexp": "/^\\/privacy\\/?$|^\\/privacy\\/?$/i",
    "end": true
   },
@@ -8850,7 +8862,7 @@
    "path": "*",
    "name": "bound dispatch",
    "call": "b64fc66b411d9805",
-   "site": "server.ts:1023",
+   "site": "server.ts:1025",
    "regexp": "/^(.*)\\/?$/i",
    "end": true
   }

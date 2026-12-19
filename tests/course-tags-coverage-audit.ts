@@ -81,7 +81,6 @@ const COURSE_EXCEPTIONS: Exception[] = [
   { file: "src/components/AudienceStory.tsx", text: `d.name`, reason: STUDENT },
   { file: "src/components/OutcomeStory.tsx", text: `row.name`, reason: STUDENT },
   { file: "src/components/ads/CampaignWizard.tsx", text: `d.name`, reason: STUDENT },
-  { file: "src/App.tsx", text: `row.name`, reason: "إجابةُ البحث بالكلام: سطرٌ مختصر (رمزٌ واسمٌ ووقت) يفتح الموعد" },
 ];
 
 /* ── استثناءاتُ الأستاذ ─────────────────────────────────────────────────── */

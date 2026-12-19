@@ -733,6 +733,9 @@
           "en": "The Gemini service key for import reading and text queries; without it the deterministic parser works alone."
         }
       },
+      { "name": "GEMINI_ASK_API_KEY", "group": "services", "default": "—", "effect": { "ar": "مفتاح Gemini مجاني منفصل لفهم أسئلة «ابحث أو اسأل» التي لم تفهمها القواعد؛ لا يُستعمل GEMINI_API_KEY لها أبداً، وبدونه تُعرض أسئلة مقترحة.", "en": "A separate free Gemini key for understanding «Search or ask» questions the rules did not; GEMINI_API_KEY is never used for them, and without it suggested questions are shown." } },
+      { "name": "ASK_GEMINI_DAILY_CAP", "group": "services", "default": "150", "effect": { "ar": "سقف الأسئلة اليومي العام الذي يُرسل إلى Gemini (بيوم الكويت).", "en": "The global daily cap of questions sent to Gemini (by the Kuwait day)." } },
+      { "name": "ASK_GEMINI_USER_CAP", "group": "services", "default": "15", "effect": { "ar": "سقف الأسئلة اليومي لكل مستخدم يُرسل إلى Gemini.", "en": "The per-user daily cap of questions sent to Gemini." } },
       {
         "name": "GOOGLE_GEMINI_API_KEY",
         "group": "services",

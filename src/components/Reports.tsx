@@ -10,14 +10,13 @@ import {
   BookOpen, Building2, CalendarDays, Compass, ChevronDown, ChevronUp, ClipboardList, Clock3, LayoutList,
   CheckCircle2, History, Landmark, Printer, Scale, Search, SlidersHorizontal, Table2, UserPlus, UserRound, X,
   ShieldCheck, FileSpreadsheet, UsersRound, DoorOpen, TriangleAlert, Grid3x3, Network,
-  Hash, Fingerprint, Mic, Hourglass, CalendarPlus,
+  Hash, Fingerprint, Hourglass, CalendarPlus,
 } from "lucide-react";
 import { ClipboardCheck } from "lucide-react";
 import { resolveAsk, type AskAnswer, type AskOption } from "../utils/queryAsk";
 import { buildReportInsights } from "../utils/reportInsights";
 import { compactFilters, decodeReportState, readSeen, reportShareUrl, resultsFingerprint, writeSeen, type SavedReport, type SharedReportState } from "../utils/reportShare";
 import { useSavedReports } from "../hooks/useSavedReports";
-import { useSpeechAsk } from "../hooks/useSpeechAsk";
 import QueryBrief from "./query/QueryBrief";
 import QueryInsights from "./query/QueryInsights";
 import QuerySaved from "./query/QuerySaved";
@@ -1525,7 +1524,6 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
   };
 
   /* السؤال بالصوت: الميكروفون حيث يُدعم، وجملةٌ واحدة تُكتب في الخانة ثم تُنفَّذ. */
-  const speech = useSpeechAsk((text, final) => { setAsk(text); if (final && text) runAsk(text); });
 
   /**
    * Active, removable filters. Scope stays visible in the primary row; these
@@ -2879,11 +2877,6 @@ export default function Reports({ mode, user, scopes = [], roleId, canReadWorksp
             aria-describedby={askNote ? "query-ask-note" : undefined}
             enterKeyHint="search"
           />
-          {speech.supported ? (
-            <button type="button" className={`query-mic${speech.listening ? " is-on" : ""}`} data-guide-ignore="السؤال بالصوت؛ يغيّر المرشحات فقط" onClick={speech.toggle} aria-pressed={speech.listening} aria-label="اسأل بصوتك" title={speech.problem || (speech.listening ? "أنصت…" : "اسأل بصوتك")}>
-              <Mic aria-hidden="true" />
-            </button>
-          ) : null}
           {ask ? (
             <button type="button" data-guide-ignore="مسح السؤال والمرشحات الإضافية؛ يغيّر العرض فقط" onClick={() => { setAsk(""); setAskNote(null); setAskChoices(null); setAskFailed(false); resetFilters(); }} aria-label="مسح السؤال" title="مسح">
               <X />

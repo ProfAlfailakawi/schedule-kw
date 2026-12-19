@@ -26,15 +26,16 @@ function geminiFunctionCalls(data: any) {
     .map((call: any) => ({ name: call.name, args: call.args || {} }));
 }
 
-export async function requestGeminiScheduleLayer(parts: GeminiPart[], options: { json?: boolean; tools?: boolean } = {}) {
-  const key = String(process.env.GEMINI_API_KEY || process.env.GOOGLE_GEMINI_API_KEY || "").trim();
+export async function requestGeminiScheduleLayer(parts: GeminiPart[], options: { json?: boolean; tools?: boolean; key?: string; budgetMs?: number } = {}) {
+  /* `key` يُمرَّر حين يلزم مفتاحٌ آخر (أسئلة «ابحث أو اسأل» بمفتاحٍ مجاني منفصل)؛ وبدونه المفتاحُ المعتاد كما كان. */
+  const key = String(options.key ?? (process.env.GEMINI_API_KEY || process.env.GOOGLE_GEMINI_API_KEY || "")).trim();
   if (!key) return null;
   const model = String(process.env.GEMINI_SCHEDULE_MODEL || process.env.GEMINI_MODEL || "gemini-3.6-flash").trim();
   const controller = new AbortController();
   /* Reading a multi-page scan is not a chat turn: even a one-line prompt costs
      ~20s on this model, so an 18s budget aborted every real import. Function
      calls stay short; a document read is given the time a document needs. */
-  const budgetMs = options.tools ? 45_000 : 180_000;
+  const budgetMs = options.budgetMs ?? (options.tools ? 45_000 : 180_000);
   const timer = setTimeout(() => controller.abort(), budgetMs);
   try {
     const functionDeclarations = GEMINI_SCHEDULE_FUNCTION_NAMES.map(name => ({
