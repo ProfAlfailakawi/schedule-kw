@@ -24,6 +24,12 @@ async function civilTailForAccount(user: RecoveryAccount): Promise<string> {
   return civilTailOf((person as any)?.AdInstructorCivil);
 }
 
+/** HH:MM بتوقيت الكويت، أو فارغ إن لم يصحّ التاريخ. */
+function kuwaitHM(iso: string): string {
+  const at = Date.parse(String(iso || ""));
+  return Number.isFinite(at) ? new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kuwait", hour: "2-digit", minute: "2-digit", hour12: false }).format(at) : "";
+}
+
 export function staffRecoveryDeps(): RecoveryDeps {
   return {
     isDemo: () => Repository.isDemoMode() || Repository.isDemoRequest(),
@@ -47,7 +53,7 @@ export function staffRecoveryDeps(): RecoveryDeps {
     notifyAdmins: async (event: RecoveryEvent) => {
       await Repository.saveFeatureDoc(COLLECTION, `event_${event.id}`, event);
       await pushHooks.toAccounts((account: PushAccount) => isPowerUser(account as any),
-        { title: "استُعيدت كلمة سر حسابٍ إداري", body: "افتح الجدول للمراجعة", url: "/", tag: `staff-recovery:${event.userId}`, at: event.at },
+        { title: "🔐 استُعيدت كلمة سر", body: [String(event.name || "").trim().slice(0, 60), String(event.role || "").trim().slice(0, 40), kuwaitHM(event.at)].filter(Boolean).join(" · ") || "افتح الجدول للمراجعة", url: "/", tag: `staff-recovery:${event.userId}`, at: event.at },
         `staff-recovery:${event.id}`);
     },
   };

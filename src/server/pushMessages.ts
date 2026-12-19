@@ -4,10 +4,10 @@
  * سطران لا أكثر: عنوانٌ بأيقونة يُفهم من شاشة القفل، وسطرٌ يقول «أيّ مقرر ومتى».
  * دوالُّ نقيّة لا تقرأ شيئاً، فيُختبر نصُّها كما هو (tests/web-push-audit.ts).
  *
- * خصوصيةُ شاشة القفل (١٢ ديسمبر): التنبيهُ يحمل **كلماتٍ وأعداداً فقط** — لا اسمَ مقررٍ ولا
- * قسمٍ ولا طالبٍ ولا مستخدمٍ ولا موعداً ولا نصّاً كتبه أحد. يقول نوعَ الحدث وكم،
- * وتفاصيلُه بعد فتح التطبيق (الرابطُ والوسمُ كما هما). و`teacherDigestDetail` ذاتُ التفصيل
- * باقيةٌ لمفتاح منع التكرار وحارس القاعات في pushRoutes.ts فقط، ولا تُرسل.
+ * تفصيلُ شاشة القفل (١٩ ديسمبر، قرار المالك): التنبيهُ يقول «من · ماذا · كم» في سطرٍ قصير —
+ * المقرر والأيام والوقت للأستاذ، واسمُ القسم وآخرُ أستاذٍ للقسم، والمقرر والعددُ والفترة لطلب الشعبة.
+ * المحظورُ باقٍ: لا قاعةَ ولا رمزَها للأستاذ، ولا نصَّ حرّاً كتبه القسم، ولا اسمَ طالبٍ ولا رقماً مدنياً.
+ * الرابطُ والوسمُ كما هما. و`teacherDigestDetail` تبقى مصدرَ مفتاح منع التكرار وحارس القاعات في pushRoutes.ts.
  *
  * قاعدةُ المالك في كل ما يصل الأستاذ: **لا اسمَ قاعةٍ ولا رمزَها، أبداً.** فالحدثُ
  * يُبنى من حقولٍ بعينها — اسمُ المقرر، والأيام، ووقتُ البداية — ولا يُمرَّر البندُ
@@ -139,8 +139,11 @@ export function teacherEventFor(request: InstructorRequest, index: number, kind?
   return { kind: "rejected", course, days: [], start: "" };
 }
 
-/** السطرُ الثاني العامّ: لا تفصيلَ على القفل، والتفصيلُ داخل التطبيق. */
+/** السطرُ الثاني الاحتياطيّ حين لا تتوفّر بياناتُ التفصيل. */
 export const GENERIC_BODY = "افتح الجدول للتفاصيل";
+
+/** قصٌّ آمنٌ لسطر القفل (≤ الحدّ) بلا قطع كلمة في المنتصف قدر الإمكان. */
+const clip = (text: string, max: number) => { const t = String(text || "").replace(/\s+/g, " ").trim(); return t.length > max ? `${t.slice(0, max - 1)}…` : t; };
 
 const ICON: Record<TeacherEventKind, string> = { fixed: "✅", rejected: "❌", alternatives: "🔁", reply: "💬" };
 
@@ -186,14 +189,12 @@ export function teacherDigestDetail(events: TeacherEvent[], token: string, at = 
 }
 
 /**
- * ما يُرسل فعلاً للأستاذ: نوعُ القرار وعدّه فقط، والنصُّ الثاني عامّ (إلا حصيلةَ الأنواع المختلطة، وهي أعداد).
- * الوسمُ والرابطُ كما في `teacherDigestDetail`.
+ * ما يُرسل فعلاً للأستاذ: القرارُ بمقرّره ووقته («ثُبّت طلبك | الرياضيات · الأحد 10:00»).
+ * الوسمُ والرابطُ كما في `teacherDigestDetail`، والحارسُ في pushRoutes يمنع أيَّ أثرِ قاعة.
  */
 export function teacherDigestMessage(events: TeacherEvent[], token: string, at = new Date().toISOString()): PushMessage {
   const detail = teacherDigestDetail(events, token, at);
-  const list = events.filter(Boolean);
-  const mixed = new Set(list.map(event => event.kind)).size > 1;
-  return { ...detail, body: list.length > 1 && mixed ? detail.body : GENERIC_BODY };
+  return { ...detail, body: detail.body || GENERIC_BODY };
 }
 
 /**
@@ -236,25 +237,39 @@ export function cardTestMessage(token: string, at = new Date().toISOString()): P
 /* ── أحداثُ القسم ─────────────────────────────────────────────────────────── */
 
 /**
- * «📥 3 طلبات جديدة — جاهزة للتثبيت»: العددُ ما ينتظر في القسم لحظةَ الإرسال
- * (يُقرأ من الطلبات نفسها)، والسطرُ الثاني عامّ (لا اسمَ قسم). الوسمُ يستبدل التنبيهَ السابق.
+ * «📥 3 طلبات جديدة — جاهزة للتثبيت»: العددُ ما ينتظر في القسم لحظةَ الإرسال (يُقرأ من الطلبات نفسها).
+ * السطرُ الثاني «{القسم} · آخرها {الأستاذ}» إن توفّرا (الموظفُ يرى الشيءَ نفسه في الوارد).
+ * الوسمُ يستبدل التنبيهَ السابق.
  */
-export function adminRequestsMessage(count: number, place = "", at = new Date().toISOString()): PushMessage {
+export function adminRequestsMessage(count: number, place = "", at = new Date().toISOString(), latest = ""): PushMessage {
   const n = Math.max(1, Math.round(Number(count) || 0));
   const counted = n === 1 ? `${AR.request.one} ${AR.newAdj.one}` : `${countOf(n, AR.request)} ${nounFor(n, AR.newAdj)}`;
-  /* `place` (اسمُ القسم) يبقى في التوقيع لثبات المنادين، ولا يُكتب في التنبيه. */
-  void place;
-  return { title: `📥 ${counted} — ${nounFor(n, AR.readyAdj)} للتثبيت`, body: GENERIC_BODY, url: INBOX_PATH, tag: "inbox-requests", at };
+  const body = [clip(place, 40), latest ? `آخرها ${clip(latest, 40)}` : ""].filter(Boolean).join(" · ") || GENERIC_BODY;
+  return { title: `📥 ${counted} — ${nounFor(n, AR.readyAdj)} للتثبيت`, body, url: INBOX_PATH, tag: "inbox-requests", at };
 }
 
+/** تفصيلُ الردّ من بنده: أولُ بندٍ ردّ عليه الأستاذ، وآخرُ موعدٍ اقترحه فيه. للموظف، فاسمُ المقرر كما في الوارد. */
+export function adminReplyDetailFor(instructor: string, items: InstructorRequestItem[]): AdminReplyDetail {
+  const item = items[0];
+  if (!item) return { instructor };
+  const mine = [...(item.thread || [])].reverse().find(message => message.from === "instructor");
+  const slot = (mine?.slots || [])[0] || (item.slots || [])[0];
+  const name = String((item.action === "add" ? item.after : item.before || item.after)?.courseName || item.after?.courseName || "").trim();
+  return { instructor, course: name, days: slotDays(slot), start: String(slot?.start || "") };
+}
+
+/** تفصيلُ ردّ أستاذ على مقترح القسم: من، وأيُّ مقرر، ومتى. */
+export interface AdminReplyDetail { instructor?: string; course?: string; days?: string[]; start?: string }
+
 /** الحدثُ الثاني للقسم: الأستاذُ ردّ على مقترحه — وافق فصار جاهزاً، أو اقترح غيره. */
-export function adminRepliesMessage(count: number, place = "", accepted = false, at = new Date().toISOString()): PushMessage {
+export function adminRepliesMessage(count: number, place = "", accepted = false, at = new Date().toISOString(), detail: AdminReplyDetail = {}): PushMessage {
   const n = Math.max(1, Math.round(Number(count) || 0));
+  const who = clip(detail.instructor || "", 40);
   const title = n === 1
-    ? (accepted ? "🤝 أستاذ وافق على مقترحك — جاهز للتثبيت" : "💬 أستاذ ردّ على مقترحك")
+    ? (accepted ? (who ? "🤝 " + who + " وافق على مقترحك — جاهز للتثبيت" : "🤝 أستاذ وافق على مقترحك — جاهز للتثبيت") : (who ? "💬 ردّ من " + who + " على مقترحك" : "💬 أستاذ ردّ على مقترحك"))
     : `💬 ${countOf(n, AR.reply)} على مقترحاتك`;
-  void place;
-  return { title, body: GENERIC_BODY, url: INBOX_PATH, tag: "inbox-replies", at };
+  const body = [clip(detail.course || "", 50), n === 1 ? when(detail.days || [], detail.start || "") : "", clip(place, 40)].filter(Boolean).join(" · ") || GENERIC_BODY;
+  return { title, body, url: INBOX_PATH, tag: "inbox-replies", at };
 }
 
 export function adminTestMessage(at = new Date().toISOString()): PushMessage {
@@ -273,16 +288,19 @@ export type SectionRequestPushKind = "sent" | "approved-advising" | "approved-re
  * التنبيهُ التالي عن الطلب نفسه سابقَه على الهاتف. لا اسمَ طالبٍ ولا مقرر في تنبيهٍ أبداً: شاشةُ القفل يراها غيرُ صاحبها.
  */
 export function sectionRequestMessage(kind: SectionRequestPushKind, input: { id: string; courseName: string; approved?: number; listed?: number; registered?: number; count?: number; period?: string }, at = new Date().toISOString()): PushMessage {
-  /* `courseName` و`period` يبقيان في التوقيع لثبات المنادين، ولا يُكتبان في التنبيه: المقرر في الكشف بعد الفتح. */
+  /* المقرر والعددُ والفترةُ فقط: لا اسمَ طالبٍ ولا رقماً مدنياً (students[] لا تصل هنا أصلاً). */
   const tag = `section-request-${String(input.id || "").slice(-24)}`;
+  const course = clip(String(input.courseName || ""), 50);
+  const period = clip(String(input.period || ""), 20);
   const approved = Math.max(0, Math.round(Number(input.approved) || 0));
   const listed = Math.max(0, Math.round(Number(input.listed) || 0));
   const registered = Math.max(0, Math.round(Number(input.registered) || 0));
+  const line = (...parts: string[]) => parts.filter(Boolean).join(" · ");
   if (kind === "sent") {
-    return { title: "📨 طلب شعبة جديد من الإرشاد", body: countOf(Math.max(1, Number(input.count) || listed || 1), AR.student), url: REGISTRATION_PATH, tag, at };
+    return { title: "📨 طلب شعبة جديد من الإرشاد", body: line(course, countOf(Math.max(1, Number(input.count) || listed || 1), AR.student), period), url: REGISTRATION_PATH, tag, at };
   }
-  if (kind === "approved-advising") return { title: "✅ تم اعتماد طلب الشعبة", body: `اعتُمد ${approved} من ${listed}`, url: REGISTRATION_PATH, tag, at };
-  if (kind === "approved-registration") return { title: `🎓 للتسجيل: ${countOf(Math.max(1, approved), AR.student)}`, body: "اعتمدتهم اللجنة · علّم من سُجّل", url: REGISTRATION_PATH, tag, at };
-  if (kind === "registered") return { title: `📝 سُجّل ${registered} من ${approved}`, body: "كشفُ الطلب محدَّث", url: REGISTRATION_PATH, tag, at };
-  return { title: "↩️ اعتذرت لجنة الجدول عن طلب شعبة", body: "السببُ في كشف التسجيل", url: REGISTRATION_PATH, tag, at };
+  if (kind === "approved-advising") return { title: "✅ تم اعتماد طلب الشعبة", body: line(course, `اعتُمد ${approved} من ${listed}`), url: REGISTRATION_PATH, tag, at };
+  if (kind === "approved-registration") return { title: `🎓 للتسجيل: ${countOf(Math.max(1, approved), AR.student)}`, body: line(course, "اعتمدتهم اللجنة · علّم من سُجّل"), url: REGISTRATION_PATH, tag, at };
+  if (kind === "registered") return { title: `📝 سُجّل ${registered} من ${approved}`, body: line(course, "كشفُ الطلب محدَّث"), url: REGISTRATION_PATH, tag, at };
+  return { title: "↩️ اعتذرت لجنة الجدول عن طلب شعبة", body: line(course, "السببُ في كشف التسجيل"), url: REGISTRATION_PATH, tag, at };
 }

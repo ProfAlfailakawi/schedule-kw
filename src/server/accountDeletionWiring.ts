@@ -34,7 +34,7 @@ export function accountDeletionDeps(): DeletionDeps {
     },
     notifyAdmins: async request => {
       await pushHooks.toAccounts((account: PushAccount) => isPowerUser(account as any),
-        { title: "طلب حذف حساب جديد", body: "افتح الجدول للمراجعة", url: "/", tag: `account-deletion:${request.userId}`, at: request.requestedAt },
+        { title: "🗑 طلب حذف حساب", body: [String(request.name || "").trim().slice(0, 60), String(request.role || "").trim().slice(0, 40)].filter(Boolean).join(" · ") || "افتح الجدول للمراجعة", url: "/", tag: `account-deletion:${request.userId}`, at: request.requestedAt },
         `account-deletion:${request.id}`);
     },
     secureCookie: process.env.NODE_ENV === "production",

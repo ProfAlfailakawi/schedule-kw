@@ -90,22 +90,26 @@ Each `test:*` script in [package.json](package.json) runs one audit under [tests
 - **Gemini boundary:** [tests/gemini-schedule-layer.ts](tests/gemini-schedule-layer.ts).
 - **Data integrity:** [tests/legacy-data-audit.py](tests/legacy-data-audit.py), [tests/parity_audit.py](tests/parity_audit.py), [tests/location-registry-audit.py](tests/location-registry-audit.py).
 
-## Notification privacy
+## Notification text and its limits
 
-Every regular push (APNs and Web Push; Live Activities are separate) carries words and counts only: no course, department, person or report names, no times or dates of appointments, no free text. Details open inside the app through the unchanged `url` and `tag` (thread-id). Source: `src/server/pushMessages.ts`, `morningBriefPush.ts`, `accountDeletionWiring.ts`, `staffRecoveryWiring.ts`; test: `npm run test:notification-privacy`.
+Since 2026-12-19 a regular push (APNs and Web Push) reads «who · what · how many» in one short line. Live Activities are separate and silent. Nothing new is sent: only the text of pushes that already existed changed. The in-app inbox and bell keep the full text. `url`, `tag` (thread-id), `sound` and timing are unchanged. Source: `src/server/pushMessages.ts`, `morningBriefPush.ts`, `accountDeletionWiring.ts`, `staffRecoveryWiring.ts`, `src/utils/studentPush.ts`, `liveLecture.ts`; guard test: `npm run test:notification-privacy`.
+
+Hard limits that stay: no room name or room code for a teacher (`messageMentionsRoom` still blocks the send), no free text written by the department or a user, no student names or civil IDs in section requests, no email or phone, no report names, no new sounds.
 
 | Push | Title | Body |
 |---|---|---|
-| Teacher: decision fixed / alternatives / rejected / reply | ✅ ثُبّت طلبك / 🔁 اختر بديلاً لطلبك / ❌ تعذّر طلبك / 💬 ردّ القسم على طلبك (counts when several: «ثُبّت 3 مواعيد») | افتح الجدول للتفاصيل |
+| Teacher: decision fixed / alternatives / rejected / reply | ✅ ثُبّت طلبك / 🔁 اختر بديلاً لطلبك / ❌ تعذّر طلبك / 💬 ردّ القسم على طلبك (counts when several: «ثُبّت 3 مواعيد») | course · day time («مقرر · الأحد 10:00»); several: first + «+2» |
 | Teacher: mixed decisions | 📋 قرارات القسم على طلبك | ✅ 1 · 🔁 1 · ❌ 1 |
-| Teacher: proposal sent / committed, training open, reminder, tests | generic titles | generic (reminder/training keep the close date) |
-| Department: new requests / replies | 📥 3 طلبات جديدة — جاهزة للتثبيت / 💬 ردّ على مقترحك | افتح الجدول للتفاصيل |
-| Section request (advising, committee, registration) | 📨 طلب شعبة جديد من الإرشاد / ✅ تم اعتماد طلب الشعبة / 🎓 للتسجيل: 3 طلاب / 📝 سُجّل 2 من 3 / ↩️ اعتذرت لجنة الجدول عن طلب شعبة | counts or fixed sentence |
-| Morning brief | ☀ موجز الصباح | «مانعان · 5 أيام» lines and «🔔 تقريرٌ مراقَب تغيّر» (no department or report names) |
-| Admin: account deletion / staff password recovery | طلب حذف حساب جديد / استُعيدت كلمة سر حسابٍ إداري | افتح الجدول للمراجعة |
-| Masari student reminders | fixed generic sentences (already sanitized) | |
+| Teacher: proposal sent / committed, training open, reminder, tests | unchanged | unchanged |
+| Department: new requests | 📥 3 طلبات جديدة — جاهزة للتثبيت | «القسم · آخرها الأستاذ» |
+| Department: instructor replied | 🤝 {الأستاذ} وافق على مقترحك / 💬 ردّ من {الأستاذ} على مقترحك | course · day time · department |
+| Section request (advising, committee, registration) | 📨 طلب شعبة جديد من الإرشاد / ✅ تم اعتماد طلب الشعبة / 🎓 للتسجيل / 📝 سُجّل / ↩️ اعتذرت | course · count · period (no student names) |
+| Morning brief | ☀ موجز الصباح | «قسم الرياضيات · مانعان · 5 أيام» lines and «🔔 تقريرٌ مراقَب تغيّر» (report names never) |
+| Admin: account deletion / staff password recovery | 🗑 طلب حذف حساب / 🔐 استُعيدت كلمة سر | name · role (· time) |
+| Masari student reminders | unchanged titles | counts and times only (wishes, round, courses and units) |
+| Lecture card alert (start / room changed / cancelled) | محاضرتك القادمة: CODE / تغيّرت قاعة CODE / أُلغيت محاضرة CODE | time · room (from → to); never a course name |
 
-The in-app inbox, bell and cards keep full detail (behind login). `teacherDigestDetail` keeps the detailed text for the one-minute duplicate guard and the room guard only; it is never sent.
+`teacherDigestDetail` is now also the text that is sent; it stays the key of the one-minute duplicate guard and the room guard.
 
 ## Deployment
 

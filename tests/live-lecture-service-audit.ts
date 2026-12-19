@@ -220,7 +220,7 @@ const TOKEN_A = "ab".repeat(32), START = "cd".repeat(32);
   clock += 5 * 60_000;
   await store.update<LiveDevice>(DEVICES, sha256Hex(DEVICE), c => ({ next: { ...c!, nextAt: 0 }, result: null }));
   await wake("good");
-  check(sent.length === 1 && sent[0].aps.alert.title && !JSON.stringify(sent[0].aps.alert).includes("Z9") && sent[0].aps["content-state"].room === "Z9" && sent[0].aps["content-state"].changed === "room", "تغيّرت القاعة: تنبيهٌ بلا قيمتها وسطرُ «تغيّرت» في الحالة");
+  check(sent.length === 1 && sent[0].aps.alert.title && sent[0].aps.alert.body.includes("Z9") && sent[0].aps.alert.body.includes("من ") && sent[0].aps["content-state"].room === "Z9" && sent[0].aps["content-state"].changed === "room", "تغيّرت القاعة: التنبيهُ بالقاعتين القديمة والجديدة والوقت وسطرُ «تغيّرت» في الحالة");
   // الغياب
   seed([]); rowsBySection.set(100, [row(12, 100, "11:00", "12:00", "A1")]);
   sent.length = 0;

@@ -6,8 +6,8 @@
  * لا Express ولا قاعدة بيانات هنا: الدوالّ تأخذ الصفوفَ والساعةَ وتردّ قراراً، فيُختبر كلُّ شيء بلا شبكة.
  *
  * الخصوصية (قاعدة المالك): السجلاتُ والدرجاتُ وأسماءُ المقررات والأساتذة محميّة. الحالةُ التي تغادر الخادم
- * رمزُ المقرر والقاعةُ وزمنا البداية والنهاية وعددُ ما بعدها وحسب. لا اسمَ مقرر ولا أستاذ ولا فصل،
- * ولا قيمةَ القاعة الجديدة في نصّ التنبيه. وتُوسَم الحقولُ الحسّاسة `privacySensitive` في الواجهة.
+ * رمزُ المقرر والقاعةُ وزمنا البداية والنهاية وعددُ ما بعدها وحسب. لا اسمَ مقرر ولا أستاذ ولا فصل.
+ * نصُّ التنبيه المرافق (١٩ ديسمبر): الرمزُ والقاعةُ والوقتُ، والبطاقةُ نفسُها `privacySensitive` أصلاً. وتُوسَم الحقولُ الحسّاسة `privacySensitive` في الواجهة.
  *
  * يطابق هذا الملفُّ في المعنى ما يبنيه التطبيقُ محلياً (`BriefLecture.key` و`Briefing.focus` في
  * apple/ios/App/Shared/ScheduleShared.swift)، ويحرسه عقدُ JSON في apple/NativeTests.
@@ -147,11 +147,32 @@ export function liveStateOf(lecture: LiveLecture, lectures: readonly LiveLecture
 
 export type LiveAlert = { title: string; body: string };
 
-/** لا اسمَ مقرر ولا قاعةٌ في النص: ما يُعرض والجهازُ مقفل لا يدلّ على شيء. */
+/** ما يُقال في التنبيه إن توفّر: الرمزُ والقاعةُ والوقتُ (لا اسمَ مقرر: قاعدةُ المالك). غيابُه يُرجع النصَّ العامّ. */
+export interface LiveAlertInfo { code?: string; room?: string; previousRoom?: string; startMs?: number }
+
+const kuwaitClock = (ms?: number): string => (Number.isFinite(ms) && ms ? new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kuwait", hour: "2-digit", minute: "2-digit", hour12: false }).format(ms) : "");
+const alertLine = (parts: Array<string | undefined>) => parts.filter(Boolean).join(" · ");
+
+/** الرمزُ والقاعةُ والوقتُ فقط، بلا اسم مقرر ولا أستاذ. تنبيهاتُ البطاقة صامتةٌ دائماً. */
 export const liveAlerts = {
-  start: (english: boolean): LiveAlert => english ? { title: "Your next lecture", body: "It starts within the hour." } : { title: "محاضرتك القادمة", body: "تبدأ خلال ساعة." },
-  room: (english: boolean): LiveAlert => english ? { title: "Lecture room changed", body: "Open the app to see the new room." } : { title: "تغيّرت قاعة المحاضرة", body: "افتح التطبيق لمعرفة القاعة الجديدة." },
-  cancelled: (english: boolean): LiveAlert => english ? { title: "Lecture cancelled", body: "Open the app for details." } : { title: "أُلغيت المحاضرة", body: "افتح التطبيق للتفاصيل." },
+  start: (english: boolean, info: LiveAlertInfo = {}): LiveAlert => {
+    const time = kuwaitClock(info.startMs);
+    const detail = english ? alertLine([time, info.room ? `Room ${info.room}` : ""]) : alertLine([time, info.room ? `قاعة ${info.room}` : ""]);
+    if (english) return { title: info.code ? `Next lecture: ${info.code}` : "Your next lecture", body: detail || "It starts within the hour." };
+    return { title: info.code ? `محاضرتك القادمة: ${info.code}` : "محاضرتك القادمة", body: detail || "تبدأ خلال ساعة." };
+  },
+  room: (english: boolean, info: LiveAlertInfo = {}): LiveAlert => {
+    const time = kuwaitClock(info.startMs);
+    const moved = info.room ? (info.previousRoom ? (english ? `From ${info.previousRoom} to ${info.room}` : `من ${info.previousRoom} إلى ${info.room}`) : (english ? `Now ${info.room}` : `القاعة الآن ${info.room}`)) : "";
+    const detail = alertLine([moved, time]);
+    if (english) return { title: info.code ? `Room changed: ${info.code}` : "Lecture room changed", body: detail || "Open the app to see the new room." };
+    return { title: info.code ? `تغيّرت قاعة ${info.code}` : "تغيّرت قاعة المحاضرة", body: detail || "افتح التطبيق لمعرفة القاعة الجديدة." };
+  },
+  cancelled: (english: boolean, info: LiveAlertInfo = {}): LiveAlert => {
+    const time = kuwaitClock(info.startMs);
+    if (english) return { title: info.code ? `Lecture cancelled: ${info.code}` : "Lecture cancelled", body: time || "Open the app for details." };
+    return { title: info.code ? `أُلغيت محاضرة ${info.code}` : "أُلغيت المحاضرة", body: time || "افتح التطبيق للتفاصيل." };
+  },
 };
 
 /** الأعلى يفوز بالجزيرة وأعلى القفل إن وُجدت بطاقاتٌ أخرى. */
@@ -221,6 +242,9 @@ export interface LiveCardRecord {
   lastHash?: string;
   lastPushAt?: number;
   lastRoom?: string;
+  /** رمزُ المحاضرة ووقتُ بدايتها: لنصّ تنبيه الإلغاء بعد أن تغيب من الخطة. */
+  code?: string;
+  startMs?: number;
   roomChangedAt?: number;
   alertedRoomAt?: number;
   missingSince?: number;
@@ -267,14 +291,14 @@ export function planDevice(input: PlanInput): LivePlan {
       // غابت قبل نهايتها: لا تُعدّ ملغاةً إلا بقراءتين بينهما ثلاثُ دقائق، فلا يمحو بطاقةً قراءةٌ عابرة.
       if (!card.missingSince) return { kind: "none", card: { missingSince: now } };
       if (now - card.missingSince < MISSING_CONFIRM_MS) return { kind: "none" };
-      return { kind: "end", state: endedState(card, english, "cancelled"), running: false, dismissInS: CANCELLED_LINGER_S, alert: liveAlerts.cancelled(english), hash: "cancelled", card: {} };
+      return { kind: "end", state: endedState(card, english, "cancelled"), running: false, dismissInS: CANCELLED_LINGER_S, alert: liveAlerts.cancelled(english, { code: card.code, startMs: card.startMs }), hash: "cancelled", card: {} };
     }
     const roomChanged = card.lastRoom !== undefined && card.lastRoom !== lecture.room && now - (card.alertedRoomAt ?? 0) > 5 * 60_000;
     const changedAt = roomChanged ? now : card.roomChangedAt;
     const changed = changedAt && now - changedAt < ROOM_CHANGED_LINGER_MS ? "room" as const : undefined;
     const running = now >= lecture.start;
     // ما يتعلق بتغيّر القاعة لا يُكتب إلا بعد إرسالٍ ناجح (after)، فإن فشل الإرسالُ أُعيدت المحاولةُ والتنبيهُ في الجولة التالية.
-    const cardPatch = { key: lecture.key, endMs: lecture.end, missingSince: 0, ...(roomChanged ? {} : { lastRoom: lecture.room }) };
+    const cardPatch = { key: lecture.key, endMs: lecture.end, code: lecture.code, startMs: lecture.start, missingSince: 0, ...(roomChanged ? {} : { lastRoom: lecture.room }) };
     const after: Partial<LiveCardRecord> = roomChanged ? { lastRoom: lecture.room, roomChangedAt: now, alertedRoomAt: now } : {};
     if (now >= lecture.end) {
       return { kind: "end", state: liveStateOf(lecture, lectures, english), running: true, dismissInS: 0, hash: "ended", card: cardPatch };
@@ -283,12 +307,12 @@ export function planDevice(input: PlanInput): LivePlan {
     const hash = hashOf(state, running);
     if (card.lastHash === hash && !roomChanged) return { kind: "none", card: cardPatch };
     // الأولويةُ 10 والتنبيهُ لتغيّر القاعة وحده؛ كل ما سواه أولويةُ 5 صامتة.
-    return { kind: "update", state, running, endMs: lecture.end, priority: roomChanged ? 10 : 5, ...(roomChanged ? { alert: liveAlerts.room(english) } : {}), hash, card: cardPatch, after };
+    return { kind: "update", state, running, endMs: lecture.end, priority: roomChanged ? 10 : 5, ...(roomChanged ? { alert: liveAlerts.room(english, { code: lecture.code, room: lecture.room, previousRoom: card.lastRoom, startMs: lecture.start }) } : {}), hash, card: cardPatch, after };
   }
   if (!input.canStart) return { kind: "none" };
   const focus = focusLecture(lectures, now);
   if (!focus || !withinStartWindow(focus, now) || input.alreadyStarted(focus.lecture.key)) return { kind: "none" };
-  return { kind: "start", lecture: focus.lecture, state: liveStateOf(focus.lecture, lectures, english), running: focus.running, alert: liveAlerts.start(english) };
+  return { kind: "start", lecture: focus.lecture, state: liveStateOf(focus.lecture, lectures, english), running: focus.running, alert: liveAlerts.start(english, { code: focus.lecture.code, room: focus.lecture.room, startMs: focus.lecture.start }) };
 }
 
 /** رقمُ صفّ الجدول في مفتاح المحاضرة `<id>@<ثوانٍ>`. */
