@@ -3267,7 +3267,7 @@ export default function App() {
                     <div className="ask-home">
                       <div className="ask-home-title">
                         <span className="ask-orb"><AskGlyph icon="sparkles" /></span>
-                        <div><strong>اسأل بكلامك</strong><small>اكتب أو اضغط الميكروفون — بالعامية يمشي</small></div>
+                        <div><strong>اسأل بكلامك</strong><small>اكتب أو اضغط مطوّلًا على الميكروفون وتكلّم، ثم ارفع إصبعك للإرسال</small></div>
                       </div>
                       <div className="ask-tiles">
                         {askStarters.map(item => (
