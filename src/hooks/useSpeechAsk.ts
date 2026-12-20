@@ -6,6 +6,7 @@
  * ويُوقف نفسه بعد جملةٍ واحدة: السؤال جملةٌ لا خطبة.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isIos } from "../utils/pushClient";
 import { isNativeApp } from "../utils/nativeApp";
 import { toEnglishDigits } from "../utils/naturalQuery";
 
@@ -41,9 +42,13 @@ export function speechDebugLanguage() {
   return lang && ["ar-SA", "ar-KW", "ar-AE"].includes(lang) ? lang : null;
 }
 
+// WebKit audio state outlives the search dialog, even when React unmounts it.
+let usedIosSpeech = false;
+
 export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
   /* داخل التطبيق لا زرّ للإملاء حتى يحمل الغلاف نصوص إذن الميكروفون والتعرّف على الكلام. */
   const supported = !isNativeApp() && Boolean(ctor());
+  const [preparing, setPreparing] = useState(false);
   const [listening, setListening] = useState(false);
   const [problem, setProblem] = useState("");
   const recRef = useRef<Recognition | null>(null);
@@ -74,7 +79,7 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
     rec.maxAlternatives = 1;
     recRef.current = rec;
     setProblem("");
-    setListening(true);
+
     let text = "";
     let closing = false;
     let timer: number;
@@ -84,7 +89,9 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
       if (recRef.current !== rec) return;
       window.clearTimeout(timer);
       recRef.current = null;
+      setPreparing(false);
       setListening(false);
+      requestStop.current = cancel.current = () => {};
       if (text) callback.current(text, true);
       else if (error) setProblem(error);
     };
@@ -100,7 +107,6 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
       }, 2000);
       try { rec.stop(); } catch { /* end may already be pending */ }
     };
-    requestStop.current = close;
     rec.onresult = event => {
       if (recRef.current !== rec) return;
       trace("result");
@@ -122,20 +128,65 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
       close();
     };
     rec.onend = () => { trace("end"); finish(); };
-    timer = window.setTimeout(() => {
-      trace("no-result-timeout");
-      error = SPEECH_ERRORS["no-speech"];
-      close();
-    }, 10000);
-    try { rec.start(); } catch { error = "تعذّر البدء"; finish(); }
+    const ios = isIos();
+    const launch = () => {
+      if (recRef.current !== rec) return;
+      window.clearTimeout(timer);
+      setPreparing(false);
+      setListening(true);
+      timer = window.setTimeout(() => {
+        trace("no-result-timeout");
+        error = SPEECH_ERRORS["no-speech"];
+        close();
+      }, 10000);
+      requestStop.current = close;
+      try {
+        rec.start();
+        if (ios) usedIosSpeech = true;
+      } catch {
+        error = "تعذّر البدء";
+        finish();
+      }
+    };
     cancel.current = () => {
       window.clearTimeout(timer);
       if (recRef.current !== rec) return;
       recRef.current = null;
       try { rec.abort(); } catch { /* already closed */ }
     };
+
+    // Preserve the first user-initiated start. For subsequent iOS sessions,
+    // reopen and release the input before handing it back to Web Speech.
+    if (!ios || !usedIosSpeech || !navigator.mediaDevices?.getUserMedia) {
+      launch();
+      return;
+    }
+    setPreparing(true);
+    requestStop.current = finish;
+    timer = window.setTimeout(() => {
+      error = "تعذّرت تهيئة الميكروفون. حاول مرة أخرى.";
+      finish();
+    }, 10000);
+    trace("prepare");
+    void navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+      // Always release even if the dialog closed while permission was pending.
+      for (const track of stream.getTracks()) track.stop();
+      if (recRef.current !== rec) return;
+      trace("released");
+      window.clearTimeout(timer);
+      timer = window.setTimeout(launch, 150);
+    }, reason => {
+      if (recRef.current !== rec) return;
+      trace("prepare-error:" + reason?.name);
+      if (reason?.name === "NotAllowedError") {
+        error = SPEECH_ERRORS["not-allowed"];
+        finish();
+      } else {
+        launch();
+      }
+    });
   }, []);
 
   useEffect(() => () => cancel.current(), []);
-  return { supported, listening, problem, toggle: start, stop };
+  return { supported, preparing, listening, problem, toggle: start, stop };
 }

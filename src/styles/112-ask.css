@@ -294,3 +294,17 @@
 .spotlight-body{display:flex;flex-direction:column}
 .spotlight-body>*{flex:none}
 .spotlight-body>.spotlight-home{order:-1}
+
+.ask-mic[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid transparent;
+  border-block-start-color: currentColor;
+  border-radius: 50%;
+  animation: ask-mic-prepare .8s linear infinite;
+}
+@keyframes ask-mic-prepare { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ask-mic[aria-busy="true"]::after { animation: none; }
+}

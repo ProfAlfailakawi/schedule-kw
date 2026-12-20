@@ -359,6 +359,7 @@ test:inbox-pilot
 test:advising
 test:admin-station
 test:query-center-plus
+test:ask-mic
 test:morning-brief-pills
 test:vault-jobs
 test:advisor-seat-quota
