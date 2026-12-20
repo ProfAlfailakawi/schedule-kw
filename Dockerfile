@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim AS build
+FROM node:25-bookworm-slim AS build
 
 WORKDIR /app
 
@@ -12,7 +12,7 @@ RUN npm run build
 # على المشغّل، لا الموقعَ وهو يعمل، والخدمةُ تبقى على نسختها السابقة.
 RUN npm prune --omit=dev && node scripts/runtime-deps.mjs --prune --smoke
 
-FROM node:22-bookworm-slim
+FROM node:25-bookworm-slim
 
 WORKDIR /app
 ENV NODE_ENV=production
