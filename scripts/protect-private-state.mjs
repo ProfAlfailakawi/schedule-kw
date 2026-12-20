@@ -46,7 +46,6 @@ if (!fs.existsSync(persistentDbTarget)) {
     console.log(`Protected compressed snapshot: ${sourceDbGzip} -> ${persistentDbTarget}`);
   } else throw new Error(`Required source snapshot is missing: ${sourceDb} or ${sourceDbGzip}`);
 }
-copyOnce(path.join(sourceDir, "legacy-password-vault.key"), path.join(privateDir, "legacy-password-vault.key"));
 copyOnce(path.join(projectRoot, ".env"), path.join(privateDir, ".env"));
 
 const persistentDb = path.join(privateDir, "db.json");

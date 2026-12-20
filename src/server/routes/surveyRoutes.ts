@@ -133,8 +133,8 @@ const SURVEY_PAYLOAD_TTL_MS = 10 * 60 * 1000;
 /* A sheet over the limit used to fall through to the generic error handler: the
    student saw a raw failure with no hint that the FILE was the problem. The
    limit is one number, told to the page and enforced here with a clear 413. */
-const STUDENT_PROOF_MAX_BYTES=14*1024*1024;
-const STUDENT_PROOF_TOO_LARGE="حجم الملف أكبر من 14 ميغابايت. صوّر الصفحة الرسمية وحدها أو احفظها PDF بحجمٍ أصغر ثم ارفعها.";
+const STUDENT_PROOF_MAX_BYTES=8*1024*1024;
+const STUDENT_PROOF_TOO_LARGE="حجم الملف أكبر من 8 ميغابايت. صوّر الصفحة الرسمية وحدها أو احفظها PDF بحجمٍ أصغر ثم ارفعها.";
 const studentProofBody=express.raw({type:"application/octet-stream",limit:STUDENT_PROOF_MAX_BYTES});
 const readStudentProofBody=(req:Request,res:Response,next:NextFunction)=>{
   if(Number(req.get("content-length")||0)>STUDENT_PROOF_MAX_BYTES){res.status(413).json({code:"file-too-large",error:STUDENT_PROOF_TOO_LARGE});return;}

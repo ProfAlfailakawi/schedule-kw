@@ -54,7 +54,7 @@ export default function SeatsAdmin({ header }: { header?: React.ReactNode }) {
   const [createForm, setCreateForm] = useState({ name: "", mobile: "" });
   const [created, setCreated] = useState<{ login: string; password: string; seatName: string; holder: { name: string; mobile?: string } } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [bulk, setBulk] = useState<{ results: Array<{ seatId: number; login: string; seatName: string; colleges: string[]; status: "created" | "extended" }>; password: string } | null>(null);
+  const [bulk, setBulk] = useState<{ results: Array<{ seatId: number; login: string; seatName: string; colleges: string[]; status: "created" | "extended"; password?: string }> } | null>(null);
 
   const load = useCallback(async () => {
     try { const next = await call<Listing>("/api/seats"); setListing(next); setError(""); }
@@ -98,7 +98,7 @@ export default function SeatsAdmin({ header }: { header?: React.ReactNode }) {
     if (!count || !(await visualConfirm({ title: "إنشاء رؤساء التسجيل الناقصين", message: `إنشاء رئيس تسجيل لـ${count} من الكليات الناقصة، كلٌّ بحرمها، بالكلمة الافتراضية 12345678 وتغييرها عند أول دخول؟`, confirmLabel: "أنشئها", tone: "warning" }))) return;
     setBusy(true); setError("");
     try {
-      setBulk(await call<{ results: Array<{ seatId: number; login: string; seatName: string; colleges: string[]; status: "created" | "extended" }>; password: string }>("/api/seats/college-registrars/all", { method: "POST" }));
+      setBulk(await call<{ results: Array<{ seatId: number; login: string; seatName: string; colleges: string[]; status: "created" | "extended"; password?: string }> }>("/api/seats/college-registrars/all", { method: "POST" }));
       setCreating(null); setCreated(null);
       await load();
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
@@ -147,7 +147,7 @@ export default function SeatsAdmin({ header }: { header?: React.ReactNode }) {
         <section className="seats-bulk" aria-label="رؤساء التسجيل الجدد">
           <header>
             <strong>{bulk.results.length ? `جُهّز ${countOf(bulk.results.length, AR.team)} للتسجيل` : "لا كليات ناقصة"}</strong>
-            <span>كلمة الدخول الأولى لكلٍّ منها <code dir="ltr">{bulk.password}</code>، ويُطلب من صاحبها تغييرها عند أول دخول.</span>
+            <span>لكلِّ فريقٍ جديد كلمةُ دخولٍ أولى خاصةٌ به في الجدول، تُعرض مرةً واحدة، ويُطلب من صاحبها تغييرها عند أول دخول.</span>
             <div>
               <button type="button" className="btn btn-secondary btn-sm" data-guide-ignore="يطبع جدول الحسابات الجديدة؛ لا يغيّر بيانات" onClick={() => window.print()}>اطبع</button>
               <button type="button" className="btn btn-ghost btn-sm" data-guide-ignore="يغلق جدول الحسابات الجديدة" onClick={() => setBulk(null)}>تم</button>
@@ -155,12 +155,13 @@ export default function SeatsAdmin({ header }: { header?: React.ReactNode }) {
           </header>
           {bulk.results.length ? (
             <table className="data-table">
-              <thead><tr><th>الفريق</th><th>اسم الدخول</th><th>الحرم</th><th>الحالة</th></tr></thead>
+              <thead><tr><th>الفريق</th><th>اسم الدخول</th><th>الكلمة الأولى</th><th>الحرم</th><th>الحالة</th></tr></thead>
               <tbody>
                 {bulk.results.map(row => (
                   <tr key={row.seatId}>
                     <td>{row.seatName}</td>
                     <td dir="ltr">{row.login}</td>
+                    <td dir="ltr">{row.password ? <code>{row.password}</code> : "—"}</td>
                     <td>{row.colleges.join("، ")}</td>
                     <td>{row.status === "created" ? "فريقٌ جديد" : "أُضيف الحرم إلى فريقٍ قائم"}</td>
                   </tr>

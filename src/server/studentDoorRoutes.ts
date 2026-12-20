@@ -85,7 +85,7 @@ export interface StudentDoorDeps {
 }
 
 /** صحيفةُ التخرّج المرفوعة: حدٌّ واحدٌ يُقال للطالب ويُفرض هنا (كما في الاستبيان القديم). */
-const PROOF_MAX_BYTES = 14 * 1024 * 1024;
+const PROOF_MAX_BYTES = 8 * 1024 * 1024;
 const GRADUATE_REASONS = ["field-conflict", "field-prerequisite-conflict"] as const;
 
 const SESSION_HOURS = 12;

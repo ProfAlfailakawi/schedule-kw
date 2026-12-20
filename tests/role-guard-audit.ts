@@ -154,7 +154,8 @@ const guardAt = serverSource.indexOf("roleWriteDecision({");
 const authAt = serverSource.indexOf('app.use("/api", authMiddleware');
 const firstWriteRoute = Math.min(
   ...["app.post(\"/api/", "app.put(\"/api/", "app.delete(\"/api/", "app.patch(\"/api/"]
-    .map(needle => { const at = serverSource.indexOf(needle); return at === -1 ? Number.MAX_SAFE_INTEGER : at; })
+    /* /api/csp-report مفتوحٌ عمداً قبل الحارس: تقاريرُ المتصفح عن مخالفات CSP لا تكتب بياناتٍ، بل سطراً في السجل بحدّ معدّل. */
+    .map(needle => { const at = serverSource.replace('app.post("/api/csp-report"', " ".repeat('app.post("/api/csp-report"'.length)).indexOf(needle); return at === -1 ? Number.MAX_SAFE_INTEGER : at; })
 );
 check(guardAt > authAt && authAt !== -1, "الحارس بعد التعرّف على صاحب الحساب: لا يُحكم على صفةٍ لم تُقرأ بعد");
 check(guardAt < firstWriteRoute, "الحارس قبل أول مسار كتابة: لا مسار يسبقه فيفلت منه");

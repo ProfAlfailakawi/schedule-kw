@@ -90,7 +90,9 @@
     "src/components/LinkedAccountsManager.tsx",
     "src/components/ProviderMarks.tsx",
     "windows/MainWindow.xaml.cs",
-    "windows/Package.appxmanifest"
+    "windows/Package.appxmanifest",
+    "src/server/loginThrottle.ts",
+    "scripts/purge-password-vaults.mjs"
   ],
   "screens": [
     {
@@ -2496,12 +2498,12 @@
       "id": "DR-ACC-035",
       "kind": "data",
       "title": {
-        "ar": "النسخة المشفّرة من كلمة السر (الخزنة)",
-        "en": "The encrypted copy of the password (vault)"
+        "ar": "لا نسخة قابلة للفك من كلمة السر",
+        "en": "No reversible copy of the password"
       },
       "text": {
-        "ar": "يجب على النظام أن يحفظ بجانب البصمة نسخةً مشفّرة من كلمة السر في SystemUserPassVault بخوارزمية AES-256-GCM بمفتاح من PASSWORD_VAULT_KEY أو من ملف legacy-password-vault.key في المجلد الخاص، وأن يتركها فارغة حين لا مفتاح أو حين تكون الكلمة مؤقتة لإعادة التعيين، وألا يفكّها أي مسار.",
-        "en": "Alongside the hash the system shall keep an encrypted copy of the password in SystemUserPassVault using AES-256-GCM with a key from PASSWORD_VAULT_KEY or from the legacy-password-vault.key file in the private directory, shall leave it empty when no key exists or when the password is a temporary reset password, and no route shall decrypt it."
+        "ar": "يجب على النظام ألا يحفظ أي نسخة قابلة للفك من كلمة السر: الحقل SystemUserPassVault يبقى فارغاً دائماً (encryptPasswordForVault تُرجع نصاً فارغاً)، وما بقي منه من إصدارات قديمة يُمحى بالسكربت purge-password-vaults.mjs، ولا يعتمد النظام على أي مفتاح خزنة.",
+        "en": "The system shall keep no reversible copy of any password: the SystemUserPassVault field stays empty (encryptPasswordForVault always returns an empty string), anything left from older releases is erased by the purge-password-vaults.mjs script, and the system depends on no vault key."
       },
       "priority": "should",
       "status": "implemented",
@@ -2510,31 +2512,22 @@
       ],
       "acceptance": [
         {
-          "ar": "المفتاح 64 خانة سداسية عشرية أو base64 لطول 32 بايت، وإلا عُدّ غائباً.",
-          "en": "The key is 64 hexadecimal characters or base64 of 32 bytes, otherwise it counts as absent."
+          "ar": "إنشاء الحساب وتعيين المسؤول كلمته وتغيير صاحبه لها لا تكتب إلا البصمة (scrypt)؛ والحقل لا يُرسل إلى أي متصفح.",
+          "en": "Creating an account, an administrator setting its password and the owner changing it write only the scrypt hash; the field is never sent to any browser."
         },
         {
-          "ar": "الصيغة aesgcm$ ثم المتجه الابتدائي والنص المشفّر والوسم، ببيانات مصاحبة ثابتة SCHEDULE-SystemUserPass-v1.",
-          "en": "The format is aesgcm$ followed by the IV, ciphertext and tag, with fixed associated data SCHEDULE-SystemUserPass-v1."
-        },
-        {
-          "ar": "تُكتب عند إنشاء الحساب وعند تعيين المسؤول كلمته وعند تغيير صاحبه لها؛ ولا يُرسل الحقل إلى أي متصفح.",
-          "en": "It is written when an account is created, when an administrator sets its password and when the owner changes it; the field is never sent to any browser."
-        },
-        {
-          "ar": "الدالة decryptPasswordFromVault لا يستدعيها أي مسار أو شاشة اليوم.",
-          "en": "No route or screen calls decryptPasswordFromVault today."
+          "ar": "السكربت scripts/purge-password-vaults.mjs يعدّ الحسابات الحاملة للنسخة القديمة، ويمحوها عند --apply دون أن يمسّ البصمة.",
+          "en": "scripts/purge-password-vaults.mjs counts the accounts carrying an old copy and, with --apply, erases it without touching the hash."
         }
       ],
       "evidence": {
         "code": [
           "src/db/repository.ts#encryptPasswordForVault",
-          "src/db/repository.ts#passwordVaultKey",
           "src/server/routes/usersRoutes.ts",
           "src/server/routes/authRoutes.ts#/api/auth/change-password"
         ],
         "tests": [
-          "tests/owner-approved-2026-10-29-audit.ts"
+          "tests/security-hardening-audit.ts"
         ]
       }
     },
@@ -4066,6 +4059,81 @@
         ]
       },
       "inferred": false
+    },
+    {
+      "id": "FR-ACC-069",
+      "kind": "functional",
+      "title": {
+        "ar": "تأخير متدرّج دائم لمحاولات الدخول الفاشلة",
+        "en": "Persistent progressive delay on failed sign-ins"
+      },
+      "text": {
+        "ar": "يجب أن يؤخّر النظام محاولات الدخول الفاشلة تأخيراً متدرّجاً محفوظاً في مخزن الميزات (loginThrottle) بمفتاحين مجزَّأين: زوج (اسم الدخول + العنوان) بعد خمس محاولات مجانية، وعنوان الشبكة وحده بعد ثلاثين محاولة فاشلة؛ يتضاعف التأخير من ثانيتين حتى 15 دقيقة، ويُصفَّر بنجاح الدخول أو بنصف ساعة بلا فشل. ولا يقفل النظام الحساب نفسه، فلا يحجب مهاجمٌ مالكَ الحساب من عنوانه، وتبقى البصمة وحساب أبل أو قوقل المربوط وإعادة التعيين من مدير النظام طريقَ استرداد؛ وإن تعذّر المخزن فُتح الدخول لا أُغلق.",
+        "en": "The system shall delay failed sign-in attempts progressively, persisted in the feature store (loginThrottle) under two hashed keys: the pair (login + address) after five free attempts and the network address alone after thirty failures; the delay doubles from two seconds up to 15 minutes and resets on a successful sign-in or after half an hour without a failure. The system shall never lock the account itself, so an attacker cannot keep the owner out from the owner's own address, and the passkey, a linked Apple or Google account and an administrator reset remain recovery paths; if the store is unavailable sign-in stays open."
+      },
+      "priority": "must",
+      "status": "implemented",
+      "actors": [
+        "standard"
+      ],
+      "acceptance": [
+        {
+          "ar": "بعد خمس محاولات فاشلة من الزوج نفسه يردّ الدخول 429 مع Retry-After؛ وللمالك من عنوان آخر يبقى الدخول متاحاً.",
+          "en": "After five failures from the same pair sign-in answers 429 with Retry-After; the owner from another address can still sign in."
+        },
+        {
+          "ar": "المخزن لا يحتوي اسماً ولا عنواناً صريحاً، مفاتيحه تجزئة.",
+          "en": "The store holds no plain name or address; its keys are hashes."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/server/loginThrottle.ts",
+          "src/server/routes/authRoutes.ts#/api/auth/login"
+        ],
+        "tests": [
+          "tests/security-hardening-audit.ts"
+        ]
+      }
+    },
+    {
+      "id": "FR-ACC-070",
+      "kind": "functional",
+      "title": {
+        "ar": "كلمة أولى عشوائية لكل بطاقة",
+        "en": "A random first password per card"
+      },
+      "text": {
+        "ar": "يجب أن تُصدَر بطاقات رؤساء الفرق ورؤساء تسجيل الكليات بكلمة أولى عشوائية خاصة بكل بطاقة (12 حرفاً)، تُعرض مرة واحدة لمن أنشأها وتُغيَّر عند أول دخول، دون كلمة موحّدة معروفة ودون نسخة قابلة للفك؛ وتبقى الحسابات القائمة بالكلمة الموحّدة القديمة تعمل حتى أول دخول ثم تُعلَّم بالتغيير الإلزامي، فلا يُقفل أحد.",
+        "en": "Cards for team heads and college registrars shall be issued with a random first password specific to each card (12 characters), shown once to whoever created it and changed at first sign-in, with no known shared password and no reversible copy; existing accounts still on the old shared password keep working until first sign-in and are then marked for a mandatory change, so nobody is locked out."
+      },
+      "priority": "must",
+      "status": "implemented",
+      "actors": [
+        "rootAdmin"
+      ],
+      "acceptance": [
+        {
+          "ar": "كل بطاقة جديدة تحمل كلمة مختلفة، ويعيد المسار الجماعي كلمة لكل صف أُنشئ.",
+          "en": "Each new card carries a different password and the bulk route returns one per created row."
+        },
+        {
+          "ar": "الدخول بالكلمة الموحّدة القديمة ينجح ويُلزم بالتغيير قبل أي شاشة.",
+          "en": "Signing in with the old shared password succeeds and forces a change before any screen."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/server/seatsRoutes.ts",
+          "src/server/accountPassword.ts#defaultFirstPasswordFields",
+          "scripts/lib/defaultPassword.ts",
+          "scripts/purge-password-vaults.mjs"
+        ],
+        "tests": [
+          "tests/first-password-room-loans-audit.ts",
+          "tests/security-hardening-audit.ts"
+        ]
+      }
     }
   ],
   "edgeCases": [
