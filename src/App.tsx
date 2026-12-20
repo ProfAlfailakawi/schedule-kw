@@ -163,6 +163,7 @@ import { forgetPushDevice, markPushActive } from "./utils/pushClient";
 const Onboarding = safeLazy(() => import("./components/Onboarding"));
 const ScheduleChanges = safeLazy(() => import("./components/ScheduleChanges"));
 const DepartmentSchedule = safeLazy(() => import("./components/DepartmentSchedule"));
+import StatusPage from "./components/StatusPage";
 const TermFilmPage = safeLazy(() => import("./components/TermFilm"));
 const DayScreenPage = safeLazy(() => import("./components/DayScreen"));
 const DeptFingerprintPage = safeLazy(() => import("./components/DeptFingerprint"));
@@ -386,6 +387,12 @@ const pathByView: Record<View, string> = {
 /** بعد تسجيل الدخول يبدأ كل مستخدم من لوحة التحكم، مهما كانت صفته. */
 function landingViewFor(): View {
   return "dashboard";
+}
+
+/** مسارٌ لا يعرفه التطبيق: يُعرض «غير موجود» والعنوان كما هو (لا رئيسية صامتة). */
+function isStrayPath(pathname: string) {
+  const p = pathname.toLowerCase().replace(/\/+$/, "");
+  return p !== "" && p !== "/" && p !== "/index.html" && !/^\/(api|app|public|assets)\b/.test(p) && !viewByPath.has(p);
 }
 
 const viewByPath = new Map(
@@ -897,6 +904,7 @@ export default function App() {
     window.addEventListener("schedule-smart-guide-open", openGuide as EventListener);
     return () => window.removeEventListener("schedule-smart-guide-open", openGuide as EventListener);
   }, []);
+  const [missing, setMissing] = useState(() => isStrayPath(window.location.pathname));
   const [activeView, setActiveView] = useState<View>(
     () => viewByPath.get(window.location.pathname.toLowerCase()) || "dashboard",
   );
@@ -1486,7 +1494,8 @@ export default function App() {
           /* اترك الرابط المباشر الذي أعاد المستخدم إليه، واجعل الجذر يطابق
              الشاشة الافتراضية: لوحة التحكم. */
           if (!viewByPath.has(window.location.pathname.toLowerCase())) {
-            window.history.replaceState({}, "", pathByView.dashboard);
+            if (isStrayPath(window.location.pathname)) setMissing(true);
+            else window.history.replaceState({}, "", pathByView.dashboard);
           }
           setDataMode(data.data || null);
           setDemoInfo(data.demo && Array.isArray(data.demo.roles) ? { roles: data.demo.roles, activeRole: String(data.demo.activeRole || "admin"), seedStatus: data.demo.seedStatus || "ready" } : null);
@@ -1499,10 +1508,12 @@ export default function App() {
     })();
   }, []);
   useEffect(() => {
-    const pop = () =>
+    const pop = () => {
+      setMissing(isStrayPath(window.location.pathname));
       setActiveView(
         viewByPath.get(window.location.pathname.toLowerCase()) || "dashboard",
       );
+    };
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, []);
@@ -1760,6 +1771,7 @@ export default function App() {
   const go = (view: View) => {
     prefetchView(view);
     recordUse(view);
+    setMissing(false);
     setActiveView(view);
     setSidebarOpen(false);
     setSearchOpen(false);
@@ -1944,17 +1956,9 @@ export default function App() {
     return <Login onLoginSuccess={login} />;
   }
 
-  const unauthorized = () => (
-    <Dashboard
-      user={user}
-      scopes={scopes}
-      canManageSchedule={hasPerm(7)}
-      searchView={smartSearchView}
-      reportView={smartReportView}
-      onNavigate={(view: string) => go(view as View)}
-    />
-  );
+  const unauthorized = () => <StatusPage kind="denied" onHome={() => go("dashboard")} />;
   const renderView = () => {
+    if (missing) return <StatusPage kind="missing" onHome={() => go("dashboard")} />;
     /* مرشد القسم: أيقونتان فقط. أيُّ وجهةٍ أخرى (لوحة العمل أو رابطٌ مباشر) تعود إلى كشف التسجيل. */
     if (sessionRole.advisorOnly && activeView !== "studentRegistration" && activeView !== "simulation") {
       return <StudentRegistration scopes={scopes} powerAdmin={isPowerAdmin} canReadDemand={hasPerm(7)} mayCompose={isPowerAdmin || sessionRole.id === "advisor"} />;

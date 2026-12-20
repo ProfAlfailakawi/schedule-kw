@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import StatusPage from "./StatusPage";
 import { Box, Check, Copy, Download, Fingerprint, GitCompareArrows, X } from "lucide-react";
 import { AR, countOf } from "../utils/arabicCount";
 import {
@@ -643,6 +644,6 @@ export default function DeptFingerprintPage({ onOpenPulse }: { onOpenPulse?: (fo
     return collegeId && sectionId && termId ? { collegeId, sectionId, termId } : null;
   }, []);
   return <div className="content-stack dfp-page">
-    {scope ? <DeptFingerprintPanel scope={scope} onOpenPulse={onOpenPulse} focusHall={focusHall} /> : <p className="dfp-error" role="alert">الرابط ناقص: لا يُعرف القسم أو الفصل.</p>}
+    {scope ? <DeptFingerprintPanel scope={scope} onOpenPulse={onOpenPulse} focusHall={focusHall} /> : <StatusPage kind="incomplete" />}
   </div>;
 }
