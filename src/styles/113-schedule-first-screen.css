@@ -1,0 +1,78 @@
+/* ==========================================================================
+   «الجدول الدراسي»: الشبكة على الشاشة الأولى.
+   كان العنوان الكبير وشريط الحالة والفلاتر وشريط الاعتماد يستهلكون نحو 900px قبل أن
+   تظهر أول موعد. هنا يُضغط كلٌّ منها بالقدر الذي يبقى مقروءاً، ولا يُحذف شيء: السطر
+   التمهيدي يبقى لقارئ الشاشة، والفلاتر بحقولها الثلاثة، وشريط الاعتماد بكل أزراره.
+   والإشعار العائم «طلب ينتظر قرارك» يصير شريحةً في الصفحة نفسها لا تغطّي محتوى ولا القائمة.
+   الدوو خارج هذا الملف عمداً: له قواعده الثابتة (84/89) وبنيته الخاصة.
+   ========================================================================== */
+html:not([data-device="duo"]) .content-stack.schedule-page{gap:10px}
+
+/* 1) العنوان: سطرٌ واحد. */
+html:not([data-device="duo"]) .content-stack.schedule-page>.page-heading{
+  padding:0 !important;margin:0 !important;min-height:0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+html:not([data-device="duo"]) .content-stack.schedule-page>.page-heading .page-heading-copy{padding:0;margin:0;display:flex;align-items:baseline;gap:10px}
+html:not([data-device="duo"]) .content-stack.schedule-page>.page-heading h1{font-size:clamp(22px,2.2vw,28px) !important;line-height:1.25 !important;margin:0 !important}
+html:not([data-device="duo"]) .content-stack.schedule-page>.page-heading .page-eyebrow,
+html:not([data-device="duo"]) .content-stack.schedule-page>.page-heading .page-heading-copy>p{
+  position:absolute !important;width:1px !important;height:1px !important;margin:-1px !important;overflow:hidden !important;clip-path:inset(50%) !important;white-space:nowrap !important}
+html:not([data-device="duo"]) .content-stack.schedule-page>.page-heading-ruler,
+html:not([data-device="duo"]) .content-stack.schedule-page>.page-heading+.ruler{display:none}
+
+/* 2) الحالة والفلاتر. */
+html:not([data-device="duo"]) .content-stack.schedule-page .living-command-deck{padding-block:6px !important;min-height:0 !important}
+html:not([data-device="duo"]) .content-stack.schedule-page>.schedule-control{padding:12px 16px !important;gap:8px !important}
+html:not([data-device="duo"]) .content-stack.schedule-page .schedule-status{min-height:0 !important;padding:0 !important;margin:0 !important}
+html:not([data-device="duo"]) .content-stack.schedule-page .filter-strip{gap:8px}
+html:not([data-device="duo"]) .content-stack.schedule-page .filter-strip .field{gap:2px}
+html:not([data-device="duo"]) .content-stack.schedule-page .filter-strip .field label{font-size:11.5px;line-height:1.3}
+html:not([data-device="duo"]) .content-stack.schedule-page .filter-strip .field select{min-height:40px}
+html:not([data-device="duo"]) .content-stack.schedule-page .schedule-tools{padding-top:0 !important;margin:0 !important}
+
+/* 3) شريط الاعتماد: صفٌّ واحد على الحاسوب. */
+html:not([data-device="duo"]) .content-stack.schedule-page>.approval-bar{padding:6px 12px;gap:6px 12px}
+html:not([data-device="duo"]) .content-stack.schedule-page>.approval-bar .apb-headline{font-size:15px !important;line-height:1.4 !important;flex:1 1 auto;margin:0 !important}
+
+/* 4) الإشعار: شريحة في الصفحة، لا عائمة. */
+html:not([data-device="duo"]) .content-stack.schedule-page>.hall-barter-inbox{
+  position:static !important;inset:auto !important;max-width:none;align-self:flex-start;order:3;
+  inline-size:auto !important;block-size:auto !important;border-radius:var(--r-full) !important;
+  padding:4px 12px 4px 6px !important;gap:8px !important;box-shadow:var(--shadow-sm) !important}
+html:not([data-device="duo"]) .content-stack.schedule-page>.hall-barter-inbox .hall-barter-inbox-mark{inline-size:26px !important;block-size:26px !important;border-radius:9px !important}
+html:not([data-device="duo"]) .content-stack.schedule-page>.hall-barter-inbox .hall-barter-inbox-copy{position:static !important;inline-size:auto !important;block-size:auto !important;clip-path:none !important;overflow:visible !important}
+html:not([data-device="duo"]) .content-stack.schedule-page>.hall-barter-inbox .hall-barter-inbox-copy>small{display:none}
+html:not([data-device="duo"]) .content-stack.schedule-page>.hall-barter-inbox .hall-barter-inbox-go{position:static !important;inline-size:auto !important;block-size:auto !important;clip-path:none !important;overflow:visible !important;font-size:12.5px}
+
+/* 5) الجوال. */
+@media screen and (max-width:600px){
+  html:not([data-device="duo"]) .content-stack.schedule-page>.page-heading{padding-bottom:6px !important}
+  html:not([data-device="duo"]) .content-stack.schedule-page>.page-heading .btn{min-block-size:36px;padding-block:6px}
+  html:not([data-device="duo"]) .content-stack.schedule-page>.approval-bar .apb-visuals{flex-wrap:nowrap !important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  html:not([data-device="duo"]) .content-stack.schedule-page>.approval-bar .apb-visuals::-webkit-scrollbar{display:none}
+  html:not([data-device="duo"]) .content-stack.schedule-page>.approval-bar .apb-visuals>*{flex:none}
+  html:not([data-device="duo"]) .content-stack.schedule-page>.schedule-overview-stack{order:6}
+  html:not([data-device="duo"]) .content-stack.schedule-page .filter-strip .field label{position:absolute !important;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  html:not([data-device="duo"]) .content-stack.schedule-page .schedule-view-cluster{flex-wrap:nowrap}
+  /* «موعد» موجود في الشريط العائم نفسه: لا يتكرر في الرأس (قاعدة عدم التكرار). */
+  html:not([data-device="duo"]) .content-stack.schedule-page:has(>.schedule-dock)>.page-heading .page-heading-action{display:none}
+  html:not([data-device="duo"]) .content-stack.schedule-page:has(>.schedule-dock)>.page-heading{min-height:0;padding:0 !important;height:8px;overflow:visible}
+  html:not([data-device="duo"]) .content-stack.schedule-page .schedule-tools{display:grid !important;grid-template-columns:minmax(0,1fr) auto;gap:8px !important}
+  html:not([data-device="duo"]) .content-stack.schedule-page .schedule-tools>.schedule-view-cluster{grid-column:1 / -1}
+  html:not([data-device="duo"]) .content-stack.schedule-page>.page-heading{justify-content:flex-end}
+  html:not([data-device="duo"]) .content-stack.schedule-page .filter-strip{grid-template-columns:1fr 1fr}
+  html:not([data-device="duo"]) .content-stack.schedule-page .filter-strip .field:first-child{grid-column:1 / -1}
+  html:not([data-device="duo"]) .content-stack.schedule-page>.approval-bar{padding:6px 10px}
+}
+
+
+html:not([data-device="duo"]) .content-stack.schedule-page>.schedule-agenda-surface{order:5}
+html:not([data-device="duo"]) .content-stack.schedule-page>.hall-barter-inbox{order:4 !important}
+html:not([data-device="duo"]) .content-stack.schedule-page>.page-heading{padding-bottom:12px !important}
+
+/* ضغطٌ إضافي: سطر الأعداد بلا فاصل، التوقيع بجانب العنوان، ورأس الأجندة أقصر. */
+html:not([data-device="duo"]) .content-stack.schedule-page .schedule-status{border:0 !important;height:auto !important}
+html:not([data-device="duo"]) .content-stack.schedule-page .schedule-status-pills{margin:0}
+html:not([data-device="duo"]) .content-stack.schedule-page>.approval-bar .approval-sign{order:2;margin-inline-start:auto}
+html:not([data-device="duo"]) .content-stack.schedule-page>.approval-bar .apb-visuals{order:3;flex:1 1 100%}
+html:not([data-device="duo"]) .content-stack.schedule-page>.schedule-agenda-surface .agenda-head{padding-block:6px !important;min-height:0 !important}
+html:not([data-device="duo"]) .content-stack.schedule-page>.schedule-agenda-surface .agenda-head h2{font-size:20px !important;line-height:1.3 !important;margin:0 !important}

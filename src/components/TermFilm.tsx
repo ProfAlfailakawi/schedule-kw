@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import StatusPage from "./StatusPage";
 import { Check, Clapperboard, Copy, Fingerprint, Maximize2, Minimize2, Pause, Play, RotateCcw } from "lucide-react";
 import { deptFingerprintPath, fingerprintGeometry, FINGERPRINT_PALETTES, FINGERPRINT_VIEW, type FingerprintShape } from "../utils/deptFingerprint";
 import { openInApp } from "../utils/pulseLink";
@@ -533,6 +534,6 @@ export default function TermFilmPage({ fingerprint = false }: { fingerprint?: bo
     return { version, collegeId, sectionId, termId };
   }, []);
   return <div className="content-stack tf-page">
-    {scope ? <TermFilmPanel scope={scope} fingerprint={fingerprint} /> : <p className="tf-error" role="alert">الرابط ناقص: لا يُعرف القسم أو الفصل.</p>}
+    {scope ? <TermFilmPanel scope={scope} fingerprint={fingerprint} /> : <StatusPage kind="incomplete" />}
   </div>;
 }

@@ -33,6 +33,8 @@
     "src/utils/naturalQuery.ts",
     "src/styles/28-dashboard-canvas.css",
     "src/components/TermFilm.tsx",
+    "src/components/StatusPage.tsx",
+    "src/styles/status-page.css",
     "src/server/routes/termFilmRoutes.ts",
     "src/utils/termFilm.ts",
     "src/styles/term-film.css",
