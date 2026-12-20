@@ -42,6 +42,29 @@ export function speechDebugLanguage() {
   return lang && ["ar-SA", "ar-KW", "ar-AE"].includes(lang) ? lang : null;
 }
 
+// Diagnostic timeline (speechDebug only): event names and relative times, never text or audio.
+export type SpeechTraceEntry = { session: number; ms: number; name: string };
+const traceLog: SpeechTraceEntry[] = [];
+const traceListeners = new Set<() => void>();
+let sessionCount = 0;
+let currentSession = 0;
+let sessionStarted = 0;
+export function speechTrace(name: string, session = currentSession) {
+  if (!speechDebugLanguage()) return;
+  const entry = { session, ms: Math.round(performance.now() - sessionStarted), name };
+  traceLog.push(entry);
+  if (traceLog.length > 400) traceLog.shift();
+  console.debug("[ask-mic]", "#" + entry.session, entry.ms, "ms", name);
+  traceListeners.forEach(listener => listener());
+}
+export const speechTraceEntries = () => traceLog.slice();
+export const clearSpeechTrace = () => { traceLog.length = 0; traceListeners.forEach(listener => listener()); };
+export function subscribeSpeechTrace(listener: () => void) {
+  traceListeners.add(listener);
+  return () => { traceListeners.delete(listener); };
+}
+if (typeof window !== "undefined") (window as any).__askMicTrace = speechTraceEntries;
+
 // Report only events actually emitted by this browser. Missing events do
 // not prove that the physical microphone was silent.
 export function speechTimeout(stage: number) {
@@ -88,10 +111,10 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
     const ios = isIos();
     const rec = new Rec();
     const debug = speechDebugLanguage();
-    const started = performance.now();
-    const trace = (name: string) => {
-      if (debug) console.debug("[ask-mic]", debug, Math.round(performance.now() - started), "ms", name);
-    };
+    const session = currentSession = ++sessionCount;
+    sessionStarted = performance.now();
+    const trace = (name: string) => speechTrace(name, session);
+    trace(`create held=${held} ios=${ios} lang=${debug || "ar-SA"}`);
     let stage = 0;
     Object.assign(rec, { onstart: () => {
       if (recRef.current !== rec) return;
@@ -131,10 +154,11 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
       window.clearTimeout(timer);
       // Keep accepting final corrections until end. Bound the wait for broken engines.
       timer = window.setTimeout(() => {
-        trace("end-timeout");
+        trace("end-timeout call:abort()");
         try { rec.abort(); } catch { /* already closed */ }
         finish();
       }, 2000);
+      trace("call:stop()");
       try { rec.stop(); } catch { /* end may already be pending */ }
     };
     const expire = () => {
@@ -146,12 +170,14 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
       window.clearTimeout(timer);
       timer = window.setTimeout(expire, ms);
     };
+    for (const name of ["nomatch"]) Object.assign(rec, { ["on" + name]: () => trace(recRef.current === rec ? name : name + "(stale)") });
     for (const [name, level] of Object.entries({
       audiostart: 2, soundstart: 3, speechstart: 4, speechend: 5, audioend: 0,
     })) {
       Object.assign(rec, { ["on" + name]: () => {
-        if (recRef.current !== rec || closing) return;
-        trace(name);
+        if (recRef.current !== rec) { trace(name + "(stale)"); return; }
+        trace(closing ? name + "(closing)" : name);
+        if (closing) return;
         stage = Math.max(stage, level);
         if (held || !ios) return;
         // Allow the native final result and end events to arrive before
@@ -161,23 +187,24 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
       } });
     }
     rec.onresult = event => {
-      if (recRef.current !== rec) return;
-      trace("result");
+      if (recRef.current !== rec) { trace("result(stale)"); return; }
+      const last = event.results[event.results.length - 1];
+      trace(`result ${last?.isFinal ? "final" : "interim"} n=${event.results.length}`);
       const heard = readSpeechResults(event.results);
       if (!heard) { if (!text) stage = 6; return; }
       text = heard;
       if (!held && !closing) arm(ios && stage < 5 ? 3000 : 1800);
     };
     rec.onerror = event => {
-      if (recRef.current !== rec) return;
       const code = String(event.error || "");
+      if (recRef.current !== rec) { trace("error(stale):" + code); return; }
       trace("error:" + code);
       if (!error && code !== "aborted") error = SPEECH_ERRORS[code] || "انقطع الإملاء";
       if (held && !closing) text = "";
       close();
     };
     rec.onend = () => {
-      trace("end");
+      trace(recRef.current === rec ? "end" : "end(stale)");
       if (recRef.current !== rec) return;
       ended = true;
       if (held && !closing && text) return;
@@ -191,6 +218,7 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
       requestStop.current = cancel.current = () => {};
       setPreparing(false);
       setListening(false);
+      trace("cancel call:abort()");
       try { rec.abort(); } catch { /* already closed */ }
     };
 
@@ -202,13 +230,16 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
     setPreparing(true);
     if (held) {
       timer = window.setTimeout(() => {
+        trace("hold-limit");
         cancel.current();
         setProblem("انتهت مدة الاستماع. اضغط مطوّلًا للمحاولة مجددًا.");
       }, 60000);
     } else arm(10000);
     try {
+      trace("call:start()");
       rec.start();
     } catch {
+      trace("start-threw");
       error = "تعذّر البدء. اضغط على الميكروفون مرة أخرى.";
       finish();
     }
