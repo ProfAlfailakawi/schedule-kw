@@ -46,53 +46,71 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
   const lastText = useRef("");
   const delivered = useRef(false);
   const watchdog = useRef<number | undefined>(undefined);
+  const startedAt = useRef(0);
+  const retried = useRef(false);
+  /* نسخةٌ واحدةٌ تُعاد طوال عمر الصفحة: Safari على الآيفون يصمت في كل نسخةٍ جديدةٍ بعد الأولى
+     («لم أسمع شيئاً» في المرة الثانية)، بينما يعيد تشغيلَ النسخة نفسها بلا مشكلة. */
+  const shared = useRef<Recognition | null>(null);
 
-  /** يُنهي الجلسة فوراً بـabort (لا stop): Safari يترك الميكروفون محجوزاً بعد stop فلا تسمع الجلسةُ التالية. */
   const stop = useCallback(() => {
     const rec = recRef.current;
     recRef.current = null;
     window.clearTimeout(watchdog.current);
     setListening(false);
-    if (!rec) return;
-    try { rec.onresult = null; rec.onerror = null; rec.onend = null; rec.abort(); } catch { /* أُغلق */ }
+    if (rec) { try { rec.stop(); } catch { /* أُغلق */ } }
   }, []);
 
-  /** جملةٌ سمعها المتصفح ولم يختمها: تُسلَّم عند الانتهاء ولا تضيع. */
+  /** ما سُمع يُسلَّم مرةً واحدة عند الانتهاء، سواءٌ ختمه المتصفح أم سكت القارئ. */
   const finish = useCallback(() => {
     const text = lastText.current;
     if (text && !delivered.current) { delivered.current = true; callback.current(text, true); }
     stop();
   }, [stop]);
 
+  const launch = useCallback((rec: Recognition) => {
+    recRef.current = rec;
+    startedAt.current = Date.now();
+    setListening(true);
+    window.clearTimeout(watchdog.current);
+    watchdog.current = window.setTimeout(() => { if (!lastText.current) { stop(); setProblem("لم أسمع شيئاً"); } }, 10000);
+    try { rec.start(); } catch { try { rec.abort(); } catch { /* */ } window.setTimeout(() => { try { rec.start(); } catch { stop(); setProblem("تعذّر البدء"); } }, 250); }
+  }, [stop]);
+
   const start = useCallback(() => {
     const Rec = ctor();
     if (!Rec) return;
-    if (recRef.current) { stop(); return; }
-    setProblem(""); lastText.current = ""; delivered.current = false;
-    const rec = new Rec();
-    rec.lang = "ar"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    if (recRef.current) { finish(); return; }
+    setProblem(""); lastText.current = ""; delivered.current = false; retried.current = false;
+    const rec = shared.current || new Rec();
+    shared.current = rec;
+    rec.lang = "ar-SA"; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
     rec.onresult = event => {
-      let text = "", final = false;
-      for (let i = 0; i < event.results.length; i++) { text += event.results[i][0].transcript + " "; final = final || event.results[i].isFinal; }
+      if (recRef.current !== rec) return;
+      let text = "";
+      for (let i = 0; i < event.results.length; i++) text += event.results[i][0].transcript + " ";
       const heard = speechToQuestion(text);
+      if (!heard) return;
       lastText.current = heard;
+      callback.current(heard, false);
       window.clearTimeout(watchdog.current);
-      watchdog.current = window.setTimeout(finish, 2500);   // سكوتٌ بعد كلام: ننهي بما سُمع
-      if (final) { delivered.current = true; callback.current(heard, true); stop(); }
-      else callback.current(heard, false);
+      watchdog.current = window.setTimeout(finish, 1800);   // سكوتٌ بعد كلام: ننهي بما سُمع
     };
     rec.onerror = event => {
+      if (recRef.current !== rec) return;
       const code = String(event?.error || "");
-      if (code !== "aborted") setProblem(SPEECH_ERRORS[code] || "انقطع الإملاء");
-      stop();
+      /* صمتٌ فوريٌّ بعد البدء علامةُ ميكروفونٍ لم يُفرج عنه بعد: نعيد مرةً واحدة. */
+      if ((code === "no-speech" || code === "aborted" || code === "audio-capture") && !retried.current && Date.now() - startedAt.current < 2500) {
+        retried.current = true; recRef.current = null;
+        window.setTimeout(() => launch(rec), 300);
+        return;
+      }
+      if (code !== "aborted") setProblem(lastText.current ? "" : (SPEECH_ERRORS[code] || "انقطع الإملاء"));
+      finish();
     };
-    rec.onend = () => finish();
-    recRef.current = rec;
-    setListening(true);
-    watchdog.current = window.setTimeout(() => { if (!lastText.current) { stop(); setProblem("لم أسمع شيئاً"); } }, 9000);
-    try { rec.start(); } catch { stop(); setProblem("تعذّر البدء"); }
-  }, [stop, finish]);
+    rec.onend = () => { if (recRef.current === rec) finish(); };
+    launch(rec);
+  }, [finish, launch]);
 
-  useEffect(() => stop, [stop]);
+  useEffect(() => () => { stop(); try { shared.current?.abort(); } catch { /* */ } }, [stop]);
   return { supported, listening, problem, toggle: start, stop: finish };
 }
