@@ -448,7 +448,7 @@ export function buildPlanSheet(model: SheetModel, parts: SheetTemplateParts, emb
 
   const termJson = parts.termView ? termViewData(model, idOf) : null;
   const back = embed ? `<a id="backlink" href="${esc(embed.back)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>خريطتي</a>` : "";
-  const withNonce = (html: string) => (parts.nonce ? html.replace(/<script>/g, `<script nonce="${parts.nonce}">`) : html);
+  const withNonce = (html: string) => (parts.nonce ? html.split("<script>").join(`<script nonce="${parts.nonce}">`) : html);
   return withNonce(parts.template)
     .replace("<section id=\"dview\">", () => `${back}<section id="dview">`)
     .replace("{{TITLE}}", () => esc(embed ? `خريطتي — ${title}` : `خطة ${title}`))

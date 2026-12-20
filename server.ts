@@ -133,7 +133,7 @@ function shellScriptDirectives(): string {
     try { html = fs.readFileSync(candidate, "utf8"); break; } catch { /* التالي */ }
   }
   /* wasm-unsafe-eval: القراءة الضوئية (WASM). blob:: عاملاتُ المعالجة. بلا unsafe-inline ولا unsafe-eval. */
-  shellCspCache = `script-src 'self' ${inlineScriptHashes(html).join(" ")} 'wasm-unsafe-eval' blob:; report-uri /api/csp-report`.replace(/\s+/g, " ").replace("; report", "; report");
+  shellCspCache = `script-src 'self' ${inlineScriptHashes(html).join(" ")} 'wasm-unsafe-eval' blob:; report-uri /api/csp-report`.replace(/\s+/g, " ");
   return shellCspCache;
 }
 /**
