@@ -13,6 +13,7 @@
 /* ── صفُّ الإدخال: الميكروفون ──────────────────────────────────────── */
 .spotlight-input:has(.ask-mic){grid-template-columns:20px minmax(0,1fr) 44px 36px}
 .spotlight-input .ask-mic{
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   position:relative;inline-size:40px;block-size:40px;border-radius:var(--r-full);
   display:grid;place-items:center;border:0;cursor:pointer;
   color:var(--accent-contrast);
@@ -307,4 +308,14 @@
 @keyframes ask-mic-prepare { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .ask-mic[aria-busy="true"]::after { animation: none; }
+}
+
+.spotlight-input:has(.ask-hold-timer){grid-template-rows:66px auto;row-gap:0}
+.ask-hold-timer{
+  order:1;grid-column:1/-1;display:flex;align-items:center;gap:var(--s2);
+  padding-block-end:var(--s3);font-size:var(--t-xs);color:var(--muted);
+}
+.ask-hold-timer bdi{
+  font-variant-numeric:tabular-nums;font-weight:700;border-radius:var(--r-full);
+  background:var(--danger-soft);color:var(--danger);padding:3px 9px;
 }
