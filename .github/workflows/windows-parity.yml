@@ -144,6 +144,17 @@ jobs:
               and all(re.match(r"^apple/(duo-check\.sh|ios/App/[^/]+/.+\.swift|NativeTests/.+\.swift)$", f) for f in native) \
               and "Duo-rail-only" in reason and len(reason) >= 60
           allowed = allowed or duo
+          # Owner-approved one-off exception (Dec 20 2026): Android cloud-backup exclusion (allowBackup=false + data extraction rules).
+          # Windows has no Android backup. Exactly these two Android files (plus this workflow), explained under "## Windows exception"
+          # with "Android-backup-only". Nothing else is widened.
+          backup_files = {
+              "google/android/app/src/main/AndroidManifest.xml",
+              "google/android/app/src/main/res/xml/data_extraction_rules.xml",
+          }
+          backup = bool(native) and set(native) <= backup_files \
+              and set(f for f in changed if not f.endswith(".md")) <= backup_files | {".github/workflows/windows-parity.yml"} \
+              and "Android-backup-only" in reason and len(reason) >= 60
+          allowed = allowed or backup
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print("allowed=" + str(allowed).lower(), file=output)
           LOCKRULE
