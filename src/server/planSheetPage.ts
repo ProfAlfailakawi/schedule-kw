@@ -22,6 +22,8 @@ export interface SheetTemplateParts {
   template: string;
   /** عرضُ «حسب الفصل» (public/plans/_template/term-view.html). بلا قيمة تبقى الصفحة كما هي حرفياً. */
   termView?: string;
+  /** nonce السكربتات المضمَّنة في القالبين (سياسةُ CSP المفروضة)؛ بلا قيمة تبقى حرفياً كما كانت. */
+  nonce?: string;
 }
 
 /* ما رفضه المدقّق يُسجَّل مرةً لكل صحيفة، لا مع كل طلب. */
@@ -446,11 +448,12 @@ export function buildPlanSheet(model: SheetModel, parts: SheetTemplateParts, emb
 
   const termJson = parts.termView ? termViewData(model, idOf) : null;
   const back = embed ? `<a id="backlink" href="${esc(embed.back)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>خريطتي</a>` : "";
-  return parts.template
+  const withNonce = (html: string) => (parts.nonce ? html.replace(/<script>/g, `<script nonce="${parts.nonce}">`) : html);
+  return withNonce(parts.template)
     .replace("<section id=\"dview\">", () => `${back}<section id="dview">`)
     .replace("{{TITLE}}", () => esc(embed ? `خريطتي — ${title}` : `خطة ${title}`))
     .replace("{{DESC}}", () => esc(`الخطة الدراسية — ${title}: المقررات ومسبقاتها حسب الخطة المعتمدة.`))
     .replace("{{SVG}}", () => svg)
     .replace("{{DATA}}", () => json)
-    .replace(/<\/body>(?![\s\S]*<\/body>)/, end => (termJson ? `<script type="application/json" id="tvdata">${termJson}</script>\n${parts.termView}${end}` : end));
+    .replace(/<\/body>(?![\s\S]*<\/body>)/, end => (termJson ? `<script type="application/json" id="tvdata">${termJson}</script>\n${withNonce(parts.termView || "")}${end}` : end));
 }

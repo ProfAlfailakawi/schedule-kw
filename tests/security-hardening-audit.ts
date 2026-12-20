@@ -4,13 +4,13 @@
  *  H1 لا نسخةَ قابلةً للفك من كلمة السر: الخزنة صامتة، وكلُّ إصدارٍ للكلمة يترك الحقل فارغاً.
  *  H2 تأخيرٌ متدرّج دائم: لا قفلَ للحساب نفسه، وزوجُ (الاسم+العنوان) وحده يتأخر، وينقضي، ويُصفَّر بالنجاح.
  *  H3 كلمةٌ أولى عشوائية لكل بطاقة، لا كلمةَ موحّدة معروفة تُصرف.
- *  H4 CSP: بصماتُ المضمَّن تُحسب من الصفحة، والسياسةُ بوضع التقرير فقط، وتقريرُ المخالفة يُختصر بلا قيمٍ شخصية.
+ *  H4 CSP: بصماتُ المضمَّن تُحسب من الصفحة، والسياسةُ مفروضةٌ (ورجوعٌ سريعٌ بمتغيّر بيئة)، وتقريرُ المخالفة يُختصر بلا قيمٍ شخصية.
  *  H5 حدّا الرفع (عامّ 8 MB) والجلسات التجريبية (سقفٌ ومدة).
  */
 import fs from "node:fs";
 import { Repository } from "../src/db/repository";
 import { FIRST_DELAY_MS, IP_FREE_FAILURES, MAX_DELAY_MS, PAIR_FREE_FAILURES, QUIET_RESET_MS, delayAfter, ipKey, loginBlockedMs, loginFailed, loginSucceeded, pairKey, recordFailure, remainingMs, retryMessage, type ThrottleRecord, type ThrottleStore } from "../src/server/loginThrottle";
-import { inlineScriptHashes, shellReportOnlyPolicy, summarizeCspReport } from "../src/server/cspPolicy";
+import { inlineScriptHashes, shellReportOnlyPolicy, staticPageScriptDirectives, summarizeCspReport } from "../src/server/cspPolicy";
 
 let failed = 0;
 function check(ok: unknown, label: string, detail?: unknown) {
@@ -94,7 +94,11 @@ const read = (path: string) => fs.readFileSync(path, "utf8");
   const policy = shellReportOnlyPolicy(hashes);
   check(policy.includes("script-src 'self'") && policy.includes(hashes[0]) && policy.includes("report-uri /api/csp-report") && !policy.includes("'unsafe-inline'") && !policy.includes("'unsafe-eval'"), "H4 السياسة صارمة: بلا unsafe-inline ولا unsafe-eval");
   const server = read("server.ts");
-  check(server.includes('"Content-Security-Policy-Report-Only"') && !/setHeader\("Content-Security-Policy", [^)]*script-src/.test(server), "H4 وضع التقرير فقط: لا script-src مفروض بعد");
+  const cspLib = read("src/server/cspPolicy.ts");
+  check(server.includes("setScriptPolicy(res, shellScriptDirectives())") && cspLib.includes('process.env.CSP_SCRIPT_MODE') && cspLib.includes('"report-only"'), "H4 script-src مفروضٌ افتراضياً، والرجوعُ بمتغيّر CSP_SCRIPT_MODE=report-only بلا نشر");
+  const directives = staticPageScriptDirectives('<button onclick="go(1)">x</button><script>a()</script>');
+  check(directives.includes("'unsafe-hashes'") && directives.split("'sha256-").length === 3 && !directives.includes("'unsafe-inline'") && !directives.includes("'unsafe-eval'"), "H4 صفحةٌ ثابتة: بصمةُ المضمَّن وبصمةُ المعالج، بلا unsafe-inline/eval", directives);
+  check(read("src/server/core/publicPages.ts").includes('res.removeHeader("Content-Security-Policy-Report-Only")'), "H4 صفحاتُ الـnonce لا ترسل رأسَ تقريرٍ يناقض سياستَها");
   const line = summarizeCspReport({ "csp-report": { "effective-directive": "script-src-elem", "blocked-uri": "https://evil.example/a.js?token=SECRET", "document-uri": "https://schedule-kw.com/FSchedule/Index?x=SECRET#frag", "source-file": "https://schedule-kw.com/a.js", "line-number": 12 } });
   check(!line.includes("SECRET") && line.includes("script-src-elem") && line.includes("a.js"), "H4 التقرير يُختصر بلا استعلام ولا جزء", line);
   check(server.includes('app.post("/api/csp-report"') && server.includes("limit: 120"), "H4 مسار التقارير بحدّ معدّل");

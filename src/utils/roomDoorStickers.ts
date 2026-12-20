@@ -87,7 +87,7 @@ html,body{margin:0;background:#e9ece8;color:#131817;font-family:"Plex Arabic",-a
 .url{margin:auto 0 2.6mm;font-size:2.5mm;color:#8a948f;direction:ltr}
 @media print{html,body{background:#fff}.bar{display:none}.sheets{display:block;padding:0}.sheet{box-shadow:none}}
 </style></head><body>
-<div class="bar"><span><b>${esc(title)}</b> · ${esc(countOf(input.rooms.length, AR.room))} · A4</span><button type="button" onclick="window.print()">🖨️ طباعة</button></div>
+<div class="bar"><span><b>${esc(title)}</b> · ${esc(countOf(input.rooms.length, AR.room))} · A4</span><button type="button" id="stickerPrint">🖨️ طباعة</button></div>
 <main class="sheets">${pages.join("")}</main>
 </body></html>`;
 }

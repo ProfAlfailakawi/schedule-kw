@@ -70,6 +70,8 @@ async function printStickers(links: RoomDoorLinks, rooms: RoomDoorLinks["rooms"]
     win.document.open();
     win.document.write(html);
     win.document.close();
+    /* لا معالجَ onclick مضمَّن (سياسةُ CSP تمنعه): زرُّ الطباعة يُربط من النافذة الأم. */
+    win.document.getElementById("stickerPrint")?.addEventListener("click", () => win.print());
     win.focus();
     const ready = (win.document as Document & { fonts?: FontFaceSet }).fonts?.ready;
     Promise.resolve(ready).then(() => win.setTimeout(() => win.print(), 200), () => win.print());

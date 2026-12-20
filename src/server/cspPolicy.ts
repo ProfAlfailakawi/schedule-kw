@@ -58,3 +58,65 @@ export function summarizeCspReport(body: any): string {
     `sample=${String(report["script-sample"] || report.sample || "").replace(/\s+/g, " ").slice(0, 60)}`,
   ].join(" ");
 }
+
+
+/* ── الفرض (2026-12-20): نفسُ السياسة، لكنها تُرسَل مفروضةً. الرجوعُ السريع: CSP_SCRIPT_MODE=report-only (متغيّر بيئة، بلا نشر). ── */
+export function scriptMode(): "enforce" | "report-only" {
+  return String(process.env.CSP_SCRIPT_MODE || "").trim().toLowerCase() === "report-only" ? "report-only" : "enforce";
+}
+
+/** نفسُ قيمة CSP الأساسية التي ترسلها الطبقةُ العامة (بلا script-src). */
+export function baseCsp(): string {
+  const frameAncestors = process.env.APPLET_ID ? "" : "; frame-ancestors 'none'";
+  return `object-src 'none'; base-uri 'self'; form-action 'self'${frameAncestors}`;
+}
+
+/** يفكّ كياناتِ HTML الشائعة من قيمة سمة (البصمةُ تُحسب على القيمة بعد الفك، كما يراها المتصفح). */
+function decodeAttr(value: string): string {
+  return value
+    .replace(/&#x([0-9a-f]+);/gi, (_m, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_m, d) => String.fromCodePoint(Number(d)))
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+}
+
+/** بصماتُ معالجات الأحداث المضمَّنة (onclick=…) في صفحةٍ ثابتة؛ تحتاج 'unsafe-hashes'. */
+export function inlineHandlerHashes(html: string): string[] {
+  const out: string[] = [];
+  const tag = /<[a-zA-Z][^<>]*?>/g;
+  let m: RegExpExecArray | null;
+  const attr = /\son[a-z]+\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+  while ((m = tag.exec(html))) {
+    let a: RegExpExecArray | null;
+    attr.lastIndex = 0;
+    while ((a = attr.exec(m[0]))) {
+      const body = decodeAttr(a[1] ?? a[2] ?? "");
+      out.push(`'sha256-${createHash("sha256").update(body, "utf8").digest("base64")}'`);
+    }
+  }
+  return [...new Set(out)];
+}
+
+/** توجيهاتُ script-src لصفحةٍ ثابتة: نفسُ الأصل + بصماتُ مضمَّنها (ومعالجاتها إن وُجدت) + بلا eval. */
+export function staticPageScriptDirectives(html: string, extra = ""): string {
+  const handlers = inlineHandlerHashes(html);
+  return [
+    `script-src 'self' ${inlineScriptHashes(html).join(" ")}${handlers.length ? ` 'unsafe-hashes' ${handlers.join(" ")}` : ""}${extra ? ` ${extra}` : ""}`.replace(/\s+/g, " "),
+    "report-uri /api/csp-report",
+  ].join("; ");
+}
+
+/** يضع سياسةَ الصفحة: مفروضةً (الافتراضي) أو بوضع التقرير فقط (CSP_SCRIPT_MODE=report-only). */
+export function setScriptPolicy(res: { setHeader(name: string, value: string): unknown; removeHeader(name: string): unknown }, directives: string): void {
+  if (scriptMode() === "enforce") {
+    res.setHeader("Content-Security-Policy", `${baseCsp()}; ${directives}`);
+    res.removeHeader("Content-Security-Policy-Report-Only");
+  } else {
+    res.setHeader("Content-Security-Policy", baseCsp());
+    res.setHeader("Content-Security-Policy-Report-Only", directives);
+  }
+}
+
+/** سياسةُ صفحةٍ تحمل سكربتاتٍ بـnonce من الخادم (مع بقيةِ الأساس وبلا default-src 'none' كي لا يتغيّر تحميلُ الموارد). */
+export function nonceScriptDirectives(nonce: string): string {
+  return `script-src 'self' 'nonce-${nonce}' blob:; report-uri /api/csp-report`;
+}

@@ -22,6 +22,8 @@ import { roleDefinition } from "../utils/academicRoles";
 import { byLevel } from "../utils/curriculumRules";
 import { isTechnologyEducation, referenceCodeKey } from "../utils/curriculumReference";
 import { buildPlanSheet } from "./planSheetPage";
+import { randomBytes } from "node:crypto";
+import { nonceScriptDirectives, setScriptPolicy, staticPageScriptDirectives } from "./cspPolicy";
 import { REFERENCE_CATEGORIES } from "./planReviewRoutes";
 import { AR, countOf } from "../utils/arabicCount";
 import { familyOf, groupDeptTracks, planMatchKey, trackLabels, trackOf, TRACK_LABEL, type DeptTrack } from "../utils/collegeTrack";
@@ -318,6 +320,7 @@ export function registerPlanSheetRoutes(app: Express, deps: PlanSheetDeps): void
       const cards = [...groups.entries()].sort((a, b) => a[1][0].sectionName.localeCompare(b[1][0].sectionName, "ar")).map(([sectionId, list]) =>
         `<a class="c" href="/plans/s${sectionId}/"><b>${esc(cardTitle(list))}</b><span>${esc(list.length === 1 ? list[0].planName : countOf(list.length, AR.sheet))}</span><i>افتح الخطة</i></a>`);
       if (!hasTech) cards.unshift(`<a class="c" href="/plans/educational-technology/"><b>قسم تكنولوجيا التعليم</b><span>الخطة الدراسية</span><i>افتح الخطة</i></a>`);
+      setScriptPolicy(res, staticPageScriptDirectives(FILTER_SCRIPT));
       res.type("text/html; charset=utf-8").send(shell("الخطط الدراسية", `<h1>الخطط الدراسية</h1><p class="s">اختر القسم لتفتح خطته التفاعلية وتحمّلها PDF.</p>${cards.length > 6 ? '<input id="q" class="q" type="search" placeholder="ابحث عن قسم" aria-label="ابحث عن قسم">' : ""}<div class="g">${cards.join("") || '<div class="e">لم تُنشر خططٌ بعد.</div>'}</div>`, FILTER_SCRIPT));
     } catch (error) { next(error); }
   });
@@ -331,6 +334,7 @@ export function registerPlanSheetRoutes(app: Express, deps: PlanSheetDeps): void
       if (!list.length) return res.status(404).type("text/html; charset=utf-8").send(shell("غير منشورة", `<div class="e"><h1>لا خطة منشورة</h1><p>لم يُنشر لهذا القسم شيء بعد.</p><p><a href="/plans/">الخطط الدراسية</a></p></div>`));
       if (list.length === 1) return res.redirect(302, `/plans/s${sectionId}/${encodeURIComponent(list[0].planId)}/${req.query.pdf === "1" ? "?pdf=1" : ""}`);
       const cards = list.map(sheet => `<a class="c" href="/plans/s${sectionId}/${encodeURIComponent(sheet.planId)}/"><b>${esc(sheet.planName || "الخطة الدراسية")}</b><span>${countOf(sheet.model.courses.length + sheet.model.groups.reduce((n, g) => n + g.courses.length, 0), AR.course)}</span><i>افتح الخطة</i></a>`);
+      setScriptPolicy(res, staticPageScriptDirectives(FILTER_SCRIPT));
       res.type("text/html; charset=utf-8").send(shell(`خطط ${deptTitle(list[0].sectionName)}`, `<h1>${esc(deptTitle(list[0].sectionName))}</h1><p class="s">اختر الصحيفة.</p>${cards.length > 6 ? '<input id="q" class="q" type="search" placeholder="ابحث عن صحيفة" aria-label="ابحث عن صحيفة">' : ""}<div class="g">${cards.join("")}</div>`, FILTER_SCRIPT));
     } catch (error) { next(error); }
   });
@@ -342,7 +346,9 @@ export function registerPlanSheetRoutes(app: Express, deps: PlanSheetDeps): void
       noStore(res);
       const sheet = await Repository.getPublishedSheet(String(req.params.plan || ""));
       if (!sheet || sheet.AdSectionId !== sectionId) return res.status(404).type("text/html; charset=utf-8").send(shell("غير منشورة", `<div class="e"><h1>الخطة غير منشورة</h1><p><a href="/plans/">الخطط الدراسية</a></p></div>`));
-      res.type("text/html; charset=utf-8").send(buildPlanSheet({ ...sheet.model, url: sheetUrl(sheet.AdSectionId, sheet.planId) }, { template: deps.template, termView: deps.termView }));
+      const nonce = randomBytes(16).toString("base64");
+      setScriptPolicy(res, nonceScriptDirectives(nonce));
+      res.type("text/html; charset=utf-8").send(buildPlanSheet({ ...sheet.model, url: sheetUrl(sheet.AdSectionId, sheet.planId) }, { template: deps.template, termView: deps.termView, nonce }));
     } catch (error) { next(error); }
   });
 }

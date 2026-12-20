@@ -121,6 +121,9 @@ export function publicPageNonce(res: Response): string {
        native submit — which should reach this application, not be dropped. */
     "form-action 'self'",
     ...(process.env.APPLET_ID ? [] : ["frame-ancestors 'none'"]),
+    "report-uri /api/csp-report",
   ].join("; "));
+  /* هذه السياسةُ مفروضةٌ أصلاً؛ رأسُ التقرير العامّ لا يعرف الـnonce فيُبلّغ زوراً عن سكربتاتٍ مأذونة. */
+  res.removeHeader("Content-Security-Policy-Report-Only");
   return nonce;
 }

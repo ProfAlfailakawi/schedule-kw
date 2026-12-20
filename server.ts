@@ -51,7 +51,7 @@ import { sortTermsNewestServer } from "./src/server/core/ordering";
 import { publicPageNonce } from "./src/server/core/publicPages";
 import { rateLimitPublic, requestLinkLimit } from "./src/server/core/rateLimits";
 import { rateLimit } from "express-rate-limit";
-import { inlineScriptHashes, shellReportOnlyPolicy as shellReportOnlyPolicyOf, summarizeCspReport } from "./src/server/cspPolicy";
+import { inlineScriptHashes, summarizeCspReport, setScriptPolicy, staticPageScriptDirectives, baseCsp } from "./src/server/cspPolicy";
 import { scheduleConflicts } from "./src/server/core/scheduleConflicts";
 import { readSchedulesForRequest, scopeSectionIdsFor, termEndedForReading } from "./src/server/core/scheduleReads";
 import { regulationExceptionsFor, scheduleLengthIssue } from "./src/server/core/scheduleRules";
@@ -122,13 +122,28 @@ import { universityDayFresh } from "./src/server/core/universityDay";
 
 const app = express();
 let shellCspCache = "";
-function shellCspReportOnly(): string {
+const shellEnforceable = (): boolean => fs.existsSync(path.join(process.cwd(), "dist", "index.html"));
+/** سياسةُ صفحةٍ ثابتةٍ مخدومةٍ من ملف: بصماتُ مضمَّنها تُحسب من الملف نفسه (وتُخزَّن حسب المسار وزمن التعديل). */
+const staticDirectivesCache = new Map<string, { mtime: number; directives: string }>();
+function staticFileDirectives(file: string): string {
+  const mtime = fs.statSync(file).mtimeMs;
+  const hit = staticDirectivesCache.get(file);
+  if (hit && hit.mtime === mtime) return hit.directives;
+  const directives = staticPageScriptDirectives(fs.readFileSync(file, "utf8"));
+  staticDirectivesCache.set(file, { mtime, directives });
+  return directives;
+}
+function setStaticFilePolicy(res: Response, file: string): void {
+  try { setScriptPolicy(res, staticFileDirectives(file)); } catch { /* ملفٌّ مفقود: يبقى رأسُ الطبقة العامة */ }
+}
+function shellScriptDirectives(): string {
   if (shellCspCache) return shellCspCache;
   let html = "";
   for (const candidate of [path.join(process.cwd(), "dist", "index.html"), path.join(process.cwd(), "index.html")]) {
     try { html = fs.readFileSync(candidate, "utf8"); break; } catch { /* التالي */ }
   }
-  shellCspCache = shellReportOnlyPolicyOf(inlineScriptHashes(html));
+  /* wasm-unsafe-eval: القراءة الضوئية (WASM). blob:: عاملاتُ المعالجة. بلا unsafe-inline ولا unsafe-eval. */
+  shellCspCache = `script-src 'self' ${inlineScriptHashes(html).join(" ")} 'wasm-unsafe-eval' blob:; report-uri /api/csp-report`.replace(/\s+/g, " ").replace("; report", "; report");
   return shellCspCache;
 }
 /**
@@ -188,10 +203,11 @@ app.use((req, res, next) => {
    * re-point every relative URL, no form posting to a foreign origin, and no
    * framing outside the hosted preview iframe.
    */
-  const cspFrameAncestors = process.env.APPLET_ID ? "" : "; frame-ancestors 'none'";
-  res.setHeader("Content-Security-Policy", `object-src 'none'; base-uri 'self'; form-action 'self'${cspFrameAncestors}`);
-  /* script-src بوضع التقرير فقط (src/server/cspPolicy.ts): لا يمنع شيئاً، والمخالفات تصل /api/csp-report. */
-  if (!res.getHeader("Content-Security-Policy-Report-Only")) res.setHeader("Content-Security-Policy-Report-Only", shellCspReportOnly());
+  /* script-src للقشرة (src/server/cspPolicy.ts): مفروضٌ افتراضياً؛ CSP_SCRIPT_MODE=report-only يعيده إلى التقرير فقط بلا نشر.
+     الصفحاتُ التي تضع سياستَها بنفسها (nonce، بصمات) تستبدل هذا الرأس كاملاً. */
+  /* بلا بناءٍ (وضع التطوير: Vite يحقن سكربتاً مضمَّناً) لا يُفرض شيء. */
+  if (shellEnforceable()) setScriptPolicy(res, shellScriptDirectives());
+  else { res.setHeader("Content-Security-Policy", baseCsp()); res.setHeader("Content-Security-Policy-Report-Only", shellScriptDirectives()); }
   next();
 });
 // Every text response leaves the building gzipped. The largest payloads here —
@@ -968,7 +984,10 @@ async function startServer() {
   // Static sub-assets under /landing/ (css/js/images). express.static rejects
   // path traversal itself and, being library middleware rather than a hand-rolled
   // filesystem handler, is served safely without building a path from the request.
-  app.use("/landing", express.static(landingBase, { index: false, fallthrough: true, redirect: false }));
+  const landingDirectivesText = staticPageScriptDirectives(landingIndexHtml);
+  const landingDirectives = () => landingDirectivesText;
+  app.use("/landing", express.static(landingBase, { index: false, fallthrough: true, redirect: false,
+    setHeaders(res, filePath) { if (/\.html?$/i.test(filePath)) setStaticFilePolicy(res as Response, filePath); } }));
 
   // SPA index for /landing, /landing/ and the home.* host — served from memory,
   // so a missing or unmatched asset falls through here to the landing page.
@@ -976,6 +995,7 @@ async function startServer() {
     if (!isLandingRequest(req)) return next();
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
     res.setHeader("Content-Type", "text/html; charset=utf-8");
+    setScriptPolicy(res, landingDirectives());
     return res.send(landingIndexHtml);
   });
 
@@ -1015,6 +1035,7 @@ async function startServer() {
     app.use(express.static(distPath, {
       setHeaders(res, filePath) {
         const name = path.basename(filePath);
+        if (/\.html?$/i.test(name) && path.resolve(filePath) !== path.join(distPath, "index.html")) setStaticFilePolicy(res as Response, filePath);
         if (name === "index.html" || name === "sw.js") {
           res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
         } else if (hashedAsset.test(name)) {
@@ -1044,6 +1065,7 @@ async function startServer() {
        /privacy is a short alias for the existing privacy policy. */
     const publicPage = (file: string) => (_req: Request, res: Response) => {
       res.setHeader("Cache-Control", "no-cache, must-revalidate, max-age=0");
+      setStaticFilePolicy(res, path.join(distPath, file));
       res.sendFile(path.join(distPath, file));
     };
     app.get(["/about", "/about/"], publicPage("about.html"));
