@@ -14,13 +14,21 @@ function fire(delay) {
 }
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: {
   userAgent: "iPhone",
-  mediaDevices: {
-    async getUserMedia(options) {
-      assert.deepEqual(options, { audio: true });
-      return { getTracks: () => [{ stop() { releases++; } }] };
-    },
-  },
 } });
+let frames = 0;
+globalThis.document = {
+  createElement(tag) {
+    assert.equal(tag, "iframe");
+    const id = ++frames;
+    return {
+      contentWindow: { webkitSpeechRecognition: class extends window.webkitSpeechRecognition {
+        context = id;
+      } },
+      remove() { releases++; },
+    };
+  },
+  body: { appendChild(frame) { assert.ok(frame.hidden); } },
+};
 globalThis.window = {
   location: { search: "" },
   setTimeout(fn, delay) { timers.set(delay, fn); return delay; },
@@ -42,18 +50,18 @@ for (let i = 1; i <= 5; i++) {
   const previous = active;
   mic.toggle();
   if (previous) {
-    await Promise.resolve();
-    assert.equal(releases, i - 1);
-    assert.equal(starts, i - 1);
-    fire(150);
+    assert.equal(active.context, i - 1);
+    assert.equal(releases, i - 2);
     previous.result("متأخر");
     previous.onend();
   }
+  active.onstart();
   active.result("كم");
   fire(1800);
   mic.toggle();
   assert.equal(starts, i);
-  active.result("كم قاعة " + i);
+  const result = [{ transcript: "كم قاعة " + i }];
+  active.onresult({ results: [Object.assign([...result], { isFinal: true }), Object.assign([...result], { isFinal: false })] });
   assert.equal(answers.length, i - 1);
   active.onend();
   active.onend();
@@ -61,9 +69,21 @@ for (let i = 1; i <= 5; i++) {
 }
 mic.toggle();
 mic.stop();
-await Promise.resolve();
+active.onend();
 assert.equal(releases, 5);
-assert.equal(starts, 5);
+active.result("متأخر");
+mic.toggle();
+fire(10000);
+active.onerror({ error: "no-speech" });
+fire(2000);
+assert.equal(releases, 6);
+mic.toggle();
+active.onerror({ error: "service-not-allowed" });
+active.onend();
+mic.toggle();
+assert.equal(active.context, undefined);
+active.onend();
+assert.equal(releases, 7);
 assert.equal(answers.length, 5);
 assert.equal(timers.size, 0);
-console.log("Five iOS speech sessions and cancellation passed");
+console.log("Five iOS sessions, duplicate results, cancellation, timeout and frame fallback passed");
