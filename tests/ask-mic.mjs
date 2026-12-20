@@ -94,7 +94,7 @@ window.AudioContext = class {
   createAnalyser() { return { getFloatTimeDomainData(samples) { samples[0] = 0.2; } }; }
   createMediaStreamSource() { return { connect() {} }; }
 };
-const { watchInputLevel } = await import("../src/hooks/askInputLevel.ts");
+const { watchInputLevel } = await import("../src/hooks/useSpeechAsk.ts");
 const meter = watchInputLevel();
 await Promise.resolve();
 measure();

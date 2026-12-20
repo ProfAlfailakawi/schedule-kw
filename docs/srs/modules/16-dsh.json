@@ -58,7 +58,6 @@
     "src/utils/askText.ts",
     "src/components/ask/*",
     "src/hooks/useSpeechAsk.ts",
-    "src/hooks/askInputLevel.ts",
     "src/styles/112-ask.css",
     "tests/ask-engine.ts"
   ],
