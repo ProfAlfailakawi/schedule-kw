@@ -8801,6 +8801,16 @@
    "methods": [],
    "path": "/",
    "name": "wrapped",
+   "call": "bfc59f5807b490d8",
+   "site": "server.ts:984",
+   "regexp": "/^\\/?(?=\\/|$)/i",
+   "end": false
+  },
+  {
+   "kind": "middleware",
+   "methods": [],
+   "path": "/",
+   "name": "wrapped",
    "call": "0c4d0ea21521f618",
    "site": "server.ts:1006",
    "regexp": "/^\\/?(?=\\/|$)/i",
