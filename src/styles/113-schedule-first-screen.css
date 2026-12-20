@@ -76,3 +76,22 @@ html:not([data-device="duo"]) .content-stack.schedule-page>.approval-bar .approv
 html:not([data-device="duo"]) .content-stack.schedule-page>.approval-bar .apb-visuals{order:3;flex:1 1 100%}
 html:not([data-device="duo"]) .content-stack.schedule-page>.schedule-agenda-surface .agenda-head{padding-block:6px !important;min-height:0 !important}
 html:not([data-device="duo"]) .content-stack.schedule-page>.schedule-agenda-surface .agenda-head h2{font-size:20px !important;line-height:1.3 !important;margin:0 !important}
+
+/* الجوال: الفلاتر خلف سطرٍ واحد (يُبسط بالنقر)، وعلى الحاسوب يختفي الزر. */
+.filter-collapse-toggle{display:none}
+@media screen and (max-width:600px){
+  html:not([data-device="duo"]) .content-stack.schedule-page .filter-collapse-toggle{
+    display:flex;align-items:center;gap:8px;inline-size:100%;min-block-size:44px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;
+    background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;text-align:start}
+  html:not([data-device="duo"]) .content-stack.schedule-page .filter-collapse-toggle b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;text-align:end}
+  html:not([data-device="duo"]) .content-stack.schedule-page .filter-collapse-toggle svg{inline-size:16px;block-size:16px;flex:none;transition:transform .2s ease}
+  html:not([data-device="duo"]) .content-stack.schedule-page .filter-collapse-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+  html:not([data-device="duo"]) .content-stack.schedule-page .filter-strip[data-collapsed="true"]{display:none}
+  html:not([data-device="duo"]) .content-stack.schedule-page .schedule-status{padding-bottom:0 !important}
+  html:not([data-device="duo"]) .content-stack.schedule-page .schedule-tool-actions{display:flex !important;flex-direction:row !important;gap:6px}
+  /* الشبكة قبل الإشعارات الجانبية: يبقى كلُّ شيء، وتأتي الأجندة أولاً. */
+  html:not([data-device="duo"]) .content-stack.schedule-page>.tl-notice{order:6}
+  html:not([data-device="duo"]) .content-stack.schedule-page>.hall-barter-inbox{order:7 !important}
+  html:not([data-device="duo"]) .content-stack.schedule-page>.schedule-overview-stack{order:8}
+  html:not([data-device="duo"]) .content-stack.schedule-page>.schedule-control{padding:8px 12px !important}
+}

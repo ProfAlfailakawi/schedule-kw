@@ -1110,6 +1110,8 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
     [pendingNoticeVisible, setPendingNoticeVisible] = useState(false);
   const [decisionEditQueue, setDecisionEditQueue] = useState<{ ids: number[]; index: number } | null>(null);
   const [workspaceToolsOpen, setWorkspaceToolsOpen] = useState(false);
+  /* الجوال: الكلية والقسم والفصل خلف سطرٍ واحد حتى تظهر الشبكة في الشاشة الأولى. */
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [mobileViewGate, setMobileViewGate] = useState<"list" | "week" | "rooms" | null>(null);
   const [phoneReadOnly, setPhoneReadOnly] = useState(() => isPhoneDevice());
   /* iPhone Duo، الشاشة الداخلية بالعرض: الأسبوع والقائمة معاً. الشرط نفسه في 81-duo-schedule.css. */
@@ -13492,7 +13494,12 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
           ) : null}
         </div>
         ) : null}
-        <div className="filter-strip">
+        <button type="button" className="filter-collapse-toggle no-print" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(open => !open)} data-guide-ignore="يطوي أو يبسط اختيار الكلية والقسم والفصل على الجوال؛ لا يغيّر الاختيار">
+          <span>الكلية والقسم والفصل</span>
+          <b>{scopedTerms.find(t => Number(t.AdTermId) === Number(filterTerm))?.AdTermName || "اختر الفصل"}</b>
+          <ChevronDown aria-hidden="true" />
+        </button>
+        <div className="filter-strip" data-collapsed={filtersOpen ? "false" : "true"}>
           {hidesCollege(scopeShape(scopes, isPowerAdmin)) ? null : <Field label="الكلية"><select data-guide-target="schedule.filter.college" value={filterCollege || ""} onChange={(e)=>{const id=Number(e.target.value)||0;setFilterCollege(id);setFilterSection(id && !isPowerAdmin ? (resolveScopeSelection(scopes,id,false).defaultSectionId||0) : 0)}}><option value="">اختر الكلية</option>{filterColleges.map(c=><option key={c.AdCollegeId} value={c.AdCollegeId}>{c.AdCollegeName}</option>)}</select></Field>}
           {!hidesSection(scopeShape(scopes, isPowerAdmin)) && singleDepartmentOf(scopes, filterCollege, isPowerAdmin) === null ? <Field label="القسم العلمي"><select data-guide-target="schedule.filter.section" value={filterSection || ""} disabled={!filterCollege} onChange={(e)=>setFilterSection(Number(e.target.value)||0)}><option value="">كل الأقسام</option>{filterSections.map(s=><option key={s.AdSectionId} value={s.AdSectionId}>{s.AdSectionName}</option>)}</select></Field> : null}
           <Field label="الفصل الدراسي">
