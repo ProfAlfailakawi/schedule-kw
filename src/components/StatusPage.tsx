@@ -18,7 +18,7 @@ export default function StatusPage({ kind, onHome }: { kind: StatusKind; onHome?
         <span className="status-page-mark" aria-hidden="true"><Icon /></span>
         <h1>{title}</h1>
         <p>{line}</p>
-        <button type="button" className="status-page-btn" onClick={() => { if (onHome) onHome(); else window.location.assign("/"); }}>
+        <button type="button" className="status-page-btn" data-guide-ignore="يعيد إلى الرئيسية من صفحة حالة (رابط ناقص أو غير موجود أو بلا صلاحية)؛ لا يغيّر بيانات" onClick={() => { if (onHome) onHome(); else window.location.assign("/"); }}>
           العودة إلى الرئيسية
         </button>
       </div>
