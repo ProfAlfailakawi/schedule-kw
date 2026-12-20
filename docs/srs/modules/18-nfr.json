@@ -2124,12 +2124,12 @@
       "id": "NFR-NFR-046",
       "kind": "nonfunctional",
       "title": {
-        "ar": "سياسة CSP لقشرة التطبيق بوضع التقرير",
-        "en": "App-shell CSP in report-only mode"
+        "ar": "سياسة CSP لقشرة التطبيق مفروضة",
+        "en": "App-shell CSP enforced"
       },
       "text": {
-        "ar": "يجب أن يرسل الخادم مع كل استجابة سياسة Content-Security-Policy-Report-Only تحصر script-src في نفس الأصل وبصمات sha256 للسكربتات المضمَّنة (تُحسب من index.html المقدَّم) وwasm وblob، وبلا unsafe-inline أو unsafe-eval؛ وأن يستقبل المسار POST /api/csp-report تقارير المخالفات بحد معدّل ويكتب في السجل سطراً موجزاً بلا استعلامات ولا قيم شخصية، على ألا تُفرض السياسة قبل رصد نظيف لكل الصفات.",
-        "en": "The server shall send on every response a Content-Security-Policy-Report-Only policy limiting script-src to the same origin plus sha256 hashes of the inline scripts (computed from the served index.html), wasm and blob, with no unsafe-inline or unsafe-eval; and POST /api/csp-report shall receive violation reports under a rate limit and log one short line with no query strings or personal values; the policy shall not be enforced before a clean observation across all roles."
+        "ar": "يجب أن يرسل الخادم سياسة Content-Security-Policy مفروضة تحصر script-src في نفس الأصل وبصمات sha256 للسكربتات المضمَّنة (تُحسب من الملف المقدَّم: index.html والصفحات الثابتة)، مع nonce لكل استجابة للصفحات المبنية في الخادم وwasm وblob، وبلا unsafe-inline أو unsafe-eval ولا سكربتات طرف ثالث؛ وأن يستقبل المسار POST /api/csp-report تقارير المخالفات بحد معدّل ويكتب في السجل سطراً موجزاً بلا استعلامات ولا قيم شخصية؛ ويعيد المتغيّر CSP_SCRIPT_MODE=report-only السياسة إلى وضع التقرير فقط بلا نشر.",
+        "en": "The server shall send an enforced Content-Security-Policy limiting script-src to the same origin plus sha256 hashes of the inline scripts (computed from the file actually served: index.html and the static pages), a per-response nonce for server-built pages, wasm and blob, with no unsafe-inline or unsafe-eval and no third-party scripts; POST /api/csp-report shall receive violation reports under a rate limit and log one short line with no query strings or personal values; and the environment variable CSP_SCRIPT_MODE=report-only shall return the policy to report-only mode without a deploy."
       },
       "priority": "should",
       "status": "implemented",

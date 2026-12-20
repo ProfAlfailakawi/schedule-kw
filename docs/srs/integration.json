@@ -700,9 +700,33 @@
           "en": "The Gemini service key for import reading and text queries; without it the deterministic parser works alone."
         }
       },
-      { "name": "GEMINI_ASK_API_KEY", "group": "services", "default": "—", "effect": { "ar": "مفتاح Gemini لفهم أسئلة «ابحث أو اسأل» التي لم تفهمها القواعد (يحمل قيمة المفتاح الحالي بقرار المالك)، وبدونه تُعرض أسئلة مقترحة.", "en": "The Gemini key used to understand «Search or ask» questions the rules did not (it carries the current key by the owner's decision); without it suggested questions are shown." } },
-      { "name": "ASK_GEMINI_DAILY_CAP", "group": "services", "default": "60", "effect": { "ar": "سقف الأسئلة اليومي العام الذي يُرسل إلى Gemini (بيوم الكويت).", "en": "The global daily cap of questions sent to Gemini (by the Kuwait day)." } },
-      { "name": "ASK_GEMINI_USER_CAP", "group": "services", "default": "10", "effect": { "ar": "سقف الأسئلة اليومي لكل مستخدم يُرسل إلى Gemini.", "en": "The per-user daily cap of questions sent to Gemini." } },
+      {
+        "name": "GEMINI_ASK_API_KEY",
+        "group": "services",
+        "default": "—",
+        "effect": {
+          "ar": "مفتاح Gemini لفهم أسئلة «ابحث أو اسأل» التي لم تفهمها القواعد (يحمل قيمة المفتاح الحالي بقرار المالك)، وبدونه تُعرض أسئلة مقترحة.",
+          "en": "The Gemini key used to understand «Search or ask» questions the rules did not (it carries the current key by the owner's decision); without it suggested questions are shown."
+        }
+      },
+      {
+        "name": "ASK_GEMINI_DAILY_CAP",
+        "group": "services",
+        "default": "60",
+        "effect": {
+          "ar": "سقف الأسئلة اليومي العام الذي يُرسل إلى Gemini (بيوم الكويت).",
+          "en": "The global daily cap of questions sent to Gemini (by the Kuwait day)."
+        }
+      },
+      {
+        "name": "ASK_GEMINI_USER_CAP",
+        "group": "services",
+        "default": "10",
+        "effect": {
+          "ar": "سقف الأسئلة اليومي لكل مستخدم يُرسل إلى Gemini.",
+          "en": "The per-user daily cap of questions sent to Gemini."
+        }
+      },
       {
         "name": "GOOGLE_GEMINI_API_KEY",
         "group": "services",
@@ -1139,6 +1163,15 @@
         "effect": {
           "ar": "مشروع Firebase لتطبيق أندرويد: يفتح تنبيهَ ودجت أندرويد برسالة بلا محتوى، ويلزمه إذن إرسال لحساب الخدمة. بدونه تتحدث الودجت بدورتها.",
           "en": "The Android app's Firebase project: turns on the content-free refresh message to Android widgets and needs send permission for the service account. Without it the widgets refresh on their own schedule."
+        }
+      },
+      {
+        "name": "CSP_SCRIPT_MODE",
+        "group": "platform",
+        "default": "enforce",
+        "effect": {
+          "ar": "report-only يعيد سياسة script-src إلى وضع التقرير فقط بلا نشر؛ أي قيمة أخرى تفرضها.",
+          "en": "report-only returns the script-src policy to report-only mode without a deploy; any other value enforces it."
         }
       }
     ]

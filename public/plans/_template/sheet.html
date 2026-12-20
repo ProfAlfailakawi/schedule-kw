@@ -185,7 +185,7 @@ html.me #dock{bottom:calc(70px + env(safe-area-inset-bottom,0))}
 <span class="dkhandle" aria-hidden="true"></span>
 <button id="fitbtn" type="button" role="menuitem"></button>
 <button id="stbtn" type="button" role="menuitemcheckbox" aria-checked="false" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>وضع الطالب</button>
-<button id="pdfbtn" type="button" role="menuitem" onclick="void downloadPlanPdf()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>تحميل PDF</button>
+<button id="pdfbtn" type="button" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>تحميل PDF</button>
 </div>
 <button id="dockbtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="dockpanel" aria-label="أدوات الصحيفة: طريقة العرض والتكبير ووضع الطالب وPDF" title="أدوات الصحيفة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><i class="dkdot st"></i><i class="dkdot tm"></i></button>
 </div>
@@ -244,6 +244,7 @@ function pdfFromJpeg(jpeg,width,height){
  ascii('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF');
  return new Blob(parts,{type:'application/pdf'});
 }
+document.getElementById('pdfbtn').addEventListener('click',function(){void downloadPlanPdf()});
 async function downloadPlanPdf(){
  const button=document.getElementById('pdfbtn'),old=button.lastChild.textContent;
  button.disabled=true;button.lastChild.textContent='يجهز PDF…';

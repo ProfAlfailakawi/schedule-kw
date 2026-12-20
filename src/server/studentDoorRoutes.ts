@@ -16,7 +16,8 @@
  */
 import express from "express";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
-import { createHash, randomUUID } from "crypto";
+import { createHash, randomBytes, randomUUID } from "crypto";
+import { nonceScriptDirectives, setScriptPolicy } from "./cspPolicy";
 import type { Express, Request, Response, NextFunction } from "express";
 import { Repository } from "../db/repository";
 import { studentUnitFloorOf } from "../utils/studentUnitCap";
@@ -703,7 +704,9 @@ export function registerStudentDoorRoutes(app: Express, deps: StudentDoorDeps): 
     if (!plan || !live) { message(404, "لم تُعتمد قواعد صحيفتك بعد."); return; }
     const { model } = await buildSheetModel(plan, live);
     const passedCodes = profile.passedCourseIds.map(id => catalog.courses.get(id)?.code || "").filter(Boolean);
-    res.type("text/html; charset=utf-8").send(buildPlanSheet(model, { template: deps.planSheetTemplate, termView: deps.planTermViewTemplate }, { passed: passedCodes, back: "/me#plan", qrUrl: "https://schedule-kw.com/me#plan" }));
+    const planNonce = randomBytes(16).toString("base64");
+    setScriptPolicy(res, nonceScriptDirectives(planNonce));
+    res.type("text/html; charset=utf-8").send(buildPlanSheet(model, { template: deps.planSheetTemplate, termView: deps.planTermViewTemplate, nonce: planNonce }, { passed: passedCodes, back: "/me#plan", qrUrl: "https://schedule-kw.com/me#plan" }));
   });
 
   /* ── ملفي: القراءة والحفظ ────────────────────────────────────────────────── */
