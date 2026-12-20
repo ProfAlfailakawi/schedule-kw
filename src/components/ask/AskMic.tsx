@@ -8,7 +8,25 @@
  */
 import React, { useEffect, useRef, useState } from "react";
 import { Mic, Square } from "lucide-react";
-import { useSpeechAsk } from "../../hooks/useSpeechAsk";
+import {
+  clearSpeechTrace, speechDebugLanguage, speechTrace, speechTraceEntries, subscribeSpeechTrace, useSpeechAsk,
+} from "../../hooks/useSpeechAsk";
+
+/** يظهر مع ?speechDebug=ar-SA فقط: أسماء الأحداث وتوقيتها، بلا نص السؤال ولا صوت. */
+function SpeechTracePanel() {
+  const [, setTick] = useState(0);
+  useEffect(() => subscribeSpeechTrace(() => setTick(tick => tick + 1)), []);
+  const lines = speechTraceEntries().map(entry => `#${entry.session} ${entry.ms}ms ${entry.name}`);
+  const report = [`build ${(window as any).__BUILD__ || "?"} · ${navigator.userAgent}`, ...lines].join("\n");
+  return <div className="ask-trace" dir="ltr">
+    <pre>{lines.slice(-40).join("\n") || "—"}</pre>
+    <button type="button" data-guide-ignore="أداة تشخيص تظهر مع speechDebug فقط" onClick={() => {
+      void fetch("/api/version").then(r => r.json()).then(v => navigator.clipboard?.writeText(report.replace("build ?", "build " + v.build)))
+        .catch(() => navigator.clipboard?.writeText(report));
+    }}>نسخ السجل</button>
+    <button type="button" data-guide-ignore="أداة تشخيص تظهر مع speechDebug فقط" onClick={clearSpeechTrace}>مسح</button>
+  </div>;
+}
 
 function HoldTimer() {
   const [seconds, setSeconds] = useState(0);
@@ -52,6 +70,7 @@ export default function AskMic({ onText, onProblem, onStart }: {
       || event.clientY < box.top - margin || event.clientY > box.bottom + margin;
   };
   const cancelPointer = (event: React.PointerEvent<HTMLButtonElement>) => {
+    speechTrace(`ui:${event.type}${pointer.current === event.pointerId ? "" : "(ignored)"}`);
     if (pointer.current !== event.pointerId) return;
     pointer.current = null;
     setHeld(false);
@@ -70,6 +89,7 @@ export default function AskMic({ onText, onProblem, onStart }: {
       title={hint}
       onContextMenu={event => event.preventDefault()}
       onPointerDown={event => {
+        speechTrace(`ui:pointerdown ${event.pointerType}${speech.busy() ? " busy" : ""}`);
         if (!event.isPrimary || event.button !== 0 || pointer.current !== null || speech.busy()) return;
         event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -82,6 +102,7 @@ export default function AskMic({ onText, onProblem, onStart }: {
       onPointerCancel={cancelPointer}
       onLostPointerCapture={cancelPointer}
       onPointerUp={event => {
+        speechTrace(`ui:pointerup${pointer.current === event.pointerId ? "" : "(ignored)"}`);
         if (pointer.current !== event.pointerId) return;
         if (outside(event)) return cancelPointer(event);
         pointer.current = null;
@@ -100,5 +121,6 @@ export default function AskMic({ onText, onProblem, onStart }: {
       {speech.listening ? <Square aria-hidden /> : <Mic aria-hidden />}
     </button>
     {held && speech.listening && <HoldTimer />}
+    {speechDebugLanguage() && <SpeechTracePanel />}
   </>);
 }
