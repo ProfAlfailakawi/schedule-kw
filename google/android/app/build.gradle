@@ -53,7 +53,7 @@ dependencies {
     implementation 'com.google.firebase:firebase-messaging'
     // The platform's org.json is a stub in local unit tests.
     testImplementation "org.json:json:20240303"
-    implementation 'androidx.core:core:1.17.0'
+    implementation 'androidx.core:core:1.20.0'
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"

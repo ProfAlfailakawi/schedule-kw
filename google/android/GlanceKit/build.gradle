@@ -10,7 +10,7 @@ android {
 }
 
 dependencies {
-    implementation "androidx.core:core:1.17.0"
+    implementation "androidx.core:core:1.20.0"
     implementation project(':capacitor-android')
     implementation platform('com.google.firebase:firebase-bom:35.3.0')
     implementation 'com.google.firebase:firebase-messaging'
