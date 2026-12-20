@@ -66,7 +66,7 @@ const read = (path: string) => fs.readFileSync(path, "utf8");
     const broken: ThrottleStore = { async getFeatureDoc() { throw new Error("down"); }, async updateFeatureDoc() { throw new Error("down"); }, async deleteFeatureDoc() { throw new Error("down"); } } as any;
     check(await loginBlockedMs(broken, "a", "b") === 0, "H2 عطلُ المخزن لا يقفل أحداً (يفتح عند العطل)");
     await loginFailed(broken, "a", "b");
-    check(retryMessage(5000).includes("5 ثانية") && retryMessage(300000).includes("5 دقيقة") && /بصمة|البصمة/.test(retryMessage(5000)), "H2 الرسالة تذكر المدة وطريق الاسترداد");
+    check(retryMessage(5000).includes("5 ثوانٍ") && retryMessage(300000).includes("5 دقائق") && /بصمة|البصمة/.test(retryMessage(5000)), "H2 الرسالة تذكر المدة وطريق الاسترداد");
     const auth = read("src/server/routes/authRoutes.ts");
     const login = auth.slice(auth.indexOf('app.post("/api/auth/login"'), auth.indexOf('app.post("/api/auth/change-password"'));
     check(login.indexOf("loginBlockedMs(") < login.indexOf("getUserByLogin(") && login.includes("loginFailed(") && login.includes("loginSucceeded("), "H2 الحارس قبل البحث عن الحساب، والفشل والنجاح يُسجَّلان");

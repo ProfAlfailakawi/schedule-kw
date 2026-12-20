@@ -12,6 +12,7 @@
  * وكلُّ تأخيرٍ ينقضي وحده (≤ 15 دقيقة) ويُصفَّر بنجاح الدخول أو بمرور نصف ساعة بلا فشل؛ والدخولُ بالبصمة
  * وبحساب أبل أو قوقل المربوط لا يمرّ من هنا أصلاً، فهو طريقُ الاسترداد الدائم، ومعه إعادة التعيين من مدير النظام.
  */
+import { AR, countOf } from "../utils/arabicCount";
 import { createHash } from "node:crypto";
 
 export const PAIR_FREE_FAILURES = 5;
@@ -48,7 +49,7 @@ export const ipKey = (ip: string) => `ip_${digest(ip)}`;
 
 export function retryMessage(ms: number): string {
   const seconds = Math.ceil(ms / 1000);
-  const wait = seconds >= 90 ? `${Math.ceil(seconds / 60)} دقيقة` : `${seconds} ثانية`;
+  const wait = seconds >= 90 ? countOf(Math.ceil(seconds / 60), AR.minute) : countOf(seconds, AR.second);
   return `محاولات دخول فاشلة كثيرة. انتظر ${wait} ثم أعد المحاولة، أو ادخل بالبصمة أو بحساب أبل أو قوقل المربوط، أو اطلب إعادة التعيين من مدير النظام.`;
 }
 
