@@ -13,11 +13,20 @@ import { createHash } from "node:crypto";
 /** بصماتُ السكربتات المضمَّنة (بلا src) في صفحة HTML، بصيغة CSP. */
 export function inlineScriptHashes(html: string): string[] {
   const out: string[] = [];
-  const pattern = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
-  for (let match = pattern.exec(html); match; match = pattern.exec(html)) {
-    if (/\bsrc\s*=/.test(match[1])) continue;
-    const body = match[2];
-    if (!body.trim()) continue;
+  const lower = html.toLowerCase();
+  let at = 0;
+  for (;;) {
+    const open = lower.indexOf("<script", at);
+    if (open < 0) break;
+    const openEnd = lower.indexOf(">", open);
+    if (openEnd < 0) break;
+    /* نهايةُ الوسم: «</script» ثم أي مسافات ثم «>» (يقبل «</script >» أيضاً). */
+    let close = lower.indexOf("</script", openEnd);
+    if (close < 0) break;
+    const attrs = html.slice(open + 7, openEnd);
+    const body = html.slice(openEnd + 1, close);
+    at = close + 8;
+    if (/\bsrc\s*=/.test(attrs) || !body.trim()) continue;
     out.push(`'sha256-${createHash("sha256").update(body, "utf8").digest("base64")}'`);
   }
   return [...new Set(out)];
@@ -36,7 +45,11 @@ export function shellReportOnlyPolicy(hashes: string[], reportPath = "/api/csp-r
 /** يختصر تقرير المخالفة إلى ما يلزم للتشخيص: بلا استعلام ولا جزء من العنوان، وبأطوالٍ محدودة. */
 export function summarizeCspReport(body: any): string {
   const report = body?.["csp-report"] || body?.body || body || {};
-  const clean = (value: unknown, max = 160) => String(value ?? "").replace(/[?#].*$/, "").replace(/[\r\n\t]+/g, " ").slice(0, max);
+  const clean = (value: unknown, max = 160) => {
+    const text = String(value ?? "").slice(0, 2000);
+    const cut = [text.indexOf("?"), text.indexOf("#")].filter(i => i >= 0);
+    return (cut.length ? text.slice(0, Math.min(...cut)) : text).replace(/[\r\n\t]+/g, " ").slice(0, max);
+  };
   return [
     `directive=${clean(report["effective-directive"] || report["violated-directive"] || report.effectiveDirective, 60)}`,
     `blocked=${clean(report["blocked-uri"] || report.blockedURL || report.blockedUri)}`,

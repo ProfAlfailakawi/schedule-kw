@@ -687,7 +687,11 @@ app.get("/i/:username", rateLimitLogin, (req: Request, res: Response) => {
   res.redirect(302, `/#invite=${encodeURIComponent(invite.toString())}`);
 });
 
-app.post("/api/auth/login", async (req: Request, res: Response) => {
+/* سقفُ حجمٍ فقط (لا قفل): الحدُّ الحقيقي للمحاولات الفاشلة هو التأخيرُ المتدرّج في loginThrottle. */
+const loginVolumeCap = rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false,
+  message: { error: "طلبات دخول كثيرة جداً. حاول بعد قليل." } });
+
+app.post("/api/auth/login", loginVolumeCap, async (req: Request, res: Response) => {
   if (Repository.isDemoMode()) {
     res.status(403).json({ error: "هذه خدمة Demo معزولة. استخدم زر «دخول فوري للتجربة»." });
     return;
