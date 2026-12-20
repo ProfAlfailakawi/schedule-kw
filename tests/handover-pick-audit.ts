@@ -112,7 +112,7 @@ try {
   check(ghost.status === 400, "H3 رقمٌ لا وجود له مرفوض", ghost.body);
   const done = await post("/api/seats/15/handover", { instructorId: inside, mobile: "99887766" });
   const record = (await json("/api/instructors")).body.find((row: any) => Number(row.AdInstructorId) === inside);
-  check(done.status === 200 && done.body?.holder?.instructorId === inside && done.body?.holder?.mobile === String(record?.AdInstructorMobile).trim() && done.body?.password === "12345678",
+  check(done.status === 200 && done.body?.holder?.instructorId === inside && done.body?.holder?.mobile === String(record?.AdInstructorMobile).trim() && /^[A-Za-z0-9]{12}$/.test(String(done.body?.password || "")),
     "H2 التسليمُ لأستاذٍ من القسم: جوالُه من سجلّه (لا من الطلب) والكلمةُ الأولى كما كانت", done.body);
   const afterSearch = await search(15, nameOf.get(inside) || "");
   check(!(afterSearch.body?.people || []).some((row: any) => Number(row.id) === inside), "H3 الرئيسُ الحالي لا يظهر في البحث");

@@ -423,7 +423,7 @@ def build_application_export(all_tables: Dict[str, List[Dict[str, Any]]], counts
             "Name": str(u.get("Name") or ""),
             "SystemUserLogin": str(u.get("SystemUserLogin") or ""),
             "SystemUserPass": scrypt_hash(str(u.get("SystemUserPass") or "")),
-            "SystemUserPassVault": encrypt_legacy_password(str(u.get("SystemUserPass") or ""), vault_key),
+            "SystemUserPassVault": "",
             "IsAdminUser": bool(u.get("IsAdminUser")),
             "IsActive": bool(u.get("IsActive")),
             "IsLocked": bool(u.get("IsLocked")),
@@ -517,10 +517,9 @@ def main() -> None:
     ap.add_argument("backup", type=Path)
     ap.add_argument("--output", type=Path, required=True, help="Application/Firestore JSON output")
     ap.add_argument("--report", type=Path, required=True)
-    ap.add_argument("--vault-key", type=Path, default=None, help="32-byte AES key file (hex) used only to preserve the legacy admin password-view/edit workflow")
+    ap.add_argument("--vault-key", type=Path, default=None, help="deprecated and ignored: no reversible password copy is written")
     args = ap.parse_args()
-    vault_key_path = args.vault_key or (args.output.parent / "legacy-password-vault.key")
-    vault_key = load_or_create_vault_key(vault_key_path)
+    vault_key = b""  # لا نسخة قابلة للفك من كلمات السر: الوسيط --vault-key لا يُستعمل بعد الآن
     source_bytes = args.backup.read_bytes()
     source_sha = hashlib.sha256(source_bytes).hexdigest()
     mdf = read_backup_payload(args.backup)
@@ -553,7 +552,7 @@ def main() -> None:
         "schema": schema,
         "notes": [
             "All table counts were verified against SQL Server sysrowsets catalog metadata.",
-            "Legacy passwords were converted to salted scrypt hashes for authentication. A separate AES-256-GCM compatibility vault preserves the legacy administrator password-view/edit workflow without storing plaintext in JSON.",
+            "Legacy passwords were converted to salted scrypt hashes for authentication. No reversible copy of any password is kept (SystemUserPassVault is empty).",
             "Courses derive AdCollegeId from AdSection, matching the legacy relational model.",
             "Raw copies of every active legacy table are retained in legacyArchive for lossless parity auditing; plaintext SystemUser passwords are the only intentionally excluded raw field.",
             "Orphaned historical permission/scope rows are preserved exactly; they are inert unless a matching user exists."

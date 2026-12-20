@@ -122,17 +122,17 @@
           "en": "Password lifecycle"
         },
         "today": {
-          "ar": "كلمة أولى تنتهي، وكلمة مؤقتة لدخول واحد، وإلزام بالتغيير قبل أي شاشة، وتغيير بيد صاحبها، ونسخة مشفّرة من كلمات المرور التي تضعها أدوات الترحيل والتهيئة، بمفتاح PASSWORD_VAULT_KEY.",
-          "en": "An expiring first password, a single-use temporary password, a mandatory change before any screen, a self-service change, and an encrypted copy of the passwords set by the migration and provisioning tools, keyed by PASSWORD_VAULT_KEY."
+          "ar": "كلمة أولى تنتهي، وكلمة مؤقتة لدخول واحد، وإلزام بالتغيير قبل أي شاشة، وتغيير بيد صاحبها، وكلمة أولى عشوائية لكل بطاقة، وتأخير متدرّج دائم لمحاولات الدخول الفاشلة؛ ولا نسخة قابلة للفك من أي كلمة سر.",
+          "en": "An expiring first password, a single-use temporary password, a mandatory change before any screen, a self-service change, a random first password per card, a persistent progressive delay on failed sign-ins, and no reversible copy of any password."
         },
         "change": {
-          "ar": "مع الدخول الموحّد تُعطَّل: يُرفع حارس تغيير الكلمة، ويُخفى نموذج الكلمة في شاشة الدخول ويحل محله زر «الدخول بحساب الجامعة»، ولا تلزم النسخة المشفّرة.",
-          "en": "With single sign-on they are switched off: the password-change gate is removed, the password form on the sign-in screen is hidden and replaced by a «sign in with the university account» button, and the encrypted copy is no longer needed."
+          "ar": "مع الدخول الموحّد تُعطَّل: يُرفع حارس تغيير الكلمة، ويُخفى نموذج الكلمة في شاشة الدخول ويحل محله زر «الدخول بحساب الجامعة»، ولا يلزم التأخير المتدرّج.",
+          "en": "With single sign-on they are switched off: the password-change gate is removed, the password form on the sign-in screen is hidden and replaced by a «sign in with the university account» button, and the progressive delay is no longer needed."
         },
         "evidence": [
           "src/server/accountPassword.ts#passwordChangeGate",
           "src/server/routes/authRoutes.ts#/api/auth/change-password",
-          "src/db/repository.ts#passwordVaultKey"
+          "src/server/loginThrottle.ts"
         ],
         "reqs": [
           "FR-ACC-031",
@@ -313,27 +313,6 @@
           "DR-DAT-030",
           "DR-DAT-031",
           "DR-STU-042"
-        ]
-      },
-      {
-        "name": "PASSWORD_VAULT_KEY",
-        "where": {
-          "ar": "متغير بيئة (أو ملف المفتاح في المجلد الخاص)",
-          "en": "An environment variable (or the key file in the private folder)"
-        },
-        "protects": {
-          "ar": "النسخة المشفّرة من كلمات المرور التي تكتبها أدوات الترحيل والتهيئة (الحقل SystemUserPassVault).",
-          "en": "The encrypted copy of passwords written by the migration and provisioning tools (the SystemUserPassVault field)."
-        },
-        "if": {
-          "ar": "بدونه لا تُقرأ النسخة المشفّرة، ويبقى الدخول بكلمات المرور الملحّمة يعمل كما هو.",
-          "en": "Without it the encrypted copy cannot be read; sign-in with the salted password hashes keeps working as is."
-        },
-        "evidence": [
-          "src/db/repository.ts#passwordVaultKey"
-        ],
-        "reqs": [
-          "DR-ACC-035"
         ]
       },
       {
@@ -548,18 +527,6 @@
         "effect": {
           "ar": "يزرع سر هوية الطلبة إن لم يكن محفوظاً؛ المحفوظ هو الحَكَم دائماً، وإن خالفه رُفض بتنبيه صريح.",
           "en": "Seeds the student identity secret when none is stored; the stored one always wins, and a differing value is refused with a loud warning."
-        }
-      },
-      {
-        "name": "PASSWORD_VAULT_KEY",
-        "group": "security",
-        "default": {
-          "ar": "ملف المفتاح إن وجد",
-          "en": "the key file, if present"
-        },
-        "effect": {
-          "ar": "مفتاح النسخة المشفّرة من كلمات المرور (32 بايتاً بصيغة hex أو base64)؛ وإن غاب قُرئ من ملف legacy-password-vault.key في المجلد الخاص.",
-          "en": "The key of the encrypted password copy (32 bytes as hex or base64); when absent it is read from legacy-password-vault.key in the private folder."
         }
       },
       {
@@ -1010,6 +977,15 @@
         "effect": {
           "ar": "false يغلق الدخول التجريبي الفوري.",
           "en": "false closes the instant demo sign-in."
+        }
+      },
+      {
+        "name": "SCHEDULE_DEMO_MAX_SESSIONS",
+        "group": "platform",
+        "default": "40",
+        "effect": {
+          "ar": "سقف الجلسات التجريبية الحيّة في النسخة الواحدة؛ فوقه يردّ الدخول التجريبي 503 مع Retry-After.",
+          "en": "The cap on live demo sessions per instance; above it demo sign-in answers 503 with Retry-After."
         }
       },
       {

@@ -1090,7 +1090,7 @@ function reqGrad(g){
   var body=meter+(g.existing?'<div class="note">'+ic("info")+'<span>لديك طلب سابق · رقم الحالة <bdi dir="ltr">'+esc(g.existing.caseRef)+'</bdi> — الإرسال يحدّثه.</span></div>':'')
    +'<div class="field"><span class="lbl">ما نوع طلبك؟</span><div class="rsns" role="radiogroup">'+RS.map(function(r){return '<button type="button" class="rsn" role="radio" aria-checked="false" data-r="'+r[0]+'">'+ic(r[2])+'<span>'+r[1]+'</span></button>'}).join("")+'</div></div>'
    +'<div class="field"><label for="crdetails">اكتب سبب احتياجك</label><textarea class="inp" id="crdetails" maxlength="600" rows="3" placeholder="ملاحظاتك للقسم"></textarea></div>'
-   +'<div class="field"><span class="lbl">صحيفة التخرّج الرسمية</span><label class="upl" id="upl"><input type="file" id="upf" accept="application/pdf,image/*" hidden><span class="ti">'+ic("up")+'</span><b>ارفعها للتدقيق</b><small>PDF أو صورة واضحة · حتى 14 ميغابايت</small></label><div id="upst" role="status" aria-live="polite"></div></div>'+reqConsent();
+   +'<div class="field"><span class="lbl">صحيفة التخرّج الرسمية</span><label class="upl" id="upl"><input type="file" id="upf" accept="application/pdf,image/*" hidden><span class="ti">'+ic("up")+'</span><b>ارفعها للتدقيق</b><small>PDF أو صورة واضحة · حتى 8 ميغابايت</small></label><div id="upst" role="status" aria-live="polite"></div></div>'+reqConsent();
   var el=sheet(reqShell("خريج / متوقع تخرّجه",body,"أرسل الطلب")),send=document.getElementById("crsend"),proof="",reason="";
   document.getElementById("crx").addEventListener("click",closeSheet);
   function sync(){send.disabled=!(reason&&proof&&document.getElementById("crdetails").value.trim().length>=3&&document.getElementById("crconsent").checked)}
@@ -1098,7 +1098,7 @@ function reqGrad(g){
   el.addEventListener("input",sync);el.addEventListener("change",sync);
   var upf=document.getElementById("upf"),st=document.getElementById("upst");
   upf.addEventListener("change",function(){var f=upf.files&&upf.files[0];if(!f)return;proof="";sync();showErr("crerr","");
-    if(f.size>14*1024*1024){st.innerHTML='<div class="err">حجم الملف أكبر من 14 ميغابايت. صوّر الصفحة الرسمية وحدها أو احفظها PDF بحجمٍ أصغر.</div>';return}
+    if(f.size>8*1024*1024){st.innerHTML='<div class="err">حجم الملف أكبر من 8 ميغابايت. صوّر الصفحة الرسمية وحدها أو احفظها PDF بحجمٍ أصغر.</div>';return}
     st.innerHTML='<div class="chip gold">'+ic("clock","")+' يتحقق من «'+esc(f.name.slice(0,40))+'»… قد يستغرق دقيقة</div>';
     fetch("/api/public/me/graduate/proof",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/octet-stream","x-file-type":f.type||"application/pdf"},body:f})
       .then(function(r){return r.text().then(function(t){var d={};try{d=t?JSON.parse(t):{}}catch(e){}return{ok:r.ok,d:d}})})
