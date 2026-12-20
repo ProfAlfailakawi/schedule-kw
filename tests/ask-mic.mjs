@@ -76,3 +76,52 @@ fire(2000);
 assert.equal(answers.length, 6);
 assert.equal(timers.size, 0);
 console.log("Five natural iOS endings, late results, cancellation and timeout passed");
+
+let released = 0;
+navigator.mediaDevices = {
+  async getUserMedia(options) {
+    assert.deepEqual(options, { audio: true });
+    return { active: true, getTracks: () => [{ stop() { released++; } }] };
+  },
+};
+let measure;
+window.setInterval = fn => { measure = fn; return 1; };
+window.clearInterval = () => { measure = null; };
+window.AudioContext = class {
+  state = "running";
+  async resume() {}
+  async close() {}
+  createAnalyser() { return { getFloatTimeDomainData(samples) { samples[0] = 0.2; } }; }
+  createMediaStreamSource() { return { connect() {} }; }
+};
+const { watchInputLevel } = await import("../src/hooks/askInputLevel.ts");
+const meter = watchInputLevel();
+await Promise.resolve();
+measure();
+assert.match(meter.message(), /وصل صوت/);
+meter.stop();
+for (let i = 0; i < 5; i++) {
+  mic.toggle(true);
+  await Promise.resolve();
+  active.onstart();
+  active.onaudiostart();
+  measure();
+  active.result("سؤال " + i);
+  active.onspeechend();
+  assert.ok(!timers.has(1800));
+  if (i % 2 === 0) active.onend();
+  assert.equal(answers.length, 6 + i);
+  mic.stop();
+  active.onend();
+  assert.deepEqual(answers[6 + i], ["سؤال " + i, true]);
+  assert.equal(measure, null);
+}
+mic.toggle(true);
+active.result("ملغى");
+mic.cancel();
+await Promise.resolve();
+active.onend();
+assert.equal(answers.length, 11);
+assert.equal(released, 7);
+assert.equal(timers.size, 0);
+console.log("Five holds, release-only delivery, signal detection and cancellation passed");

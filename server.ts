@@ -979,6 +979,15 @@ async function startServer() {
     return res.send(landingIndexHtml);
   });
 
+  // Only the application shell may ask for microphone permission.
+  // Landing pages, APIs and other documents retain the default deny policy.
+  app.use((req, res, next) => {
+    if ((req.method === "GET" || req.method === "HEAD") && isAppShellPath(req.path)) {
+      res.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
+    }
+    next();
+  });
+
   if (!isProduction) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({

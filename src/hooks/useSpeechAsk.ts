@@ -6,6 +6,7 @@
  * ويُوقف نفسه بعد جملةٍ واحدة: السؤال جملةٌ لا خطبة.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { watchInputLevel } from "./askInputLevel";
 import { isIos } from "../utils/pushClient";
 import { isNativeApp } from "../utils/nativeApp";
 import { toEnglishDigits } from "../utils/naturalQuery";
@@ -68,6 +69,8 @@ export function readSpeechResults(results: SpeechRecognitionResultList) {
   return speechToQuestion(parts.join(" "));
 }
 
+let startedOnIos = false;
+
 export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
   /* داخل التطبيق لا زرّ للإملاء حتى يحمل الغلاف نصوص إذن الميكروفون والتعرّف على الكلام. */
   const supported = !isNativeApp() && Boolean(ctor());
@@ -82,7 +85,7 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
   const requestStop = useRef<() => void>(() => {});
   const stop = useCallback(() => requestStop.current(), []);
 
-  const start = useCallback(() => {
+  const start = useCallback((held = false) => {
     const Rec = ctor();
     if (!Rec || recRef.current) return;
     const ios = isIos();
@@ -102,12 +105,16 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
     } });
     rec.lang = debug || "ar-SA";
     rec.interimResults = true;
-    // Let WebKit finish a single utterance itself, including the first one.
-    rec.continuous = !ios;
+    // Keep listening through pauses while the button is held.
+    rec.continuous = held || !ios;
     rec.maxAlternatives = 1;
     recRef.current = rec;
     setProblem("");
 
+    const level = ios && startedOnIos && navigator.mediaDevices?.getUserMedia
+      ? watchInputLevel() : undefined;
+    const noText = () => level?.message() || speechTimeout(stage);
+    let ended = false;
     let text = "";
     let closing = false;
     let timer: number;
@@ -116,6 +123,7 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
     const finish = () => {
       if (recRef.current !== rec) return;
       window.clearTimeout(timer);
+      level?.stop();
       recRef.current = null;
       setPreparing(false);
       setListening(false);
@@ -126,6 +134,8 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
     const close = () => {
       if (recRef.current !== rec || closing) return;
       closing = true;
+      level?.stop();
+      if (ended) { finish(); return; }
       window.clearTimeout(timer);
       // Keep accepting final corrections until end. Bound the wait for broken engines.
       timer = window.setTimeout(() => {
@@ -137,7 +147,7 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
     };
     const expire = () => {
       trace(text ? "silence-timeout" : "no-result-timeout");
-      if (!text) error = speechTimeout(stage);
+      if (!text) error = noText();
       close();
     };
     const arm = (ms: number) => {
@@ -151,7 +161,7 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
         if (recRef.current !== rec || closing) return;
         trace(name);
         stage = Math.max(stage, level);
-        if (!ios) return;
+        if (held || !ios) return;
         // Allow the native final result and end events to arrive before
         // requesting a stop. Bound engines that never finish on their own.
         if (name === "speechend" || name === "audioend") arm(1800);
@@ -164,32 +174,52 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
       const heard = readSpeechResults(event.results);
       if (!heard) { if (!text) stage = 6; return; }
       text = heard;
-      if (!closing) arm(ios && stage < 5 ? 3000 : 1800);
+      if (!held && !closing) arm(ios && stage < 5 ? 3000 : 1800);
     };
     rec.onerror = event => {
       if (recRef.current !== rec) return;
       const code = String(event.error || "");
       trace("error:" + code);
+      if (code === "no-speech" && !text) error = level?.message() || error || SPEECH_ERRORS[code];
       if (!error && code !== "aborted") error = SPEECH_ERRORS[code] || "انقطع الإملاء";
+      if (held && !closing) text = "";
       close();
     };
     rec.onend = () => {
       trace("end");
-      if (!closing && !text && !error) error = speechTimeout(stage);
+      if (recRef.current !== rec) return;
+      ended = true;
+      level?.stop();
+      if (held && !closing && text) return;
+      if (!closing && !text && !error) error = noText();
       finish();
     };
     cancel.current = () => {
       window.clearTimeout(timer);
       if (recRef.current !== rec) return;
+      level?.stop();
       recRef.current = null;
+      requestStop.current = cancel.current = () => {};
+      setPreparing(false);
+      setListening(false);
       try { rec.abort(); } catch { /* already closed */ }
     };
 
-    requestStop.current = close;
+    requestStop.current = () => {
+      if (held && !text && !error) error = stage < 2
+        ? "اضغط مطوّلًا حتى يبدأ الاستماع، ثم تكلّم." : noText();
+      close();
+    };
     setPreparing(true);
-    arm(10000);
+    if (held) {
+      timer = window.setTimeout(() => {
+        cancel.current();
+        setProblem("انتهت مدة الاستماع. اضغط مطوّلًا للمحاولة مجددًا.");
+      }, 60000);
+    } else arm(10000);
     try {
       rec.start();
+      if (ios) startedOnIos = true;
     } catch {
       error = "تعذّر البدء. اضغط على الميكروفون مرة أخرى.";
       finish();
@@ -197,5 +227,5 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
   }, []);
 
   useEffect(() => () => cancel.current(), []);
-  return { supported, preparing, listening, problem, toggle: start, stop };
+  return { supported, preparing, listening, problem, toggle: start, stop, cancel: () => cancel.current(), busy: () => Boolean(recRef.current) };
 }
