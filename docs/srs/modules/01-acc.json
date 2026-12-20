@@ -92,7 +92,8 @@
     "windows/MainWindow.xaml.cs",
     "windows/Package.appxmanifest",
     "src/server/loginThrottle.ts",
-    "scripts/purge-password-vaults.mjs"
+    "scripts/purge-password-vaults.mjs",
+    "public/trust.html"
   ],
   "screens": [
     {
@@ -4089,7 +4090,8 @@
       "evidence": {
         "code": [
           "src/server/loginThrottle.ts",
-          "src/server/routes/authRoutes.ts#/api/auth/login"
+          "src/server/routes/authRoutes.ts#/api/auth/login",
+          "public/trust.html"
         ],
         "tests": [
           "tests/security-hardening-audit.ts"
