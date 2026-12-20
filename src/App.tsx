@@ -59,8 +59,6 @@ import type { AdminMode } from "./components/AdminUsers";
 import type { AcademicTab } from "./components/AcademicConsole";
 import { safeStorage } from "./utils/safeStorage";
 import AskCard, { AskGlyph } from "./components/ask/AskCard";
-import { isNativeApp } from "./utils/nativeApp";
-import { speechDebugLanguage } from "./hooks/useSpeechAsk";
 import AskMic from "./components/ask/AskMic";
 import AskMove from "./components/ask/AskMove";
 import { useAsk } from "./components/ask/useAsk";
@@ -159,7 +157,7 @@ const Reports = safeLazy(loadReports);
 const AdminUsers = safeLazy(loadAdminUsers);
 const About = safeLazy(loadAbout);
 import { legacyOnboardingSeenKey, onboardingSeen, onboardingSeenKey } from "./utils/onboardingKey";
-import { forgetPushDevice, isIos, markPushActive } from "./utils/pushClient";
+import { forgetPushDevice, markPushActive } from "./utils/pushClient";
 /* The welcome stage is a first-run surface: it must not sit in the payload
    every returning user downloads. */
 const Onboarding = safeLazy(() => import("./components/Onboarding"));
@@ -1253,7 +1251,6 @@ export default function App() {
   /* «ابحث أو اسأل»: السؤالُ بالكتابة أو بالصوت يُجاب في النافذة نفسها (src/components/ask). */
   const ask = useAsk(Number(user?.SystemUserId) || 0);
   const lastAsked = useRef("");
-  const keyboardDictation = isIos() && !isNativeApp() && !speechDebugLanguage();
   const submitAsk = (text: string, byVoice = false) => {
     const q = text.trim();
     if (q.length < 2) return;
@@ -3210,15 +3207,14 @@ export default function App() {
                   /* الإدخال بلا صفٍّ مظلَّل يعني «اسأل»؛ ومع صفٍّ مظلَّل يفتحه المعالجُ العامّ. */
                   if (e.key === "Enter" && !document.querySelector(".spotlight-body .spot-cursor")) { e.preventDefault(); submitAsk(query); }
                 }}
-                aria-describedby={keyboardDictation && !query ? "ask-dictation" : undefined}
                 placeholder="ابحث أو اسأل…"
                 aria-label="ابحث أو اسأل"
               />
-              {!keyboardDictation && <AskMic
+              <AskMic
                 onStart={() => { ask.clear(); setQuery(""); setVoiceNote(""); }}
                 onText={(text, final) => { if (!final) return; setQuery(text); setVoiceHeard(true); setVoiceNote(""); if (text) submitAsk(text, true); }}
                 onProblem={(text) => { if (text) setVoiceNote(text); }}
-              />}
+              />
               <button
                 type="button"
                 aria-label="إغلاق البحث"
@@ -3228,7 +3224,6 @@ export default function App() {
                 <X />
               </button>
             </div>
-            {keyboardDictation && !query && <p id="ask-dictation" className="ask-voice-note">للإملاء، اضغط على ميكروفون لوحة المفاتيح، ثم اضغط على مفتاح الإدخال لإرسال السؤال.</p>}
             {voiceNote ? <p className="ask-voice-note error" role="status"><i className="dot" aria-hidden="true" />{voiceNote}</p> : null}
             <div className="spotlight-body">
               {ask.asking && !ask.answer ? <div className="ask-thinking"><span className="ask-dots" aria-hidden="true"><i /><i /><i /></span>أفكّر…</div> : null}
