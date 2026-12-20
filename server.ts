@@ -106,7 +106,7 @@ import {
   signatureStage, watchesInbox,
   type AcademicRole,
 } from "./src/utils/academicRoles";
-import { capacityGapItems, computeScheduleDataReadiness } from "./src/utils/scheduleDataReadiness";
+import { capacityGapItems, computeScheduleDataReadiness, requiredCourseFieldGapItems } from "./src/utils/scheduleDataReadiness";
 import { AR, ARABIC_COUNT_SCRIPT, countOf, nounFor, oblique } from "./src/utils/arabicCount";
 import { readSettledDrift, settledTerm } from "./src/utils/settledDrift";
 import { learnRhythm, offRhythm, describeRhythm, type RhythmReading } from "./src/utils/departmentRhythm";
@@ -11516,12 +11516,20 @@ async function scheduleDataReadiness(collegeId: number, sectionId: number, termI
     rows ? Promise.resolve(rows) : Repository.getSchedulesByScope({ collegeId, sectionId, termId }),
     Repository.getCourses(), readLocationRegistry(), Repository.getInstructors(),
   ]);
+  const configuredRoomTypes = await Repository.getLocationRoomTypes();
+  const roomTypeOptions = new Set(configuredRoomTypes.length ? configuredRoomTypes : ["تدريسية", "مختبر", "مختبر حاسوب"]);
+  for (const room of registry.rooms) {
+    if (!room.active || room.confidence !== "CONFIRMED" || !room.sectionIds.includes(sectionId)) continue;
+    const type = String(room.roomType || "").normalize("NFKC").trim();
+    if (type) roomTypeOptions.add(type);
+  }
   /* التطبيعُ نفسه الذي يعدّ به `approvalBlockerOptions` الموانع — قاعدةٌ واحدة. */
   return computeScheduleDataReadiness({
     rows: scheduleRows as any[],
     courses: courses as any[],
     instructorIds: new Set((instructors as any[]).map(instructor => Number(instructor.AdInstructorId))),
     rooms: registry.rooms,
+    roomTypeOptions: [...roomTypeOptions],
     normalizeRow: (row: any) => canonicalizeHistoricalLocationForRuntime(row as FSchedule, registry),
   });
 }
@@ -11555,6 +11563,8 @@ app.get("/api/approvals", requireAuth, async (req: AuthenticatedRequest, res: Re
     blockingDuplicates: blocking.duplicates,
     /* مقرراتُ الجدول التي سعتُها غير مسجّلة: تمنع التوقيع كالتعارض (طلب المالك). */
     missingCapacity: capacityGapItems(readiness.items).length,
+    missingCourseRequirements: requiredCourseFieldGapItems(readiness.items).length,
+    roomTypeOptions: readiness.roomTypeOptions,
     regulationNotices: notices,
     /* ── ما يمنع الإرسال يُقال قبل الضغط ────────────────────────────────────
      * من العدّاد الواحد نفسه الذي يقرؤه الإرسالُ والإرجاعُ والوارد (R4). */
@@ -11660,7 +11670,7 @@ app.post("/api/approvals/sign", requireAuth, async (req: AuthenticatedRequest, r
     const readiness = await scheduleDataReadiness(collegeId, sectionId, termId, rows);
     const regulationBlockers = await regulationNoticeCount(collegeId, sectionId, termId);
     if (regulationBlockers) { res.status(409).json({ error: `توجد ${countOf(regulationBlockers, AR.approvalBlocker)} لائحية. عالجها قبل التوقيع.`, code: "regulation-blockers" }); return; }
-    const verdict = canSign(approval, stage, { blockingConflicts: blocking.conflicts, blockingDuplicates: blocking.duplicates, rowCount: rows.length, missingCapacity: capacityGapItems(readiness.items).length });
+    const verdict = canSign(approval, stage, { blockingConflicts: blocking.conflicts, blockingDuplicates: blocking.duplicates, rowCount: rows.length, missingCapacity: capacityGapItems(readiness.items).length, missingCourseRequirements: requiredCourseFieldGapItems(readiness.items).length });
     if (verdict.ok !== true) { res.status(409).json({ error: verdict.message, code: verdict.code }); return; }
 
     const notices = await regulationNoticeCount(collegeId, sectionId, termId);

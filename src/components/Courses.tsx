@@ -586,17 +586,15 @@ export default function Courses({ embedded = false, actionSlot = null, scopes = 
             <Field label="السعة">
               <input inputMode="numeric" value={capacity} onChange={(e) => numeric(e.target.value, setCapacity)} aria-label="السعة القصوى للطلبة" />
             </Field>
-            <Field label="نوع القاعة المناسب (اختياري)">
-              <select value={courseRoomType} onChange={event => setCourseRoomType(event.target.value)} aria-label="نوع القاعة المناسب للمقرر">
-                <option value="">بلا تفضيل</option>
-                {courseRoomType&&!roomTypeOptions.includes(courseRoomType)?<option value={courseRoomType}>{courseRoomType}</option>:null}
+            <Field label="نوع القاعة المناسب" required>
+              <select value={courseRoomType} onChange={event => setCourseRoomType(event.target.value)} aria-label="نوع القاعة المناسب للمقرر" required>
+                <option value="">اختر نوع القاعة</option>
                 {roomTypeOptions.map(type => <option key={type} value={type}>{type}</option>)}
               </select>
             </Field>
-            <Field label="طبيعة التدريس (للمراجعة اللائحية)">
-              <select value={courseTeachingMode} onChange={event => setCourseTeachingMode(event.target.value)} aria-label="طبيعة تدريس المقرر">
-                <option value="">غير محددة</option>
-                {courseTeachingMode === "mixed" ? <option value="mixed">mixed</option> : null}
+            <Field label="طبيعة التدريس" required>
+              <select value={courseTeachingMode} onChange={event => setCourseTeachingMode(event.target.value)} aria-label="طبيعة تدريس المقرر" required>
+                <option value="">اختر طبيعة التدريس</option>
                 <option value="theoretical">نظري</option>
                 <option value="applied">تطبيقي</option>
                 <option value="practical">عملي</option>

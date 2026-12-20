@@ -15,10 +15,10 @@ let passed = 0, failed = 0;
 const check = (ok: boolean, name: string) => { if (ok) { passed++; console.log(`\x1b[32m✓ ${name}\x1b[0m`); } else { failed++; console.log(`\x1b[31m✗ ${name}\x1b[0m`); } };
 
 /* 1) كلُّ نوعٍ ينتج وضعاً صحيحاً، من مخرجات computeScheduleDataReadiness نفسها. */
-const course = { AdCourseId: 5, AdCollegeId: 1, AdSectionId: 2, CourseCode: "", CourseName: "مقرر", CourseCredit: 0, CourseHours: 0, MaxStudent: 0 };
+const course = { AdCourseId: 5, AdCollegeId: 1, AdSectionId: 2, CourseCode: "", CourseName: "مقرر", CourseCredit: 0, CourseHours: 0, MaxStudent: 0, CourseRoomType: "", CourseTeachingMode: "" };
 const gaps = computeScheduleDataReadiness({
   courses: [course], instructorIds: new Set([7]),
-  rooms: [{ id: "f13", buildingCode: "012", canonicalCode: "F13", capacity: null }],
+  rooms: [{ id: "f13", buildingCode: "012", canonicalCode: "F13", capacity: null }], roomTypeOptions: ["تدريسية", "مختبر"],
   rows: [
     { id: 1, AdCourseId: 5, AdInstructorId: 7, SCode: "1", fsunday: true, fstarttime: "08:00", fendtime: "09:15", roomId: "f13" },
     { id: 2, AdCourseId: 5, AdInstructorId: 0, SCode: "", fstarttime: "", fendtime: "", roomId: "" },
@@ -35,17 +35,19 @@ check(readinessFixMode({ kind: "room", id: "x", fields: ["تأكيد ربط ال
 /* 2) حقول المقرر الأربعة (+الاسم) تُقرأ من تسميات الخادم. */
 const courseItem = gaps.items.find(i => i.kind === "course")!;
 const keys = courseFixFieldsOf(courseItem).map(f => f.key).sort();
-check(JSON.stringify(keys) === JSON.stringify(["CourseCredit", "CourseHours", "MaxStudent"]), "الوحدات والساعات والسعة خاناتٌ؛ الرمز والاسم لا يُعدَّلان من الشريط (هويةُ المقرر المجدول ثابتة)");
+check(JSON.stringify(keys) === JSON.stringify(["CourseCredit", "CourseHours", "CourseRoomType", "CourseTeachingMode", "MaxStudent"].sort()), "الوحدات والساعات والسعة ونوع القاعة وطبيعة التدريس خاناتٌ؛ الرمز والاسم لا يُعدَّلان من الشريط");
 
 /* 3) التحقّق. */
-const [credit, hours, cap] = ["CourseCredit", "CourseHours", "MaxStudent"].map(k => courseFixFieldsOf(courseItem).find(f => f.key === k)!);
+const [credit, hours, cap, roomType, teachingMode] = ["CourseCredit", "CourseHours", "MaxStudent", "CourseRoomType", "CourseTeachingMode"].map(k => courseFixFieldsOf(courseItem).find(f => f.key === k)!);
 check(validateCourseFix(credit, "3") === null && validateCourseFix(credit, "0") !== null && validateCourseFix(credit, "2.5") !== null, "الوحدات: عددٌ صحيح موجب");
 check(validateCourseFix(hours, "1.5") === null && validateCourseFix(hours, "") !== null, "الساعات: عشريٌّ موجب");
 check(validateCourseFix(cap, "2001") !== null && validateCourseFix(cap, "40") === null, "السعة: حدٌّ أعلى 2000");
+check(validateCourseFix({ ...roomType, options: ["تدريسية", "مختبر"] }, "مختبر") === null && validateCourseFix({ ...roomType, options: ["تدريسية", "مختبر"] }, "غير مسجل") !== null, "نوع القاعة لا يقبل إلا خياراً مسجلاً");
+check(validateCourseFix(teachingMode, "theoretical") === null && validateCourseFix(teachingMode, "mixed") !== null, "طبيعة التدريس لا تقبل إلا الخيارات الأربعة المعتمدة");
 
 /* 4) جسم PUT: الصفّ كاملاً ولا يتغيّر إلا ما عُدّل. */
 const body = buildCourseUpdateBody({ ...course, CourseCode: "CS1", CourseCredit: 3, CourseHours: 3, MaxStudent: 0, extra: "x" }, { MaxStudent: "35" });
-check(body.MaxStudent === 35 && body.CourseCode === "CS1" && body.CourseCredit === 3 && body.CourseHours === 3 && body.AdCollegeId === 1 && body.AdSectionId === 2 && !("extra" in body), "الجسم كاملٌ والحقل المعدَّل وحده تغيّر");
+check(body.MaxStudent === 35 && body.CourseCode === "CS1" && body.CourseCredit === 3 && body.CourseHours === 3 && body.AdCollegeId === 1 && body.AdSectionId === 2 && body.CourseRoomType === "" && body.CourseTeachingMode === "" && !("extra" in body), "الجسم كاملٌ والحقل المعدَّل وحده تغيّر");
 
 /* 5) الصلاحية قفلٌ لا خطأ. */
 check(isPermissionDenial(403) && isPermissionDenial(409, "تعديل بيانات القسم متاح أثناء مراجعة مسوّدة الصحيفة فقط") && !isPermissionDenial(400, "تم تسجيل رمز المقرر") && !isPermissionDenial(409, "هذا المقرر له سجل تدريسي"), "403 وقفل اللجنة قفلٌ؛ بقية الأخطاء أخطاء");

@@ -18,7 +18,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle, ArrowLeft, BadgeCheck, CalendarClock, CalendarPlus, CalendarX, Check, ChevronDown, CornerUpLeft, DoorOpen, FilePenLine, Flag, History,
   Hourglass, Users, Landmark, ListChecks, ListPlus, Lock, MessageSquareText, PenLine, Quote, Send, ShieldCheck, Undo2, X,
-  Clock, Layers, Pencil, FileUp,
+  Clock, Layers, Pencil, FileUp, UserMinus,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { safeStorage } from "../utils/safeStorage";
@@ -51,8 +51,9 @@ interface Payload {
   approval: ScheduleApproval;
   deadline: DeadlineShape;
   blockingConflicts: number;
-  /** مقرراتُ الجدول التي سعتُها غير مسجّلة: تمنع التوقيع كالتعارض. */
+  /** مقررات الجدول التي لا تملك متطلباتها الأساسية: تمنع التوقيع. */
   missingCapacity?: number;
+  missingCourseRequirements?: number;
   /** المواعيدُ التي تقف في تلك التعارضات (approvalBlockerSummary على الخادم). */
   blockingRows?: number;
   /** كم منها موعدٌ مكرّر لا تعارضٌ مادّي — فتقول العبارةُ ما تعدّه. */
@@ -68,7 +69,7 @@ interface Payload {
   escalatedNotes?: number;
   /** أيُعرض «طلب تمديد» الآن: قرب الموعد أو بعده، ولا طلبَ قائم. */
   canRequestExtension?: boolean;
-  dataReadiness?: { ready: boolean; count: number; items: Array<{ kind: string; id: string; label: string; fields: string[] }>; roomFit?: { count:number; unknownRoomCapacity:number; items:Array<{kind:string;label:string;room:string;detail:string;preferredType?:string;actualType?:string;capacity?:number;requiredSeats?:number}> } };
+  dataReadiness?: { ready: boolean; count: number; items: Array<{ kind: string; id: string; label: string; fields: string[] }>; roomTypeOptions?: string[]; roomFit?: { count:number; unknownRoomCapacity:number; items:Array<{kind:string;label:string;room:string;detail:string;preferredType?:string;actualType?:string;capacity?:number;requiredSeats?:number}> } };
 }
 
 interface Props {
@@ -201,7 +202,9 @@ export default function ApprovalBar({ collegeId, sectionId, termId, signatureSta
   const saveCourseFix = async (itemKey: string, courseId: string) => {
     const item = state?.dataReadiness?.items.find(row => `${row.kind}:${row.id}` === itemKey);
     if (!item) return;
-    const fields = courseFixFieldsOf(item);
+    const fields = courseFixFieldsOf(item).map(field => field.key === "CourseRoomType"
+      ? { ...field, options: state.dataReadiness?.roomTypeOptions || [] }
+      : field);
     const patch: Partial<Record<CourseFixKey, string>> = {};
     for (const field of fields) {
       const raw = courseDrafts[`${courseId}:${field.key}`];
@@ -327,10 +330,11 @@ export default function ApprovalBar({ collegeId, sectionId, termId, signatureSta
   const hasRows = Number(state.rowCount || 0) > 0;
   const canSignNow = Boolean(signatureStage) && !mine && !locked && hasRows
     && (signatureStage === "committee" || Boolean(committee));
-  /* سعةُ المقرر شرطٌ للتوقيع كما يقرؤه الخادم (`canSign`): مقررٌ في الجدول بلا
-     سعةٍ مسجّلة يُوقَف عنده الزرّ، وتُفتح قائمةُ إدخال السعة من الشارة. */
+  /* السعة ونوع القاعة وطبيعة التدريس متطلباتٌ للتوقيع كما يقرؤها الخادم؛
+     وتفتح الشارة قائمة استكمالها من الخيارات المعتمدة. */
   const missingCapacity = Number(state.missingCapacity || 0);
-  const capacityBlocksSign = canSignNow && missingCapacity > 0;
+  const missingCourseRequirements = Number(state.missingCourseRequirements || 0);
+  const requirementsBlockSign = canSignNow && missingCourseRequirements > 0;
   /* شرطُ الإرسال كما يقرؤه الخادم حرفاً بحرف: توقيعان، ولا إضافةً تنتظر
      إقراراً، ولا ملاحظةً من التسجيل بلا معالجةٍ ولا ردّ. فلا يُعرض زرٌّ
      يُرفض، ولا يُخفى زرٌّ يُقبل. */
@@ -551,7 +555,7 @@ export default function ApprovalBar({ collegeId, sectionId, termId, signatureSta
     <section className="apb-data-readiness" data-ready={state.dataReadiness.ready || undefined} aria-label="بيانات تحتاج استكمالاً">
       <header>
         <span className="apb-dr-ic">{state.dataReadiness.ready ? <Check aria-hidden="true" /> : <ListChecks aria-hidden="true" />}</span>
-        <strong>{state.dataReadiness.ready ? (state.dataReadiness.roomFit?.count ? "ملاحظات تخطيطية · لا تمنع التوقيع" : "البيانات مكتملة") : `${countOf(state.dataReadiness.count, AR.item)} ناقصة · ${missingCapacity > 0 ? `السعة تمنع التوقيع (${missingCapacity.toLocaleString("ar-KW-u-nu-latn")})` : "لا تمنع التوقيع"}`}</strong>
+        <strong>{state.dataReadiness.ready ? (state.dataReadiness.roomFit?.count ? "ملاحظات تخطيطية · لا تمنع التوقيع" : "البيانات مكتملة") : `${countOf(state.dataReadiness.count, AR.item)} ناقصة · ${missingCourseRequirements > 0 ? `متطلبات المقرر تمنع التوقيع (${missingCourseRequirements.toLocaleString("ar-KW-u-nu-latn")})` : "لا تمنع التوقيع"}`}</strong>
         <button type="button" className="apb-dr-close" aria-label="إغلاق القائمة" onClick={() => setReadinessOpen(false)} data-guide-ignore="إغلاق قائمة البيانات الناقصة"><X aria-hidden="true" /></button>
       </header>
       {!state.dataReadiness.ready ? (() => {
@@ -566,7 +570,9 @@ export default function ApprovalBar({ collegeId, sectionId, termId, signatureSta
                 const mode = readinessFixMode(item);
                 const itemKey = `${item.kind}:${item.id}`;
                 const canJump = item.kind !== "course" || Boolean(onOpenCourses);
-                const courseFields = mode === "course-fields" ? courseFixFieldsOf(item) : [];
+                const courseFields = mode === "course-fields" ? courseFixFieldsOf(item).map(field => field.key === "CourseRoomType"
+                  ? { ...field, options: state.dataReadiness?.roomTypeOptions || [] }
+                  : field) : [];
                 const courseDirty = courseFields.some(field => (courseDrafts[`${item.id}:${field.key}`] ?? "") !== "");
                 const courseLocked = !canEditCourses || Boolean(coursesLocked);
                 const pick = roomPicks[item.id];
@@ -581,14 +587,23 @@ export default function ApprovalBar({ collegeId, sectionId, termId, signatureSta
                         {courseFields.map(field => {
                           const FieldIcon = FIELD_ICON[field.key] || Pencil;
                           const text = field.type === "text";
+                          const select = field.type === "select";
+                          const optionLabel = (value: string) => field.key === "CourseTeachingMode"
+                            ? ({ theoretical: "نظري", applied: "تطبيقي", practical: "عملي", field_training: "التدريب الميداني" } as Record<string,string>)[value] || value
+                            : value;
                           return (
                             <label key={field.key} className="apb-dr-cap" data-text={text || undefined}>
                               <FieldIcon aria-hidden="true" /><span className="sr-only">{field.label}</span>
-                              <input data-course-input={`${item.id}:${field.key}`} dir={text ? "ltr" : undefined} inputMode={text ? "text" : field.type === "decimal" ? "decimal" : "numeric"}
+                              {select ? <select data-course-input={`${item.id}:${field.key}`} aria-label={`${field.label} — ${item.label}`} disabled={courseLocked}
+                                value={courseDrafts[`${item.id}:${field.key}`] ?? ""}
+                                onChange={event => setCourseDrafts(current => ({ ...current, [`${item.id}:${field.key}`]: event.target.value }))}>
+                                <option value="">اختر {field.label}</option>
+                                {(field.options || []).map(option => <option key={option} value={option}>{optionLabel(option)}</option>)}
+                              </select> : <input data-course-input={`${item.id}:${field.key}`} dir={text ? "ltr" : undefined} inputMode={text ? "text" : field.type === "decimal" ? "decimal" : "numeric"}
                                 placeholder={field.label} aria-label={`${field.label} — ${item.label}`} disabled={courseLocked}
                                 value={courseDrafts[`${item.id}:${field.key}`] ?? ""}
                                 onChange={event => { const v = event.target.value; setCourseDrafts(current => ({ ...current, [`${item.id}:${field.key}`]: text ? v : v.replace(field.type === "decimal" ? /[^0-9.]/g : /[^0-9]/g, "") })); }}
-                                onKeyDown={event => { if (event.key === "Enter" && courseDirty) { event.preventDefault(); void saveCourseFix(itemKey, item.id); } }} />
+                                onKeyDown={event => { if (event.key === "Enter" && courseDirty) { event.preventDefault(); void saveCourseFix(itemKey, item.id); } }} />}
                             </label>
                           );
                         })}
@@ -615,6 +630,20 @@ export default function ApprovalBar({ collegeId, sectionId, termId, signatureSta
           </>
         );
       })() : null}
+      {gap.planSurplusItems.length ? <section className="apb-plan-surplus" aria-label="شعب أكثر من تخطيط القسم، للمراجعة فقط">
+        <header>
+          <span className="apb-plan-surplus-icon"><Layers aria-hidden="true" /></span>
+          <span className="apb-plan-surplus-title"><b>شُعب أكثر من المطلوب</b><small>راجع تقليلها · لا تُحذف تلقائياً</small></span>
+          <strong><UserMinus aria-hidden="true" />{countOf(gap.planSurplusItems.reduce((sum, item) => sum + (item.surplus || 0), 0), AR.section)}</strong>
+        </header>
+        <ul>{gap.planSurplusItems.map(item => <li key={item.id}>
+          <span><b>{item.name}</b><small>مقرر <bdi dir="ltr">{item.code}</bdi></small></span>
+          <span className="apb-plan-surplus-count" aria-label={`الموجود ${item.existing}، المطلوب ${item.required}، راجع تقليل ${item.surplus} شعبة`}>
+            <bdi>{item.existing}</bdi><ArrowLeft aria-hidden="true"/><bdi>{item.required}</bdi>
+            <em>−{item.surplus}</em>
+          </span>
+        </li>)}</ul>
+      </section> : null}
       {state.dataReadiness.roomFit?.count ? <div className="apb-room-fit-review" aria-label="مراجعة ملاءمة القاعات للمخطط">
         <header><span className="apb-room-fit-icon"><AlertTriangle aria-hidden="true"/></span><b><strong>{countOf(state.dataReadiness.roomFit.count, AR.appointment)}</strong><small>ملاءمة القاعات</small></b><em>استرشادي · لا يمنع الاعتماد</em></header>
         <ul>{state.dataReadiness.roomFit.items.map((item,index)=><li key={`${item.kind}:${item.label}:${index}`} className={`apb-room-fit-item apb-room-fit-item--${item.kind}`}>
@@ -679,7 +708,7 @@ export default function ApprovalBar({ collegeId, sectionId, termId, signatureSta
             الضغط يفتح قائمتها وفي كل بندٍ فعلٌ يقفز إلى مكان إصلاحه. */}
         {state.dataReadiness && (!state.dataReadiness.ready || Boolean(state.dataReadiness.roomFit?.count)) ? (
           <button type="button" className="apb-badge apb-data-btn" data-tone="warning" aria-expanded={readinessOpen}
-            title={`${state.dataReadiness.roomFit?.count ? `${countOf(state.dataReadiness.roomFit.count, AR.appointment)} ملاحظات ملاءمة` : `${countOf(state.dataReadiness.count, AR.item)} بيانات ناقصة`} · ${missingCapacity > 0 ? "السعة تمنع التوقيع" : "لا تمنع التوقيع"}. اضغط للتفاصيل.`}
+            title={`${state.dataReadiness.roomFit?.count ? `${countOf(state.dataReadiness.roomFit.count, AR.appointment)} ملاحظات ملاءمة` : `${countOf(state.dataReadiness.count, AR.item)} بيانات ناقصة`} · ${missingCourseRequirements > 0 ? "متطلبات المقرر تمنع التوقيع" : "لا تمنع التوقيع"}. اضغط للتفاصيل.`}
             onClick={() => setReadinessOpen(open => !open)}
             data-guide-ignore="قائمة البيانات الناقصة قبل التوقيع — تفتح قائمةً بكل بندٍ وفعلُه">
             <ListChecks aria-hidden="true" />
@@ -698,7 +727,7 @@ export default function ApprovalBar({ collegeId, sectionId, termId, signatureSta
           </button>
         ) : null}
         {planSheet ? <QuickPlanSheet collegeId={collegeId} sectionId={sectionId} termId={termId} gap={gap} demoMode={demoMode} onClose={() => setPlanSheet(false)} /> : null}
-        {canSignNow && blockingConflicts === 0 && missingCapacity === 0 ? (
+        {canSignNow && blockingConflicts === 0 && missingCapacity === 0 && missingCourseRequirements === 0 ? (
           <span className="apb-badge apb-ready" data-tone="success" data-guide-ignore="شارة جاهزية التوقيع — عرضٌ لا فعل">
             <ShieldCheck aria-hidden="true" /><span>جاهز للتوقيع</span>
           </span>
@@ -721,12 +750,12 @@ export default function ApprovalBar({ collegeId, sectionId, termId, signatureSta
         ) : null}
 
         {/* المانعُ شارةٌ بعدده في مكان الزرّ، وسببُه كاملاً في تلميحها. */}
-        {capacityBlocksSign ? (
+        {requirementsBlockSign ? (
           <button type="button" className="apb-badge apb-blocked apb-capacity-btn" data-tone="danger" aria-expanded={readinessOpen}
-            title={`${countOf(missingCapacity, AR.course)} بلا سعةٍ مسجّلة · تمنع التوقيع. اضغط لإدخالها.`}
+            title={`${countOf(missingCourseRequirements, AR.course)} ينقصها نوع القاعة أو طبيعة التدريس أو السعة · تمنع التوقيع. اضغط لاستكمالها.`}
             onClick={() => setReadinessOpen(true)}
-            data-guide-ignore="شارة مانع التوقيع بسبب سعةٍ ناقصة — تفتح قائمة إدخال السعة">
-            <Users aria-hidden="true" /><span>السعة ناقصة</span><b>{missingCapacity.toLocaleString("ar-KW-u-nu-latn")}</b>
+            data-guide-ignore="شارة متطلبات المقررات الناقصة التي تمنع التوقيع — تفتح قائمة استكمالها">
+            <Users aria-hidden="true" /><span>بيانات مقررات ناقصة</span><b>{missingCourseRequirements.toLocaleString("ar-KW-u-nu-latn")}</b>
           </button>
         ) : null}
         {canSignNow && blockingConflicts > 0 ? (
@@ -816,9 +845,9 @@ export default function ApprovalBar({ collegeId, sectionId, termId, signatureSta
         ) : null}
 
         {canSignNow ? (
-          <PrimaryButton type="button" className="apb-primary" data-guide-target="approval.action.sign" disabled={busy || blockingConflicts > 0 || capacityBlocksSign}
+          <PrimaryButton type="button" className="apb-primary" data-guide-target="approval.action.sign" disabled={busy || blockingConflicts > 0 || requirementsBlockSign}
             aria-label={signatureStage === "head" ? "اعتماد وإرسال للتسجيل" : "توقيع لجنة الجدول"}
-            title={capacityBlocksSign ? "سجّل السعة لكل مقرر قبل التوقيع" : signatureStage === "head" ? "اعتماد وإرسال للتسجيل" : "توقيع لجنة الجدول"}
+            title={requirementsBlockSign ? "أكمل سعة المقرر ونوع القاعة وطبيعة التدريس قبل التوقيع" : signatureStage === "head" ? "اعتماد وإرسال للتسجيل" : "توقيع لجنة الجدول"}
             onClick={() => void act("/api/approvals/sign")}>
             {signatureStage === "head" ? <BadgeCheck aria-hidden="true" /> : <PenLine aria-hidden="true" />}
             {busy ? "يوقّع…" : signatureStage === "head" ? "اعتماد وإرسال" : "توقيع"}

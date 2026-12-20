@@ -1,9 +1,10 @@
 /**
- * ── بياناتٌ ناقصة في الجدول — إشعارٌ لا مانع، إلا السعة ───────────────────
+ * ── بياناتٌ ناقصة في الجدول — حقول المقرر اللازمة تمنع التوقيع ───────────
  *
  * قاعدة المالك (2026-09-27): «التوقيع لا يمنعه إلا تعارض ماديّ». فهذه القائمة
- * تُعرض وتُستكمل، ولا يتوقف عليها توقيعٌ ولا إرسال — باستثناءٍ واحد أضافه
- * المالك: سعة الشعبة. مقررٌ بلا سعةٍ مسجّلة يمنع التوقيع (`capacityGapItems`)
+ * تُعرض وتُستكمل، ولا يتوقف عليها توقيعٌ ولا إرسال — باستثناء الحقول اللازمة
+ * التي حددها المالك: سعة الشعبة، ونوع القاعة المناسب، وطبيعة التدريس.
+ * المقرر الذي ينقصه أحدها يمنع التوقيع
  * لأن اقتراح الشعب وملاءمة القاعات وسقف التسجيل كلُّها تُبنى عليها. والصفوف تُقرأ بعد التطبيع
  * نفسه الذي تُعدّ به الموانع (`normalizeRow`)، فقاعةٌ مكتوبةٌ نصّاً تطابق
  * سجلّ المواقع ليست ناقصة.
@@ -19,10 +20,15 @@ export interface DataReadinessInput {
   courses: any[];
   instructorIds: Set<number>;
   rooms: any[];
+  roomTypeOptions?: string[];
   normalizeRow?: (row: any) => any;
 }
 
-export function computeScheduleDataReadiness({ rows, courses, instructorIds, rooms: registryRooms, normalizeRow }: DataReadinessInput) {
+export const ROOM_TYPE_GAP_FIELD = "نوع القاعة المناسب";
+export const TEACHING_MODE_GAP_FIELD = "طبيعة التدريس";
+export const TEACHING_MODE_OPTIONS = ["theoretical", "applied", "practical", "field_training"] as const;
+
+export function computeScheduleDataReadiness({ rows, courses, instructorIds, rooms: registryRooms, roomTypeOptions = ["تدريسية", "مختبر", "مختبر حاسوب"], normalizeRow }: DataReadinessInput) {
   const scheduleRows = normalizeRow ? rows.map(row => normalizeRow(row)) : rows;
   const courseById = new Map(courses.map(course => [Number(course.AdCourseId), course]));
   const roomById = new Map(registryRooms.map(room => [String(room.id), room]));
@@ -42,6 +48,8 @@ export function computeScheduleDataReadiness({ rows, courses, instructorIds, roo
         !(Number(course.CourseCredit) > 0) && "الوحدات",
         !(Number(course.CourseHours) > 0) && "الساعات",
         !(Number(course.MaxStudent) > 0) && "سعة الشعبة",
+        !roomTypeOptions.includes(String(course.CourseRoomType || "").normalize("NFKC").trim()) && ROOM_TYPE_GAP_FIELD,
+        !TEACHING_MODE_OPTIONS.includes(String(course.CourseTeachingMode || "").trim() as typeof TEACHING_MODE_OPTIONS[number]) && TEACHING_MODE_GAP_FIELD,
         !String(course.CourseCode || "").trim() && "رمز المقرر",
         !String(course.CourseName || "").trim() && "اسم المقرر",
       ].filter(Boolean) as string[];
@@ -74,7 +82,7 @@ export function computeScheduleDataReadiness({ rows, courses, instructorIds, roo
     }
   }
   const items = [...missing.values()];
-  return { ready: items.length === 0, count: items.length, items, roomFit:{count:fitIssues.length,unknownRoomCapacity,items:sortByName(fitIssues, item => item.courseName).slice(0,40)} };
+  return { ready: items.length === 0, count: items.length, items, roomTypeOptions, roomFit:{count:fitIssues.length,unknownRoomCapacity,items:sortByName(fitIssues, item => item.courseName).slice(0,40)} };
 }
 
 /** تسمية حقل السعة كما تكتبها قائمة النواقص أعلاه — مصدرٌ واحد للخادم والواجهة. */
@@ -83,4 +91,10 @@ export const CAPACITY_GAP_FIELD = "سعة الشعبة";
 /** المقرراتُ التي في الجدول وسعتُها غير مسجّلة — هي وحدها ما يمنع التوقيع من النواقص. */
 export function capacityGapItems(items: DataGapItem[] | undefined | null): DataGapItem[] {
   return (items || []).filter(item => item.kind === "course" && item.fields.includes(CAPACITY_GAP_FIELD));
+}
+
+/** الحقول التي يجب استكمالها قبل التوقيع، من قائمة النواقص نفسها. */
+export function requiredCourseFieldGapItems(items: DataGapItem[] | undefined | null): DataGapItem[] {
+  return (items || []).filter(item => item.kind === "course" && item.fields.some(field =>
+    field === CAPACITY_GAP_FIELD || field === ROOM_TYPE_GAP_FIELD || field === TEACHING_MODE_GAP_FIELD));
 }

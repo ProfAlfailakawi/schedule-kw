@@ -133,6 +133,7 @@ export function verificationCode(versionId: string, userId: number, at: string):
 export type SignRefusal =
   | { ok: false; code: "blocking-conflicts"; message: string }
   | { ok: false; code: "missing-capacity"; message: string }
+  | { ok: false; code: "missing-course-requirements"; message: string }
   | { ok: false; code: "wrong-order"; message: string }
   | { ok: false; code: "already-signed"; message: string }
   | { ok: false; code: "locked"; message: string }
@@ -150,7 +151,7 @@ export type SignVerdict = { ok: true } | SignRefusal;
 export function canSign(
   approval: ScheduleApproval,
   stage: "committee" | "head",
-  context: { blockingConflicts: number; rowCount: number; blockingDuplicates?: number; missingCapacity?: number },
+  context: { blockingConflicts: number; rowCount: number; blockingDuplicates?: number; missingCapacity?: number; missingCourseRequirements?: number },
 ): SignVerdict {
   if (approval.status === "submitted") {
     return { ok: false, code: "locked", message: "الجدول عند التسجيل الآن. لا توقيع حتى يُقبل أو يُرجَع." };
@@ -170,6 +171,13 @@ export function canSign(
     return {
       ok: false, code: "missing-capacity",
       message: `${countOf(missingCapacity, AR.course)} بلا سعةٍ مسجّلة — سجّل السعة ثم وقّع.`,
+    };
+  }
+  const missingCourseRequirements = Number(context.missingCourseRequirements || 0);
+  if (missingCourseRequirements > 0) {
+    return {
+      ok: false, code: "missing-course-requirements",
+      message: `${countOf(missingCourseRequirements, AR.course)} ينقصها نوع القاعة أو طبيعة التدريس — أكمل الاختيار من الخيارات المسجّلة ثم وقّع.`,
     };
   }
   if (signatureOf(approval, stage)) {

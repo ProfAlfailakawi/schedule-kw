@@ -4,15 +4,14 @@
  * وجدولٌ فيه تعارضٌ حقيقي لا يُوقَّع. وعدّ النواقص يُطبّع القاعات النصّية
  * بالتطبيع نفسه الذي تُعدّ به الموانع.
  *
- * واستثناءٌ واحدٌ طلبه المالك: **سعة الشعبة** غير المسجّلة لمقرّرٍ في الجدول تمنع التوقيع
- * (`capacityGapItems` ← `canSign({ missingCapacity })`)، وبقيةُ النواقص إشعارٌ كما كانت.
+ * وحقول المقرر التي طلبها المالك (السعة ونوع القاعة وطبيعة التدريس) تمنع التوقيع عند نقصها.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { canSign, emptyApproval } from "../src/utils/approvalWorkflow";
 import { approvalBlockerSummary } from "../src/utils/scheduleBlockers";
-import { capacityGapItems, computeScheduleDataReadiness } from "../src/utils/scheduleDataReadiness";
+import { capacityGapItems, computeScheduleDataReadiness, requiredCourseFieldGapItems } from "../src/utils/scheduleDataReadiness";
 import { createDemoSandboxState } from "../src/db/demoSandbox";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -22,7 +21,7 @@ function check(condition: boolean, name: string) {
   else { failed++; console.log(`\x1b[31m✗ ${name}\x1b[0m`); }
 }
 
-const course = { AdCourseId: 5, CourseCode: "C101", CourseName: "مقرر", CourseCredit: 3, CourseHours: 3, MaxStudent: 30 };
+const course = { AdCourseId: 5, CourseCode: "C101", CourseName: "مقرر", CourseCredit: 3, CourseHours: 3, MaxStudent: 30, CourseRoomType: "تدريسية", CourseTeachingMode: "theoretical" };
 const room = (id: string, capacity: number | null) => ({ id, buildingCode: "012", canonicalCode: id.toUpperCase(), capacity });
 const row = (id: number, o: Record<string, unknown> = {}) => ({
   id, AdCollegeId: 1, AdSectionId: 1, AdTermId: 1, AdCourseId: 5, AdInstructorId: 7, SCode: String(id),
@@ -79,6 +78,18 @@ const base = { courses: [course], instructorIds: new Set([7, 8]) };
   const many = canSign(emptyApproval(1, 5, 20), "committee", { blockingConflicts: 0, rowCount: 3, missingCapacity: 3 });
   check(many.ok === false && many.message.includes("3 مقررات"), "الرسالةُ تعدّ المقرّرات الناقصة");
 }
+/* 1د) نوع القاعة وطبيعة التدريس مطلوبان، ومن قائمة النظام المحددة فقط. */
+{
+  const rows=[row(1)];
+  const noPreferences=computeScheduleDataReadiness({ ...base, courses:[{...course,CourseRoomType:"",CourseTeachingMode:""}], rows, rooms:[room("f13",40)] });
+  const wrongRoomType=computeScheduleDataReadiness({ ...base, courses:[{...course,CourseRoomType:"قديم غير معتمد"}], rows, rooms:[room("f13",40)], roomTypeOptions:["تدريسية","مختبر"] });
+  const wrongMode=computeScheduleDataReadiness({ ...base, courses:[{...course,CourseTeachingMode:"mixed"}], rows, rooms:[room("f13",40)] });
+  check(requiredCourseFieldGapItems(noPreferences.items).length===1 && noPreferences.items.find(i=>i.kind==="course")?.fields.includes("نوع القاعة المناسب") && noPreferences.items.find(i=>i.kind==="course")?.fields.includes("طبيعة التدريس"),"غياب نوع القاعة أو طبيعة التدريس يظهر نقصاً على المقرر");
+  check(wrongRoomType.items.find(i=>i.kind==="course")?.fields.includes("نوع القاعة المناسب"),"نوع القاعة القديم أو غير المسجل لا يُقبل كاختيار صالح");
+  check(wrongMode.items.find(i=>i.kind==="course")?.fields.includes("طبيعة التدريس"),"القيمة القديمة mixed لا تُقبل ضمن خيارات طبيعة التدريس");
+  const denied=canSign(emptyApproval(1,5,20),"committee",{blockingConflicts:0,rowCount:1,missingCourseRequirements:requiredCourseFieldGapItems(noPreferences.items).length});
+  check(denied.ok===false&&(denied as any).code==="missing-course-requirements","الخادم يمنع التوقيع حتى استكمال المتطلبين");
+}
 /* 1ب) «بانتظار تثبيت القاعة» (مبنى بلا قاعة مثبّتة) حالةٌ مقصودة لا بندٌ ناقص؛ وبلا مبنى تبقى ناقصة. */
 {
   const pending = computeScheduleDataReadiness({ ...base, rows: [row(1, { roomId: "", buildingId: "b8", locationStatus: "PENDING_ROOM" })], rooms: [] });
@@ -110,13 +121,13 @@ const base = { courses: [course], instructorIds: new Set([7, 8]) };
 {
   const server = readFileSync(join(ROOT, "server.ts"), "utf8");
   const sign = server.slice(server.indexOf('app.post("/api/approvals/sign"'), server.indexOf('app.post("/api/approvals/withdraw"'));
-  check(!sign.includes("data-readiness") && sign.includes("capacityGapItems(readiness.items)") && sign.includes("missingCapacity"), "مسار التوقيع بلا بوابة نواقص عامة — السعةُ وحدها تُسأل");
+  check(sign.includes("capacityGapItems(readiness.items)") && sign.includes("requiredCourseFieldGapItems(readiness.items)") && sign.includes("missingCourseRequirements"), "مسار التوقيع يتحقق من سعة المقرر ونوع القاعة وطبيعة التدريس");
   const fn = server.slice(server.indexOf("async function scheduleDataReadiness"), server.indexOf('app.get("/api/approvals"'));
   check(fn.includes("normalizeRow: (row: any) => canonicalizeHistoricalLocationForRuntime(row as FSchedule, registry)"), "عدّ النواقص يطبّع الصفوف بمطبّع الموانع نفسه");
   const bar = readFileSync(join(ROOT, "src/components/ApprovalBar.tsx"), "utf8");
-  check(bar.includes("disabled={busy || blockingConflicts > 0 || capacityBlocksSign}") && !bar.includes("تمنع التوقيع حتى") && bar.includes("لا تمنع التوقيع"), "زرّ التوقيع لا يُعطَّل إلا بالمانع المادّي أو بنقص السعة، وبقية النواقص نصُّها غير مانع");
-  check(bar.includes("canSignNow && blockingConflicts === 0 && missingCapacity === 0 ?"), "شارة «جاهز للتوقيع» تظهر مع غياب الموانع والسعةُ كاملة ولو بقيت نواقص أخرى");
-  check(bar.includes("capacityBlocksSign ? (") && bar.includes("السعة ناقصة"), "شارةٌ حمراء «السعة ناقصة» تفتح قائمة الإدخال");
+  check(bar.includes("disabled={busy || blockingConflicts > 0 || requirementsBlockSign}"), "زر التوقيع يتعطل بنقص أي متطلب أساسي للمقرر");
+  check(bar.includes("missingCourseRequirements === 0"), "شارة الجاهزية لا تظهر قبل اكتمال متطلبات المقرر");
+  check(bar.includes("requirementsBlockSign ? (") && bar.includes("بيانات مقررات ناقصة"), "شارة المانع تفتح قائمة استكمال بيانات المقررات");
   check(server.slice(server.indexOf('app.get("/api/approvals"'), server.indexOf('app.get("/api/approvals/term"')).includes("missingCapacity: capacityGapItems(readiness.items).length"), "حالةُ الاعتماد تحمل عدد المقرّرات بلا سعة للشريط");
   check(!bar.includes('className="apb-room-capacities"'), "لا بطاقات سعةٍ مكرّرة تحت القائمة");
 }

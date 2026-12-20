@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ChevronDown, DoorClosed, Gauge, Users } from "lucide-react";
+import { AlertTriangle, ChevronDown, DoorClosed, Gauge, Users, Layers } from "lucide-react";
 import MiniRing from "./MiniRing";
 import { createScopeGuard, approvalScopeKey } from "../utils/approvalScope";
 import { readSharedScope, resolveSharedScope, useSharedScope } from "../utils/sharedScope";
@@ -15,7 +15,17 @@ const ICON: Record<ForecastRiskKind, React.ComponentType<any>> = { shortage: Ale
 
 const Line: React.FC<{ risk: ForecastRisk }> = ({ risk }) => {
   const Icon = ICON[risk.kind];
-  return <li className={`forecast-risk tone-${risk.tone}`}><i aria-hidden="true"><Icon /></i><span>{risk.text}</span></li>;
+  const shortage = risk.kind === "shortage" ? risk.text.match(/^مقرر\s+(.+?)\s+ناقص\s+(.+)$/) : null;
+  const unroomed = risk.kind === "unroomed" ? risk.text.match(/^(.+?)\s+بلا قاعة$/) : null;
+  const capacity = risk.kind === "capacity" ? risk.text.match(/^السعة غير معروفة لـ(.+)$/) : null;
+  return <li className={`forecast-risk tone-${risk.tone}`} title={risk.text} aria-label={risk.text}>
+    <i aria-hidden="true"><Icon /></i>
+    {shortage ? <span className="forecast-risk-copy"><bdi dir="ltr">{shortage[1]}</bdi><small>شُعب ناقصة</small></span>
+      : unroomed ? <span className="forecast-risk-copy"><small>شُعب بلا قاعة</small></span>
+        : capacity ? <span className="forecast-risk-copy"><small>سعة غير مسجّلة</small></span>
+          : <span className="forecast-risk-copy"><b>{risk.text}</b></span>}
+    {shortage ? <strong>{shortage[2]}</strong> : unroomed ? <strong>{unroomed[1]}</strong> : capacity ? <strong>{capacity[1]}</strong> : null}
+  </li>;
 };
 
 export default function TermForecast({ scopes, isAdmin, onImport }: { scopes: any[]; isAdmin: boolean; onImport?: () => void }) {
