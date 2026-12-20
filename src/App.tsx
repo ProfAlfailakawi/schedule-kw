@@ -3207,8 +3207,8 @@ export default function App() {
                 aria-label="ابحث أو اسأل"
               />
               <AskMic
-                onStart={() => { ask.clear(); setQuery(""); setVoiceNote("أسمعك…"); }}
-                onText={(text, final) => { setQuery(text); setVoiceHeard(true); setVoiceNote(final ? "" : "أسمعك…"); if (final && text) submitAsk(text, true); }}
+                onStart={() => { ask.clear(); setQuery(""); setVoiceNote(""); }}
+                onText={(text, final) => { if (!final) return; setQuery(text); setVoiceHeard(true); setVoiceNote(""); if (text) submitAsk(text, true); }}
                 onProblem={(text) => { if (text) setVoiceNote(text); }}
               />
               <button
@@ -3220,7 +3220,7 @@ export default function App() {
                 <X />
               </button>
             </div>
-            {voiceNote ? <p className={`ask-voice-note${voiceNote === "أسمعك…" ? "" : " error"}`} role="status"><i className="dot" aria-hidden="true" />{voiceNote}</p> : null}
+            {voiceNote ? <p className="ask-voice-note error" role="status"><i className="dot" aria-hidden="true" />{voiceNote}</p> : null}
             <div className="spotlight-body">
               {ask.asking && !ask.answer ? <div className="ask-thinking"><span className="ask-dots" aria-hidden="true"><i /><i /><i /></span>أفكّر…</div> : null}
               {ask.problem ? <p className="ask-move-note" role="status">{ask.problem}</p> : null}
