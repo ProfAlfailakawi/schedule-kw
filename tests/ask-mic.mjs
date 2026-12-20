@@ -3,7 +3,7 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { useSpeechAsk } from "../src/hooks/useSpeechAsk.ts";
 
-let mic, active, starts = 0, releases = 0;
+let mic, active, starts = 0, stops = 0;
 const answers = [];
 const timers = new Map();
 function fire(delay) {
@@ -15,27 +15,13 @@ function fire(delay) {
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: {
   userAgent: "iPhone",
 } });
-let frames = 0;
-globalThis.document = {
-  createElement(tag) {
-    assert.equal(tag, "iframe");
-    const id = ++frames;
-    return {
-      contentWindow: { webkitSpeechRecognition: class extends window.webkitSpeechRecognition {
-        context = id;
-      } },
-      remove() { releases++; },
-    };
-  },
-  body: { appendChild(frame) { assert.ok(frame.hidden); } },
-};
 globalThis.window = {
   location: { search: "" },
   setTimeout(fn, delay) { timers.set(delay, fn); return delay; },
   clearTimeout(id) { timers.delete(id); },
   webkitSpeechRecognition: class {
     start() { starts++; active = this; }
-    stop() {}
+    stop() { stops++; }
     abort() {}
     result(transcript) { this.onresult({ results: [[{ transcript }]] }); }
   },
@@ -50,14 +36,16 @@ for (let i = 1; i <= 5; i++) {
   const previous = active;
   mic.toggle();
   if (previous) {
-    assert.equal(active.context, i - 1);
-    assert.equal(releases, i - 2);
+    assert.notEqual(active, previous);
     previous.result("متأخر");
     previous.onend();
   }
+  assert.equal(active.continuous, false);
   active.onstart();
+  active.onaudiostart();
+  active.onspeechstart();
   active.result("كم");
-  fire(1800);
+  active.onspeechend();
   mic.toggle();
   assert.equal(starts, i);
   const result = [{ transcript: "كم قاعة " + i }];
@@ -67,23 +55,24 @@ for (let i = 1; i <= 5; i++) {
   active.onend();
   assert.deepEqual(answers[i - 1], ["كم قاعة " + i, true]);
 }
+assert.equal(stops, 0, "normal iOS sessions finish without forced stop");
 mic.toggle();
 mic.stop();
 active.onend();
-assert.equal(releases, 5);
 active.result("متأخر");
+mic.toggle();
+active.onstart();
+active.onaudiostart();
+active.onspeechstart();
+active.onspeechend();
+fire(1800);
+active.result("سؤال متأخر");
+active.onend();
+assert.deepEqual(answers[5], ["سؤال متأخر", true]);
 mic.toggle();
 fire(10000);
 active.onerror({ error: "no-speech" });
 fire(2000);
-assert.equal(releases, 6);
-mic.toggle();
-active.onerror({ error: "service-not-allowed" });
-active.onend();
-mic.toggle();
-assert.equal(active.context, undefined);
-active.onend();
-assert.equal(releases, 7);
-assert.equal(answers.length, 5);
+assert.equal(answers.length, 6);
 assert.equal(timers.size, 0);
-console.log("Five iOS sessions, duplicate results, cancellation, timeout and frame fallback passed");
+console.log("Five natural iOS endings, late results, cancellation and timeout passed");
