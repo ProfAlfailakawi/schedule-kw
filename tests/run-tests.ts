@@ -1846,9 +1846,9 @@ async function runTests() {
   const legacyAdminPassword = process.env.LEGACY_ADMIN_PASSWORD || "";
   if (legacyAdminPassword) {
     assert(!!admin && Repository.verifyPassword(legacyAdminPassword, admin.SystemUserPass), "legacy admin password authenticates after scrypt migration");
-    assert(!!admin && Repository.decryptPasswordFromVault(admin.SystemUserPassVault) === legacyAdminPassword, "legacy admin password view/edit value survives AES-GCM compatibility migration");
+    assert(!!admin && !String(admin.SystemUserPassVault || "").trim(), "legacy admin keeps no reversible password copy");
   } else {
-    originalLog("[SKIP] LEGACY_ADMIN_PASSWORD not set — legacy admin scrypt/vault round-trip not verified in this run.");
+    originalLog("[SKIP] LEGACY_ADMIN_PASSWORD not set — legacy admin scrypt login not verified in this run.");
   }
   assert(!!admin && !Repository.verifyPassword("password123", admin.SystemUserPass), "obsolete demo password is rejected");
   const secureHash = Repository.hashPassword("new-password");

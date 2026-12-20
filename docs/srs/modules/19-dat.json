@@ -1643,12 +1643,12 @@
       "id": "DR-DAT-032",
       "kind": "data",
       "title": {
-        "ar": "مفتاح خزنة كلمات المرور القديمة",
-        "en": "The legacy password vault key"
+        "ar": "لا مفتاح خزنة لكلمات المرور",
+        "en": "No password vault key"
       },
       "text": {
-        "ar": "يجب أن تُختم قيمة التوافق SystemUserPassVault بـAES-256-GCM مع بيانات مصاحبة SCHEDULE-SystemUserPass-v1 بالصيغة aesgcm$<iv>$<نص مختوم>$<وسم>، بمفتاح من 32 بايتاً يُقرأ من PASSWORD_VAULT_KEY (64 خانة ست عشرية أو base64) وإلا من الملف legacy-password-vault.key في المجلد الخاص (يُنسخ إليه مرة واحدة من database/)، وأن تُحفظ القيمة فارغة حين لا يوجد مفتاح صالح، وأن تكون كلمة المرور المؤقتة بلا قيمة في الخزنة؛ ولا تفتح أي شاشة هذه الخزنة اليوم، فغياب المفتاح بعد النقل لا يمنع الدخول.",
-        "en": "The compatibility value SystemUserPassVault shall be sealed with AES-256-GCM and the associated data SCHEDULE-SystemUserPass-v1 in the form aesgcm$<iv>$<ciphertext>$<tag>, under a 32-byte key read from PASSWORD_VAULT_KEY (64 hex characters or base64) or else from the file legacy-password-vault.key in the private directory (copied there once from database/); the value shall be stored empty when no valid key exists, and a temporary password shall have no vault value; no screen opens this vault today, so a missing key after a move does not prevent sign-in."
+        "ar": "يجب ألا يعتمد النظام على أي مفتاح لفكّ كلمات المرور: لا PASSWORD_VAULT_KEY ولا ملف legacy-password-vault.key؛ تُحفظ كلمة المرور بصمةً مملّحة (scrypt) وحدها، ويبقى الحقل SystemUserPassVault فارغاً.",
+        "en": "The system shall depend on no key to recover passwords: no PASSWORD_VAULT_KEY and no legacy-password-vault.key file; a password is kept only as a salted scrypt hash and the SystemUserPassVault field stays empty."
       },
       "priority": "should",
       "status": "implemented",
@@ -1658,21 +1658,19 @@
       ],
       "acceptance": [
         {
-          "ar": "مفتاح بطول غير 32 بايتاً يُعامل كأنه غائب.",
-          "en": "A key whose length is not 32 bytes is treated as absent."
-        },
-        {
-          "ar": "لقراءة القيم القديمة بعد النقل يجب نقل PASSWORD_VAULT_KEY أو ملف المفتاح نفسه.",
-          "en": "Reading the old values after a move requires moving PASSWORD_VAULT_KEY or the key file itself."
+          "ar": "لا شيفرة في المستودع تشفّر كلمة مرور أو تفكّها.",
+          "en": "No code in the repository encrypts or decrypts a password."
         }
       ],
       "evidence": {
         "code": [
-          "src/db/repository.ts#passwordVaultKey",
+          "src/db/repository.ts#encryptPasswordForVault",
           "src/server/accountPassword.ts",
           "scripts/extract-legacy-bak.py"
         ],
-        "tests": []
+        "tests": [
+          "tests/security-hardening-audit.ts"
+        ]
       },
       "inferred": true
     },

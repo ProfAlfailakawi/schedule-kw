@@ -8,12 +8,9 @@ scripts/extract-legacy-bak.py
 
 السكريبت يقرأ Microsoft Tape Format، يعيد تركيب كتالوج/صفحات SQL Server، يطابق Counts مع `sysrowsets`، يحول الجداول الفعالة إلى نماذج SCHEDULE، ويحفظ الجداول التاريخية تحت `legacyArchive`.
 
-كلمات السر تعامل بطبقتين:
+كلمة السر تُحفظ بصمةً واحدة:
 
-- `SystemUserPass`: salted scrypt hash لتسجيل الدخول.
-- `SystemUserPassVault`: AES-256-GCM encrypted compatibility value لأن شاشة SystemUser القديمة تعرض القيمة وتعيدها في Edit.
-
-مفتاح الخزنة يكتب بشكل منفصل في `database/legacy-password-vault.key` أو يؤخذ من `PASSWORD_VAULT_KEY`.
+- `SystemUserPass`: salted scrypt hash لتسجيل الدخول. لا نسخة قابلة للفك: حقل `SystemUserPassVault` يبقى فارغاً ويُمحى إن وُجد (`scripts/purge-password-vaults.mjs`).
 
 السكريبت يحتاج Python package `cryptography` بالإضافة إلى مكتبات Python القياسية المستخدمة فيه.
 
