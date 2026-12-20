@@ -94,5 +94,5 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
   }, [stop, finish]);
 
   useEffect(() => stop, [stop]);
-  return { supported, listening, problem, toggle: start, stop };
+  return { supported, listening, problem, toggle: start, stop: finish };
 }
