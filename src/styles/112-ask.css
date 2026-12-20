@@ -319,3 +319,8 @@
   font-variant-numeric:tabular-nums;font-weight:700;border-radius:var(--r-full);
   background:var(--danger-soft);color:var(--danger);padding:3px 9px;
 }
+
+/* لوحة التشخيص: تظهر مع ?speechDebug فقط. */
+.ask-trace { margin-top: 8px; font: 11px/1.4 ui-monospace, monospace; }
+.ask-trace pre { max-height: 180px; overflow: auto; margin: 0 0 6px; padding: 6px; border-radius: 8px; background: rgba(127,127,127,.12); white-space: pre-wrap; }
+.ask-trace button { margin-inline-end: 8px; padding: 4px 10px; border-radius: 8px; border: 1px solid currentColor; background: none; color: inherit; font: inherit; }
