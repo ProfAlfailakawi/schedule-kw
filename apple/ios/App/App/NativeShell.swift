@@ -50,6 +50,17 @@ final class ShellModel: ObservableObject {
             ?? dock.first { $0.id == id }?.label ?? "القرار الأكاديمي"
     }
 
+    #if DEBUG
+    func markPageReadyForPreview() { if ProcessInfo.processInfo.arguments.contains("-DuoRailPreview") { pageReady = true } }
+    func seedDuoRailPreview() {
+        guard ProcessInfo.processInfo.arguments.contains("-DuoRailPreview"), dock.isEmpty else { return }
+        dock = [("dashboard", "الرئيسية"), ("schedules", "الجداول"), ("scheduleChanges", "التغييرات"), ("analytics", "المركز"), (ShellScript.moreID, "المزيد")]
+            .map { ShellNavItem(id: $0.0, label: $0.1, badge: 0, active: $0.0 == "dashboard") }
+        bell = 2
+        guide = true
+    }
+    #endif
+
     var placement: ShellPlacement = .bare {
         didSet { if placement != oldValue { pushPlacement() } }
     }
@@ -234,6 +245,9 @@ final class ShellModel: ObservableObject {
         if newDock.map(\.id) != dock.map(\.id) || newGroups.map(\.id) != groups.map(\.id) {
             DispatchQueue.main.async { UIMenuSystem.main.setNeedsRebuild() }
         }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-DuoRailPreview") { return }
+        #endif
         if newDock != dock { dock = newDock }
         if newGroups != groups { groups = newGroups }
         if wasSignedIn && !signedIn { Companion.shared.maybeSignedOut() }
@@ -527,6 +541,9 @@ struct ShellRoot: View {
             }
         }
         .onReceive(model.$pageReady) { ready in if ready { lift(after: 0.35) } }
+        #if DEBUG
+        .onAppear { model.seedDuoRailPreview(); model.markPageReadyForPreview() }
+        #endif
         .onAppear { lift(after: 15) }   // never hold the page hostage
         .sheet(item: $model.nativeSheet) { sheet in
             Group {
@@ -565,7 +582,7 @@ struct WebSlotEdges: ViewModifier {
     @ObservedObject private var shell = ShellModel.shared
     func body(content: Content) -> some View {
         var e = edges
-        if !TabsSide.ignoresTop(requested: e.contains(.top), railShown: shell.duoRailActive) { e.remove(.top) }
+        if !shell.customRail, !TabsSide.ignoresTop(requested: e.contains(.top), railShown: shell.duoRailActive) { e.remove(.top) }
         return content.ignoresSafeArea(edges: e)
     }
 }
@@ -649,14 +666,11 @@ struct TabsShell: View {
 
     private var railBody: some View {
         DuoRailShell(tabs: railTabs, selection: selection, select: { choose($0) }) {
-            ZStack {
-                ForEach(model.tabs) { item in
-                    TabContent(model: model, id: item.id)
-                        .opacity(selection == item.id ? 1 : 0)
-                        .allowsHitTesting(selection == item.id)
-                        .accessibilityHidden(selection != item.id)
-                }
-                if selection == ShellScript.moreID { MoreView(model: model, path: $morePath) }
+            // One page on screen: the app has a single web view that moves into the slot being shown.
+            if selection == ShellScript.moreID {
+                MoreView(model: model, path: $morePath)
+            } else {
+                TabContent(model: model, id: selection).id(selection)
             }
         } commands: {
             ScheduleRailButtons(model: model)
