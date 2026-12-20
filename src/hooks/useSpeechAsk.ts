@@ -16,9 +16,9 @@ type Recognition = {
   start(): void; stop(): void; abort(): void;
 };
 
-const ctor = (scope?: Window): (new () => Recognition) | null => {
+const ctor = (): (new () => Recognition) | null => {
   if (typeof window === "undefined") return null;
-  const w = (scope ?? window) as any;
+  const w = window as any;
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 };
 
@@ -42,26 +42,18 @@ export function speechDebugLanguage() {
   return lang && ["ar-SA", "ar-KW", "ar-AE"].includes(lang) ? lang : null;
 }
 
-// WebKit audio state outlives the search dialog, even when React unmounts it.
-let usedIosSpeech = false;
-let frameBlocked = false;
-
-// Keep start() inside the tap. A fresh same-origin about:blank document
-// gives WebKit a new recognition context without navigating the dashboard.
-function newSession(Rec: new () => Recognition, isolate: boolean) {
-  if (isolate && !frameBlocked && typeof document !== "undefined") {
-    const frame = document.createElement("iframe");
-    frame.hidden = true;
-    frame.title = "جلسة التعرّف على الكلام";
-    try {
-      document.body.appendChild(frame);
-      const Local = frame.contentWindow && ctor(frame.contentWindow);
-      if (Local) return { rec: new Local(), frame };
-    } catch { /* Embedding or recognition unavailable in this context. */ }
-    frame.remove();
-    frameBlocked = true;
-  }
-  return { rec: new Rec(), frame: null };
+// Report only events actually emitted by this browser. Missing events do
+// not prove that the physical microphone was silent.
+export function speechTimeout(stage: number) {
+  return [
+    "لم يؤكّد المتصفح بدء الاستماع.",
+    "بدأ الاستماع دون تأكيد بدء التقاط الصوت.",
+    "بدأ التقاط الصوت ولم يصل نص.",
+    "رصد المتصفح صوتًا ولم يصل نص.",
+    "رصد المتصفح كلامًا ولم يصل نص.",
+    "انتهى الكلام ولم يصل نص.",
+    "أعاد المتصفح نتيجة فارغة.",
+  ][stage];
 }
 
 export function readSpeechResults(results: SpeechRecognitionResultList) {
@@ -94,27 +86,24 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
     const Rec = ctor();
     if (!Rec || recRef.current) return;
     const ios = isIos();
-    const { rec, frame } = newSession(Rec, ios && usedIosSpeech);
+    const rec = new Rec();
     const debug = speechDebugLanguage();
     const started = performance.now();
     const trace = (name: string) => {
       if (debug) console.debug("[ask-mic]", debug, Math.round(performance.now() - started), "ms", name);
     };
-    trace(frame ? "new-document" : "main-document");
+    let stage = 0;
     Object.assign(rec, { onstart: () => {
       if (recRef.current !== rec) return;
       trace("start");
+      stage = Math.max(stage, 1);
       setPreparing(false);
       setListening(true);
     } });
-    if (debug) {
-      for (const name of ["audiostart", "soundstart", "speechstart", "speechend", "audioend"]) {
-        Object.assign(rec, { ["on" + name]: () => trace(name) });
-      }
-    }
     rec.lang = debug || "ar-SA";
     rec.interimResults = true;
-    rec.continuous = !frame;
+    // Let WebKit finish a single utterance itself, including the first one.
+    rec.continuous = !ios;
     rec.maxAlternatives = 1;
     recRef.current = rec;
     setProblem("");
@@ -128,7 +117,6 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
       if (recRef.current !== rec) return;
       window.clearTimeout(timer);
       recRef.current = null;
-      frame?.remove();
       setPreparing(false);
       setListening(false);
       requestStop.current = cancel.current = () => {};
@@ -147,28 +135,47 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
       }, 2000);
       try { rec.stop(); } catch { /* end may already be pending */ }
     };
+    const expire = () => {
+      trace(text ? "silence-timeout" : "no-result-timeout");
+      if (!text) error = speechTimeout(stage);
+      close();
+    };
+    const arm = (ms: number) => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(expire, ms);
+    };
+    for (const [name, level] of Object.entries({
+      audiostart: 2, soundstart: 3, speechstart: 4, speechend: 5, audioend: 0,
+    })) {
+      Object.assign(rec, { ["on" + name]: () => {
+        if (recRef.current !== rec || closing) return;
+        trace(name);
+        stage = Math.max(stage, level);
+        if (!ios) return;
+        // Allow the native final result and end events to arrive before
+        // requesting a stop. Bound engines that never finish on their own.
+        if (name === "speechend" || name === "audioend") arm(1800);
+        else if (name === "speechstart" && !text) arm(10000);
+      } });
+    }
     rec.onresult = event => {
       if (recRef.current !== rec) return;
       trace("result");
       const heard = readSpeechResults(event.results);
-      if (!heard) return;
+      if (!heard) { if (!text) stage = 6; return; }
       text = heard;
-      if (!closing) {
-        window.clearTimeout(timer);
-        timer = window.setTimeout(close, 1800);
-      }
+      if (!closing) arm(ios && stage < 5 ? 3000 : 1800);
     };
     rec.onerror = event => {
       if (recRef.current !== rec) return;
       const code = String(event.error || "");
       trace("error:" + code);
-      if (frame && ["not-allowed", "service-not-allowed"].includes(code)) frameBlocked = true;
       if (!error && code !== "aborted") error = SPEECH_ERRORS[code] || "انقطع الإملاء";
       close();
     };
     rec.onend = () => {
       trace("end");
-      if (!closing && !text && !error) error = "انتهى الاستماع دون وصول نص من المتصفح.";
+      if (!closing && !text && !error) error = speechTimeout(stage);
       finish();
     };
     cancel.current = () => {
@@ -176,21 +183,14 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
       if (recRef.current !== rec) return;
       recRef.current = null;
       try { rec.abort(); } catch { /* already closed */ }
-      frame?.remove();
     };
 
     requestStop.current = close;
     setPreparing(true);
-    timer = window.setTimeout(() => {
-      trace("no-result-timeout");
-      error = "انتهت مهلة الاستماع دون وصول نص. حاول مرة أخرى.";
-      close();
-    }, 10000);
+    arm(10000);
     try {
       rec.start();
-      if (ios) usedIosSpeech = true;
     } catch {
-      if (frame) frameBlocked = true;
       error = "تعذّر البدء. اضغط على الميكروفون مرة أخرى.";
       finish();
     }
