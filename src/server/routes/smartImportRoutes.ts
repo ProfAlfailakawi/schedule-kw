@@ -134,7 +134,7 @@ app.post("/api/intelligence/smart-import", requirePermission(7), express.raw({ t
     /* Raw provider errors are for the log, not the reviewer: "high demand.
        Please try again later" in English inside an Arabic sentence reads as a
        fault in OUR system. The screen gets one calm sentence per situation. */
-    const busySignal=/high demand|overloaded|try again|resource.?exhausted|quota|rate limit|503|429|402|credit|billing|prepay|depleted/i;
+    const busySignal=/high demand|overloaded|try again|resource.?exhausted|quota|rate limit|503|429/i;
     const detail=!answers.some(item=>item.result)
       ?"القراءة الأدق غير مهيأة على الخادم."
       :firstFailure&&busySignal.test(String(firstFailure.reason||""))
