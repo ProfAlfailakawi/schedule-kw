@@ -50,6 +50,7 @@ export default function AskMic({ onText, onProblem, onStart }: {
   useEffect(() => { onProblem(speech.problem); }, [speech.problem, onProblem]);
   const [held, setHeld] = useState(false);
   const pointer = useRef<number | null>(null);
+  const origin = useRef<{ x: number; y: number } | null>(null);
   const abort = useRef(speech.cancel);
   abort.current = speech.cancel;
   useEffect(() => {
@@ -63,11 +64,14 @@ export default function AskMic({ onText, onProblem, onStart }: {
     };
   }, []);
   if (!speech.supported) return null;
+  // The window reflows while held (the previous answer is cleared), so the button
+  // moves under a still finger. Measure the drag from where the press began.
   const outside = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const from = origin.current;
+    if (!from) return false;
     const box = event.currentTarget.getBoundingClientRect();
-    const margin = 36;
-    return event.clientX < box.left - margin || event.clientX > box.right + margin
-      || event.clientY < box.top - margin || event.clientY > box.bottom + margin;
+    const reach = Math.max(box.width, box.height) / 2 + 36;
+    return Math.hypot(event.clientX - from.x, event.clientY - from.y) > reach;
   };
   const cancelPointer = (event: React.PointerEvent<HTMLButtonElement>) => {
     speechTrace(`ui:${event.type}${pointer.current === event.pointerId ? "" : "(ignored)"}`);
@@ -94,6 +98,7 @@ export default function AskMic({ onText, onProblem, onStart }: {
         event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
         pointer.current = event.pointerId;
+        origin.current = { x: event.clientX, y: event.clientY };
         setHeld(true);
         onStart();
         speech.toggle(true);
