@@ -9,6 +9,7 @@
  * السكربتاتُ المضمَّنة في `index.html` تُسمح ببصمتها (sha256) تُحسب من الملف الذي يُقدَّم فعلاً، فلا بصمةٌ تُكتب باليد فتنكسر عند أول تعديل.
  */
 import { createHash } from "node:crypto";
+import fs from "node:fs";
 
 /** بصماتُ السكربتات المضمَّنة (بلا src) في صفحة HTML، بصيغة CSP. */
 export function inlineScriptHashes(html: string): string[] {
@@ -119,4 +120,15 @@ export function setScriptPolicy(res: { setHeader(name: string, value: string): u
 /** سياسةُ صفحةٍ تحمل سكربتاتٍ بـnonce من الخادم (مع بقيةِ الأساس وبلا default-src 'none' كي لا يتغيّر تحميلُ الموارد). */
 export function nonceScriptDirectives(nonce: string): string {
   return `script-src 'self' 'nonce-${nonce}' blob:; report-uri /api/csp-report`;
+}
+
+/** توجيهاتُ صفحةٍ ثابتةٍ مخدومةٍ من ملف: تُحسب من محتواه وتُخزَّن حسب المسار وزمن التعديل (لا بيانات مستخدم فيها). */
+const staticFileCache = new Map<string, { mtime: number; directives: string }>();
+export function staticFileDirectives(file: string): string {
+  const mtime = fs.statSync(file).mtimeMs;
+  const hit = staticFileCache.get(file);
+  if (hit && hit.mtime === mtime) return hit.directives;
+  const directives = staticPageScriptDirectives(fs.readFileSync(file, "utf8"));
+  staticFileCache.set(file, { mtime, directives });
+  return directives;
 }

@@ -51,7 +51,7 @@ import { sortTermsNewestServer } from "./src/server/core/ordering";
 import { publicPageNonce } from "./src/server/core/publicPages";
 import { rateLimitPublic, requestLinkLimit } from "./src/server/core/rateLimits";
 import { rateLimit } from "express-rate-limit";
-import { inlineScriptHashes, summarizeCspReport, setScriptPolicy, staticPageScriptDirectives, baseCsp } from "./src/server/cspPolicy";
+import { inlineScriptHashes, summarizeCspReport, setScriptPolicy, staticPageScriptDirectives, staticFileDirectives, baseCsp } from "./src/server/cspPolicy";
 import { scheduleConflicts } from "./src/server/core/scheduleConflicts";
 import { readSchedulesForRequest, scopeSectionIdsFor, termEndedForReading } from "./src/server/core/scheduleReads";
 import { regulationExceptionsFor, scheduleLengthIssue } from "./src/server/core/scheduleRules";
@@ -123,16 +123,6 @@ import { universityDayFresh } from "./src/server/core/universityDay";
 const app = express();
 let shellCspCache = "";
 const shellEnforceable = (): boolean => fs.existsSync(path.join(process.cwd(), "dist", "index.html"));
-/** سياسةُ صفحةٍ ثابتةٍ مخدومةٍ من ملف: بصماتُ مضمَّنها تُحسب من الملف نفسه (وتُخزَّن حسب المسار وزمن التعديل). */
-const staticDirectivesCache = new Map<string, { mtime: number; directives: string }>();
-function staticFileDirectives(file: string): string {
-  const mtime = fs.statSync(file).mtimeMs;
-  const hit = staticDirectivesCache.get(file);
-  if (hit && hit.mtime === mtime) return hit.directives;
-  const directives = staticPageScriptDirectives(fs.readFileSync(file, "utf8"));
-  staticDirectivesCache.set(file, { mtime, directives });
-  return directives;
-}
 function setStaticFilePolicy(res: Response, file: string): void {
   try { setScriptPolicy(res, staticFileDirectives(file)); } catch { /* ملفٌّ مفقود: يبقى رأسُ الطبقة العامة */ }
 }
