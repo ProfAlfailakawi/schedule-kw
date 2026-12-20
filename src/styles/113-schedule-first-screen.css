@@ -95,3 +95,24 @@ html:not([data-device="duo"]) .content-stack.schedule-page>.schedule-agenda-surf
   html:not([data-device="duo"]) .content-stack.schedule-page>.schedule-overview-stack{order:8}
   html:not([data-device="duo"]) .content-stack.schedule-page>.schedule-control{padding:8px 12px !important}
 }
+
+/* ── الجوال: تفاصيلُ شريط الاعتماد خلف سهمٍ في سطر العنوان نفسه (مطويّةٌ افتراضياً، وتُحفظ الحال) ──
+   لا يُحذف شيء: المِرقاة والعدّاد والشارات تظهر ببسط السهم، وزرُّ الإجراء الأساسي يبقى ظاهراً.
+   الدوو خارجٌ عمداً (قاعدتا 84/89). */
+.apb-compact-toggle{display:none}
+@media screen and (max-width:600px){
+  html:not([data-device="duo"]) .content-stack.schedule-page .apb-compact-toggle{
+    display:inline-flex;align-items:center;justify-content:center;inline-size:44px;block-size:44px;margin-inline-start:auto;
+    border:0;border-radius:12px;background:transparent;color:var(--ink);cursor:pointer;flex:none}
+  html:not([data-device="duo"]) .content-stack.schedule-page .apb-compact-toggle svg{inline-size:18px;block-size:18px;transition:transform .2s ease}
+  html:not([data-device="duo"]) .content-stack.schedule-page .apb-compact-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+  html:not([data-device="duo"]) .content-stack.schedule-page[data-approval-compact="true"]>.approval-bar .apb-visuals{display:none}
+}
+
+/* الجوال: «بحث سريع» والزرّان على سطرٍ واحد بدل ثلاثة أسطر مكدّسة (كلُّها باقية وبأحجامها اللمسية). */
+@media screen and (max-width:600px){
+  html:not([data-device="duo"]) .content-stack.schedule-page .schedule-tools{grid-template-columns:minmax(0,1fr) auto !important;align-items:center}
+  html:not([data-device="duo"]) .content-stack.schedule-page .schedule-tools>.schedule-tool-actions{flex-direction:row !important;flex-wrap:nowrap !important;grid-column:2;grid-row:2;gap:6px !important}
+  html:not([data-device="duo"]) .content-stack.schedule-page .schedule-tools>.schedule-tool-actions .btn{min-block-size:44px;inline-size:auto !important;padding-inline:12px}
+  html:not([data-device="duo"]) .content-stack.schedule-page .schedule-tools>.schedule-quick-search{grid-column:1;grid-row:2}
+}
