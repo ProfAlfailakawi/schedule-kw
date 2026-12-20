@@ -160,7 +160,7 @@ try {
   await as("admin");
   const nextHolder = seatDetail.body.candidates.find((row: any) => row.id !== holderPick?.id && row.id !== memberPick?.id) || seatDetail.body.candidates[1];
   const handover = await json("/api/seats/16/handover", { method: "POST", body: JSON.stringify({ instructorId: nextHolder?.id }) });
-  check(handover.status === 200 && handover.body?.password === "12345678" && handover.body?.holder?.name === nextHolder?.name, "S6 التسليم: شاغلٌ جديد وكلمةٌ أولى تُعرض مرة واحدة", handover.body);
+  check(handover.status === 200 && /^[A-Za-z0-9]{12}$/.test(String(handover.body?.password || "")) && handover.body?.holder?.name === nextHolder?.name, "S6 التسليم: شاغلٌ جديد وكلمةٌ أولى تُعرض مرة واحدة", handover.body);
   const after = await json("/api/seats/16");
   const frozen = after.body?.team?.members?.find((row: any) => row.instructorId === memberPick?.id);
   check(after.body?.seat?.mustChangePassword === true && frozen?.status === "frozen" && after.body?.history?.[0]?.kind === "member-frozen", "S6 الحساب مُعلَّمٌ بتغيير كلمته، والفريق مجمَّد، والتاريخ يقول", { seat: after.body?.seat, frozen, h: after.body?.history?.slice(0, 2) });
@@ -248,7 +248,7 @@ try {
   const before = gap.body?.seats?.filter((row: any) => row.role === "collegeRegistrar").length;
   const allRun = await json("/api/seats/college-registrars/all", { method: "POST" });
   const trial = allRun.body?.results?.find((row: any) => row.seatId === trialSeat?.id);
-  check(allRun.status === 200 && allRun.body?.password === "12345678" && trial?.status === "extended" && trial?.colleges?.length === 2,
+  check(allRun.status === 200 && allRun.body?.password === undefined && trial?.status === "extended" && trial?.colleges?.length === 2,
     "S10 «أنشئها كلّها» يعيد الحرمين إلى كرسيّ كليتهما", allRun.body);
   const afterRun = await json("/api/seats");
   check(afterRun.body?.missingCollegeRegistrars?.length === 0 && afterRun.body?.seats?.filter((row: any) => row.role === "collegeRegistrar").length === before,

@@ -47,7 +47,8 @@
     "scripts/guide-performance-audit.mjs",
     "scripts/loadtest/*",
     "public/native-polish.js",
-    "src/utils/dockMotion.ts"
+    "src/utils/dockMotion.ts",
+    "src/server/cspPolicy.ts"
   ],
   "screens": [
     {
@@ -702,8 +703,8 @@
         "en": "Secrets handling"
       },
       "text": {
-        "ar": "يجب ألا تُحفظ الأسرار ولا مفاتيح الخزنة ولا اللقطات الحقيقية في المستودع ولا في الصورة؛ وأن تأتي مفاتيح الخدمات الخارجية وسرّ الخزنة (PASSWORD_VAULT_KEY) وسرّ التقويم (CALENDAR_SECRET) من مدير أسرار المنصة أو متغيّرات البيئة الخاصة، وإن غاب سرّ التقويم اشتُق بـ HMAC من السرّ المشترك المحفوظ بوسم خاص بدل مفتاح عشوائي لكل إقلاع.",
-        "en": "Secrets, vault keys and real snapshots shall not be kept in the repository or the image; external-service keys, the vault secret (PASSWORD_VAULT_KEY) and the calendar secret (CALENDAR_SECRET) shall come from the platform secret manager or private environment variables, and when the calendar secret is absent it shall be derived by HMAC from the stored shared secret under a dedicated label instead of a random key per boot."
+        "ar": "يجب ألا تُحفظ الأسرار ولا مفاتيح الخزنة ولا اللقطات الحقيقية في المستودع ولا في الصورة؛ وأن تأتي مفاتيح الخدمات الخارجية وسرّ التقويم (CALENDAR_SECRET) من مدير أسرار المنصة أو متغيّرات البيئة الخاصة، وإن غاب سرّ التقويم اشتُق بـ HMAC من السرّ المشترك المحفوظ بوسم خاص بدل مفتاح عشوائي لكل إقلاع.",
+        "en": "Secrets, vault keys and real snapshots shall not be kept in the repository or the image; external-service keys and the calendar secret (CALENDAR_SECRET) shall come from the platform secret manager or private environment variables, and when the calendar secret is absent it shall be derived by HMAC from the stored shared secret under a dedicated label instead of a random key per boot."
       },
       "rationale": {
         "ar": "المفتاح العشوائي لكل إقلاع كان يقتل كل اشتراك تقويم في هواتف الأساتذة ويعطي نسختين مفتاحين مختلفين.",
@@ -2118,6 +2119,80 @@
         "tests": []
       },
       "inferred": true
+    },
+    {
+      "id": "NFR-NFR-046",
+      "kind": "nonfunctional",
+      "title": {
+        "ar": "سياسة CSP لقشرة التطبيق بوضع التقرير",
+        "en": "App-shell CSP in report-only mode"
+      },
+      "text": {
+        "ar": "يجب أن يرسل الخادم مع كل استجابة سياسة Content-Security-Policy-Report-Only تحصر script-src في نفس الأصل وبصمات sha256 للسكربتات المضمَّنة (تُحسب من index.html المقدَّم) وwasm وblob، وبلا unsafe-inline أو unsafe-eval؛ وأن يستقبل المسار POST /api/csp-report تقارير المخالفات بحد معدّل ويكتب في السجل سطراً موجزاً بلا استعلامات ولا قيم شخصية، على ألا تُفرض السياسة قبل رصد نظيف لكل الصفات.",
+        "en": "The server shall send on every response a Content-Security-Policy-Report-Only policy limiting script-src to the same origin plus sha256 hashes of the inline scripts (computed from the served index.html), wasm and blob, with no unsafe-inline or unsafe-eval; and POST /api/csp-report shall receive violation reports under a rate limit and log one short line with no query strings or personal values; the policy shall not be enforced before a clean observation across all roles."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "system"
+      ],
+      "acceptance": [
+        {
+          "ar": "الرأس موجود على صفحة القشرة وعلى ردود API.",
+          "en": "The header is present on the shell page and on API replies."
+        },
+        {
+          "ar": "التقرير يُختصر بلا استعلام ولا جزء من العنوان.",
+          "en": "A report is summarised without query or fragment."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/server/cspPolicy.ts",
+          "server.ts#/api/csp-report"
+        ],
+        "tests": [
+          "tests/security-hardening-audit.ts"
+        ]
+      }
+    },
+    {
+      "id": "NFR-NFR-047",
+      "kind": "nonfunctional",
+      "title": {
+        "ar": "حدود الرفع العام والجلسات التجريبية",
+        "en": "Public upload and demo-session limits"
+      },
+      "text": {
+        "ar": "يجب ألا يتجاوز رفع الملفات العام لإثبات الطلبة (الاستبيان وباب الطالب) 8 ميغابايت برسالة 413 واضحة، وأن تبقى رفوعات الموظفين لملفات القراءة بحدّها الأوسع؛ وأن يُسقَّف عدد الجلسات التجريبية الحيّة في النسخة الواحدة (40 افتراضياً، SCHEDULE_DEMO_MAX_SESSIONS) فيردّ الدخول التجريبي 503 مع Retry-After فوقه، ومدة كل جلسة ساعة.",
+        "en": "Public uploads of student proof (the survey and the student door) shall not exceed 8 MB, answered with a clear 413, while staff uploads for document reading keep their wider limit; live demo sessions per instance shall be capped (40 by default, SCHEDULE_DEMO_MAX_SESSIONS) so that demo sign-in answers 503 with Retry-After above it, and each session lasts one hour."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "system"
+      ],
+      "acceptance": [
+        {
+          "ar": "ملف أكبر من 8 ميغابايت يُردّ 413 قبل القراءة.",
+          "en": "A file above 8 MB is answered 413 before reading."
+        },
+        {
+          "ar": "الجلسة التجريبية 41 تُردّ 503.",
+          "en": "The 41st demo session is answered 503."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/server/routes/surveyRoutes.ts",
+          "src/server/studentDoorRoutes.ts",
+          "src/server/routes/authRoutes.ts#/api/auth/demo"
+        ],
+        "tests": [
+          "tests/security-hardening-audit.ts",
+          "tests/student-journey-audit.ts"
+        ]
+      }
     }
   ],
   "edgeCases": [

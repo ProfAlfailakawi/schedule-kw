@@ -3,6 +3,7 @@ import WeekHeat from "./WeekHeat";
 import { RoomsNowLine, RoomsRoomBoundary, RoomsTrackGrid, buildRoomsSlotGeo, objectId, type RoomsNowSource, type RoomsSlotHandlers } from "./RoomsBoard";
 import RoomsExplorer, { needLabel, rowsOfRoom } from "./RoomsExplorer";
 import RoomsBoardBar from "./RoomsBoardBar";
+import { safeStorage } from "../utils/safeStorage";
 import { parseRoomQuery } from "../utils/roomQuery";
 import RoomsInfoBar from "./RoomsInfoBar";
 import { occupancyPercent, type RxBuilding, type RxRoom } from "../utils/roomsExplorerModel";
@@ -1112,6 +1113,9 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
   const [workspaceToolsOpen, setWorkspaceToolsOpen] = useState(false);
   /* الجوال: الكلية والقسم والفصل خلف سطرٍ واحد حتى تظهر الشبكة في الشاشة الأولى. */
   const [filtersOpen, setFiltersOpen] = useState(false);
+  /* الجوال: تفاصيلُ شريط الاعتماد (المِرقاة والعدّاد والشارات) مطويّةٌ افتراضياً لتظهر الشبكة أبكر؛ الحالةُ تُحفظ. */
+  const [approvalCompact, setApprovalCompact] = useState<boolean>(() => safeStorage.get("schedule.mobile.approvalCompact") !== "0");
+  const toggleApprovalCompact = () => setApprovalCompact(current => { const next = !current; safeStorage.set("schedule.mobile.approvalCompact", next ? "1" : "0"); return next; });
   const [mobileViewGate, setMobileViewGate] = useState<"list" | "week" | "rooms" | null>(null);
   const [phoneReadOnly, setPhoneReadOnly] = useState(() => isPhoneDevice());
   /* iPhone Duo، الشاشة الداخلية بالعرض: الأسبوع والقائمة معاً. الشرط نفسه في 81-duo-schedule.css. */
@@ -13243,7 +13247,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
 </>
   );
   return (
-    <div className={`content-stack schedule-page ${phoneReadOnly ? "schedule-phone" : ""} ${duoBook ? "duo-book" : duoFull ? "duo-full" : ""}`.trim()}>
+    <div className={`content-stack schedule-page ${phoneReadOnly ? "schedule-phone" : ""} ${duoBook ? "duo-book" : duoFull ? "duo-full" : ""}`.trim()} data-approval-compact={approvalCompact ? "true" : "false"}>
       {/* Lifted clear of the board's horizontal scroller so nothing can clip it,
           and given one line per wall instead of a sentence stitched with dashes. */}
       {refusal ? (
@@ -13752,6 +13756,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
       {mode === "schedule" && !practiceMode && filterCollege && filterSection && filterTerm
         && !termIsArchive(terms.find(row => Number(row.AdTermId) === Number(filterTerm)), terms) ? (
         <ApprovalBar
+          compactToggle={<button type="button" className="apb-compact-toggle no-print" aria-expanded={!approvalCompact} aria-label={approvalCompact ? "إظهار تفاصيل الاعتماد" : "طيّ تفاصيل الاعتماد"} onClick={toggleApprovalCompact} data-guide-ignore="يطوي تفاصيل شريط الاعتماد على الجوال أو يبسطها؛ لا يغيّر حالة الاعتماد"><ChevronDown aria-hidden="true" /></button>}
           collegeId={filterCollege}
           sectionId={filterSection}
           termId={filterTerm}

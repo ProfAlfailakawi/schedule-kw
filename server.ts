@@ -50,6 +50,8 @@ import { studentQueueMemo } from "./src/server/core/notifications";
 import { sortTermsNewestServer } from "./src/server/core/ordering";
 import { publicPageNonce } from "./src/server/core/publicPages";
 import { rateLimitPublic, requestLinkLimit } from "./src/server/core/rateLimits";
+import { rateLimit } from "express-rate-limit";
+import { inlineScriptHashes, shellReportOnlyPolicy as shellReportOnlyPolicyOf, summarizeCspReport } from "./src/server/cspPolicy";
 import { scheduleConflicts } from "./src/server/core/scheduleConflicts";
 import { readSchedulesForRequest, scopeSectionIdsFor, termEndedForReading } from "./src/server/core/scheduleReads";
 import { regulationExceptionsFor, scheduleLengthIssue } from "./src/server/core/scheduleRules";
@@ -119,6 +121,16 @@ import { registerVerifyRoutes } from "./src/server/routes/verifyRoutes";
 import { universityDayFresh } from "./src/server/core/universityDay";
 
 const app = express();
+let shellCspCache = "";
+function shellCspReportOnly(): string {
+  if (shellCspCache) return shellCspCache;
+  let html = "";
+  for (const candidate of [path.join(process.cwd(), "dist", "index.html"), path.join(process.cwd(), "index.html")]) {
+    try { html = fs.readFileSync(candidate, "utf8"); break; } catch { /* التالي */ }
+  }
+  shellCspCache = shellReportOnlyPolicyOf(inlineScriptHashes(html));
+  return shellCspCache;
+}
 /**
  * Cloud Run terminates TLS at exactly one front-end proxy and sets a trustworthy
  * X-Forwarded-For. Without this, Express reports every external caller as the
@@ -178,6 +190,8 @@ app.use((req, res, next) => {
    */
   const cspFrameAncestors = process.env.APPLET_ID ? "" : "; frame-ancestors 'none'";
   res.setHeader("Content-Security-Policy", `object-src 'none'; base-uri 'self'; form-action 'self'${cspFrameAncestors}`);
+  /* script-src بوضع التقرير فقط (src/server/cspPolicy.ts): لا يمنع شيئاً، والمخالفات تصل /api/csp-report. */
+  if (!res.getHeader("Content-Security-Policy-Report-Only")) res.setHeader("Content-Security-Policy-Report-Only", shellCspReportOnly());
   next();
 });
 // Every text response leaves the building gzipped. The largest payloads here —
@@ -238,6 +252,12 @@ app.use((req, res, next) => {
     }
   }
   next();
+});
+/* تقارير مخالفات CSP (وضع التقرير فقط): سطرٌ موجز في السجل، بلا استعلامات ولا قيم شخصية، وبحدٍّ للمعدّل. */
+const cspReportLimiter = rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: false, legacyHeaders: false, handler: (_req, res) => { res.status(204).end(); } });
+app.post("/api/csp-report", cspReportLimiter, express.json({ type: ["application/csp-report", "application/reports+json", "application/json"], limit: "16kb" }), (req, res) => {
+  console.warn(`[csp-report] ${summarizeCspReport(req.body)}`);
+  res.status(204).end();
 });
 app.use("/api/public", rateLimitPublic);
 app.use("/api/public/request/:token", requestLinkLimit);

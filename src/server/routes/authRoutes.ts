@@ -47,6 +47,7 @@ import { graduateThreshold, sealStudentIdentity, surveyFingerprint } from "../co
 import { loadCapOf } from "../../utils/teachingLoad";
 import { registerPasskeyRoutes, revokeUserPasskeys } from "../passkeys";
 import { registerIdentityLinkRoutes, revokeUserIdentityLinks } from "../identityLinks";
+import { loginBlockedMs, loginFailed, loginSucceeded, retryMessage } from "../loginThrottle";
 
 // Rate limiting for login (simple in-memory)
 const loginAttempts = new Map<string, { count: number; lastAttempt: number }>();
@@ -566,7 +567,16 @@ const cleanMarkPart = (value: unknown) => {
 };
 
 /** صندوقٌ تجريبيٌّ جديدٌ وجلستُه (زرّ «تجربة النظام»، والدخولُ بالبصمة في العرض المحلي). يرسل الردّ. */
+/** سقفُ الجلسات التجريبية الحيّة في النسخة الواحدة: كلُّ صندوقٍ نسخةٌ كاملة في الذاكرة. مدّتُها ساعة (DEMO_SESSION_TTL_MS). */
+export const DEMO_MAX_LIVE_SESSIONS = Number(process.env.SCHEDULE_DEMO_MAX_SESSIONS) > 0 ? Number(process.env.SCHEDULE_DEMO_MAX_SESSIONS) : 40;
+
 async function startDemoSession(res: Response): Promise<void> {
+  Repository.sweepExpiredDemoSandboxes();
+  if (Repository.demoSandboxCount() >= DEMO_MAX_LIVE_SESSIONS) {
+    res.setHeader("Retry-After", "120");
+    res.status(503).json({ error: "التجربة مزدحمة الآن. أعد المحاولة بعد دقائق قليلة.", code: "demo-busy", retryAfterSeconds: 120 });
+    return;
+  }
   const sessionId = `demo_${randomBytes(32).toString("hex")}`;
   Repository.createDemoSandbox(sessionId, DEMO_SESSION_TTL_MS);
   try {
@@ -677,7 +687,11 @@ app.get("/i/:username", rateLimitLogin, (req: Request, res: Response) => {
   res.redirect(302, `/#invite=${encodeURIComponent(invite.toString())}`);
 });
 
-app.post("/api/auth/login", rateLimitLogin, async (req: Request, res: Response) => {
+/* سقفُ حجمٍ فقط (لا قفل): الحدُّ الحقيقي للمحاولات الفاشلة هو التأخيرُ المتدرّج في loginThrottle. */
+const loginVolumeCap = rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false,
+  message: { error: "طلبات دخول كثيرة جداً. حاول بعد قليل." } });
+
+app.post("/api/auth/login", loginVolumeCap, async (req: Request, res: Response) => {
   if (Repository.isDemoMode()) {
     res.status(403).json({ error: "هذه خدمة Demo معزولة. استخدم زر «دخول فوري للتجربة»." });
     return;
@@ -688,8 +702,19 @@ app.post("/api/auth/login", rateLimitLogin, async (req: Request, res: Response) 
     return;
   }
 
+  /* تأخيرٌ متدرّج دائم بالزوج (الاسم + العنوان) وبالعنوان؛ لا قفلَ للحساب (src/server/loginThrottle.ts). */
+  const throttleIp = req.ip || "unknown";
+  const throttleLogin = String(username);
+  const blockedMs = await loginBlockedMs(Repository as any, throttleLogin, throttleIp);
+  if (blockedMs > 0) {
+    res.setHeader("Retry-After", String(Math.ceil(blockedMs / 1000)));
+    res.status(429).json({ error: retryMessage(blockedMs), code: "login-delayed", retryAfterSeconds: Math.ceil(blockedMs / 1000) });
+    return;
+  }
+
   const user = await Repository.getUserByLogin(username);
   if (!user) {
+    await loginFailed(Repository as any, throttleLogin, throttleIp);
     res.status(400).json({ error: "اسم المستخدم أو كلمة السر غير صحيحة" });
     return;
   }
@@ -697,6 +722,7 @@ app.post("/api/auth/login", rateLimitLogin, async (req: Request, res: Response) 
   if (!Repository.verifyPassword(password, user.SystemUserPass)) {
     // The trail records who was tried, not merely that something failed.
     res.locals.auditUser = { id: Number(user.SystemUserId), name: String(user.Name || user.SystemUserLogin || "") };
+    await loginFailed(Repository as any, throttleLogin, throttleIp);
     res.status(400).json({ error: "اسم المستخدم أو كلمة السر غير صحيحة" });
     return;
   }
@@ -743,6 +769,7 @@ app.post("/api/auth/login", rateLimitLogin, async (req: Request, res: Response) 
 
   const mustChange = Boolean((user as any).MustChangePassword);
   loginAttempts.delete(req.ip || "unknown");
+  await loginSucceeded(Repository as any, throttleLogin, throttleIp);
   await signInSession(req, res, user, mustChange);
 });
 

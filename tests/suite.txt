@@ -20,6 +20,7 @@ test:review-audit-1028
 test:owner-approved-1029
 test:first-password-room-loans
 test:password-reset
+test:security-hardening
 test:staff-recovery
 test:demand-repair-simulation
 test:visiting-to-faculty
@@ -359,6 +360,7 @@ test:inbox-pilot
 test:advising
 test:admin-station
 test:query-center-plus
+test:ask-mic
 test:morning-brief-pills
 test:vault-jobs
 test:advisor-seat-quota

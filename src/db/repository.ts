@@ -18,7 +18,7 @@ import { chooseStudentCaseSecret, STUDENT_CASE_SECRET_CONFLICT_MESSAGE, type Stu
 import { AsyncLocalStorage } from "async_hooks";
 import { setCacheVersionCheck, onReferenceInvalidated, clearReferenceCacheQuietly, clearScheduleCacheQuietly, cachedReference, cachedSchedules, invalidateReference, invalidateSchedules, INSTRUCTOR_IDS_PREFIX, REFERENCE_KEYS } from "./referenceCache";
 import path from "path";
-import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "crypto";
+import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "crypto";
 import { getApps, initializeApp, cert } from "firebase-admin/app";
 import { getFirestore, FieldPath, FieldValue, Timestamp } from "firebase-admin/firestore";
 import type { Firestore, QueryDocumentSnapshot, Transaction, WriteBatch } from "firebase-admin/firestore";
@@ -114,8 +114,6 @@ const LEGACY_DB_DIR = path.join(process.cwd(), "database");
 let DB_DIR = LEGACY_DB_DIR;
 let DB_FILE = path.join(DB_DIR, "db.json");
 let DB_BACKUP_FILE = path.join(DB_DIR, "db.json.backup");
-let PASSWORD_VAULT_KEY_FILE = path.join(DB_DIR, "legacy-password-vault.key");
-const PASSWORD_VAULT_AAD = Buffer.from("SCHEDULE-SystemUserPass-v1", "utf8");
 
 function copyPrivateFileOnce(source: string, destination: string) {
   if (!fs.existsSync(source) || fs.existsSync(destination)) return;
@@ -135,14 +133,11 @@ function configurePrivateDatabasePaths(mode: "demo" | "firestore") {
 
   fs.mkdirSync(privateDir, { recursive: true, mode: 0o700 });
   const privateDbFile = path.join(privateDir, "db.json");
-  const privateVaultFile = path.join(privateDir, "legacy-password-vault.key");
   if (mode === "demo") materializePackagedSnapshotOnce(privateDbFile);
-  copyPrivateFileOnce(path.join(LEGACY_DB_DIR, "legacy-password-vault.key"), privateVaultFile);
 
   DB_DIR = privateDir;
   DB_FILE = privateDbFile;
   DB_BACKUP_FILE = path.join(privateDir, "db.json.backup");
-  PASSWORD_VAULT_KEY_FILE = privateVaultFile;
   if (mode === "demo") copyPrivateFileOnce(DB_FILE, DB_BACKUP_FILE);
 }
 
@@ -155,38 +150,13 @@ function restoreDatabaseBackupIfNeeded() {
   console.warn("Local database was missing and has been restored from the protected backup.");
 }
 
-function passwordVaultKey(): Buffer | null {
-  const env = process.env.PASSWORD_VAULT_KEY?.trim();
-  const raw = env || (fs.existsSync(PASSWORD_VAULT_KEY_FILE) ? fs.readFileSync(PASSWORD_VAULT_KEY_FILE, "utf8").trim() : "");
-  if (!raw) return null;
-  try {
-    const key = /^[0-9a-f]{64}$/i.test(raw) ? Buffer.from(raw, "hex") : Buffer.from(raw, "base64");
-    return key.length === 32 ? key : null;
-  } catch { return null; }
-}
-
-function encryptPasswordForVault(password: string): string {
-  const key = passwordVaultKey();
-  if (!key) return "";
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
-  cipher.setAAD(PASSWORD_VAULT_AAD);
-  const encrypted = Buffer.concat([cipher.update(password, "utf8"), cipher.final()]);
-  const tag = cipher.getAuthTag();
-  return `aesgcm$${iv.toString("hex")}$${encrypted.toString("hex")}$${tag.toString("hex")}`;
-}
-
-function decryptPasswordFromVault(stored?: string): string {
-  const key = passwordVaultKey();
-  if (!key || !stored?.startsWith("aesgcm$")) return "";
-  try {
-    const [, ivHex, cipherHex, tagHex] = stored.split("$");
-    if (!ivHex || cipherHex == null || !tagHex) return "";
-    const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(ivHex, "hex"));
-    decipher.setAAD(PASSWORD_VAULT_AAD);
-    decipher.setAuthTag(Buffer.from(tagHex, "hex"));
-    return Buffer.concat([decipher.update(Buffer.from(cipherHex, "hex")), decipher.final()]).toString("utf8");
-  } catch { return ""; }
+/**
+ * لا نسخةَ قابلةً للفك من كلمة السر: كانت هذه الدالةُ تشفّر الكلمة (AES-GCM) بجانب بصمتها لشاشةٍ قديمة تعرضها،
+ * ولا شيء يقرؤها اليوم. تُرجع الآن نصاً فارغاً دائماً فلا يُكتب شيءٌ جديد أبداً، وما كُتب سابقاً يُمحى بسكربت
+ * scripts/purge-password-vaults.mjs. تبقى الدالةُ بهذا الاسم لتبقى الاستدعاءاتُ القديمة صالحةً بلا تغيير.
+ */
+function encryptPasswordForVault(_password: string): string {
+  return "";
 }
 
 // Compatibility hash used only to read the legacy synthetic database created by the first build; see the scrypt note below.
@@ -3432,6 +3402,8 @@ export type FeatureCollection =
   | "seatLedgers" | "seatMemberLinks"
   /* إعادةُ تعيين كلمة السر: أثرُ الكلمة المؤقتة ودخولُها الواحد، لا الكلمة (src/server/accountPassword.ts). */
   | "passwordResets"
+  /* تأخيرُ محاولات الدخول الفاشلة (src/server/loginThrottle.ts): مفاتيحُ مجزَّأة بلا اسمٍ ولا عنوان. */
+  | "loginThrottle"
   /* تسليمُ الجلسة من المتصفح إلى التطبيق الرسمي (src/server/appHandoff.ts): رمزٌ لمرةٍ واحدة ودقيقتين، بلا كلمة سر. */
   | "appHandoffs"
   /* «الدخول بالبصمة» (src/server/passkeys.ts): مفتاحٌ عامّ لكل جهاز `<userId>.<credentialId>` بلا أيّ سرّ، وتحدٍّ لمرةٍ واحدةٍ وخمس دقائق. */
@@ -3578,7 +3550,6 @@ export const Repository = {
   hashPassword,
   verifyPassword,
   encryptPasswordForVault,
-  decryptPasswordFromVault,
 
   // Sessions: Firestore-backed in production so login survives multi-instance/server restarts.
   createSession: async (sessionId: string, userId: number, ttlMs: number, extra: { memberId?: string; initialPassMark?: string } = {}): Promise<void> => {

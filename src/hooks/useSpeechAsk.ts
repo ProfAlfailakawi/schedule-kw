@@ -6,6 +6,7 @@
  * ويُوقف نفسه بعد جملةٍ واحدة: السؤال جملةٌ لا خطبة.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isIos } from "../utils/pushClient";
 import { isNativeApp } from "../utils/nativeApp";
 import { toEnglishDigits } from "../utils/naturalQuery";
 
@@ -28,7 +29,7 @@ export const speechToQuestion = (text: string) =>
 export const SPEECH_ERRORS: Record<string, string> = {
   "not-allowed": "الميكروفون غير مسموح",
   "service-not-allowed": "الصوت غير مفعّل في المتصفح",
-  "no-speech": "لم أسمع شيئاً",
+  "no-speech": "لم يتعرّف المتصفح على الكلام. حاول مرة أخرى.",
   "audio-capture": "لا ميكروفون",
   network: "تعذّر الاتصال",
   "language-not-supported": "العربية غير مدعومة هنا",
@@ -41,9 +42,36 @@ export function speechDebugLanguage() {
   return lang && ["ar-SA", "ar-KW", "ar-AE"].includes(lang) ? lang : null;
 }
 
+// Report only events actually emitted by this browser. Missing events do
+// not prove that the physical microphone was silent.
+export function speechTimeout(stage: number) {
+  return [
+    "لم يؤكّد المتصفح بدء الاستماع.",
+    "بدأ الاستماع دون تأكيد بدء التقاط الصوت.",
+    "بدأ التقاط الصوت ولم يصل نص.",
+    "رصد المتصفح صوتًا ولم يصل نص.",
+    "رصد المتصفح كلامًا ولم يصل نص.",
+    "انتهى الكلام ولم يصل نص.",
+    "أعاد المتصفح نتيجة فارغة.",
+  ][stage];
+}
+
+export function readSpeechResults(results: SpeechRecognitionResultList) {
+  const parts: string[] = [];
+  for (let i = 0; i < results.length; i++) {
+    const part = speechToQuestion(results[i][0]?.transcript || "");
+    if (!part) continue;
+    // Safari may return the same full sentence as a final and a live result.
+    if (i && results[i - 1].isFinal && !results[i].isFinal && parts.at(-1) === part) continue;
+    parts.push(part);
+  }
+  return speechToQuestion(parts.join(" "));
+}
+
 export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
   /* داخل التطبيق لا زرّ للإملاء حتى يحمل الغلاف نصوص إذن الميكروفون والتعرّف على الكلام. */
   const supported = !isNativeApp() && Boolean(ctor());
+  const [preparing, setPreparing] = useState(false);
   const [listening, setListening] = useState(false);
   const [problem, setProblem] = useState("");
   const recRef = useRef<Recognition | null>(null);
@@ -57,24 +85,29 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
   const start = useCallback(() => {
     const Rec = ctor();
     if (!Rec || recRef.current) return;
+    const ios = isIos();
     const rec = new Rec();
     const debug = speechDebugLanguage();
     const started = performance.now();
     const trace = (name: string) => {
       if (debug) console.debug("[ask-mic]", debug, Math.round(performance.now() - started), "ms", name);
     };
-    if (debug) {
-      for (const name of ["start", "audiostart", "soundstart", "speechstart"]) {
-        Object.assign(rec, { ["on" + name]: () => trace(name) });
-      }
-    }
+    let stage = 0;
+    Object.assign(rec, { onstart: () => {
+      if (recRef.current !== rec) return;
+      trace("start");
+      stage = Math.max(stage, 1);
+      setPreparing(false);
+      setListening(true);
+    } });
     rec.lang = debug || "ar-SA";
     rec.interimResults = true;
-    rec.continuous = true;
+    // Let WebKit finish a single utterance itself, including the first one.
+    rec.continuous = !ios;
     rec.maxAlternatives = 1;
     recRef.current = rec;
     setProblem("");
-    setListening(true);
+
     let text = "";
     let closing = false;
     let timer: number;
@@ -84,7 +117,9 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
       if (recRef.current !== rec) return;
       window.clearTimeout(timer);
       recRef.current = null;
+      setPreparing(false);
       setListening(false);
+      requestStop.current = cancel.current = () => {};
       if (text) callback.current(text, true);
       else if (error) setProblem(error);
     };
@@ -100,42 +135,67 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
       }, 2000);
       try { rec.stop(); } catch { /* end may already be pending */ }
     };
-    requestStop.current = close;
+    const expire = () => {
+      trace(text ? "silence-timeout" : "no-result-timeout");
+      if (!text) error = speechTimeout(stage);
+      close();
+    };
+    const arm = (ms: number) => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(expire, ms);
+    };
+    for (const [name, level] of Object.entries({
+      audiostart: 2, soundstart: 3, speechstart: 4, speechend: 5, audioend: 0,
+    })) {
+      Object.assign(rec, { ["on" + name]: () => {
+        if (recRef.current !== rec || closing) return;
+        trace(name);
+        stage = Math.max(stage, level);
+        if (!ios) return;
+        // Allow the native final result and end events to arrive before
+        // requesting a stop. Bound engines that never finish on their own.
+        if (name === "speechend" || name === "audioend") arm(1800);
+        else if (name === "speechstart" && !text) arm(10000);
+      } });
+    }
     rec.onresult = event => {
       if (recRef.current !== rec) return;
       trace("result");
-      let raw = "";
-      for (let i = 0; i < event.results.length; i++) raw += event.results[i][0].transcript + " ";
-      const heard = speechToQuestion(raw);
-      if (!heard) return;
+      const heard = readSpeechResults(event.results);
+      if (!heard) { if (!text) stage = 6; return; }
       text = heard;
-      if (!closing) {
-        window.clearTimeout(timer);
-        timer = window.setTimeout(close, 1800);
-      }
+      if (!closing) arm(ios && stage < 5 ? 3000 : 1800);
     };
     rec.onerror = event => {
       if (recRef.current !== rec) return;
       const code = String(event.error || "");
       trace("error:" + code);
-      if (code !== "aborted") error = SPEECH_ERRORS[code] || "انقطع الإملاء";
+      if (!error && code !== "aborted") error = SPEECH_ERRORS[code] || "انقطع الإملاء";
       close();
     };
-    rec.onend = () => { trace("end"); finish(); };
-    timer = window.setTimeout(() => {
-      trace("no-result-timeout");
-      error = SPEECH_ERRORS["no-speech"];
-      close();
-    }, 10000);
-    try { rec.start(); } catch { error = "تعذّر البدء"; finish(); }
+    rec.onend = () => {
+      trace("end");
+      if (!closing && !text && !error) error = speechTimeout(stage);
+      finish();
+    };
     cancel.current = () => {
       window.clearTimeout(timer);
       if (recRef.current !== rec) return;
       recRef.current = null;
       try { rec.abort(); } catch { /* already closed */ }
     };
+
+    requestStop.current = close;
+    setPreparing(true);
+    arm(10000);
+    try {
+      rec.start();
+    } catch {
+      error = "تعذّر البدء. اضغط على الميكروفون مرة أخرى.";
+      finish();
+    }
   }, []);
 
   useEffect(() => () => cancel.current(), []);
-  return { supported, listening, problem, toggle: start, stop };
+  return { supported, preparing, listening, problem, toggle: start, stop };
 }

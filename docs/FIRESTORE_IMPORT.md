@@ -39,23 +39,9 @@ npm run migrate:firestore:replace
 
 هذا الأمر يحذف Collections المستهدفة ثم يعيد الاستيراد، ويقرأ الوجهة مرة أخرى للتحقق من Count + canonical SHA-256 ويولد ملف verification محلياً. استخدمه فقط على مشروع اختبار تريد استبداله قصداً.
 
-## Password compatibility vault
+## كلمات السر
 
-Authentication لا يحتاج كلمة سر Plain Text؛ hashes المهاجرة تعمل مباشرة. لكن شاشة `SystemUser` القديمة تعرض كلمة السر وتسمح بتعديلها. لذلك Snapshot يحتوي `SystemUserPassVault` مشفراً AES-256-GCM.
-
-للاختبار الخاص يمكن استخدام الملف المرفق:
-
-```text
-database/legacy-password-vault.key
-```
-
-للإنتاج الأفضل ضبط:
-
-```env
-PASSWORD_VAULT_KEY=<same 32-byte key as hex/base64>
-```
-
-ثم حفظ السر خارج Source Tree. لا تغيّر المفتاح عشوائياً من دون إعادة تشفير القيم الحالية، وإلا لن تستطيع شاشة الإدارة فك قيم Legacy القديمة.
+Authentication لا يحتاج كلمة سر Plain Text ولا نسخة قابلة للفك؛ hashes المهاجرة تعمل مباشرة. لا مفتاح خزنة ولا `PASSWORD_VAULT_KEY` بعد الآن، وأي `SystemUserPassVault` في لقطة قديمة يُمحى بـ `scripts/purge-password-vaults.mjs`.
 
 ## Firebase credentials
 

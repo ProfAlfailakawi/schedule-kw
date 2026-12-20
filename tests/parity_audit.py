@@ -120,7 +120,7 @@ check('Transfer Schedule' not in all_client,'obsolete English transfer UI remove
 # انحدار: الخزنةُ باقيةٌ للتوافق (البندان التاليان)، والخادمُ لا يرسلها أصلاً.
 # فما يُثبَّت هو تحريرُ كلمة السرّ، لا عرضُ القديمة.
 check('value={password}' in admin,'legacy password edit workflow preserved through safe compatibility field')
-check('SystemUserPassVault' in txt('src/types.ts') and 'aes-256-gcm' in repo,'legacy password visibility backed by AES-GCM vault')
+check('aes-256-gcm' not in repo and 'decryptPasswordFromVault' not in repo,'no reversible password copy: the AES-GCM vault is gone')
 check('safeSystemUser' in server and 'SystemUserPassVault: _passwordVault' in server,'password vault ciphertext excluded from normal user/session APIs')
 
 # 4) Search/report semantics discovered from deployed legacy behavior.

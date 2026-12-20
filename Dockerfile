@@ -25,10 +25,14 @@ ENV MALLOC_ARENA_MAX=2
 # يطلبها، ووجهةُ Firestore (firebase-applet-config.json — src/server/runtimeEnv.ts)،
 # وملفّا لغة القراءة الضوئية (src/utils/documentOcr.ts). المصدرُ والاختبارات
 # والوثائق وأدوات البناء بقيت في مرحلة البناء.
-COPY --from=build /app/package.json ./
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-COPY --from=build /app/firebase-applet-config.json /app/ara.traineddata /app/eng.traineddata ./
+COPY --from=build --chown=node:node /app/package.json ./
+COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/dist ./dist
+COPY --from=build --chown=node:node /app/firebase-applet-config.json /app/ara.traineddata /app/eng.traineddata ./
+
+# الحاوية لا تعمل بصلاحية الجذر: مستخدم node (uid 1000) يملك /app وحده، وما يُكتب وقت التشغيل يذهب إلى /tmp.
+RUN chown node:node /app
+USER node
 
 EXPOSE 3000
 

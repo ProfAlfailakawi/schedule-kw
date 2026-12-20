@@ -27,7 +27,7 @@ const seatAdmin = requirePermission(11);
 import { isScopeAllowed } from "./core/scope";
 import { ACADEMIC_ROLES, roleDefinition, roleLabel } from "../utils/academicRoles";
 import { placeholderInstructorIds } from "../utils/instructorIdentity";
-import { DEFAULT_FIRST_PASSWORD, defaultFirstPasswordFields, generateInitialPassword, passwordResetId, passwordResetRecord, TEMPORARY_PASSWORD_LENGTH, temporaryPasswordFields } from "./accountPassword";
+import { defaultFirstPasswordFields, generateInitialPassword, passwordResetId, passwordResetRecord, TEMPORARY_PASSWORD_LENGTH, temporaryPasswordFields } from "./accountPassword";
 import { TEMPORARY_PASSWORD_HOURS } from "../utils/seatAccessCard";
 import {
   activeDeputy, civilTailOf, handOverLedger, isSeatRole, scopeWithin, seatHolderSource, seatMemberBadge, seatTeamRule,
@@ -226,7 +226,9 @@ async function scopeTreeFor(seat: any, mode: "college" | "any") {
   }));
 }
 
-const firstPasswordFields = () => defaultFirstPasswordFields(Repository.hashPassword(DEFAULT_FIRST_PASSWORD), Repository.encryptPasswordForVault(DEFAULT_FIRST_PASSWORD));
+/** كلمةٌ أولى عشوائية لكل إصدار (12 حرفاً)، تُعرض مرةً واحدة لمن أنشأ الحساب وتُغيَّر عند أول دخول؛ لا كلمةَ موحّدة معروفة. */
+const newFirstPassword = () => generateInitialPassword(12);
+const firstPasswordFields = (password: string) => defaultFirstPasswordFields(Repository.hashPassword(password), "");
 
 /** لا مهلة للكلمة الأولى. */
 const firstPasswordState = (_seat: any) => ({
@@ -253,12 +255,12 @@ async function dropPasskeysAndSessions(seatId: number, memberId: string | null):
 }
 
 async function resetSeatCredentials(seat: any, instructorId?: number) {
-  const password = DEFAULT_FIRST_PASSWORD;
+  const password = newFirstPassword();
   /* الشاغلُ السابق لا تبقى له بصمةٌ على الكرسي (تُسقط قبل الكتابة وبلا ابتلاع للخطأ). */
   await revokeUserIdentityLinks(Number(seat.SystemUserId));
   await revokeUserPasskeys(Number(seat.SystemUserId));
   await Repository.updateUser(Number(seat.SystemUserId), {
-    ...firstPasswordFields(),
+    ...firstPasswordFields(password),
     ...(instructorId !== undefined ? { AdInstructorId: Number(instructorId) || 0 } : {}),
   } as any);
   await Repository.deleteSessionsForUser(Number(seat.SystemUserId));
@@ -341,7 +343,7 @@ async function collegeRegistrarSeatOf(): Promise<Map<number, number>> {
   return seatOf;
 }
 
-export interface CollegeRegistrarProvision { seatId: number; login: string; seatName: string; colleges: string[]; status: "created" | "extended" }
+export interface CollegeRegistrarProvision { seatId: number; login: string; seatName: string; colleges: string[]; status: "created" | "extended"; /** الكلمة الأولى للحساب الجديد فقط، تُعرض مرةً واحدة */ password?: string }
 
 /**
  * ── رئيسُ تسجيلٍ لكل كلية ناقصة (قرار المالك 2026-10-29) ─────────────────────
@@ -381,16 +383,17 @@ export async function ensureCollegeRegistrars(by: string, onlyCollegeIds?: numbe
     const logins = new Set((await Repository.getUsers()).map(user => String(user.SystemUserLogin || "").toLowerCase()));
     let login = `${tag}registrar`;
     for (let n = 2; logins.has(login.toLowerCase()); n += 1) login = `${tag}registrar${n}`;
+    const firstPassword = newFirstPassword();
     const user = await Repository.createUser({
       Name: `${role.label} — ${campusFamilyName(missing.map(c => c.collegeName))}`, SystemUserLogin: login,
-      ...firstPasswordFields(),
+      ...firstPasswordFields(firstPassword),
       IsAdminUser: false, IsActive: true, IsLocked: false, IsDeleted: false, AdInstructorId: 0, Role: role.id,
     } as any);
     await Repository.saveSecurityByUser(user.SystemUserId, role.formIds);
     await Repository.saveUserAssigns(user.SystemUserId, missing.map(college => ({ AdCollegeId: college.collegeId, AdSectionId: 0 })));
     await updateSeatLedger(user.SystemUserId, ledger => ({ next: withSeatEvent(ledger, { at, kind: "seat-created", by, detail: `${user.Name}: ${missing.map(c => c.collegeName).join("، ")}` }), result: true }));
     for (const college of missing) seatOf.set(college.collegeId, user.SystemUserId);
-    out.push({ seatId: user.SystemUserId, login, seatName: user.Name, colleges: missing.map(c => c.collegeName), status: "created" });
+    out.push({ seatId: user.SystemUserId, login, seatName: user.Name, colleges: missing.map(c => c.collegeName), status: "created", password: firstPassword });
   }
   return out;
 }
@@ -823,7 +826,7 @@ app.post("/api/seats/college-registrars/all", requirePowerAdmin, seatAdmin, asyn
   authCache.clear();
   const created = results.filter(row => row.status === "created").length, extended = results.length - created;
   res.locals.auditChanges = `رؤساء تسجيل الكليات: أُنشئ ${created}، ووُسّع ${extended}`;
-  res.json({ results, password: DEFAULT_FIRST_PASSWORD });
+  res.json({ results });
 });
 
 app.post("/api/seats/college-registrar", requirePowerAdmin, seatAdmin, async (req: AuthenticatedRequest, res: Response) => {
@@ -843,11 +846,11 @@ app.post("/api/seats/college-registrar", requirePowerAdmin, seatAdmin, async (re
   const logins = new Set(users.map(user => String(user.SystemUserLogin || "").toLowerCase()));
   let login = `${tag}registrar`;
   for (let n = 2; logins.has(login.toLowerCase()); n += 1) login = `${tag}registrar${n}`;
-  const password = DEFAULT_FIRST_PASSWORD;
+  const password = newFirstPassword();
   const role = roleDefinition("collegeRegistrar");
   const user = await Repository.createUser({
     Name: `${role.label} — ${campusFamilyName(picked.map(row => String(row.AdCollegeName || "")))}`, SystemUserLogin: login,
-    ...firstPasswordFields(),
+    ...firstPasswordFields(password),
     IsAdminUser: false, IsActive: true, IsLocked: false, IsDeleted: false, AdInstructorId: 0, Role: role.id,
   } as any);
   await Repository.saveSecurityByUser(user.SystemUserId, role.formIds);
