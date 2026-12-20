@@ -68,55 +68,6 @@ export function readSpeechResults(results: SpeechRecognitionResultList) {
   return speechToQuestion(parts.join(" "));
 }
 
-// Keep the iOS input open only during a repeat attempt. No recorder,
-// destination, storage, network or transcript access. Keep only a peak flag.
-export function watchInputLevel() {
-  let closed = false;
-  let stream: MediaStream | undefined;
-  let context: AudioContext | undefined;
-  let interval: number | undefined;
-  let measured = false;
-  let signal = false;
-  const stop = () => {
-    if (closed) return;
-    closed = true;
-    window.clearInterval(interval);
-    stream?.getTracks().forEach(track => track.stop());
-    if (context) void context.close().catch(() => {});
-  };
-  try {
-    const request = navigator.mediaDevices.getUserMedia({ audio: true });
-    void request.then(input => {
-      if (closed) {
-        input.getTracks().forEach(track => track.stop());
-        return;
-      }
-      stream = input;
-      if (!context) return;
-      const analyser = context.createAnalyser();
-      analyser.fftSize = 1024;
-      context.createMediaStreamSource(input).connect(analyser);
-      const samples = new Float32Array(analyser.fftSize);
-      interval = window.setInterval(() => {
-        if (closed || context?.state !== "running" || !input.active) return;
-        analyser.getFloatTimeDomainData(samples);
-        measured = true;
-        if (samples.some(value => Math.abs(value) > 0.01)) signal = true;
-        samples.fill(0);
-      }, 80);
-    }).catch(stop);
-    context = new window.AudioContext();
-    void context.resume().catch(() => {});
-  } catch { stop(); }
-  return {
-    stop,
-    message: () => signal ? "وصل صوت إلى الميكروفون، لكن المتصفح لم يحوّله إلى نص."
-      : measured ? "لم تُرصد إشارة صوتية واضحة من الميكروفون." : "",
-  };
-}
-
-let startedOnIos = false;
-
 export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
   /* داخل التطبيق لا زرّ للإملاء حتى يحمل الغلاف نصوص إذن الميكروفون والتعرّف على الكلام. */
   const supported = !isNativeApp() && Boolean(ctor());
@@ -157,9 +108,6 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
     recRef.current = rec;
     setProblem("");
 
-    const level = ios && startedOnIos && navigator.mediaDevices?.getUserMedia
-      ? watchInputLevel() : undefined;
-    const noText = () => level?.message() || speechTimeout(stage);
     let ended = false;
     let text = "";
     let closing = false;
@@ -169,7 +117,6 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
     const finish = () => {
       if (recRef.current !== rec) return;
       window.clearTimeout(timer);
-      level?.stop();
       recRef.current = null;
       setPreparing(false);
       setListening(false);
@@ -180,7 +127,6 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
     const close = () => {
       if (recRef.current !== rec || closing) return;
       closing = true;
-      level?.stop();
       if (ended) { finish(); return; }
       window.clearTimeout(timer);
       // Keep accepting final corrections until end. Bound the wait for broken engines.
@@ -193,7 +139,7 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
     };
     const expire = () => {
       trace(text ? "silence-timeout" : "no-result-timeout");
-      if (!text) error = noText();
+      if (!text) error = speechTimeout(stage);
       close();
     };
     const arm = (ms: number) => {
@@ -226,7 +172,6 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
       if (recRef.current !== rec) return;
       const code = String(event.error || "");
       trace("error:" + code);
-      if (code === "no-speech" && !text) error = level?.message() || error || SPEECH_ERRORS[code];
       if (!error && code !== "aborted") error = SPEECH_ERRORS[code] || "انقطع الإملاء";
       if (held && !closing) text = "";
       close();
@@ -235,15 +180,13 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
       trace("end");
       if (recRef.current !== rec) return;
       ended = true;
-      level?.stop();
       if (held && !closing && text) return;
-      if (!closing && !text && !error) error = noText();
+      if (!closing && !text && !error) error = speechTimeout(stage);
       finish();
     };
     cancel.current = () => {
       window.clearTimeout(timer);
       if (recRef.current !== rec) return;
-      level?.stop();
       recRef.current = null;
       requestStop.current = cancel.current = () => {};
       setPreparing(false);
@@ -253,7 +196,7 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
 
     requestStop.current = () => {
       if (held && !text && !error) error = stage < 2
-        ? "اضغط مطوّلًا حتى يبدأ الاستماع، ثم تكلّم." : noText();
+        ? "اضغط مطوّلًا حتى يبدأ الاستماع، ثم تكلّم." : speechTimeout(stage);
       close();
     };
     setPreparing(true);
@@ -265,7 +208,6 @@ export function useSpeechAsk(onText: (text: string, final: boolean) => void) {
     } else arm(10000);
     try {
       rec.start();
-      if (ios) startedOnIos = true;
     } catch {
       error = "تعذّر البدء. اضغط على الميكروفون مرة أخرى.";
       finish();
