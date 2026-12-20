@@ -110,6 +110,8 @@ interface Props {
   onStudentGaps?: (items: GapItem[]) => void;
   /** عدد الشعب المستهدف كما حدّده التخطيط الدراسي، مستقلّاً عن استبيان الطلبة. */
   onPlanningGaps?: (items: GapItem[]) => void;
+  /** زرُّ طيّ الشريط على الجوال: يُرسمه المضيف في سطر العنوان نفسه فلا يتكرر سطرٌ جديد. */
+  compactToggle?: React.ReactNode;
 }
 
 /** مثل request، لكن يُبقي رمز الحالة ليميّز الصلاحية من الخطأ. */
@@ -136,7 +138,7 @@ const arabicDate = (iso?: string) => {
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString("ar-KW-u-nu-latn", { year: "numeric", month: "long", day: "numeric" });
 };
 
-export default function ApprovalBar({ collegeId, sectionId, termId, signatureStage, canSign = true, powerAdmin = false, demoMode = false, refreshSignal = 0, canEditCourses = false, onOpenRow, onChanged, onSigned, onLockChange, onOpenNotes, onOpenCourses, onOpenInstructors, onStudentGaps, onPlanningGaps }: Props) {
+export default function ApprovalBar({ collegeId, sectionId, termId, signatureStage, canSign = true, powerAdmin = false, demoMode = false, refreshSignal = 0, canEditCourses = false, onOpenRow, onChanged, onSigned, onLockChange, onOpenNotes, onOpenCourses, onOpenInstructors, onStudentGaps, onPlanningGaps, compactToggle }: Props) {
   const [state, setState] = useState<Payload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -669,6 +671,7 @@ export default function ApprovalBar({ collegeId, sectionId, termId, signatureSta
         <Icon aria-hidden="true" />
       </InfoTip>
       <strong className="apb-headline">{headline}</strong>
+      {compactToggle || null}
 
       {/* لقارئ الشاشة: كلُّ ما كان يُكتب سطوراً، كما هو. */}
       <p className="sr-only">
