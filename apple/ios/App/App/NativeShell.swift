@@ -611,7 +611,7 @@ struct WebTabRail<Buttons: View>: ViewModifier {
                         if show {
                             // Keep the rail controls in one toolbar item so UIKit does not move them
                             // into its automatic ellipsis menu beside the tab bar’s own More.
-                            ToolbarItem(placement: .primaryAction) { HStack(spacing: 8) { buttons() } }
+                            ToolbarItem(placement: .primaryAction) { VStack(spacing: 8) { buttons() }.buttonStyle(.borderless) }
                         }
                     }
                     .toolbar(show ? .visible : .hidden, for: .navigationBar)
