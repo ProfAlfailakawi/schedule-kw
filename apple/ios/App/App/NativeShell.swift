@@ -39,7 +39,7 @@ final class ShellModel: ObservableObject {
     var signedIn: Bool { !dock.isEmpty || !groups.isEmpty }
 
     /// Destinations for the iPhone tab bar: the web dock without its own «المزيد».
-    var tabs: [ShellNavItem] { dock.filter { $0.id != ShellScript.moreID } }
+    var tabs: [ShellNavItem] { Array(dock.filter { $0.id != ShellScript.moreID }.prefix(4)) }
 
     /// The destination open now (the menu's, else the dock's): the title Handoff carries.
     var active: String? { menuActive ?? dockActive }
@@ -608,7 +608,11 @@ struct WebTabRail<Buttons: View>: ViewModifier {
             NavigationStack {
                 content
                     .toolbar {
-                        if show { ToolbarItemGroup(placement: .primaryAction) { buttons() } }
+                        if show {
+                            // Keep the rail controls in one toolbar item so UIKit does not move them
+                            // into its automatic ellipsis menu beside the tab bar’s own More.
+                            ToolbarItem(placement: .primaryAction) { VStack(spacing: 8) { buttons() }.buttonStyle(.borderless) }
+                        }
                     }
                     .toolbar(show ? .visible : .hidden, for: .navigationBar)
                     .toolbarBackground(.hidden, for: .navigationBar)
@@ -805,7 +809,7 @@ struct MoreView: View {
                 if id == LockScreenPlace.id, #available(iOS 16.2, *) {
                     LockScreenSettingsView()
                         // The same top capsule as every page opened from here (Duo closed).
-                        .toolbar { ToolbarItemGroup(placement: .primaryAction) { ScheduleRailButtons(model: model) } }
+                        .toolbar { ToolbarItem(placement: .primaryAction) { HStack(spacing: 8) { ScheduleRailButtons(model: model) } } }
                         .onAppear { model.lockPageOpen = true }
                 } else if let kind = NativeScreenKind.kind(for: id) {
                     NativeHost(placement: .stack, stopsAtBottomBar: true) { openWeb in
@@ -820,22 +824,8 @@ struct MoreView: View {
                     .navigationTitle(model.label(for: id))
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
-                        ToolbarItemGroup(placement: .primaryAction) {
-                            Button { model.openSearch() } label: { Image(systemName: "magnifyingglass") }
-                                .accessibilityLabel("بحث شامل")
-                            if let fresh = model.guide {
-                                Button { selectionHaptic(); model.openGuide() } label: {
-                                    Image(systemName: "questionmark.circle")
-                                        .overlay(alignment: .topTrailing) {
-                                            if fresh { Circle().fill(Brand.gold).frame(width: 7, height: 7).offset(x: 2, y: -2) }
-                                        }
-                                }
-                                .accessibilityLabel("المرشد الذكي")
-                            }
-                            if let count = model.bell {
-                                Button { selectionHaptic(); model.openBell() } label: { BellGlyph(count: count) }
-                                    .accessibilityLabel(count > 0 ? "الإشعارات، \(count) جديدة" : "الإشعارات")
-                            }
+                        ToolbarItem(placement: .primaryAction) {
+                            HStack(spacing: 8) { ScheduleRailButtons(model: model) }
                         }
                     }
                     .onAppear {
@@ -909,7 +899,7 @@ struct SplitShell: View {
             .navigationTitle("القرار الأكاديمي")
             // While the sidebar is on screen it owns the page's commands (search, «؟», the bell).
             .toolbar {
-                ToolbarItemGroup(placement: .primaryAction) { ScheduleRailButtons(model: model) }
+                ToolbarItem(placement: .primaryAction) { HStack(spacing: 8) { ScheduleRailButtons(model: model) } }
             }
             .navigationSplitViewColumnWidth(min: 240, ideal: hingeSidebarWidth ?? 300, max: max(360, hingeSidebarWidth ?? 0))
         } detail: {
