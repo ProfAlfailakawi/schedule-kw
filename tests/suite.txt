@@ -271,6 +271,8 @@ test:one-line-appointment
 test:same-slot
 test:slot-guard-emulator
 test:plan-peers
+test:taken-together
+test:enrollment-scale
 test:teacher-card-peers
 test:coreq-sections
 test:schedule-wipe

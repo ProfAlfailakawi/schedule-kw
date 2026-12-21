@@ -1,0 +1,73 @@
+/* «ميزان المقرر» (src/components/EnrollmentScale.tsx): الإطار المقاعد، والتعبئة المسجلون، والمنقّط الإحصائية. */
+.es{display:grid;gap:var(--s3,12px);min-inline-size:0;margin-block-end:var(--s4,16px);padding:14px;border:1px solid var(--line,#e6e9e4);border-radius:var(--r-lg,20px);background:var(--surface,#fff)}
+.es-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2,8px)}
+.es-title{display:inline-flex;align-items:center;gap:8px;min-inline-size:0}
+.es-title svg{inline-size:20px;block-size:20px;color:var(--accent,#1f6b52)}
+.es-title small{color:var(--muted,#5b6660);font-size:.76rem}
+.es-upload{position:relative;display:inline-flex;align-items:center;gap:6px;min-block-size:40px;padding:6px 14px;border-radius:var(--r-full,999px);background:var(--accent,#1f6b52);color:var(--accent-contrast,#fff);font-size:.84rem;font-weight:700;cursor:pointer}
+.es-upload svg{inline-size:17px;block-size:17px}
+.es-upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.es-upload:focus-within{box-shadow:var(--ring,0 0 0 2px #1f6b52)}
+.es-upload.is-busy{opacity:.7;pointer-events:none}
+.es-error,.es-warn{display:flex;align-items:center;gap:6px;margin:0;padding:8px 10px;border-radius:var(--r-sm,11px);font-size:.8rem}
+.es-error{background:var(--danger-soft,#f8e4e2);color:var(--danger,#973c38)}
+.es-warn{background:var(--warning-soft,#f8eed6);color:var(--warning,#7a5610)}
+.es-error svg,.es-warn svg{inline-size:16px;block-size:16px;flex:none}
+.es-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2,8px)}
+.es-tiles>*{display:grid;justify-items:center;gap:2px;min-inline-size:0;padding:10px 6px;border:1px solid var(--line,#e6e9e4);border-radius:var(--r-md,14px);background:var(--surface-2,#f6f7f3);color:var(--ink-2,#3b4441);font:inherit}
+.es-tiles button{cursor:pointer}
+.es-tiles button:disabled{cursor:default}
+.es-tiles svg{inline-size:18px;block-size:18px;color:var(--muted,#5b6660)}
+.es-tiles b{font-size:1.5rem;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--ink,#131817)}
+.es-tiles small{font-size:.72rem;color:var(--muted,#5b6660);text-align:center}
+.es-tiles .is-full svg,.es-tiles .is-full b,.es-tiles .is-open svg,.es-tiles .is-open b,.es-tiles .is-clash svg,.es-tiles .is-clash b{color:var(--danger,#973c38)}
+.es-tiles .is-filling svg,.es-tiles .is-filling b{color:var(--brass,#86601f)}
+.es-list{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.es-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) auto;grid-template-areas:"name bar verdict" "name nums nums";align-items:center;column-gap:12px;row-gap:2px;padding:8px 12px;border-radius:var(--r-md,14px);background:var(--surface-2,#f6f7f3)}
+.es-name{grid-area:name;display:grid;min-inline-size:0}
+.es-name b{font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.es-name small{font-family:var(--font-mono,monospace);font-size:.7rem;color:var(--muted,#5b6660)}
+.es-bar{grid-area:bar;position:relative;block-size:16px;min-inline-size:0}
+.es-bar i{position:absolute;inset-block:0;inset-inline-start:0;border-radius:5px;box-sizing:border-box}
+.es-seats{border:1.5px solid var(--line-strong,#ccd2cb)}
+.es-need{border:1.5px dashed var(--muted,#5b6660)}
+.es-fill{background:color-mix(in srgb,var(--es-tone) 60%,transparent)}
+.es-row{--es-tone:var(--success,#25684a)}
+.es-row.is-open,.es-row.is-full{--es-tone:var(--danger,#973c38)}
+.es-row.is-filling{--es-tone:var(--brass,#86601f)}
+.es-row.is-weak{--es-tone:var(--muted,#5b6660)}
+.es-row.is-weak .es-fill{background:transparent;border:1.5px dashed var(--muted,#5b6660)}
+.es-verdict{grid-area:verdict;display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:var(--r-full,999px);background:color-mix(in srgb,var(--es-tone) 14%,transparent);color:var(--es-tone);font-size:.78rem;font-weight:700;white-space:nowrap}
+.es-verdict svg{inline-size:15px;block-size:15px}
+.es-nums{grid-area:nums;display:flex;flex-wrap:wrap;gap:10px;font-size:.72rem;color:var(--muted,#5b6660);font-variant-numeric:tabular-nums}
+.es-nums span{display:inline-flex;align-items:center;gap:3px}
+.es-nums svg{inline-size:13px;block-size:13px}
+.es-full{font-style:normal;color:var(--danger,#973c38)}
+.es-up{color:var(--success,#25684a)}
+.es-down{color:var(--danger,#973c38)}
+.es-calm{display:inline-flex;align-items:center;justify-self:start;gap:6px;min-block-size:36px;padding:4px 12px;border:1px solid var(--line,#e6e9e4);border-radius:var(--r-full,999px);background:var(--surface,#fff);color:var(--success,#25684a);font:inherit;font-size:.8rem;cursor:pointer}
+.es-calm svg{inline-size:16px;block-size:16px}
+.es-calm .is-open{transform:rotate(180deg)}
+.es-calm:focus-visible,.es-tiles button:focus-visible{outline:none;box-shadow:var(--ring,0 0 0 2px #1f6b52)}
+.es-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.72rem;color:var(--muted,#5b6660)}
+.es-legend span{display:inline-flex;align-items:center;gap:5px}
+.es-legend i{inline-size:22px;block-size:10px;border-radius:3px;box-sizing:border-box}
+.es-k-fill{background:color-mix(in srgb,var(--success,#25684a) 60%,transparent)}
+.es-k-seats{border:1.5px solid var(--line-strong,#ccd2cb)}
+.es-k-need{border:1.5px dashed var(--muted,#5b6660)}
+.es-empty{display:grid;justify-items:center;gap:6px;padding:18px 8px;text-align:center;color:var(--muted,#5b6660)}
+.es-empty svg{inline-size:28px;block-size:28px;color:var(--accent,#1f6b52)}
+.es-spin{animation:es-spin 1s linear infinite}
+@keyframes es-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.es-spin{animation:none}}
+@media screen and (max-width:560px){
+  .es-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .es-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name verdict" "bar bar" "nums nums"}
+}
+/* شريط «موعد»: سطرٌ واحد تحت «في الوقت نفسه» من آخر كشف على هذا الجهاز. */
+.es-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-block:6px 0;padding:6px 10px;border-radius:var(--r-sm,11px);background:var(--surface-2,#f6f7f3);font-size:.78rem;color:var(--ink-2,#3b4441)}
+.es-line svg{inline-size:15px;block-size:15px;color:var(--muted,#5b6660)}
+.es-line .es-bar{flex:1 1 120px;block-size:10px}
+.es-line.is-full,.es-line.is-open{--es-tone:var(--danger,#973c38)}
+.es-line.is-filling{--es-tone:var(--brass,#86601f)}
+.es-line{--es-tone:var(--success,#25684a)}

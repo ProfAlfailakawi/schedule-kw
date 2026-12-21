@@ -6,12 +6,12 @@
  * المسوّداتُ والمؤرشفة لا تُقرأ. مخبَّأةٌ ثلاثين ثانية: يقرؤها فحصُ «موعد» ومخطّطُ «في الوقت نفسه» دون ثقلٍ على كل ضغطة.
  */
 import { Repository } from "../../db/repository";
-import { levelGroupsOfPlans, unlockGroupsOfPlans, type LevelGroup, type UnlockGroup } from "../../utils/planPeers";
+import { levelGroupsOfPlans, unleveledCompulsory, unlockGroupsOfPlans, type LevelGroup, type UnlockGroup } from "../../utils/planPeers";
 
 const TTL_MS = 30_000;
 
-export interface SectionPlanFacts { pairs: number[][]; levelGroups: LevelGroup[]; unlockGroups: UnlockGroup[] }
-const NO_FACTS: SectionPlanFacts = { pairs: [], levelGroups: [], unlockGroups: [] };
+export interface SectionPlanFacts { pairs: number[][]; levelGroups: LevelGroup[]; unlockGroups: UnlockGroup[]; unleveled: number[] }
+const NO_FACTS: SectionPlanFacts = { pairs: [], levelGroups: [], unlockGroups: [], unleveled: [] };
 
 /* المفتاحُ يحمل صندوقَ الديمو: رقمُ القسم 1 في الديمو غيرُه في الجامعة، والذاكرةُ واحدةٌ في العملية. */
 const cache = new Map<string, { at: number; value: Promise<SectionPlanFacts> }>();
@@ -34,16 +34,20 @@ async function read(sectionId: number): Promise<SectionPlanFacts> {
       }
     }
   }
-  const ruleSets = sets.flatMap(({ set }) => (set ? [set] : []));
+  /* اسمُ الصحيفة يرافق قواعدها لشاشة «تُؤخذ معًا»؛ والمساعدات تقرأ القواعد وحدها. */
+  const ruleSets = sets.flatMap(({ plan, set }) => (set ? [{ ...set, label: String(plan.name || "") }] : []));
   const courses = await Repository.getCoursesBySection(sectionId).catch(() => []);
   const names = new Map<number, string>(courses.map(course => [Number(course.AdCourseId), String(course.CourseName || "")] as [number, string]));
+  /* المستوى كما تقرؤه «مراجعة الصحيفة»: رقمُ المقرر أولاً، ثم المحفوظ في القاعدة (ruleLevel). */
+  const codes = new Map<number, string>(courses.map(course => [Number(course.AdCourseId), String(course.CourseCode || "")] as [number, string]));
+  const codeOf = (id: number) => codes.get(id);
   /* مقررٌ تالٍ يملكه قسمٌ آخر: اسمُه يُجلب بمعرّفه، وإلا سقطت مجموعتُه بصمت. */
   const nextIds = ruleSets.flatMap(set => set.rules.filter(rule => (rule.prereq?.all?.length || 0) > 1).map(rule => Number(rule.courseId)));
   await Promise.all([...new Set(nextIds)].filter(id => !names.get(id)).map(async id => {
     const name = (await Repository.getCourseById(id).catch(() => undefined))?.CourseName;
     if (name) names.set(id, String(name));
   }));
-  return { pairs, levelGroups: levelGroupsOfPlans(ruleSets), unlockGroups: unlockGroupsOfPlans(ruleSets, id => names.get(id) || "") };
+  return { pairs, levelGroups: levelGroupsOfPlans(ruleSets, codeOf), unlockGroups: unlockGroupsOfPlans(ruleSets, id => names.get(id) || ""), unleveled: unleveledCompulsory(ruleSets, codeOf) };
 }
 
 export function sectionPlanFacts(sectionId: number): Promise<SectionPlanFacts> {

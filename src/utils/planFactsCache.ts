@@ -6,8 +6,8 @@
  */
 import type { LevelGroup, UnlockGroup } from "./planPeers";
 
-export interface PlanFacts { pairs: number[][]; levelGroups: LevelGroup[]; unlockGroups: UnlockGroup[] }
-export const NO_PLAN_FACTS: PlanFacts = { pairs: [], levelGroups: [], unlockGroups: [] };
+export interface PlanFacts { pairs: number[][]; levelGroups: LevelGroup[]; unlockGroups: UnlockGroup[]; unleveled?: number[] }
+export const NO_PLAN_FACTS: PlanFacts = { pairs: [], levelGroups: [], unlockGroups: [], unleveled: [] };
 export const PLAN_FACTS_TTL_MS = 30_000;
 
 const cache = new Map<number, { at: number; facts: PlanFacts }>();
@@ -35,6 +35,7 @@ export function loadPlanFacts(collegeId: number | undefined, sectionId: number):
         pairs: Array.isArray(data.pairs) ? data.pairs : [],
         levelGroups: Array.isArray(data.levelGroups) ? data.levelGroups : [],
         unlockGroups: Array.isArray(data.unlockGroups) ? data.unlockGroups : [],
+        unleveled: Array.isArray(data.unleveled) ? data.unleveled.map(Number).filter(Boolean) : [],
       };
       if (started === session) cache.set(sectionId, { at: Date.now(), facts });
       return facts;

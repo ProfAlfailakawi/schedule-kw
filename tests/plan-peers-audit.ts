@@ -5,7 +5,7 @@
  */
 import fs from "node:fs";
 import { cachedPlanFacts, forgetPlanFacts, loadPlanFacts, PLAN_FACTS_TTL_MS } from "../src/utils/planFactsCache";
-import { levelGroupsOfPlans, MAX_UNLOCK_PREREQS, prereqChainPairs, sameLevelLookup, shortCourseName, unlockGroupsOfPlans, unlockLookup } from "../src/utils/planPeers";
+import { levelGroupsOfPlans, MAX_UNLOCK_PREREQS, unleveledCompulsory, prereqChainPairs, sameLevelLookup, shortCourseName, unlockGroupsOfPlans, unlockLookup } from "../src/utils/planPeers";
 
 let passed = 0, failed = 0;
 const check = (ok: unknown, label: string, extra?: unknown) => {
@@ -96,6 +96,19 @@ check(!level(237, 237), "المقرر ليس قرين نفسه");
   check(unlockGroupsOfPlans([kinds("university", "college")], label).length === 0, "ولا نسخةَ مؤهِّلة: لا يدخل");
 }
 check(!sameLevelLookup([])(237, 258) && levelGroupsOfPlans([{}]).length === 0, "نقص البيانات صمت");
+{
+  /* المستوى كما تقرؤه «مراجعة الصحيفة»: رقمُ المقرر أولاً، والمحفوظ في القاعدة احتياطاً. */
+  const codes: Record<number, string> = { 11: "0109212", 12: "0109224", 13: "0109305", 14: "", 15: "" };
+  const codeOf = (id: number) => codes[id];
+  const plan = { label: "الصحيفة الجديدة", rules: [compulsory(11), compulsory(12, 300), compulsory(13, 200), compulsory(14, 200), compulsory(15)] };
+  const byCode = sameLevelLookup(levelGroupsOfPlans([plan], codeOf));
+  check(byCode(11, 12), "مقررٌ بلا مستوى محفوظ يدخل مستوى رقمه (212 و224 من 200)", levelGroupsOfPlans([plan], codeOf));
+  check(byCode(12, 14) && !byCode(13, 12) && !byCode(13, 14), "الرقمُ يتقدّم على المحفوظ، والمحفوظُ لرقمٍ لا مستوى فيه");
+  check(!sameLevelLookup(levelGroupsOfPlans([plan]))(11, 12), "وبلا أرقام: المحفوظ وحده كما كان");
+  const [first] = levelGroupsOfPlans([plan], codeOf);
+  check(first.level === 200 && first.planLabel === "الصحيفة الجديدة", "المجموعة تحمل مستواها واسم صحيفتها", first);
+  check(unleveledCompulsory([plan], codeOf).join() === "15", "الإجباريُّ بلا مستوى من رقمه ولا قاعدته يُعرض ليُصلَح", unleveledCompulsory([plan], codeOf));
+}
 check(sameLevelLookup(levels([1, 2]))(1, 2), "مجموعةٌ مكتوبة باليد تُقرأ كالمحسوبة");
 
 /* مخبأ المتصفح: لا يحفظ فشلاً، وينتهي بثلاثين ثانية، ويُمحى عند الخروج، ولا يعيد ما وصل بعد المحو. */
@@ -155,7 +168,7 @@ check(unlock(258, 237)?.rank === unlock(237, 258)?.rank && unlock(237, 258)?.ran
 
 const pairs = fs.readFileSync("src/server/core/coreqPairs.ts", "utf8"), routes = fs.readFileSync("src/server/routes/scheduleToolsRoutes.ts", "utf8");
 check(/res\.json\(await sectionPlanFacts\(sectionId\)\)/.test(routes), "المسار نفسه يعيد الحقائق كلها");
-check(/levelGroupsOfPlans\(ruleSets\)/.test(pairs) && /unlockGroupsOfPlans\(ruleSets/.test(pairs) && /plan\.virtual/.test(pairs) && /"archived"/.test(pairs), "الخادم يقرأ الصحائف الجارية كلها بالمساعد نفسه");
+check(/levelGroupsOfPlans\(ruleSets, codeOf\)/.test(pairs) && /unleveledCompulsory\(ruleSets, codeOf\)/.test(pairs) && /unlockGroupsOfPlans\(ruleSets/.test(pairs) && /plan\.virtual/.test(pairs) && /"archived"/.test(pairs), "الخادم يقرأ الصحائف الجارية كلها بالمساعد نفسه");
 check(pairs.includes("Repository.currentDemoSessionId()"), "المخبأ يفصل صناديق الديمو");
 check(!pairs.includes("chainPairs") && !fs.readFileSync("src/components/SameSlotHint.tsx", "utf8").includes("chainPairs"), "لا سلسلةَ مدموجة في الحمولة ولا في المتصفح");
 const slot = fs.readFileSync("src/utils/sameSlot.ts", "utf8");

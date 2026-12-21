@@ -64,8 +64,10 @@ export interface SameSlotQuery {
   excludeId?: number | string | null;
   /** صفوفٌ سمّاها فحصُ التعارض الصريح (قاعة/أستاذ/تكرار): لا تُكرَّر هنا. */
   skipIds?: Iterable<number | string>;
-  /** صفوفٌ سمّتها ملاحظةٌ لينة: لا تُكرَّر، إلا قرينَ «تفتح» فالملاحظةُ لا تقول ما يفتحانه. */
+  /** صفوفٌ سمّتها ملاحظةٌ لينة: لا تُكرَّر، إلا قرينَ «تفتح» وقرينَ «تُؤخذ معًا»، فالملاحظةُ لا تقول ما يجمعهما. */
   softSkipIds?: Iterable<number | string>;
+  /** صفوفُ المقرن التي ترويها بطاقتُه: تبقى خارج «تُؤخذ معًا» كي لا تُروى مرتين. */
+  twinIds?: Iterable<number | string>;
   /** المقررُ الذي يُنشأ له الموعد — لمعرفة أقرانه وشعبه. */
   courseId?: number;
   sectionId?: number;
@@ -153,6 +155,7 @@ export function sameSlotOf<R extends SlotRow>(rows: readonly R[], query: SameSlo
   if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from || !query.days.length) return empty;
   const skip = new Set<string>([...(query.skipIds || [])].map(String));
   const softSkip = new Set<string>([...(query.softSkipIds || [])].map(String));
+  const twins = new Set<string>([...(query.twinIds || [])].map(String));
   if (query.excludeId != null && query.excludeId !== "" && Number(query.excludeId) !== 0) skip.add(String(query.excludeId));
   const wanted = SLOT_DAYS.filter(day => query.days.includes(day.key));
   const own = Number(query.courseId) || 0;
@@ -181,7 +184,8 @@ export function sameSlotOf<R extends SlotRow>(rows: readonly R[], query: SameSlo
   };
   const found = rows.flatMap(row => {
     if (skip.has(String(row.id)) || isPracticeRow(row)) return [];
-    if (softSkip.has(String(row.id)) && !unlockAs(row)) return [];
+    /* ملاحظةٌ لينة عن صفٍّ (تعارضٌ قائم، قاعةٌ مستعارة…) لا تُسقطه من «تفتح» ولا من «تُؤخذ معًا»: كانت تُخفي قرينَ المستوى. */
+    if (softSkip.has(String(row.id)) && !unlockAs(row) && !(sameLevelAs(row) && !twins.has(String(row.id)))) return [];
     if (query.termId && Number(row.AdTermId) !== Number(query.termId)) return [];
     if (query.sectionId && row.AdSectionId && Number(row.AdSectionId) !== Number(query.sectionId)) return [];
     if (query.collegeId && row.AdCollegeId && Number(row.AdCollegeId) !== Number(query.collegeId)) return [];
