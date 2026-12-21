@@ -463,7 +463,7 @@
     "test:schedule-live": "tsx tests/schedule-live-audit.ts"
   },
   "dependencies": {
-    "@google-cloud/firestore": "^8.7.1",
+    "@google-cloud/firestore": "^9.4.1",
     "@napi-rs/canvas": "^1.0.7",
     "@simplewebauthn/server": "^13.2.2",
     "@types/compression": "^1.8.1",
