@@ -30,6 +30,19 @@ function Probe() {
   mic = useSpeechAsk((...args) => answers.push(args));
   return null;
 }
+for (const [ua, expected] of [
+  ["iPhone AppleWebKit/605 Version/18.0 Mobile/15 Safari/604.1", false],
+  ["Macintosh AppleWebKit/605 Version/18.0 Safari/605.1.15", false],
+  ["iPhone AppleWebKit/605 CriOS/131 Mobile/15 Safari/604.1", true],
+  ["Macintosh AppleWebKit/537 Chrome/131 Safari/537.36", true],
+]) {
+  navigator.userAgent = ua;
+  renderToString(React.createElement(Probe));
+  assert.equal(mic.supported, expected, ua);
+  if (!expected) mic.toggle();
+}
+assert.equal(starts, 0);
+navigator.userAgent = "iPhone";
 renderToString(React.createElement(Probe));
 assert.ok(mic.supported);
 for (let i = 1; i <= 5; i++) {

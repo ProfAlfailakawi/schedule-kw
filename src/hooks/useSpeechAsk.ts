@@ -2,7 +2,7 @@
  * ── السؤال بالصوت ────────────────────────────────────────────────────────────
  *
  * يستعمل خدمةَ الكلام في المتصفّح نفسها التي تستعملها صفحةُ الأستاذ (voiceInputScript):
- * لا يُحفظ صوتٌ عندنا، والعربيةُ إملاءً. يظهر الميكروفون حيث يُدعم فقط (Safari وChrome)،
+ * لا يُحفظ صوتٌ عندنا، والعربيةُ إملاءً. يظهر الميكروفون حيث يُدعم فقط (باستثناء Safari)،
  * ويُوقف نفسه بعد جملةٍ واحدة: السؤال جملةٌ لا خطبة.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,6 +18,9 @@ type Recognition = {
 
 const ctor = (): (new () => Recognition) | null => {
   if (typeof window === "undefined") return null;
+  // Safari exposes recognition even when hold-to-talk cannot finish reliably.
+  const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
+  if (/Version\/.*Safari\//i.test(ua) && !/(?:CriOS|FxiOS|EdgiOS|OPiOS|Chrome|Chromium|Edg|OPR|SamsungBrowser)\//i.test(ua)) return null;
   const w = window as any;
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 };
