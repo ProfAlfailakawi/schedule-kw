@@ -54,7 +54,7 @@ jobs:
           exit 1
 
       - name: Check out SCHEDULE
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
 
