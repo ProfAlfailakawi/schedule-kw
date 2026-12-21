@@ -120,6 +120,7 @@
     "test:slot-guard-emulator": "tsx tests/slot-guard-emulator-audit.ts",
     "test:slot-guard-emulator:run": "firebase emulators:exec --only firestore --project demo-slotguard \"tsx tests/slot-guard-emulator-audit.ts\"",
     "test:plan-peers": "tsx tests/plan-peers-audit.ts",
+    "test:taken-together": "tsx tests/taken-together-audit.ts",
     "test:teacher-card-peers": "tsx tests/teacher-card-peers-audit.ts",
     "test:coreq-sections": "tsx tests/coreq-sections-audit.ts",
     "test:rooms-one-screen": "tsx tests/rooms-one-screen-audit.ts",
