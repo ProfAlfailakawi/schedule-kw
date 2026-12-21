@@ -80,7 +80,14 @@
     "src/styles/32-section-surplus.css",
     "src/styles/40-course-reach.css",
     "public/plans/**",
-    "src/server/sectionPlanRoom.ts"
+    "src/server/sectionPlanRoom.ts",
+    "src/utils/takenTogether.ts",
+    "src/utils/enrollmentReport.ts",
+    "src/components/TakenTogether.tsx",
+    "src/components/EnrollmentScale.tsx",
+    "src/components/EnrollmentLine.tsx",
+    "src/components/taken-together.css",
+    "src/components/enrollment-scale.css"
   ],
   "screens": [
     {"name": {"ar": "تخطيط الشعب", "en": "Section planning"}, "file": "src/components/SectionPlan.tsx", "note": {"ar": "تقرير التسجيل (الكل والخريجون)، ثلاثة أرقام، درجتا الخريجين وبقية الطلبة، والمنتدبون.", "en": "Registrar report (all and graduates), three figures, the graduates and other-students stages, and visiting instructors."}},
@@ -3278,6 +3285,124 @@
         ]
       },
       "inferred": false
+    },
+    {
+      "id": "FR-PLN-055",
+      "kind": "functional",
+      "title": {
+        "ar": "«تُؤخذ معًا» يقرأ المستوى كما تقرؤه الصحيفة",
+        "en": "Taken-together reads the level the way the plan does"
+      },
+      "text": {
+        "ar": "يجب أن تُحسب مجموعات «تُؤخذ معًا» (المقررات الإجبارية في المستوى نفسه من الصحيفة نفسها، وليس أحدها مسبقاً للآخر) بمستوى المقرر كما تعرضه «مراجعة الصحيفة»: رقم المقرر المؤسسي أولاً ثم المستوى المحفوظ في قاعدته، وألا تُخفي ملاحظةٌ لينة أخرى قرينَ المستوى في شارة «في الوقت نفسه» داخل «موعد».",
+        "en": "Taken-together groups (compulsory courses at the same level of the same plan, neither a prerequisite of the other) shall use the course level the plan review shows: the institutional course code first, then the saved rule level; and no other soft note shall hide a same-level peer from the «at the same time» badge in the appointment editor."
+      },
+      "priority": "must",
+      "status": "implemented",
+      "actors": [
+        "departmentHead",
+        "committeeChair"
+      ],
+      "acceptance": [
+        {
+          "ar": "مقررٌ إجباري بلا مستوى محفوظ ورقمه من فئة 200 يظهر مع إجباريات المستوى 200 في الشارة.",
+          "en": "A compulsory course with no saved level and a 200-band code appears with the level-200 compulsory courses in the badge."
+        },
+        {
+          "ar": "صفٌّ عليه ملاحظة لينة يبقى في «تُؤخذ معًا»، إلا صفَّ المقرن الذي ترويه بطاقتُه.",
+          "en": "A row named by a soft note stays under taken-together, except a co-requisite row its own card already shows."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/utils/planPeers.ts",
+          "src/utils/sameSlot.ts",
+          "src/server/core/coreqPairs.ts"
+        ],
+        "tests": [
+          "tests/plan-peers-audit.ts",
+          "tests/same-slot-audit.ts"
+        ]
+      },
+      "inferred": false
+    },
+    {
+      "id": "FR-PLN-056",
+      "kind": "functional",
+      "title": {
+        "ar": "شاشة «تُؤخذ معًا»",
+        "en": "Taken-together view"
+      },
+      "text": {
+        "ar": "يجب أن تعرض «أدوات الجدول ← التخطيط ← تُؤخذ معًا» بطاقةً لكل مستوى في كل صحيفة: رقائق مقرراتها، وشريط أسبوع لأوقات شعبها في الفصل المفتوح، وسطراً لكل تداخل بين شعبتين من مقررين في المجموعة مع علامة بقاء توزيعٍ بلا تداخل، وبطاقةً للإجباري الذي لا مستوى له، دون أن تكتب شيئاً.",
+        "en": "Schedule tools > Planning > Taken together shall show one card per level in each plan: course chips, a week strip of their section times in the open term, one line per overlap between two sections of courses in the group with whether a clash-free combination remains, and a card for compulsory courses with no level, writing nothing."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "departmentHead",
+        "committeeChair"
+      ],
+      "acceptance": [
+        {
+          "ar": "شعبتان من مقررين في المجموعة في اليوم نفسه ووقتٍ متداخل تظهران تداخلاً، والمتلاصقتان لا.",
+          "en": "Two sections of courses in the group on the same day with overlapping times show as an overlap; back-to-back sections do not."
+        },
+        {
+          "ar": "زوجٌ بينهما سلسلةُ مسبقات وصفوفُ «وضع تجربة» لا تُعدّ.",
+          "en": "A pair joined by a prerequisite chain and practice-mode rows are not counted."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/utils/takenTogether.ts",
+          "src/components/TakenTogether.tsx",
+          "src/components/ScheduleTransfer.tsx"
+        ],
+        "tests": [
+          "tests/taken-together-audit.ts"
+        ]
+      },
+      "inferred": false
+    },
+    {
+      "id": "FR-PLN-057",
+      "kind": "functional",
+      "title": {
+        "ar": "ميزان المقرر من كشف التسجيل المعتمد",
+        "en": "Course scale from the approved registration report"
+      },
+      "text": {
+        "ar": "يجب أن يقرأ «افحص جدول التسجيل» كشفَ المسجلين (Excel أو CSV) في أي وقت بلا مراحل، فيعرف أعمدته من أسمائها، ويقارنه تلقائياً بالإحصائية المحفوظة، ويعرض لكل مقرر ميزاناً (المقاعد، المسجلون، الحاجة) وحكماً (افتح، ممتلئ، يمتلئ، ضعيف، سليم) والفرق منذ آخر رفع، وسطراً للشعبة داخل «موعد»، ويحفظ آخر كشف وسابقه على الجهاز وحده دون أن يكتب في الجدول.",
+        "en": "The registration-file check shall read the enrollment sheet (Excel or CSV) at any time with no stages, recognise its columns by name, compare it automatically with the saved statistics, and show per course a scale (seats, enrolled, need), a verdict (open, full, filling, weak, fine) and the change since the last upload, plus a line for the section in the appointment editor; it keeps the latest sheet and the one before on the device only and writes nothing to the schedule."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "departmentHead",
+        "committeeChair"
+      ],
+      "acceptance": [
+        {
+          "ar": "حاجةٌ 70 ومقاعد 50 بسعة 25: «افتح شعبة».",
+          "en": "Need 70 with 50 seats of 25 each: «open one section»."
+        },
+        {
+          "ar": "غياب عمود المسجلين مع وجود السعة والمتبقي: المسجلون = السعة − المتبقي.",
+          "en": "With no enrolled column but capacity and remaining present: enrolled = capacity − remaining."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/utils/enrollmentReport.ts",
+          "src/components/EnrollmentScale.tsx",
+          "src/components/EnrollmentLine.tsx"
+        ],
+        "tests": [
+          "tests/enrollment-scale-audit.ts"
+        ]
+      },
+      "inferred": true
     }
   ],
   "edgeCases": [
