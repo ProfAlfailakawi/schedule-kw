@@ -3,7 +3,7 @@
    لأن iOS قد يبلغ صفراً والساعة قائمةٌ في الركن — فكانت الصفحة تمتدّ تحتها (لقطة المالك 2026-11-26).
    ========================================================================== */
 :root{--duo-ir:env(safe-area-inset-right)}
-@media screen and (orientation:landscape) and (min-width:860px) and (max-width:1000px) and (min-height:500px) and (max-height:760px){
+@media screen and (orientation:landscape) and (min-width:840px) and (max-width:1000px) and (min-height:500px) and (max-height:760px){
   html[data-device="duo"][data-shell="app"][data-widget-side="right"]{--duo-ir:max(env(safe-area-inset-right),84px)}
 }
 
@@ -133,7 +133,7 @@ html[data-device="duo"][data-shell="app"] .mobile-bottom-dock .mobile-dock-icon 
 }
 
 /* ── الداخلية عرضاً (لوحان): كبسولة التنقّل في عمود الساعة، تحتها مباشرة. ── */
-@media screen and (orientation:landscape) and (min-width:860px) and (max-width:1000px) and (min-height:500px) and (max-height:760px){
+@media screen and (orientation:landscape) and (min-width:840px) and (max-width:1000px) and (min-height:500px) and (max-height:760px){
   html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]) body:has(.schedule-page) .mobile-bottom-dock{
     display:flex !important;position:fixed;z-index:55;top:var(--duo-clock-end-wide);bottom:auto;left:auto;
     right:max(8px,calc((var(--duo-ir) - 58px) / 2));
@@ -166,7 +166,8 @@ html[data-device="duo"][data-shell="app"] #root .content-stack.schedule-page>.pa
 /* الخارجية عرضاً في اتجاه الدوران الذي لا يبلغ فيه iOS عموداً جانبياً (data-widget-side="none"):
    الكبسولات على اليمين، فيُحجز لها عمودها حتى لا تغطّي المحتوى. */
 @media screen and (orientation:landscape) and (max-height:480px){
-  html[data-device="duo"][data-shell="app"][data-widget-side="none"] body .app-main{padding-right:84px}
+  /* الشريط الأصلي (data-duo-rail) يقف خارج الصفحة أصلاً: الحجز هنا كان يترك عموداً فارغاً بجواره. */
+  html[data-device="duo"][data-shell="app"][data-widget-side="none"]:not([data-duo-rail]) body .app-main{padding-right:84px}
 }
 
 /* شاشة الدخول داخل التطبيق: القصة والبطاقة تقفان قبل عمود الساعة كما يبلغه iOS، فلا يُقصّ العنوان تحتها. */

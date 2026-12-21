@@ -6,7 +6,7 @@
    هنا: الصفوف بلا فجوة والمسافة هامشٌ تحت كل بطاقة في اللوح الأول، فلا تطول الصفحة إلا بقدر محتواها.
    ومعه: شريط العدسات يتمرّر داخل لوحه لا عبر المفصل، و«طباعة» يظهر اسمه كاملاً.
    ========================================================================== */
-@media screen and (orientation:landscape) and (min-width:860px) and (max-width:1000px) and (min-height:500px) and (max-height:760px){
+@media screen and (orientation:landscape) and (min-width:840px) and (max-width:1000px) and (min-height:500px) and (max-height:760px){
   html[data-device="duo"] #root .content-frame>:is(.content-stack,.changes-screen):not(.schedule-page,.schedule-editor,.dashboard-page,[role="dialog"]){row-gap:0}
   html[data-device="duo"] #root .content-frame>:is(.content-stack,.changes-screen):not(.schedule-page,.schedule-editor,.dashboard-page,[role="dialog"])>:not(:last-child,aside,dialog,[role="dialog"],[class*="backdrop"],[class*="drawer"],.sr-only){margin-bottom:12px}
   html[data-device="duo"] #root .content-frame .lens-strip{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
@@ -24,7 +24,7 @@
    - «النسخة الاحتياطية»: اللوح الثاني كان يحمل ملاحظةً قصيرة وحدها، وأدوات النسخ تحت اللوح الأول: تبادلا.
    - «نسخ جدول فصل»: بطاقة النموذج كانت تنقسم بين اللوحين في منتصف حقل: الانقسام بين الحقول.
    ========================================================================== */
-@media screen and (orientation:landscape) and (min-width:860px) and (max-width:1000px) and (min-height:500px) and (max-height:760px){
+@media screen and (orientation:landscape) and (min-width:840px) and (max-width:1000px) and (min-height:500px) and (max-height:760px){
   /* ── صفحاتٌ بعرض الشاشة ── */
   html[data-device="duo"] body:has(#root .content-frame>:is(.pr-page,.sm-page)){background:var(--canvas) !important}
   html[data-device="duo"] body:has(#root .content-frame>:is(.pr-page,.sm-page)) .app-shell{background:var(--canvas) !important}
@@ -105,7 +105,7 @@
   html[data-device="duo"] #root .content-frame .page-heading:not(.schedule-editor .page-heading) .page-heading-copy{flex:1 0 auto}
   html[data-device="duo"] #root .content-frame .page-heading:not(.schedule-editor .page-heading) .page-heading-action{max-width:100%;min-width:0}
 }
-@media screen and (orientation:landscape) and (min-width:860px) and (max-width:1000px) and (min-height:500px) and (max-height:760px){
+@media screen and (orientation:landscape) and (min-width:840px) and (max-width:1000px) and (min-height:500px) and (max-height:760px){
   /* «موعد جديد» و«تعديل موعد» داخل التطبيق: كبسولة التنقّل في عمود الساعة كانت تغطّي حافة بطاقة الخطوة الأولى،
      والعنوان تحت الساعة. صفحةٌ واحدة كالحاسوب (80-duo-appointment.css): الإطار ينتهي قبل عمود الساعة،
      ويبدأ من الحافة اليسرى بلا هامشٍ فارغ. */
@@ -120,7 +120,7 @@
      في الشاشة العريضة يعود لوحاً موسّطاً بعرضٍ مقروء أعلى الشاشة، كما على الحاسوب، والمدخل في مكانه أعلى الشريط.
    - مؤشر «متوسط الفراغ» في اللوحة الرئيسية («1س 28د») كان ينكسر سطرين في خانته الضيّقة.
    ========================================================================== */
-@media screen and (orientation:landscape) and (min-width:860px) and (max-width:1000px) and (min-height:500px) and (max-height:760px){
+@media screen and (orientation:landscape) and (min-width:840px) and (max-width:1000px) and (min-height:500px) and (max-height:760px){
   html[data-device="duo"] .spotlight-backdrop{place-items:start center;padding-top:max(44px,7dvh);padding-bottom:24px}
   html[data-device="duo"] .spotlight{width:min(640px,100%);max-height:min(82dvh,560px);border-radius:var(--r-2xl)}
   html[data-device="duo"] .spotlight-body{padding-bottom:var(--s4)}
