@@ -91,7 +91,7 @@ export async function sendMail(cfg: MailConfig, to: string, msg: { subject: stri
   try {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 10_000);
-    const res = await fetch(cfg.url, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.key}` }, body: JSON.stringify({ from: cfg.from, to: [to], subject: msg.subject, text: msg.text }) });
+    const res = await fetch(cfg.url, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.key}` }, body: JSON.stringify({ from: cfg.from, to: [to], reply_to: process.env.AD_MAIL_REPLY_TO || "info@skygateeducation.com", subject: msg.subject, text: msg.text }) });
     clearTimeout(timer);
     return res.ok ? { ok: true } : { ok: false, error: `رفض مزوّد البريد الطلب (${res.status}).` };
   } catch (e: any) {
