@@ -26,7 +26,7 @@ const VERDICT: Record<CourseScale["verdict"], { word: (scale: CourseScale) => st
   ok: { word: () => "سليم", Icon: CheckCircle2 },
 };
 
-function Scale({ scale, max }: { scale: CourseScale; max: number }) {
+function Scale({ scale, max }: { key?: string | number; scale: CourseScale; max: number }) {
   const pct = (value: number) => `${Math.min(100, (value / Math.max(1, max)) * 100)}%`;
   const face = VERDICT[scale.verdict];
   return (

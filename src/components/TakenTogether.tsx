@@ -44,7 +44,7 @@ function Strip({ group, focus }: { group: TogetherGroup; focus: number | null })
   );
 }
 
-function Chip({ course, lane, on, onPick }: { course: TogetherCourse; lane: number; on: boolean; onPick: () => void }) {
+function Chip({ course, lane, on, onPick }: { key?: string | number; course: TogetherCourse; lane: number; on: boolean; onPick: () => void }) {
   const offered = course.sections.length > 0;
   return (
     <button type="button" className={`tt-chip tt-c${lane % LANES}${offered ? "" : " is-off"}${on ? " on" : ""}`} onClick={onPick} aria-pressed={on}
@@ -55,7 +55,7 @@ function Chip({ course, lane, on, onPick }: { course: TogetherCourse; lane: numb
   );
 }
 
-function GroupCard({ group, nameOf, onOpen }: { group: TogetherGroup; nameOf: (id: number) => string; onOpen?: (rowId: number) => void }) {
+function GroupCard({ group, nameOf, onOpen }: { key?: string | number; group: TogetherGroup; nameOf: (id: number) => string; onOpen?: (rowId: number) => void }) {
   const [focus, setFocus] = useState<number | null>(null);
   const clashes = group.pairs.filter(pair => pair.clashes.length);
   return (
