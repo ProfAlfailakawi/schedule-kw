@@ -37,3 +37,4 @@ jobs:
             docs/srs/pdf/SRS-en.pdf
             docs/srs/pdf/manifest.json
           if-no-files-found: error
+# Rendered for the planning requirements.
