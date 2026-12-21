@@ -323,6 +323,15 @@ check(sheetSource.includes('near: kind === "near"') && sheetSource.includes("nea
   const peer = row(96, 2, ["s"], "10:00", "11:00"), plain = row(97, 3, ["s"], "10:00", "11:00");
   let seen = sameSlotOf([peer, plain], { ...q, softSkipIds: [96, 97] });
   check(seen.items.map(i => i.row.id).join() === "96" && seen.items[0].unlock, "الملاحظةُ اللينة لا تُخفي قرين «تفتح»، وتُخفي غيرَه كما كانت", seen.items.map(i => i.row.id));
+  {
+    /* قرينُ «تُؤخذ معًا» لا تُسقطه ملاحظةٌ لينة، إلا صفَّ المقرن الذي ترويه بطاقتُه. */
+    const level = sameLevelLookup([{ courseIds: [1, 3], blocked: [] }]);
+    const lq = { ...q, unlockOf: undefined, sameLevel: level };
+    const levelSeen = sameSlotOf([peer, plain], { ...lq, softSkipIds: [97] });
+    check(levelSeen.items.some(i => i.row.id === 97 && i.sameLevel), "الملاحظةُ اللينة لا تُخفي قرين «تُؤخذ معًا»", levelSeen.items.map(i => i.row.id));
+    const twinSeen = sameSlotOf([peer, plain], { ...lq, softSkipIds: [97], twinIds: [97] });
+    check(!twinSeen.items.some(i => i.row.id === 97), "وصفُّ المقرن تبقى روايتُه لبطاقته", twinSeen.items.map(i => i.row.id));
+  }
   seen = sameSlotOf([peer, plain], { ...q, skipIds: [96], softSkipIds: [96] });
   check(seen.items.map(i => i.row.id).join() === "97", "التعارضُ الصريح يُسقطه ولو سمّته ملاحظةٌ معه", seen.items.map(i => i.row.id));
   const split = conflictSkipIds([

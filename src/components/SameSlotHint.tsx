@@ -117,7 +117,7 @@ export default function SameSlotHint<R extends SlotRow & { AdCourseName?: string
   /* الصفوف تتجدد حياً؛ الاستعلام وحده يُؤخَّر. */
   const sameLevel = useMemo(() => sameLevelLookup(levelGroups), [levelGroups]);
   const unlockOf = useMemo(() => unlockLookup(unlockGroups), [unlockGroups]);
-  const result: SameSlotResult<R> = useMemo(() => sameSlotOf<R>(rows, { ...query, softSkipIds: [...(query.softSkipIds || []), ...twinIds], codeOf: (id) => courseOf(id)?.CourseCode, sameLevel, unlockOf }), [rows, query, twinIds, sameLevel, unlockOf]); // eslint-disable-line react-hooks/exhaustive-deps
+  const result: SameSlotResult<R> = useMemo(() => sameSlotOf<R>(rows, { ...query, softSkipIds: [...(query.softSkipIds || []), ...twinIds], twinIds, codeOf: (id) => courseOf(id)?.CourseCode, sameLevel, unlockOf }), [rows, query, twinIds, sameLevel, unlockOf]); // eslint-disable-line react-hooks/exhaustive-deps
   const groups = useMemo(() => sameSlotGroups(result.items), [result]);
   const [open, setOpen] = useState(false);
   /* رقاقةُ النوع المختارة و«+n» المفتوح: يعودان إلى «الكل» مطوياً كلما طُويت الورقة. */

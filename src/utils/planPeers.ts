@@ -1,8 +1,9 @@
 /**
  * ── أقرانُ المقرر من الصحيفة: من يأخذهما الطالبُ معاً؟ ─────────────────────────
  *
- * لا تخمينَ من رقم المقرر: علاقتان تُقرآن من قواعد صحيفةٍ واحدة، ولا تُقارَن صحيفتان أبداً.
- *   • نفسُ المستوى: إجباريان بالمستوى الرقمي نفسه في الصحيفة نفسها.
+ * علاقتان تُقرآن من قواعد صحيفةٍ واحدة، ولا تُقارَن صحيفتان أبداً.
+ *   • نفسُ المستوى («تُؤخذ معًا»): إجباريان بالمستوى نفسه في الصحيفة نفسها، والمستوى كما تقرؤه «مراجعة الصحيفة»
+ *     (رقمُ المقرر المؤسسي، ثم المستوى المحفوظ في قاعدته؛ ruleLevel).
  *   • «تفتح»: مسبقان معاً لمقررٍ تالٍ (`prereq.all`)، فمن يأخذهما معاً يفتحه.
  *     البدائلُ (`anyOf`) ليست أقراناً، والبوّاباتُ الجماعية (مشروع التخرج والتدريب الميداني) تُهمل.
  * نقصُ البيانات صمت: مقررٌ بلا قاعدة أو بلا مستوى لا قرينَ له.
@@ -12,7 +13,7 @@
  * ملفٌّ خالص بلا React ولا شبكة؛ يكتبه الخادم ويقرؤه المتصفح. يُختبر في tests/plan-peers-audit.ts.
  */
 
-import { normalizeLevel } from "./curriculumRules";
+import { courseLevelFromCode, normalizeLevel } from "./curriculumRules";
 
 /** ما زاد عن هذا العدد من المسبقات بوّابةٌ جماعية لا تُلزم طالباً بجمع مقررين. */
 export const MAX_UNLOCK_PREREQS = 5;
@@ -23,11 +24,24 @@ export interface PlanRuleLite {
   kind?: string;
   prereq?: { all?: readonly number[]; anyOf?: ReadonlyArray<readonly number[]> };
 }
-export interface PlanRulesLite { rules?: readonly PlanRuleLite[] }
+export interface PlanRulesLite { rules?: readonly PlanRuleLite[]; label?: string }
+
+/**
+ * مستوى المقرر كما تقرؤه «مراجعة الصحيفة» (byLevel في src/utils/curriculumRules.ts): رقمُ المقرر المؤسسي
+ * أولاً (فئة المئات في خاناته الثلاث الأخيرة)، والمستوى المحفوظ في القاعدة احتياطاً لرقمٍ قديم لا يحمله.
+ * كان «تُؤخذ معًا» يقرأ المحفوظ وحده، فيسقط منه كلُّ مقررٍ لم يُحفظ مستواه وإن ظهر في مستواه في الصحيفة.
+ */
+export function ruleLevel(rule: PlanRuleLite, codeOf?: (courseId: number) => string | undefined): number | undefined {
+  return courseLevelFromCode(codeOf?.(idOf(rule.courseId))) || normalizeLevel(rule.level);
+}
 
 /** مقرراتُ مستوى واحد في صحيفة واحدة. */
 export interface LevelGroup {
   courseIds: number[];
+  /** المستوى (100، 200، 300، 400). يغيب في استجابةٍ أقدم من هذا الشكل. */
+  level?: number;
+  /** اسمُ الصحيفة كما يعرضه القسم، لشاشة «تُؤخذ معًا». */
+  planLabel?: string;
   /** أزواجٌ من أعضائها بينهما سلسلةُ مسبقات في صحيفتها (prereqChainPairs). */
   blocked: number[][];
 }
@@ -84,19 +98,33 @@ const chainTest = (chain: ReadonlyArray<readonly number[]> = []) => {
 };
 
 /** مقرراتُ كل مستوى في كل صحيفة: مجموعةٌ لكل (صحيفة، مستوى) فيها مقرران إجباريان على الأقل. */
-export function levelGroupsOfPlans(plans: readonly PlanRulesLite[]): LevelGroup[] {
+export function levelGroupsOfPlans(plans: readonly PlanRulesLite[], codeOf?: (courseId: number) => string | undefined): LevelGroup[] {
   const groups: LevelGroup[] = [];
   for (const plan of plans) {
     const chain = prereqChainPairs(plan);
     const byLevel = new Map<number, Set<number>>();
     for (const rule of plan.rules || []) {
-      const level = normalizeLevel(rule.level), id = idOf(rule.courseId);
+      const level = ruleLevel(rule, codeOf), id = idOf(rule.courseId);
       if (rule.kind !== "compulsory" || !id || !level) continue;
       byLevel.set(level, (byLevel.get(level) || new Set<number>()).add(id));
     }
-    for (const ids of byLevel.values()) if (ids.size > 1) groups.push({ courseIds: [...ids], blocked: blockedWithin(chain, [...ids]) });
+    for (const [level, ids] of [...byLevel].sort((a, b) => a[0] - b[0])) {
+      if (ids.size > 1) groups.push({ courseIds: [...ids], blocked: blockedWithin(chain, [...ids]), level, ...(plan.label ? { planLabel: plan.label } : {}) });
+    }
   }
   return groups;
+}
+
+/** إجباريٌّ في الصحيفة بلا مستوى يُقرأ (لا من رقمه ولا من قاعدته): لا يدخل «تُؤخذ معًا»، فيُعرض ليُصلَح. */
+export function unleveledCompulsory(plans: readonly PlanRulesLite[], codeOf?: (courseId: number) => string | undefined): number[] {
+  const out = new Set<number>();
+  for (const plan of plans) {
+    for (const rule of plan.rules || []) {
+      const id = idOf(rule.courseId);
+      if (rule.kind === "compulsory" && id && !ruleLevel(rule, codeOf)) out.add(id);
+    }
+  }
+  return [...out];
 }
 
 /**
