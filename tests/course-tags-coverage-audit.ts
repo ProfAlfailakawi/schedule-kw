@@ -33,6 +33,7 @@ const SHEET = "محرّرُ الصحيفة نفسها: نوعُ المتطلب �
 const NOT_COURSE = "ليس اسمَ مقرر (صحيفة/قسم/حملة/فئة طلبة)";
 const STUDENT = "شاشةُ الطالب/الإعلان — خارج نطاق الإدارة والأستاذ";
 const COURSE_EXCEPTIONS: Exception[] = [
+  { file: "src/components/TakenTogether.tsx", text: `course.name`, reason: PILL },
   { file: "src/components/hallPulse/HallPulse.tsx", text: `s.courseName`, reason: SENTENCE },
   { file: "src/components/hallPulse/HallPulse.tsx", text: `model.sessionById.get(x.sessionId)?.courseName`, reason: PILL },
   { file: "src/components/hallPulse/HallPulse.tsx", text: `item.courseName`, reason: "سطرُ طلب التعديل في طبقة التسجيل: بندُ تقرير المطابقة نفسه، يُحفظ بالرقم المرجعي ورمز المقرر بلا رقم كتالوج تُقرأ منه الوسوم" },

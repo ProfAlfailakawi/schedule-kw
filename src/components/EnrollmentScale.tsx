@@ -9,6 +9,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, ChevronDown, CircleDashed, FileSpreadsheet, Layers, Loader2, PlusCircle, Upload, UsersRound } from "lucide-react";
 import { courseScales, readEnrollment, scaleTotals, writeEnrollment, parseEnrollmentSheet, type CourseScale, type DemandNeed, type StoredEnrollment } from "../utils/enrollmentReport";
+import { AR, countOf, nounFor, oblique } from "../utils/arabicCount";
 import { loadPlanFacts } from "../utils/planFactsCache";
 import { takenTogetherView } from "../utils/takenTogether";
 import "./enrollment-scale.css";
@@ -16,10 +17,10 @@ import "./enrollment-scale.css";
 const storage = () => (typeof window !== "undefined" ? window.localStorage : null);
 const stamp = (iso: string) => {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("ar-KW", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("ar-KW-u-nu-latn", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 };
 const VERDICT: Record<CourseScale["verdict"], { word: (scale: CourseScale) => string; Icon: typeof AlertTriangle }> = {
-  open: { word: scale => (scale.open === 1 ? "افتح شعبة" : scale.open === 2 ? "افتح شعبتين" : `افتح ${scale.open} شعب`), Icon: PlusCircle },
+  open: { word: scale => `افتح ${countOf(scale.open, oblique(AR.section))}`, Icon: PlusCircle },
   full: { word: () => "ممتلئ", Icon: AlertTriangle },
   filling: { word: () => "يمتلئ", Icon: AlertTriangle },
   weak: { word: () => "ضعيف", Icon: CircleDashed },
@@ -32,7 +33,7 @@ function Scale({ scale, max }: { key?: string | number; scale: CourseScale; max:
   return (
     <li className={`es-row is-${scale.verdict}`}>
       <div className="es-name"><b>{scale.name || scale.code}</b><small dir="ltr">{scale.code}</small></div>
-      <div className="es-bar" role="img" aria-label={`${scale.name || scale.code}: ${scale.enrolled} مسجلاً من ${scale.seats} مقعداً${scale.need != null ? `، والإحصائية ${scale.need}` : ""}`}>
+      <div className="es-bar" role="img" aria-label={`${scale.name || scale.code}: ${countOf(scale.enrolled, AR.student)} من ${countOf(scale.seats, AR.seat)}${scale.need != null ? `، والإحصائية ${scale.need}` : ""}`}>
         {scale.need != null ? <i className="es-need" style={{ inlineSize: pct(scale.need) }} /> : null}
         <i className="es-seats" style={{ inlineSize: pct(scale.seats) }} />
         <i className="es-fill" style={{ inlineSize: pct(scale.enrolled) }} />
@@ -115,7 +116,7 @@ export default function EnrollmentScale({ collegeId, sectionId, termId, onOpenTo
       {stored ? (
         <>
           <div className="es-tiles">
-            <span className={totals.full ? "is-full" : ""}><AlertTriangle aria-hidden="true" /><b>{totals.full}</b><small>شعبة ممتلئة</small></span>
+            <span className={totals.full ? "is-full" : ""}><AlertTriangle aria-hidden="true" /><b>{totals.full}</b><small>{nounFor(totals.full, AR.section)} ممتلئة</small></span>
             <span className={totals.filling ? "is-filling" : ""}><UsersRound aria-hidden="true" /><b>{totals.filling}</b><small>تمتلئ</small></span>
             <span className={totals.open ? "is-open" : ""}><PlusCircle aria-hidden="true" /><b>{totals.open}</b><small>افتح</small></span>
             <button type="button" className={clashes ? "is-clash" : ""} onClick={onOpenTogether} disabled={!onOpenTogether} data-guide-ignore="ينتقل إلى «تُؤخذ معًا» في التخطيط؛ لا يغيّر شيئاً">

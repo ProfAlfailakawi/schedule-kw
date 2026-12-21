@@ -8,6 +8,7 @@
  */
 import React, { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, BookOpen, CheckCircle2, CircleDashed, ExternalLink, Layers, Loader2, XCircle } from "lucide-react";
+import { AR, countOf, nounFor } from "../utils/arabicCount";
 import { loadPlanFacts, NO_PLAN_FACTS, type PlanFacts } from "../utils/planFactsCache";
 import { SLOT_DAYS, type SlotRow } from "../utils/sameSlot";
 import { clockOf, takenTogetherView, type TogetherCourse, type TogetherGroup } from "../utils/takenTogether";
@@ -48,7 +49,7 @@ function Chip({ course, lane, on, onPick }: { key?: string | number; course: Tog
   const offered = course.sections.length > 0;
   return (
     <button type="button" className={`tt-chip tt-c${lane % LANES}${offered ? "" : " is-off"}${on ? " on" : ""}`} onClick={onPick} aria-pressed={on}
-      title={`${course.name}${offered ? ` · ${course.sections.length} شعبة` : " · غير مطروح"}`}
+      title={`${course.name}${offered ? ` · ${countOf(course.sections.length, AR.section)}` : " · غير مطروح"}`}
       data-guide-ignore="يبرز أوقات هذا المقرر في شريط الأسبوع؛ لا يغيّر شيئاً">
       <i aria-hidden="true" /><b dir="ltr">{course.code || "—"}</b><span>{course.name}</span>
     </button>
@@ -127,9 +128,9 @@ export default function TakenTogether({ collegeId, sectionId, termId, onOpenAppo
   return (
     <section className="tt" aria-label="تُؤخذ معًا">
       <div className="tt-summary">
-        <span><Layers aria-hidden="true" /><b>{view.groups.length}</b><small>مجموعة</small></span>
-        <span><BookOpen aria-hidden="true" /><b>{view.courseCount}</b><small>مقرر</small></span>
-        <span className={view.clashCount ? "is-clash" : "is-ok"}>{view.clashCount ? <AlertTriangle aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}<b>{view.clashCount}</b><small>تداخل</small></span>
+        <span><Layers aria-hidden="true" /><b>{view.groups.length}</b><small>{nounFor(view.groups.length, AR.collection)}</small></span>
+        <span><BookOpen aria-hidden="true" /><b>{view.courseCount}</b><small>{nounFor(view.courseCount, AR.course)}</small></span>
+        <span className={view.clashCount ? "is-clash" : "is-ok"}>{view.clashCount ? <AlertTriangle aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}<b>{view.clashCount}</b><small>{nounFor(view.clashCount, AR.clash)}</small></span>
       </div>
       {failed ? <p className="tt-note"><AlertTriangle aria-hidden="true" />تعذّرت قراءة جدول الفصل، فالأوقات غير معروضة.</p> : null}
       <div className="tt-grid">
