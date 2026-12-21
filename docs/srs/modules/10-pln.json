@@ -82,6 +82,10 @@
     "public/plans/**",
     "src/server/sectionPlanRoom.ts",
     "src/utils/takenTogether.ts",
+    "src/utils/openingSets.ts",
+    "src/utils/reportCourses.ts",
+    "src/components/OpeningSets.tsx",
+    "src/styles/opening-sets.css",
     "src/utils/enrollmentReport.ts",
     "src/utils/enrollmentPdf.ts",
     "src/components/TakenTogether.tsx",
@@ -3413,6 +3417,46 @@
         ]
       },
       "inferred": true
+    },
+    {
+      "id": "FR-PLN-058",
+      "kind": "functional",
+      "title": {
+        "ar": "ما يُؤخذ معًا فيفتح مقرراً تالياً",
+        "en": "Courses taken together that open a next course"
+      },
+      "text": {
+        "ar": "يجب أن يحسب النظام، لكل مقررٍ له من متطلبين إلى خمسة في الصحيفة، كم تركيبةً (شعبةٌ من كل متطلب) بلا تداخل، ويعرضها بعلامة قفلٍ مفتوح في ورقة «موعد» بالوقت المكتوب، وفي «تُؤخذ معًا» بطاقةً لكل مقرر بشعبه المتداخلة وأقل متطلباته مقاعدَ في كشف التسجيل، وفي «افحص جدول التسجيل» بمواعيد الكشف الرسمي نفسه. وبعد الحفظ سطرٌ واحد يسمّي الشعبتين المتداخلتين وما تفتحان. وتظهر شارةٌ في شريط الاعتماد بعدد ما لا بديل له، وتختفي حين يُحلّ أو يُتجاهل على الجهاز. ولا يمنع شيءٌ من ذلك حفظاً ولا توقيعاً.",
+        "en": "For every course with two to five prerequisites in the plan, the system shall count the combinations (one section of each prerequisite) without a clash and show them with an open-lock mark: in the appointment sheet using the typed time, in Taken together as one card per course with its clashing sections and the prerequisite with the fewest seats in the registration report, and in the registration check using the official report's own times. After saving, one line shall name the two clashing sections and what they open. A badge in the approval bar shall count those with no alternative and disappear once solved or ignored on the device. None of this shall block saving or signing."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "departmentHead",
+        "committeeChair"
+      ],
+      "acceptance": [
+        {
+          "ar": "مقرران بشعبتين وخمس شعب وتداخلٍ واحد: «9 من 10 بلا تداخل»، ولا شارة.",
+          "en": "Two courses with two and five sections and one clash read 9 of 10 without a clash, and no badge appears."
+        },
+        {
+          "ar": "إذا تداخلت كل التركيبات ظهرت الشارة، وتغيّرُ وقت شعبةٍ منها يعيد تنبيهاً تُجوهل.",
+          "en": "When every combination clashes the badge appears, and changing the time of one of the sections brings an ignored alert back."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/utils/openingSets.ts",
+          "src/components/OpeningSets.tsx",
+          "src/components/SameSlotHint.tsx",
+          "src/components/ApprovalBar.tsx"
+        ],
+        "tests": [
+          "tests/opening-sets-audit.ts"
+        ]
+      },
+      "inferred": false
     }
   ],
   "edgeCases": [

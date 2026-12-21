@@ -13,6 +13,10 @@ import { loadPlanFacts, NO_PLAN_FACTS, type PlanFacts } from "../utils/planFacts
 import { SLOT_DAYS, type SlotRow } from "../utils/sameSlot";
 import { clockOf, takenTogetherView, type TogetherCourse, type TogetherGroup } from "../utils/takenTogether";
 import { useCourseSheets } from "./useCourseSheets";
+import { openingSetsOf, stuckItems, type OpeningSet } from "../utils/openingSets";
+import { readEnrollment } from "../utils/enrollmentReport";
+import OpeningSets, { useIgnored } from "./OpeningSets";
+import { seatHintOf } from "../utils/reportCourses";
 import "./taken-together.css";
 
 const LANES = 6;
@@ -26,7 +30,7 @@ function Strip({ group, focus }: { group: TogetherGroup; focus: number | null })
   const clashRows = new Set(group.pairs.flatMap(pair => pair.clashes.flatMap(clash => [clash.aRowId, clash.bRowId])));
   const width = 100 / Math.max(1, group.courses.length);
   return (
-    <div className="tt-strip" role="img" aria-label={`أوقات شعب المستوى ${group.level} في الأسبوع`}>
+    <div className="tt-strip" role="img" aria-label={group.level ? `أوقات شعب المستوى ${group.level} في الأسبوع` : "أوقات الشعب في الأسبوع"}>
       <div className="tt-hours" aria-hidden="true"><span>{clockOf(lo)}</span><span>{clockOf(hi)}</span></div>
       {SLOT_DAYS.map(day => (
         <div key={day.key} className="tt-day">
@@ -98,6 +102,9 @@ function GroupCard({ group, nameOf, onOpen }: { key?: string | number; group: To
   );
 }
 
+/** شريطُ الأسبوع نفسُه لمجموعةٍ تفتح مقرراً. */
+const stripGroup = (set: OpeningSet): TogetherGroup => ({ key: set.key, level: 0, planLabel: "", courses: set.courses, pairs: set.pairs, clashCount: set.clashes.length });
+
 export default function TakenTogether({ collegeId, sectionId, termId, onOpenAppointment }: { collegeId: number; sectionId: number; termId: number; onOpenAppointment?: (scheduleId: number) => void }) {
   const sheets = useCourseSheets(sectionId);
   const [facts, setFacts] = useState<PlanFacts | null>(null);
@@ -119,10 +126,14 @@ export default function TakenTogether({ collegeId, sectionId, termId, onOpenAppo
     return (id: number) => map.get(id);
   }, [sheets.courses]);
   const view = useMemo(() => (facts && rows ? takenTogetherView(facts.levelGroups, facts.unleveled || [], rows, info) : null), [facts, rows, info]);
+  const openings = useMemo(() => (facts && rows ? openingSetsOf(facts.unlockGroups, rows, info) : []), [facts, rows, info]);
+  const stuck = useMemo(() => (facts && rows ? stuckItems(openings, facts.levelGroups, rows, info) : []), [facts, rows, info, openings]);
+  const report = useMemo(() => { try { return readEnrollment(window.localStorage, sectionId, termId)?.rows || []; } catch { return []; } }, [sectionId, termId]);
+  const { ignored, toggle } = useIgnored(sectionId, termId);
   const nameOf = (id: number) => info(id)?.name || info(id)?.code || `مقرر ${id}`;
 
   if (!view) return <div className="tt-loading" role="status"><Loader2 aria-hidden="true" className="tt-spin" />نجهّز «تُؤخذ معًا»…</div>;
-  if (!view.groups.length && !view.unleveled.length) {
+  if (!view.groups.length && !view.unleveled.length && !openings.length) {
     return <div className="tt-none"><Layers aria-hidden="true" /><p>لا توجد صحيفة معتمدة بمستويات لهذا القسم.</p><small>«تُؤخذ معًا» يُقرأ من مستويات المقررات الإجبارية في «مراجعة الصحيفة».</small></div>;
   }
   return (
@@ -133,6 +144,9 @@ export default function TakenTogether({ collegeId, sectionId, termId, onOpenAppo
         <span className={view.clashCount ? "is-clash" : "is-ok"}>{view.clashCount ? <AlertTriangle aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}<b>{view.clashCount}</b><small>{nounFor(view.clashCount, AR.clash)}</small></span>
       </div>
       {failed ? <p className="tt-note"><AlertTriangle aria-hidden="true" />تعذّرت قراءة جدول الفصل، فالأوقات غير معروضة.</p> : null}
+      <OpeningSets title="تفتح مقرراً تالياً" sets={openings} stuckLevels={stuck.filter(item => item.kind === "level")} nameOf={nameOf} seatOf={set => seatHintOf(set, report)}
+        ignored={ignored} onIgnore={key => toggle(key, stuck.map(item => item.key))} onOpen={onOpenAppointment}
+        stripOf={set => (set.clashes.length ? <Strip group={stripGroup(set)} focus={null} /> : null)} />
       <div className="tt-grid">
         {view.groups.map(group => <GroupCard key={group.key} group={group} nameOf={nameOf} onOpen={onOpenAppointment} />)}
         {view.unleveled.length ? (

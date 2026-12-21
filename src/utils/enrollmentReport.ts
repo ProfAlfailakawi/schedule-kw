@@ -12,6 +12,7 @@
  */
 
 import { trackOf, type Track } from "./collegeTrack";
+import type { ReportMeeting } from "./openingSets";
 
 export type EnrollColumn = "code" | "subject" | "number" | "crn" | "section" | "capacity" | "enrolled" | "remaining" | "waitlist" | "campus" | "title";
 export const ENROLL_COLUMNS: Record<EnrollColumn, readonly string[]> = {
@@ -43,7 +44,11 @@ const numberOf = (value: unknown): number | null => {
   return match ? Math.round(Number(match[2])) * (match[1] || match[3] ? -1 : 1) : null;
 };
 
-export interface EnrollRow { code: string; crn: string; section: string; capacity: number | null; enrolled: number | null; waitlist: number; campus: string; title: string }
+export interface EnrollRow {
+  code: string; crn: string; section: string; capacity: number | null; enrolled: number | null; waitlist: number; campus: string; title: string;
+  /** مواعيدُ الشعبة كما في الكشف الرسمي؛ تغيب في Excel. */
+  meets?: ReportMeeting[];
+}
 export interface EnrollSheet { rows: EnrollRow[]; found: EnrollColumn[]; missing: Array<"code" | "capacity" | "enrolled">; headerRow: number }
 
 /** أيُّ عمودٍ هذا؟ بالاسم التام، أو (exact = false) بما يبدأ به. */
@@ -93,12 +98,13 @@ export function parseEnrollmentSheet(grid: readonly (readonly unknown[])[]): Enr
 /** الشعبةُ مرةً واحدة وإن تكررت في الكشف (سطرٌ لكل موعد): بمرجعيّها، وإلا فبرقم المقرر والشعبة والحرم. */
 export function uniqueSections(rows: readonly EnrollRow[]): EnrollRow[] {
   const out = new Map<string, EnrollRow>();
+  const meetsOf = (a?: ReportMeeting[], b?: ReportMeeting[]) => (a || b ? { meets: [...new Map([...(a || []), ...(b || [])].map(meet => [JSON.stringify(meet), meet])).values()] } : {});
   const most = (a: number | null, b: number | null) => (a == null ? b : b == null ? a : Math.max(a, b));
   rows.forEach((row, index) => {
     const section = digitsOf(row.section).replace(/^0+/, "") || row.section;
     const key = row.crn ? `${row.code}|crn${row.crn}` : section ? `${row.code}|${section}|${row.campus}` : `#${index}`;
     const held = out.get(key);
-    out.set(key, held ? { ...held, capacity: most(held.capacity, row.capacity), enrolled: most(held.enrolled, row.enrolled), waitlist: Math.max(held.waitlist, row.waitlist), title: held.title || row.title } : row);
+    out.set(key, held ? { ...held, capacity: most(held.capacity, row.capacity), enrolled: most(held.enrolled, row.enrolled), waitlist: Math.max(held.waitlist, row.waitlist), title: held.title || row.title, ...meetsOf(held.meets, row.meets) } : row);
   });
   return [...out.values()];
 }

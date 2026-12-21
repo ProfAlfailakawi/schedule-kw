@@ -13,11 +13,13 @@ import { isPracticeRow, sectionCodeKey, SLOT_DAYS, slotMinutes, type SlotDay, ty
 
 export interface TogetherCourseInfo { code: string; name: string }
 export interface TogetherMeeting { rowId: number; day: SlotDay; from: number; to: number }
-export interface TogetherSection { code: string; meetings: TogetherMeeting[] }
+export interface TogetherSection { key: string; code: string; meetings: TogetherMeeting[] }
 export interface TogetherCourse { id: number; code: string; name: string; sections: TogetherSection[] }
 export interface TogetherClash {
   a: number; b: number;
   aSection: string; bSection: string;
+  /** مفتاحا الشعبتين (01 = 1). */
+  aKey: string; bKey: string;
   aRowId: number; bRowId: number;
   day: SlotDay; from: number; to: number;
 }
@@ -38,12 +40,12 @@ const meets = (row: SlotRow): TogetherMeeting[] => {
   return SLOT_DAYS.filter(day => row[day.key]).map(day => ({ rowId: Number(row.id) || 0, day: day.key, from, to }));
 };
 
-function courseOf(id: number, rows: readonly SlotRow[], info: (id: number) => TogetherCourseInfo | undefined): TogetherCourse {
+export function courseOf(id: number, rows: readonly SlotRow[], info: (id: number) => TogetherCourseInfo | undefined): TogetherCourse {
   const sections = new Map<string, TogetherSection>();
   for (const row of rows) {
     if (Number(row.AdCourseId) !== id || isPracticeRow(row)) continue;
     const code = sectionCodeKey(row.SCode) || `#${row.id}`;
-    const held = sections.get(code) || { code: String(row.SCode ?? "").trim() || code, meetings: [] };
+    const held = sections.get(code) || { key: code, code: String(row.SCode ?? "").trim() || code, meetings: [] };
     held.meetings.push(...meets(row));
     sections.set(code, held);
   }
@@ -51,9 +53,9 @@ function courseOf(id: number, rows: readonly SlotRow[], info: (id: number) => To
   return { id, code: known?.code || "", name: known?.name || "", sections: [...sections.values()].filter(section => section.meetings.length) };
 }
 
-const overlap = (x: TogetherMeeting, y: TogetherMeeting) => x.day === y.day && x.from < y.to && y.from < x.to;
+export const overlap = (x: TogetherMeeting, y: TogetherMeeting) => x.day === y.day && x.from < y.to && y.from < x.to;
 
-function pairOf(a: TogetherCourse, b: TogetherCourse): TogetherPair {
+export function pairOf(a: TogetherCourse, b: TogetherCourse): TogetherPair {
   const clashes: TogetherClash[] = [];
   let free = false;
   for (const sa of a.sections) for (const sb of b.sections) {
@@ -61,15 +63,15 @@ function pairOf(a: TogetherCourse, b: TogetherCourse): TogetherPair {
     for (const x of sa.meetings) for (const y of sb.meetings) {
       if (!overlap(x, y)) continue;
       hit = true;
-      clashes.push({ a: a.id, b: b.id, aSection: sa.code, bSection: sb.code, aRowId: x.rowId, bRowId: y.rowId, day: x.day, from: Math.max(x.from, y.from), to: Math.min(x.to, y.to) });
+      clashes.push({ a: a.id, b: b.id, aSection: sa.code, bSection: sb.code, aKey: sa.key, bKey: sb.key, aRowId: x.rowId, bRowId: y.rowId, day: x.day, from: Math.max(x.from, y.from), to: Math.min(x.to, y.to) });
     }
     if (!hit) free = true;
   }
   return { a: a.id, b: b.id, clashes, free };
 }
 
-const chained = (group: LevelGroup) => {
-  const keys = new Set((group.blocked || []).map(pair => `${Math.min(pair[0], pair[1])}|${Math.max(pair[0], pair[1])}`));
+export const blockedTest = (blocked: ReadonlyArray<readonly number[]> = []) => {
+  const keys = new Set(blocked.map(pair => `${Math.min(pair[0], pair[1])}|${Math.max(pair[0], pair[1])}`));
   return (a: number, b: number) => keys.has(`${Math.min(a, b)}|${Math.max(a, b)}`);
 };
 
@@ -81,7 +83,7 @@ export function takenTogetherView(
 ): TogetherView {
   const byCode = (x: TogetherCourse, y: TogetherCourse) => x.code.localeCompare(y.code, "en", { numeric: true }) || x.id - y.id;
   const built = groups.map((group, index) => {
-    const isChained = chained(group);
+    const isChained = blockedTest(group.blocked);
     const courses = [...new Set(group.courseIds.map(Number).filter(Boolean))].map(id => courseOf(id, rows, info)).sort(byCode);
     const pairs: TogetherPair[] = [];
     for (let i = 0; i < courses.length; i++) for (let j = i + 1; j < courses.length; j++) {

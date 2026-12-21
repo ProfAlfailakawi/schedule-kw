@@ -7,7 +7,7 @@ import { scheduleClockForDisplay } from "../utils/scheduleTime";
 import { AR, countOf } from "../utils/arabicCount";
 
 let toastHost: HTMLDivElement | null = null;
-function getToastHost() {
+export function getToastHost() {
   if (toastHost?.isConnected) return toastHost;
   const existing = document.getElementById("app-toast-layer");
   if (existing instanceof HTMLDivElement) {
