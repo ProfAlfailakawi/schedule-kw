@@ -306,7 +306,7 @@ noscript{display:block;padding:30px;text-align:center}
 .quickbig .btn{inline-size:100%;min-block-size:56px;font-size:17px;border-radius:18px}
 .sk-sheet .hint{margin:0}
 @media (max-width:639px){.meta li[data-s="1"]{display:none}.hero .badge{font-size:12.5px}}
-:root{color-scheme:light}
+:root{color-scheme:only light}
 
 /* لوحةُ الصفحات العامة الموحّدة — للشاشة فقط؛ الطباعةُ تبقى كما كانت. */
 @media screen{:root{--ink:#131817;--muted2:#6b766f;--bg:#f2f3ef;--soft:#edefe9;--accent:#1f6b5c;--accent-d:#17564a;--accent-soft:#dcece7;--accent-line:#a9cfc3;--ring:0 0 0 3px rgba(31,107,92,.28)}

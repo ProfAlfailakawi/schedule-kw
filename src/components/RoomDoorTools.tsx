@@ -58,7 +58,7 @@ async function printStickers(links: RoomDoorLinks, rooms: RoomDoorLinks["rooms"]
   const native = isNativeApp();
   const win = native ? null : window.open("", "_blank");
   if (!native && !win) return POPUP_BLOCKED_MESSAGE;
-  win?.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ملصقات الأبواب</title></head><body style="font-family:Tahoma,sans-serif;display:grid;place-items:center;min-height:90vh;color:#5b6660">جارٍ تجهيز الملصقات…</body></html>`);
+  win?.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>ملصقات الأبواب</title></head><body style="font-family:Tahoma,sans-serif;display:grid;place-items:center;min-height:90vh;color:#5b6660">جارٍ تجهيز الملصقات…</body></html>`);
   try {
     const stickers: DoorStickerRoom[] = [];
     for (const room of rooms) {

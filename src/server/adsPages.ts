@@ -88,7 +88,7 @@ footer{margin-top:40px;color:var(--muted);font-size:12.5px;text-align:center}
 const page = (title: string, nonce: string, body: string, extraCss = "", light = false): string => `<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light">
+<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="only light">
 <title>${esc(title)}</title><link rel="icon" href="/schedule-icon.svg" type="image/svg+xml">
 <style>${BASE_CSS}${extraCss}</style></head><body><div class="wrap">${body}</div>
 <script nonce="${nonce}">(function(){var b=document.getElementById("print");if(b)b.addEventListener("click",function(){window.print()})})();</script>
