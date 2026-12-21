@@ -1883,7 +1883,7 @@ export default function ScheduleTransfer({ collegeId, collegeName, sectionId, te
 
           {tab === "check" && canCheckRegistrarPdf && !termEnded ? (
             <Suspense fallback={<p className="transfer-note">جارٍ التحميل…</p>}>
-              {collegeId && sectionId && termId ? <EnrollmentScale collegeId={collegeId} sectionId={sectionId} termId={termId} onOpenTogether={() => goTab("together")} /> : null}
+              {collegeId && sectionId && termId ? <EnrollmentScale collegeId={collegeId} collegeName={String(collegeName || "")} sectionId={sectionId} termId={termId} termName={String(terms.find(term => Number(term.AdTermId) === Number(termId))?.AdTermName || "")} onOpenTogether={() => goTab("together")} /> : null}
               <RegistrarPdfCheck collegeId={collegeId} sectionId={sectionId} termId={termId} onClose={() => goTab("import")} onOpenAppointment={onOpenAppointment ? (id) => { onClose(); onOpenAppointment(id); } : undefined} />
             </Suspense>
           ) : null}

@@ -59,7 +59,7 @@ export function demandName(text: string): string {
 }
 
 /** يجمع العناصر في أسطر بحسب ارتفاعها (تسامحُ ٣ نقاط). */
-function linesOf(items: readonly DemandTextItem[]): DemandTextItem[][] {
+export function linesOf(items: readonly DemandTextItem[]): DemandTextItem[][] {
   const sorted = items.filter(item => clean(item.str)).map(item => ({ ...item, str: clean(item.str) })).sort((a, b) => b.y - a.y || a.x - b.x);
   const lines: DemandTextItem[][] = [];
   for (const item of sorted) {
