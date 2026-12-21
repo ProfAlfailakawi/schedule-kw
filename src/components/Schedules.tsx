@@ -209,6 +209,7 @@ import CampusChip from "./CampusChip";
 import { campusOf } from "../utils/campus";
 import { quickSwapAfter, quickSwapMine, quickSwapSources, type QuickSwapSource } from "../utils/appointmentQuickSwap";
 import SameSlotHint from "./SameSlotHint";
+import EnrollmentLine from "./EnrollmentLine";
 import { conflictSkipIds, sectionCodeKey } from "../utils/sameSlot";
 import QuickCreatePopover, { type QuickDraft, type QuickSeed } from "./QuickCreatePopover";
 import { nextCourseSectionCode } from "../utils/nextCourseSectionCode";
@@ -11020,6 +11021,8 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
                   </div>
                 </div>
                   </div>
+                  <EnrollmentLine sectionId={Number(form.AdSectionId) || filterSection || undefined} termId={Number(form.AdTermId) || filterTerm || undefined}
+                    courseCode={String(courseById.get(Number(form.AdCourseId))?.CourseCode || "")} sectionCode={String(form.SCode || "")} />
                   {editorVerdict.blockers.length?<div className={`editor-validation-strip${editorUnderHours || editorOverHours ? " is-hours" : ""}`} role="alert" aria-label={editorVerdict.blockers[0].text}>
                     {editorUnderHours ? <>
                       <Timer aria-hidden="true" className="appt-inline-mark" />

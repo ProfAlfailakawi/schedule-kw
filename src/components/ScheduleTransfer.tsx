@@ -96,6 +96,8 @@ const DepartmentRoster = lazy(() => import("./DepartmentRoster"));
 const AllCourses = lazy(() => import("./AllCourses"));
 /* «تُؤخذ معًا» بجانب «كل المقررات»: مجموعاتُ المستوى في الصحائف وتداخلُ شعبها (src/components/TakenTogether.tsx). */
 const TakenTogether = lazy(() => import("./TakenTogether"));
+/* «ميزان المقرر» من كشف التسجيل المعتمد، فوق فحص ملف الجدول (src/components/EnrollmentScale.tsx). */
+const EnrollmentScale = lazy(() => import("./EnrollmentScale"));
 import ImportDryRun, { DryRunBaselineFailed, DryRunOffer } from "./ImportDryRun";
 import { importDiff } from "../utils/importDiff";
 import ImportCatalogueGaps, { type GapDecisions } from "./ImportCatalogueGaps";
@@ -1881,6 +1883,7 @@ export default function ScheduleTransfer({ collegeId, collegeName, sectionId, te
 
           {tab === "check" && canCheckRegistrarPdf && !termEnded ? (
             <Suspense fallback={<p className="transfer-note">جارٍ التحميل…</p>}>
+              {collegeId && sectionId && termId ? <EnrollmentScale collegeId={collegeId} sectionId={sectionId} termId={termId} onOpenTogether={() => goTab("together")} /> : null}
               <RegistrarPdfCheck collegeId={collegeId} sectionId={sectionId} termId={termId} onClose={() => goTab("import")} onOpenAppointment={onOpenAppointment ? (id) => { onClose(); onOpenAppointment(id); } : undefined} />
             </Suspense>
           ) : null}
