@@ -5,15 +5,13 @@ on:
       - 'docs/srs/modules/14-ntf.json'
       - '.github/workflows/schedule-srs-pdf.yml'
 permissions:
-  contents: write
+  contents: read
 jobs:
   render:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.head_ref }}
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -39,10 +37,3 @@ jobs:
             docs/srs/pdf/SRS-en.pdf
             docs/srs/pdf/manifest.json
           if-no-files-found: error
-      - name: Commit the rendered PDFs to this branch
-        run: |
-          git config user.name ProfAlfailakawi
-          git config user.email ProfAlfailakawi@users.noreply.github.com
-          git add docs/srs/pdf/SRS-ar.pdf docs/srs/pdf/SRS-en.pdf docs/srs/pdf/manifest.json
-          git commit -m "Renew the requirements PDFs"
-          git push origin HEAD:${{ github.head_ref }}
