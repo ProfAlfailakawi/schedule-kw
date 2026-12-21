@@ -12,6 +12,9 @@ import type { AdCampaign } from "../types";
 import type { WeeklyCompare } from "../utils/adsEngine";
 import { AR, countOf } from "../utils/arabicCount";
 
+/** عنوانُ الإرسال بلا صندوقٍ وارد؛ الردودُ تذهب إلى صندوق الجهة المشغّلة. */
+const REPLY_TO = "info@skygateeducation.com";
+
 export interface MailConfig { key: string; from: string; url: string }
 
 export function mailConfig(env: NodeJS.ProcessEnv = process.env): MailConfig | null {
@@ -91,7 +94,7 @@ export async function sendMail(cfg: MailConfig, to: string, msg: { subject: stri
   try {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 10_000);
-    const res = await fetch(cfg.url, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.key}` }, body: JSON.stringify({ from: cfg.from, to: [to], reply_to: process.env.AD_MAIL_REPLY_TO || "info@skygateeducation.com", subject: msg.subject, text: msg.text }) });
+    const res = await fetch(cfg.url, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.key}` }, body: JSON.stringify({ from: cfg.from, to: [to], reply_to: REPLY_TO, subject: msg.subject, text: msg.text }) });
     clearTimeout(timer);
     return res.ok ? { ok: true } : { ok: false, error: `رفض مزوّد البريد الطلب (${res.status}).` };
   } catch (e: any) {
