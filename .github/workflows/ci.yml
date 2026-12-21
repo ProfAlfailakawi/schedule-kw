@@ -28,7 +28,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           # والدُ رأس الدمج يلزم حارسَ الوثيقة أدناه ليقارن ما غيّره الطلب وحده.
           fetch-depth: 2
