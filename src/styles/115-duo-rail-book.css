@@ -1,0 +1,43 @@
+/* ==========================================================================
+   «كتاب مفتوح» داخل التطبيق مع الشريط الأصلي (data-duo-rail) — عرضٌ فقط، والدوو وحده.
+   - شريط التطبيق كان مستطيلاً ملوّناً فوق نصف الصفحة: أرضيته الآن أرضية الصفحة نفسها.
+   - اسم الشاشة كان مكتوباً مرتين (الشريط والعنوان تحته): يبقى في الشريط، والعنوان لقارئ الشاشة.
+   - حقل البحث داخل غلافه الدائري كان صندوقاً أبيض مستقيم الحواف: يأخذ لون غلافه.
+   ========================================================================== */
+@media screen and (orientation:landscape) and (min-width:840px) and (max-width:1000px) and (min-height:500px) and (max-height:760px){
+  html[data-device="duo"][data-duo-rail]:not(#_#_#_) body .mobile-topbar{background:var(--canvas)}
+  html[data-device="duo"][data-duo-rail]:not(#_#_#_) body .mobile-topbar .mobile-screen-title{font-size:20px;font-weight:700}
+  html[data-device="duo"][data-duo-rail]:not(#_#_#_):has(.mobile-topbar .mobile-screen-title) .app-main .page-heading h1{
+    position:absolute !important;width:1px !important;height:1px !important;
+    margin:-1px !important;padding:0 !important;border:0 !important;
+    clip-path:inset(50%) !important;overflow:hidden !important;white-space:nowrap !important;
+  }
+  /* في صفحة الأسبوع: الفقاعة وشريط الأدوات على خطٍّ واحد. */
+  html[data-device="duo"][data-duo-rail]:not(#_#_#_) body:has(.schedule-page.duo-full) .hall-barter-inbox:not(.hall-barter-inbox-decision){bottom:max(14px,calc(env(safe-area-inset-bottom) - 8px)) !important}
+}
+html[data-device="duo"]:not(#_#_#_) .app-main :is(.query-ask,.schedule-quick-search,.list-search,.week-legend-search) input{background-color:transparent;box-shadow:none}
+/* المغلق عرضاً مع الشريط الأصلي: فقاعة «طلب ينتظر قرارك» كانت فوق عدّادات الجدول؛ ركنها الآن أسفل اليسار كما في المفتوح.
+   و«نطاق القرار» ثلاثة حقول بأسماء كاملة فوقها بدل قائمةٍ مقصوصة بجوار اسمها. */
+@media screen and (orientation:landscape) and (max-height:480px){
+  html[data-device="duo"][data-duo-rail]:not(#_#_#_) .hall-barter-inbox:not(.hall-barter-inbox-decision){
+    top:auto !important;right:auto !important;bottom:calc(14px + env(safe-area-inset-bottom)) !important;left:14px !important;
+  }
+  html[data-device="duo"][data-duo-rail]:not(#_#_#_) .intel-context.visual-minimal .intel-context-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+  html[data-device="duo"][data-duo-rail]:not(#_#_#_) .intel-context.visual-minimal .intel-context-fields>.field{grid-template-columns:minmax(0,1fr)}
+}
+/* مفتاح الألوان: بحثه كان «ابحـ» في خانةٍ ضيقة؛ ينزل سطراً كاملاً حين لا يتسع له السطر، في كل الوضعيات. */
+html[data-device="duo"]:not(#_#_#_) .week-legend{flex-wrap:wrap}
+html[data-device="duo"]:not(#_#_#_) .week-legend-search{flex:1 1 150px;min-width:150px}
+/* الداخلية طولاً مع الشريط الأصلي: «+» والفقاعة متجاوران على خطٍّ واحد في الركن. */
+@media screen and (orientation:portrait) and (max-width:700px){
+  html[data-device="duo"][data-duo-rail]:not(#_#_#_) body .schedule-dock{left:72px;right:auto;bottom:calc(16px + env(safe-area-inset-bottom))}
+  html[data-device="duo"][data-duo-rail]:not(#_#_#_) .hall-barter-inbox:not(.hall-barter-inbox-decision){left:14px !important;right:auto !important;bottom:calc(20px + env(safe-area-inset-bottom)) !important}
+}
+/* المغلق طولاً: اسم الفصل كاملاً في «نطاق القرار». */
+@media screen and (orientation:portrait) and (max-width:480px){
+  html[data-device="duo"][data-duo-rail]:not(#_#_#_) .intel-context.visual-minimal .intel-context-fields>.field{grid-template-columns:3.25rem minmax(0,1fr);column-gap:8px}
+}
+/* العنوان محفوظٌ لقارئ الشاشة فقط هنا، فلا يحجز سطراً فارغاً تحت الشريط. */
+@media screen and (orientation:portrait) and (max-width:700px),screen and (orientation:landscape) and (max-height:480px){
+  html[data-device="duo"][data-duo-rail]:not(#_#_#_):has(.mobile-topbar .mobile-screen-title) .app-main .content-stack>.page-heading:not(:has(button,a,select,input)){min-height:0;margin-bottom:-24px;padding-block:0}
+}
