@@ -12,7 +12,11 @@ import { courseScales, needsOfTrack, readEnrollment, rowsOfTrack, scaleTotals, w
 import { AR, countOf, nounFor, oblique } from "../utils/arabicCount";
 import { enrollmentScopeProblem, EnrollmentPdfError, extractEnrollmentItems, parseEnrollmentPdf } from "../utils/enrollmentPdf";
 import { trackOf } from "../utils/collegeTrack";
-import { loadPlanFacts } from "../utils/planFactsCache";
+import { loadPlanFacts, NO_PLAN_FACTS, type PlanFacts } from "../utils/planFactsCache";
+import { openingSetsOf, reportSlotRows, type OpeningSet } from "../utils/openingSets";
+import { reportIds, seatHintOf } from "../utils/reportCourses";
+import OpeningSets from "./OpeningSets";
+import { useCourseSheets } from "./useCourseSheets";
 import { takenTogetherView } from "../utils/takenTogether";
 import "./enrollment-scale.css";
 
@@ -56,6 +60,8 @@ export default function EnrollmentScale({ collegeId, collegeName = "", sectionId
   const [stored, setStored] = useState<StoredEnrollment | null>(() => readEnrollment(storage(), sectionId, termId));
   const [needs, setNeeds] = useState<DemandNeed[] | null>(null);
   const [clashes, setClashes] = useState<number | null>(null);
+  const [facts, setFacts] = useState<PlanFacts>(NO_PLAN_FACTS);
+  const sheets = useCourseSheets(sectionId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -80,6 +86,7 @@ export default function EnrollmentScale({ collegeId, collegeName = "", sectionId
       fetch(`/api/schedules?collegeId=${collegeId}&sectionId=${sectionId}&termId=${termId}`, { credentials: "include" }).then(r => (r.ok ? r.json() : [])),
     ]).then(([facts, data]) => {
       if (!live) return;
+      setFacts(facts);
       const rows = Array.isArray(data) ? data : Array.isArray(data?.rows) ? data.rows : [];
       /* بلا مجموعاتٍ من الصحيفة لا يُقال «0»: «—» تعني لم يُحسب. */
       setClashes(facts.levelGroups.length ? takenTogetherView(facts.levelGroups, [], rows, () => undefined).clashCount : null);
@@ -90,6 +97,14 @@ export default function EnrollmentScale({ collegeId, collegeName = "", sectionId
   const scales = useMemo(() => (stored ? courseScales(stored.rows, needsOfTrack(needs || [], track), stored.previous?.rows || null) : []), [stored, needs, track]);
   const totals = useMemo(() => scaleTotals(scales), [scales]);
   const max = useMemo(() => Math.max(1, ...scales.map(s => Math.max(s.seats, s.enrolled, s.need || 0))), [scales]);
+  /* «تفتح مقرراً تالياً» على مواعيد الكشف نفسه لا على جدولنا: ما يراه الطالب عند التسجيل. */
+  const openings = useMemo<OpeningSet[]>(() => {
+    if (!stored?.rows.some(row => row.meets?.length) || !facts.unlockGroups.length || !sheets.courses) return [];
+    const catalogue = new Map(sheets.courses.map(course => [Number(course.AdCourseId), { id: Number(course.AdCourseId), code: String(course.CourseCode || ""), name: String(course.CourseName || "") }]));
+    const needed = [...new Set<number>(facts.unlockGroups.flatMap(group => group.courseIds.map(Number)))].flatMap(id => catalogue.get(id) || []);
+    const ids = reportIds(stored.rows, needed);
+    return openingSetsOf(facts.unlockGroups, reportSlotRows(stored.rows, code => ids.get(code)), id => catalogue.get(id)).filter(set => set.state === "stuck" || set.state === "some");
+  }, [stored, facts, sheets.courses]);
   const urgent = scales.filter(s => s.verdict !== "ok"), calm = scales.filter(s => s.verdict === "ok");
 
   const read = async (file: File) => {
@@ -140,6 +155,7 @@ export default function EnrollmentScale({ collegeId, collegeName = "", sectionId
             </button>
           </div>
           {needs && !needs.length ? <p className="es-warn"><CircleDashed aria-hidden="true" />لا إحصائية محفوظة لهذا الفصل: ارفعها في «تخطيط الشعب» لتظهر المقارنة.</p> : null}
+          <OpeningSets title="تفتح مقرراً تالياً، بمواعيد الكشف" sets={openings} seatOf={set => seatHintOf(set, stored.rows)} />
           <ul className="es-list">{urgent.map(scale => <Scale key={scale.code} scale={scale} max={max} />)}</ul>
           {calm.length ? (
             <>

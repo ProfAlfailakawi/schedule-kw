@@ -260,6 +260,8 @@ import { ACTUAL_DEMAND_HANDOFF_EVENT, actualDemandNotice, FOCUS_COURSE_EVENT, gr
 import { freshSectionOf, parseHoursIssue } from "../utils/hoursIssue";
 import ChainSolveSheet from "./ChainSolveSheet";
 import WeekLayerTools from "./WeekLayerTools";
+import { TogetherSaveNote, useTogetherAlerts } from "./OpeningSets";
+import { togetherSaveNote } from "../utils/openingSets";
 import StudentPulse, { FitImpact, saveImpactOf, type BestTime, type SaveImpact } from "./StudentPulse";
 import type { StudentFit } from "../utils/studentFit";
 import { createPresenceClient, createPresencePainter, presenceHue, type PresencePeer } from "./schedulePresence";
@@ -5585,8 +5587,16 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
   // The last successful save becomes the starting point for the next one: same
   // term, same scope, same instructor, same room, same days. Only the identity
   // of the appointment itself starts blank.
+  /* «تُؤخذ معًا» بعد الحفظ: يُقرأ من صفوف الشاشة، فيزول وحده إن حُلّ التداخل قبل انقضائه. */
+  const togetherInfo = useCallback((id: number) => { const course = courseById.get(id); return course ? { code: String(course.CourseCode || ""), name: String(course.CourseName || "") } : undefined; }, [courseById]);
+  const together = useTogetherAlerts(Number(filterCollege) || 0, Number(filterSection) || 0, Number(filterTerm) || 0, rows, togetherInfo, mode === "schedule" && !practiceMode && !rowsForeign);
+  const [togetherSavedId, setTogetherSavedId] = useState<number | null>(null);
+  const togetherNote = useMemo(() => (togetherSavedId ? togetherSaveNote(togetherSavedId, together.facts, rows, togetherInfo) : null), [togetherSavedId, together.facts, rows, togetherInfo]);
+  const openTogether = () => { if (!showMobileReadOnlyGate() && !refuseInPractice()) { setTogetherSavedId(null); setTransferTab("together"); setTransferOpen(true); } };
   const markChanged = (id: number | null | undefined) => {
     if (!id) return;
+    setTogetherSavedId(Number(id));
+    window.setTimeout(() => setTogetherSavedId((current) => (current === Number(id) ? null : current)), 12000);
     setJustChangedId(Number(id));
     window.setTimeout(() => setJustChangedId((current) => (current === Number(id) ? null : current)), 6000);
   };
@@ -10621,6 +10631,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
             to be readable where the person is still standing. */}
         {message ? <Notice type="success">{message}</Notice> : null}
         {saveImpact ? <FitImpact impact={saveImpact} /> : null}
+        {togetherNote ? <TogetherSaveNote note={togetherNote} onClose={() => setTogetherSavedId(null)} /> : null}
         {editor === "create" && draftOffer ? (() => {
           const minutesAgo = Math.max(0, Math.round((Date.now() - draftOffer.at) / 60000));
           const ago = minutesAgo < 1 ? "الآن" : minutesAgo < 60 ? `قبل ${minutesAgo} د` : `قبل ${Math.round(minutesAgo / 60)} س`;
@@ -13346,6 +13357,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
           يُقال قبل المحاولة لا بعدها: من يكتشف المنعَ عند الحفظ يكون قد أعاد
           بناءَ موعدٍ كاملاً في نموذجٍ لن يُقبل. ولا يُخفى شيء — القراءةُ
           والطباعةُ والاستعلامُ كما هي. */}
+      {togetherNote && editor === "index" ? <TogetherSaveNote note={togetherNote} onOpen={openTogether} onClose={() => setTogetherSavedId(null)} /> : null}
       {returnNote || error || message ? <div className="schedule-feedback-stack" aria-live="polite">
         {returnNote ? <Notice type="success">{returnNote}</Notice> : null}
         {error ? <Notice>{error}</Notice> : null}
@@ -13783,6 +13795,8 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
           onOpenInstructors={() => { if (!showMobileReadOnlyGate() && !refuseInPractice()) { setTransferTab("roster"); setTransferOpen(true); } }}
           onStudentGaps={setStudentGaps}
           onPlanningGaps={setPlanningGaps}
+          togetherAlerts={together.count}
+          onOpenTogether={openTogether}
         />
       ) : null}
       {/* تنبيه النصاب: شارةٌ صغيرة تظهر فقط إن فعّل المسؤول الميزة وتجاوز عضوٌ نصابه؛ قراءةٌ فقط ولا تمنع تعديلاً. */}

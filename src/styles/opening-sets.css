@@ -1,0 +1,63 @@
+/* «يُفتح بها» (src/components/OpeningSets.tsx): بطاقةٌ لكل مقررٍ يُفتح، وسطرُ الحفظ، وسطورُ ورقة «موعد». الأحمرُ لما بلا طريق وحده. */
+.os{display:grid;gap:var(--s2,8px);min-inline-size:0}
+.os h4{display:flex;align-items:center;gap:6px;margin:0;font-size:.9rem;color:var(--ink,#131817)}
+.os h4 svg{inline-size:17px;block-size:17px;color:var(--accent,#1f6b52)}
+.os h4.is-stuck{margin-block-start:var(--s2,8px)}
+.os h4.is-stuck svg{color:var(--danger,#973c38)}
+.os-levels{grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))}
+.os-grid{display:grid;gap:var(--s3,12px);grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))}
+.os-card,.os-lines li,.os-save,.os-levels li{--os-tone:var(--success,#25684a)}
+.is-some.os-card,.os-lines .is-some,.os-save.is-some{--os-tone:var(--warning,#7a5610)}
+.is-stuck.os-card,.os-lines .is-stuck,.os-save.is-stuck,.os-levels li{--os-tone:var(--danger,#973c38)}
+.is-unoffered.os-card,.os-lines .is-unoffered{--os-tone:var(--muted,#5b6660)}
+.os-card{display:grid;gap:10px;align-content:start;min-inline-size:0;padding:14px;border:1px solid var(--line,#e6e9e4);border-radius:var(--r-lg,20px);background:var(--surface,#fff)}
+.os-card.is-stuck{border-color:color-mix(in srgb,var(--os-tone) 40%,var(--line,#e6e9e4))}
+.os-card.is-ignored,.os-levels .is-ignored{opacity:.6}
+.os-card header{display:flex;align-items:center;gap:8px;min-inline-size:0}
+.os-card header b{flex:1;min-inline-size:0;font-size:.95rem;overflow-wrap:anywhere;color:var(--ink,#131817)}
+.os-lock{display:inline-grid;place-items:center;flex:none;inline-size:34px;block-size:34px;border-radius:var(--r-sm,11px);background:var(--accent-soft,#e3f1ea);color:var(--accent-ink,#0f4239)}
+.os-lock svg{inline-size:18px;block-size:18px}
+.os-ignore{display:inline-grid;place-items:center;flex:none;inline-size:44px;block-size:44px;margin:-6px;border:0;border-radius:var(--r-sm,11px);background:transparent;color:var(--muted,#5b6660);cursor:pointer}
+.os-ignore svg{inline-size:17px;block-size:17px}
+.os-from{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.os-from li{display:inline-flex;align-items:center;gap:6px;max-inline-size:100%;padding:4px 10px;border-radius:var(--r-full,999px);background:var(--surface-2,#f6f7f3);color:var(--ink,#131817);font-size:.8rem}
+.os-from span{min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.os-from b{font-size:.74rem;color:var(--muted,#5b6660);font-variant-numeric:tabular-nums}
+.os-from .is-off{background:transparent;outline:1px dashed var(--line,#e6e9e4);color:var(--muted,#5b6660)}
+.os-meter{display:flex;align-items:center;gap:8px;min-inline-size:0;color:var(--os-tone)}
+.os-meter svg{inline-size:17px;block-size:17px;flex:none}
+.os-meter i{flex:1;min-inline-size:36px;block-size:6px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--os-tone) 18%,var(--surface-2,#f6f7f3))}
+.os-meter em{display:block;block-size:100%;border-radius:inherit;background:var(--os-tone)}
+.os-meter small{font-size:.76rem;font-weight:700;font-variant-numeric:tabular-nums}
+.os-seat{display:flex;align-items:center;gap:5px;margin:0;font-size:.78rem;color:var(--muted,#5b6660)}
+.os-seat svg{inline-size:15px;block-size:15px;flex:none}
+.os-clashes,.os-levels,.os-lines{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.os-clashes li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 10px;border-radius:var(--r-sm,11px);background:color-mix(in srgb,var(--os-tone) 9%,var(--surface,#fff));font-size:.78rem;color:var(--ink,#131817)}
+.os-clashes span{flex:1 1 150px;min-inline-size:0}
+.os-clashes em{margin-inline:4px;font-style:normal;color:var(--os-tone)}
+.os-clashes small{color:var(--ink-2,#3b4441);white-space:nowrap}
+.os-more{justify-self:start;min-inline-size:44px;min-block-size:36px;border:1px solid var(--line,#e6e9e4);border-radius:var(--r-full,999px);background:transparent;color:var(--ink-2,#3b4441);font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
+.os-more.is-calm{display:inline-flex;align-items:center;gap:6px;min-block-size:44px;padding-inline:14px}
+.os-more svg{inline-size:15px;block-size:15px;color:var(--success,#25684a)}
+.os-more svg:last-child{color:inherit;transition:transform .16s ease}
+.os-more .is-open{transform:rotate(180deg)}
+.os-levels li{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid color-mix(in srgb,var(--os-tone) 30%,var(--line,#e6e9e4));border-radius:var(--r-md,14px);background:var(--surface,#fff)}
+.os-levels span{flex:1;display:grid;min-inline-size:0}
+.os-levels small{font-size:.7rem;color:var(--muted,#5b6660)}
+.os-levels b{font-size:.82rem;overflow-wrap:anywhere;color:var(--ink,#131817)}
+.os-levels svg{inline-size:17px;block-size:17px;flex:none;color:var(--os-tone)}
+.os-levels .os-ignore svg{color:var(--muted,#5b6660)}
+.os-lines{padding-block:10px 2px;border-block-start:1px solid var(--line,#e6e9e4)}
+.os-lines li{display:grid;gap:3px;min-inline-size:0}
+.os-lines p{display:flex;align-items:center;gap:5px;margin:0;font-size:12px;color:var(--ink-2,#3b4441)}
+.os-lines p svg{inline-size:14px;block-size:14px;flex:none;color:var(--accent,#1f6b52)}
+.os-lines p b{min-inline-size:0;color:var(--ink,#131817)}
+.os-lines small{font-size:11.5px;color:var(--muted,#5b6660)}
+.os-lines .os-meter small{color:inherit}
+/* تطفو في طبقة الرسائل (toast-layer) مع «تم الحفظ». */
+.os-save{display:flex;align-items:center;gap:8px;inline-size:min(760px,100%);min-block-size:48px;margin:0;padding:4px 14px;padding-inline-end:6px;border:1px solid color-mix(in srgb,var(--os-tone) 38%,var(--line,#e6e9e4));border-radius:var(--r-md,14px);background:color-mix(in srgb,var(--os-tone) 9%,var(--surface,#fff));box-shadow:var(--shadow-lg);color:var(--ink,#131817);font-size:13px;font-weight:650;pointer-events:auto}
+.os-save span{flex:1;min-inline-size:0;overflow-wrap:anywhere}
+.os-save svg{inline-size:17px;block-size:17px;flex:none;color:var(--os-tone)}
+.os-save button{display:inline-grid;place-items:center;flex:none;inline-size:44px;block-size:44px;border:0;border-radius:var(--r-sm,11px);background:transparent;cursor:pointer}
+.os-ignore:focus-visible,.os-more:focus-visible,.os-save button:focus-visible{outline:2px solid var(--accent,#1f6b52);outline-offset:2px}
+@media print{.os-save{display:none}}
