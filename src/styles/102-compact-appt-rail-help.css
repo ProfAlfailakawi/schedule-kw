@@ -85,3 +85,7 @@ html .smart-guide-fab.icon-only .smart-guide-fab-pulse{
   box-shadow:0 0 0 2px var(--surface,#fff);
   animation:none;pointer-events:none;z-index:1;
 }
+/* في الشريط العلوي «؟» دائرةٌ أصغر من مساحة لمسها: النقطة على حافة الدائرة، لا خارج أعلى الشاشة. */
+@media screen and (max-width:1119px){
+  html .smart-guide-fab.icon-only .smart-guide-fab-pulse{top:2px !important;right:2px !important}
+}
