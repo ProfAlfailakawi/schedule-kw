@@ -17,6 +17,7 @@ const app = fs.readFileSync("src/App.tsx", "utf8");
 const shell = fs.readFileSync("apple/ios/App/App/NativeShell.swift", "utf8") + "\n" + fs.readFileSync("apple/ios/App/App/ShellCore.swift", "utf8");
 
 check(html.includes("schedule-theme-pref"), "T1 index.html يقرأ الاختيار المحفوظ قبل الرسم");
+check([html, app].every(s => s.includes('=== "dark" ? "dark" : "only light"')), "T1 النهاري «only light»: بلا only يعيد Safari (Adaptive Dark Mode) تلوينه على جهاز ليلي");
 check(/"auto"\s*\|\s*"light"\s*\|\s*"dark"/.test(app), "T2 الأنواع الثلاثة معرَّفة");
 check(app.includes('safeStorage.get("schedule-theme-pref")') && /schedule-theme-pref/.test(app.replace('safeStorage.get("schedule-theme-pref")', "")), "T2 الاختيار يُقرأ ويُحفظ");
 check(/className="theme-pref-picker" role="group" aria-label="المظهر"/.test(app), "T2 منتقي المظهر مجموعةٌ مسمّاة");

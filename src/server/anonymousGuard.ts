@@ -76,7 +76,7 @@ export function createSessionLookupBudget(options: { maxFailures?: number; hardM
   });
 }
 
-const TOO_MANY_LINKS_PAGE = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لحظة من فضلك</title></head>`
+const TOO_MANY_LINKS_PAGE = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لحظة من فضلك</title></head>`
   + `<body style="font-family:system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1rem;line-height:1.8;color:#1f2937">`
   + `<h1 style="font-size:1.3rem">روابطُ كثيرة لم تُطابق شيئاً</h1>`
   + `<p>فُتحت من هذا الاتصال روابطُ كثيرة غيرُ صحيحة في دقائق قليلة. انتظر عشر دقائق ثم افتح رابطك من جديد، أو اطلب نسخةً منه ممّن أرسله.</p>`

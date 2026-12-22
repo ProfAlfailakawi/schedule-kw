@@ -453,7 +453,7 @@ function shell(input: { title: string; screen: boolean; nonce: string; header: s
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="only light">
 <meta name="theme-color" content="${PUBLIC_THEME_COLOR}">
 <meta name="description" content="${esc(input.description)}">
 <title>${esc(input.title)}</title>

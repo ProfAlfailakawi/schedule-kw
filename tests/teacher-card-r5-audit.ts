@@ -354,7 +354,7 @@ function fakeStorage(seed: Record<string, unknown> = {}) {
   check(/\.fn-go\{[^}]*min-block-size:44px/.test(TEACHER_CARD_R5_CSS) && /\.fn-x\{[^}]*block-size:44px/.test(TEACHER_CARD_R5_CSS) && /\.pin-blocks \.act\{[^}]*min-block-size:44px/.test(TEACHER_CARD_R5_CSS)
     && /\.v-retry\{[^}]*min-block-size:44px/.test(TEACHER_CARD_R5_CSS) && /min-height:44px/.test(TEACHER_CARD_EXTRAS_JS + read("src/server/teacherCardExtras.ts")),
     "وكلُّ ما يُضغط مما مُسّ ≥44px");
-  check(!/prefers-color-scheme:\s*dark/.test(pageSrc + TEACHER_CARD_R5_CSS) && /<meta name="color-scheme" content="light">/.test(html), "والكرتُ فاتحٌ دائماً");
+  check(!/prefers-color-scheme:\s*dark/.test(pageSrc + TEACHER_CARD_R5_CSS) && /<meta name="color-scheme" content="only light">/.test(html), "والكرتُ فاتحٌ دائماً");
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -1285,7 +1285,8 @@ export default function App() {
     const apply = () => {
       const theme = themePref === "auto" ? (media?.matches ? "dark" : "light") : themePref;
       document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
+      /* «only»: بلا هذه الكلمة يعيد Safari (Adaptive Dark Mode) تلوين النهاري على جهاز ليلي. */
+      document.documentElement.style.colorScheme = theme === "dark" ? "dark" : "only light";
       safeStorage.set("schedule-theme", theme);
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#080c0b" : "#f2f3ef");
     };

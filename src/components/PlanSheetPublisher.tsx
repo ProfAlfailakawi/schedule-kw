@@ -99,7 +99,7 @@ export default function PlanSheetPublisher({ onChanged, focusSectionId = 0, isAd
   const printPoster = (target: { title: string; url: string; svg: string } | null = qr) => {
     if (!target) return;
     const esc = (v: string) => v.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
-    const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(target.title)}</title>
+    const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="color-scheme" content="only light"><title>${esc(target.title)}</title>
 <style>@page{size:A4;margin:0}body{margin:0;font-family:"Plex Arabic",Tahoma,sans-serif;color:#0B2545;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .p{box-sizing:border-box;min-height:100vh;padding:64px 48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(#EEF4FF,#fff)}
 .k{font-size:20px;font-weight:700;color:#2563EB;letter-spacing:.5px}h1{margin:0;font-size:46px;line-height:1.3;font-weight:900}

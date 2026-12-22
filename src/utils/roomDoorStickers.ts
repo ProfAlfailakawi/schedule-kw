@@ -58,7 +58,7 @@ export function roomDoorStickerSheet(input: { building: DoorStickerBuilding; roo
     pages.push(`<section class="sheet">${cells.join("")}</section>`);
   }
   const title = `ملصقات الأبواب · ${b.number ? `مبنى ${b.number}` : b.code}`;
-  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="color-scheme" content="only light"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <style>${fonts}
 @page{size:A4 portrait;margin:0}
