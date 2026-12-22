@@ -72,9 +72,9 @@ check(!/localStorage|sessionStorage|indexedDB|document\.cookie/.test(PUBLIC_KIT_
   "العدّة لا تخزّن شيئاً ولا تطبع في السجل: الرقمُ المدني يبقى في ذاكرة الصفحة وحدها");
 check(!PUBLIC_KIT_CSS.includes("`") && !PUBLIC_KIT_SCRIPT.includes("`") && !PUBLIC_KIT_SCRIPT.includes("${"), "لا علامةَ اقتباسٍ مائلة ولا ‎${‎ في نصٍّ يُحقن في قالب");
 const requestStyles = fs.readFileSync("src/server/requestPageStyles.ts", "utf8");
-check(/color-scheme:\s*light(?:[;}])/.test(proposal) && !/prefers-color-scheme:\s*dark|color-scheme:\s*(?:light\s+)?dark/.test(proposal),
+check(/color-scheme:\s*only light(?:[;}])/.test(proposal) && !/prefers-color-scheme:\s*dark|color-scheme:\s*(?:light\s+)?dark/.test(proposal),
   "صفحةُ المقترح تبقى فاتحة");
-check(/color-scheme:\s*light(?:[;}])/.test(requestStyles) && !/prefers-color-scheme:\s*dark/.test(requestStyles),
+check(/color-scheme:\s*only light(?:[;}])/.test(requestStyles) && !/prefers-color-scheme:\s*dark/.test(requestStyles),
   "وبطاقةُ الأستاذ فاتحةٌ دائماً ولا تتبع الوضع الداكن للجهاز");
 
 console.log(`\nPublic kit audit: ${passed} passed, ${failed} failed`);
