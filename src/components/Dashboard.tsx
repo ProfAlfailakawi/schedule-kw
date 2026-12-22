@@ -489,7 +489,7 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
      <small title={primaryDecision?decisionDetail(primaryDecision):undefined}>{primaryDecision?decisionDetail(primaryDecision):checked?(canManageSchedule?"لا توجد أمور تتطلب قراراً في القراءة الحالية.":(blockers?.finalOnly?"لا موانع فيما اعتمده التسجيل. ما لم يُعتمد بعد لا يظهر هنا.":"لا موانع اعتماد في نطاقك.")):checking?"لحظات وتظهر النتيجة.":"تعذّر فحص موانع الاعتماد. حدّث الصفحة لإعادة الفحص."}</small>
     </div>
     {attentionItems.length>1?<span className="deck-decision-count" dir="ltr" aria-label={`${num(attentionItems.length-1)} إضافية تستحق الانتباه`}>+{num(attentionItems.length-1)}</span>:null}
-    {primaryDecision&&decisionView?<button type="button" aria-label={`${canManageSchedule?"معالجة":"عرض"}: ${decisionTitle(primaryDecision)}`} onClick={()=>onNavigate?.(decisionView)}><ArrowLeft aria-hidden="true"/></button>:null}
+    {primaryDecision&&decisionView?<button type="button" data-guide-ignore="سهمُ بطاقة القرار يفتح صفحة المانع فقط ولا يغيّر شيئاً" aria-label={`${canManageSchedule?"معالجة":"عرض"}: ${decisionTitle(primaryDecision)}`} onClick={()=>onNavigate?.(decisionView)}><ArrowLeft aria-hidden="true"/></button>:null}
    </section>}
 
    {termEmpty?null:<section className={`deck-today${skyShown?"":" is-empty"}`} aria-labelledby="dashboard-today-title">
