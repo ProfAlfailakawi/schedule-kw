@@ -85,6 +85,8 @@
   html[data-device="duo"] #root .content-frame>.content-stack.dashboard-page>:not(aside,dialog,[role="dialog"],[class*="backdrop"],[class*="drawer"]){
     break-inside:avoid;margin:0 20px 12px;min-width:0;max-width:none;box-sizing:border-box;
   }
+  /* زرّ «التالية بعد…» عرضه 100% فيزيد هامشَيه ويعبر الطيّة؛ الهامش يُطرح من عرضه. */
+  html[data-device="duo"] #root .content-frame>.content-stack>.deck-next-up{width:calc(100% - 40px)}
 
 /* العنوان سطرٌ صغير في اللوح الأول. */
   html[data-device="duo"] #root .content-frame .page-heading:not(.schedule-editor .page-heading){
