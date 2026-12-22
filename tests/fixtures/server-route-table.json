@@ -474,7 +474,7 @@
    ],
    "path": "/api/demo/teacher-card",
    "name": "bound dispatch",
-   "call": "4422eeb89743d8f1",
+   "call": "e405d300e2438fec",
    "site": "src/server/routes/authRoutes.ts:876",
    "regexp": "/^\\/api\\/demo\\/teacher-card\\/?$/i",
    "end": true
@@ -5610,7 +5610,7 @@
    ],
    "path": "/q/:token",
    "name": "bound dispatch",
-   "call": "72c81adb2110e101",
+   "call": "a70c8c0b59dd4d9d",
    "site": "src/server/routes/surveyRoutes.ts:578",
    "regexp": "/^\\/q(?:\\/([^/]+?))\\/?$/i",
    "end": true
@@ -8299,7 +8299,7 @@
    ],
    "path": "/api/public/me/map-page",
    "name": "bound dispatch",
-   "call": "eb1a11693917a877",
+   "call": "700ee7414cc1f2c7",
    "site": "src/server/studentDoorRoutes.ts:695",
    "regexp": "/^\\/api\\/public\\/me\\/map-page\\/?$/i",
    "end": true
