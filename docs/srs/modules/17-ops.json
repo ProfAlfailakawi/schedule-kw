@@ -2800,8 +2800,8 @@
         "en": "Morning glance and «Check now» for system health"
       },
       "text": {
-        "ar": "يجب أن يعرض الحساب الرئيسي في أعلى الصفحة الرئيسية سطراً واحداً هو ملخّص الصباح: «كل شيء سليم»، أو أسماء البطاقات التي تحتاج انتباهاً مرتّبةً بالأسوأ أولاً (أحمر ثم عنبري ثم ما تعذّرت قراءته)، مع زرّ يفتح «سلامة النظام». يقرأ الملخّص المسارَ نفسه (GET /api/system-health) بلا مسار جديد ولا كتابة، مرةً عند الفتح ثم كل دقيقة والتبويبُ ظاهر، وفشلُ القراءة لا يُظهر شيئاً ولا يمسّ الرئيسية. وفي محطة «سلامة النظام» زرّ «تحقق الآن» بتسميةٍ ظاهرة يطلب fresh=1 فيتجاوز تخبئةَ الخادم (8 ثوانٍ)، على ألّا يتجاوزها الخادم أكثر من مرةٍ كل 3 ثوانٍ؛ أما الإنعاش الدوري فيقرأ من الذاكرة. الدالتان attentionCards وcanBypassHealthCache في src/utils/systemHealth.ts.",
-        "en": "The root account shall see one line at the top of the home page, the morning glance: «All healthy», or the names of the cards needing attention, worst first (red, then amber, then unreadable), with a button that opens «System health». The glance reads the very same route (GET /api/system-health) with no new route and no write, once on open and then every minute while the tab is visible; a failed read shows nothing and never affects the home page. The «System health» station has a visibly labelled «Check now» button that asks for fresh=1 and so bypasses the server's 8-second cache, though the server bypasses it at most once every 3 seconds; the periodic refresh reads from the cache. attentionCards and canBypassHealthCache live in src/utils/systemHealth.ts."
+        "ar": "يجب أن يعرض الحساب الرئيسي في أعلى الصفحة الرئيسية سطراً واحداً هو ملخّص الصباح: «النظام سليم»، أو أسماء البطاقات التي تحتاج انتباهاً مرتّبةً بالأسوأ أولاً (أحمر ثم عنبري ثم ما تعذّرت قراءته)، مع زرّ يفتح «سلامة النظام». يقرأ الملخّص المسارَ نفسه (GET /api/system-health) بلا مسار جديد ولا كتابة، مرةً عند الفتح ثم كل دقيقة والتبويبُ ظاهر، وفشلُ القراءة لا يُظهر شيئاً ولا يمسّ الرئيسية. وفي محطة «سلامة النظام» زرّ «تحقق الآن» بتسميةٍ ظاهرة يطلب fresh=1 فيتجاوز تخبئةَ الخادم (8 ثوانٍ)، على ألّا يتجاوزها الخادم أكثر من مرةٍ كل 3 ثوانٍ؛ أما الإنعاش الدوري فيقرأ من الذاكرة. الدالتان attentionCards وcanBypassHealthCache في src/utils/systemHealth.ts.",
+        "en": "The root account shall see one line at the top of the home page, the morning glance: «The system is healthy», or the names of the cards needing attention, worst first (red, then amber, then unreadable), with a button that opens «System health». The glance reads the very same route (GET /api/system-health) with no new route and no write, once on open and then every minute while the tab is visible; a failed read shows nothing and never affects the home page. The «System health» station has a visibly labelled «Check now» button that asks for fresh=1 and so bypasses the server's 8-second cache, though the server bypasses it at most once every 3 seconds; the periodic refresh reads from the cache. attentionCards and canBypassHealthCache live in src/utils/systemHealth.ts."
       },
       "priority": "could",
       "status": "implemented",
@@ -2810,8 +2810,8 @@
       ],
       "acceptance": [
         {
-          "ar": "كل البطاقات سليمة ← الملخّص «كل شيء سليم» بلا قائمة.",
-          "en": "All cards healthy: the glance reads «All healthy» with no list."
+          "ar": "كل البطاقات سليمة ← الملخّص «النظام سليم» بلا قائمة.",
+          "en": "All cards healthy: the glance reads «The system is healthy» with no list."
         },
         {
           "ar": "بوابةٌ مغلقة ونسخةٌ عمرها 8 أيام ← الملخّص يذكر «بوابة الصيانة» ثم «النسخ الاحتياطي».",

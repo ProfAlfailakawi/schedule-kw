@@ -11599,14 +11599,20 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
     const watch = () => {
       io?.disconnect();
       const band = 170;
-      io = new IntersectionObserver(entries => setDockTucked(entries.some(entry => entry.isIntersecting)),
-        { rootMargin: `-${Math.max(0, window.innerHeight - band)}px 0px 0px 0px` });
+      /* «المنتدبون» صفٌّ يُضغط مثل البحث، فيتنحّى الشريط له كذلك في النافذة الضيقة. */
+      const inBand = new Set<Element>();
+      io = new IntersectionObserver(entries => {
+        entries.forEach(entry => entry.isIntersecting ? inBand.add(entry.target) : inBand.delete(entry.target));
+        setDockTucked(inBand.size > 0);
+      }, { rootMargin: `-${Math.max(0, window.innerHeight - band)}px 0px 0px 0px` });
       io.observe(row);
+      const visiting = row.closest(".schedule-page")?.querySelector(".visiting-filter");
+      if (visiting) io.observe(visiting);
     };
     watch();
     window.addEventListener("resize", watch);
     return () => { window.removeEventListener("resize", watch); io?.disconnect(); };
-  }, [dockSuppressed, viewMode]);
+  }, [dockSuppressed, viewMode, scheduledVisitingIds.size]);
   const liveEditors = peers.filter(peer => peer.editing).length;
   const liveHolders = peers.filter(peer => peer.holding).length;
   const liveCollaborators = peers.filter(peer => peer.cell || peer.holding || peer.editing).length;

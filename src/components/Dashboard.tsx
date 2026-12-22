@@ -30,6 +30,8 @@ const ApprovalSealMoment=lazy(()=>import("./ApprovalSeal"));
 const DeptFingerprintCard=lazy(()=>import("./DeptFingerprint").then(module=>({default:module.DeptFingerprintCard})));
 
 interface DashboardProps{user:any;scopes:any[];canManageSchedule?:boolean;onNavigate?:(view:string)=>void;searchView?:string;reportView?:string;roleId?:string;
+ /** أين تُعالَج أو تُرى موانعُ الاعتماد لهذه الصفة: ورشةُ الجدول، أو تغييراتُ الجدول، أو تقريرُ العميد. */
+ blockersView?:string;
  /** الجولة التعريفية مفتوحة: الافتتاحية تنتظر فلا تتراكب طبقتان. */
  openingHold?:boolean}
 /**
@@ -60,10 +62,15 @@ function nextUpWait(mins:number){
  return r?`${countOf(h,AR.hour)} و${countOf(r,AR.minute)}`:countOf(h,AR.hour);
 }
 import DuoStand from "./DuoStand";
-interface DashboardData{history?:Array<{termId:number;termName:string;schedules:number;rooms:number;instructors:number}>;previous?:{termId:number;termName:string;schedules:number;rooms:number;instructors:number}|null;metrics:{courses:number;schedules:number;terms:number;instructors:number};latestTermId?:number;latestTermName:string;home?:HomeTerm;dayName:string;weekend?:boolean;
+interface DashboardData{
+ /** لمن لا يفتح ورشة الجدول: موانعُ الاعتماد في نطاقه بقاعدتها الواحدة؛ null = لم تُفحص. */
+ approvalBlockers?:{conflicts:number;departments:string[];finalOnly?:boolean}|null;
+ history?:Array<{termId:number;termName:string;schedules:number;rooms:number;instructors:number}>;previous?:{termId:number;termName:string;schedules:number;rooms:number;instructors:number}|null;metrics:{courses:number;schedules:number;terms:number;instructors:number};latestTermId?:number;latestTermName:string;home?:HomeTerm;dayName:string;weekend?:boolean;
  /** يوم الكويت التالي (سماء الليل): أول محاضرةٍ فيه من نطاق القارئ، أو null؛ وفي الجمعة والسبت لا محاضرات. */
  tomorrow?:{weekend:boolean;count:number;first:{startTime:string;endTime:string;courseCode:string;courseName:string}|null};
- dashboardTotal:number;today:Array<{id:number;instructorName:string;courseCode:string;courseName:string;startTime:string;endTime:string;roomCode:string;roomHall:string}>;workspace?:{mode:"admin"|"personal"|"scope";activeSchedules:number;uniqueRooms:number;uniqueInstructors:number;roomOccupancyPeak:number;peakOccupiedRooms:number;weekdayLoad:Array<{key:string;label:string;count:number}>;busiestHours:Array<{hour:string;count:number}>;busiestRooms:Array<{room:string;count:number}>;scopeCount:number;linkedInstructorName:string;personalToday:any[]}}
+ dashboardTotal:number;today:Array<{id:number;instructorName:string;courseCode:string;courseName:string;startTime:string;endTime:string;roomCode:string;roomHall:string}>;workspace?:{mode:"admin"|"personal"|"scope";activeSchedules:number;uniqueRooms:number;uniqueInstructors:number;roomOccupancyPeak:number;peakOccupiedRooms:number;weekdayLoad:Array<{key:string;label:string;count:number}>;busiestHours:Array<{hour:string;count:number}>;busiestRooms:Array<{room:string;count:number}>;scopeCount:number;linkedInstructorName:string;
+ personalNext?:{dayName:string;startTime:string;courseCode:string;courseName:string}|null;
+ personalToday:Array<{id:number;courseCode:string;courseName:string;startTime:string;endTime:string;roomCode?:string;roomHall?:string}>}}
 /** أيُّ فصلٍ تعرضه اللوحة ولماذا (src/utils/homeTerm.ts). */
 interface HomeTerm{termId:number;defaultTermId:number;defaultTermName:string;currentTermId:number;explicit:boolean;fallback:boolean;empty:boolean;awaitingApproval:boolean;upcoming:{termId:number;termName:string}|null}
 interface DecisionItem{severity?:string;level?:string;title?:string;label?:string;detail?:string;description?:string;message?:string}
@@ -131,7 +138,7 @@ function Spark({series,label}:{series:number[];label:string}){
  </svg>;
 }
 
-export default function Dashboard({user,scopes,canManageSchedule=false,onNavigate,searchView,reportView,roleId,openingHold=false}:DashboardProps){
+export default function Dashboard({user,scopes,canManageSchedule=false,onNavigate,searchView,reportView,roleId,blockersView,openingHold=false}:DashboardProps){
  const[data,setData]=useState<DashboardData|null>(null),[overview,setOverview]=useState<any>(null),[living,setLiving]=useState<any>(null),[error,setError]=useState<string|null>(null),[attentionOpen,setAttentionOpen]=useState(false),[detailsOpen,setDetailsOpen]=useState(false);
  /**
   * ── لوحة البداية لا تُفرَّغ بسبب لوحة جانبية ────────────────────────────────
@@ -233,12 +240,23 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
  const maxDay=useMemo(()=>Math.max(1,...(ws?.weekdayLoad||[]).map(x=>x.count)),[ws]);
  const home=data?.home,termEmpty=Boolean(home?.empty);
  /* فصلٌ لا صفَّ فيه يُرى لا يُقال عنه «الجدول سليم»، ولا تُرسم له أرقامُ يومٍ وأسبوعٍ من صفر. */
- const decisionSource:DecisionItem[]=termEmpty?[]:living?.pulse
+ /* من لا يفتح ورشة الجدول لا يصله نبضُ مركز الذكاء: موانعُه من /api/dashboard بقاعدة العدّ نفسها. */
+ const blockers=data?.approvalBlockers;
+ const blockerPlaces=blockers?.departments||[];
+ const blockerItems:DecisionItem[]=blockers?.conflicts?[{severity:"critical",title:countOf(blockers.conflicts,AR.approvalBlocker),
+  detail:blockerPlaces.length&&!singleDepartmentOf(scopes,0,false)
+   ?`حجز مزدوج في ${blockerPlaces.slice(0,2).join(" و")}${blockerPlaces.length>2?` و${countOf(blockerPlaces.length-2,AR.department)} غيرها`:""}.`
+   :"حجز مزدوج يجب معالجته قبل الاعتماد."}]:[];
+ /* «الجدول سليم» بعد فحصٍ وصل جوابُه فقط: قبله «نفحص الجدول»، وإن تعذّر قيل إنه لم يُفحص. */
+ const checked=canManageSchedule?Boolean(living?.pulse||overview?.alerts):Boolean(blockers);
+ const checking=!checked&&canManageSchedule&&insightsPending;
+ const decisionSource:DecisionItem[]=termEmpty?[]:!canManageSchedule?blockerItems:living?.pulse
   ?(Array.isArray(living.pulse.items)?living.pulse.items:[])
   :(Array.isArray(overview?.alerts)?overview.alerts.filter((item:DecisionItem)=>decisionTitle(item)!=="الوضع مستقر"):[]);
  const attentionItems=decisionSource.filter(item=>Boolean(decisionTitle(item)));
  const decisions=attentionItems.slice(0,3);
  const primaryDecision=decisions[0];
+ const decisionView=canManageSchedule?"schedules":blockersView;
  /* التحية والتاريخ بساعة الكويت ويومها، كالشريط، لا بمنطقة الجهاز. */
  const greeting=kuwait.minute<12*60?"صباح الخير":"مساء الخير";
  const dateLabel=new Intl.DateTimeFormat("ar-KW-u-nu-latn",{weekday:"long",day:"numeric",month:"long",timeZone:"Asia/Kuwait"}).format(now);
@@ -263,6 +281,21 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
  const skyFirst=skyFaceNow==="predawn"?skyFirstHour(today):null;
  const currentLecture=useMemo(()=>today.find(row=>minutesOf(row.startTime)<=nowMinutes&&minutesOf(row.endTime)>nowMinutes)||null,[today,nowMinutes]);
  const nextUp=useMemo(()=>currentLecture||today.find(row=>minutesOf(row.startTime)>=nowMinutes)||null,[today,currentLecture,nowMinutes]);
+ /* المستخدم العادي المرتبط باسمه في الهيئة: البطاقة الأولى محاضرتُه هو لا محاضرةُ القسم، وإن خلا يومُه قيل ذلك مع أول ما بعده. */
+ const own=useMemo(()=>{
+  const workspace=data?.workspace;
+  if(roleId!=="standard"||workspace?.mode!=="personal"||!workspace.linkedInstructorName)return null;
+  const rows=data?.weekend?[]:workspace.personalToday||[];
+  const row=rows.find(item=>minutesOf(item.endTime)>nowMinutes)||null;
+  const next=workspace.personalNext||null;
+  if(row){
+   const running=minutesOf(row.startTime)<=nowMinutes;
+   const room=[row.roomCode,row.roomHall].map(part=>String(part||"").trim()).filter(Boolean).join(" / ");
+   return {label:running?"محاضرتك الآن · حتى":`محاضرتك بعد ${nextUpWait(minutesOf(row.startTime)-nowMinutes)} ·`,clock:scheduleClockForDisplay(running?row.endTime:row.startTime),title:row.courseName||row.courseCode,room};
+  }
+  if(next)return {label:`${rows.length?"انتهت محاضراتك اليوم":"لا محاضرات لك اليوم"} · التالية ${next.dayName}`,clock:scheduleClockForDisplay(next.startTime),title:next.courseName||next.courseCode,room:""};
+  return {label:data?.latestTermName||"هذا الفصل",clock:"",title:"لا محاضرات مسندة إليك في هذا الفصل",room:""};
+ },[data,roleId,nowMinutes]);
  /**
   * The ribbon's rows are known before its numbers are.
   *
@@ -434,7 +467,11 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
   {!data?<div className="dashboard-canvas-skeleton" role="status" aria-live="polite"><span className="sr-only">جاري تحميل لوحة القيادة</span><i/><i/><i/></div>:<>
    {/* «التالية بعد…» — سطرٌ واحد أعلى الرئيسية يقول ما يأتي اليوم، من صفوف اليوم نفسها.
        لا يظهر في العطلة (الصفوف حينها ليوم الأحد) ولا حين لا يبقى شيء اليوم. */}
-   {!termEmpty&&!data.weekend&&nextUp?<button type="button" className="deck-next-up" data-guide-ignore="سطرُ المحاضرة التالية يفتح الجدول فقط" onClick={()=>onNavigate?.("schedules")} aria-label={currentLecture?`الجارية الآن: ${nextUp.courseName||nextUp.courseCode} حتى ${scheduleClockForDisplay(nextUp.endTime)}`:`التالية بعد ${nextUpWait(minutesOf(nextUp.startTime)-nowMinutes)}: ${nextUp.courseName||nextUp.courseCode}`}>
+   {!termEmpty&&own?<button type="button" className="deck-next-up" data-guide-ignore="سطرُ محاضرتك التالية يفتح الجدول فقط" onClick={()=>onNavigate?.(canManageSchedule?"schedules":searchView||"schedules")} aria-label={[own.label,own.clock,own.title,own.room&&`القاعة ${own.room}`].filter(Boolean).join(" ")}>
+    <small>{own.label}{own.clock?<> <span dir="ltr">{own.clock}</span></>:null}{own.room?<> · القاعة <span dir="ltr">{own.room}</span></>:null}</small>
+    <strong>{own.title}</strong>
+    <ArrowLeft aria-hidden="true"/>
+   </button>:!termEmpty&&!data.weekend&&nextUp?<button type="button" className="deck-next-up" data-guide-ignore="سطرُ المحاضرة التالية يفتح الجدول فقط" onClick={()=>onNavigate?.("schedules")} aria-label={currentLecture?`الجارية الآن: ${nextUp.courseName||nextUp.courseCode} حتى ${scheduleClockForDisplay(nextUp.endTime)}`:`التالية بعد ${nextUpWait(minutesOf(nextUp.startTime)-nowMinutes)}: ${nextUp.courseName||nextUp.courseCode}`}>
     <small>{currentLecture?<>الجارية الآن · حتى <span dir="ltr">{scheduleClockForDisplay(nextUp.endTime)}</span></>:<>التالية بعد {nextUpWait(minutesOf(nextUp.startTime)-nowMinutes)} · <span dir="ltr">{scheduleClockForDisplay(nextUp.startTime)}</span></>}</small>
     <strong>{nextUp.courseName||nextUp.courseCode}</strong>
     <ArrowLeft aria-hidden="true"/>
@@ -445,14 +482,14 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
      <strong id="dashboard-primary-decision">{home?.awaitingApproval?"لم يُعتمد جدولُ هذا الفصل بعد":"لا مواعيد في هذا الفصل بعد"}</strong>
      <small>{home?.awaitingApproval?"تظهر هنا جداولُ الأقسام حين يعتمدها التسجيل.":`${data.latestTermName||"هذا الفصل"} — لا شيء يُعرض بعد.`}</small>
     </div>
-   </section>:<section className={`deck-decision level-${decisionLevel}`} aria-labelledby="dashboard-primary-decision" data-guide-blocker={/مانع|موانع|تعارض/.test(decisionTitle(primaryDecision)||"")?"true":undefined}>
-    <span className="deck-decision-mark">{primaryDecision?<ShieldAlert aria-hidden="true"/>:<CheckCircle2 aria-hidden="true"/>}</span>
+   </section>:<section className={`deck-decision level-${!primaryDecision&&!checked&&!checking?"warning":decisionLevel}`} aria-labelledby="dashboard-primary-decision" aria-busy={checking||undefined} data-guide-blocker={/مانع|موانع|تعارض/.test(decisionTitle(primaryDecision)||"")?"true":undefined}>
+    <span className="deck-decision-mark">{primaryDecision||!checked?<ShieldAlert aria-hidden="true"/>:<CheckCircle2 aria-hidden="true"/>}</span>
     <div>
-     <strong id="dashboard-primary-decision">{decisionTitle(primaryDecision)||"الجدول سليم"}</strong>
-     <small title={primaryDecision?decisionDetail(primaryDecision):undefined}>{primaryDecision?decisionDetail(primaryDecision):"لا توجد أمور تتطلب قراراً في القراءة الحالية."}</small>
+     <strong id="dashboard-primary-decision">{decisionTitle(primaryDecision)||(checked?(blockers?.finalOnly?"الجداول المعتمدة سليمة":"الجدول سليم"):checking?"نفحص الجدول":"لم يُفحص الجدول الآن")}</strong>
+     <small title={primaryDecision?decisionDetail(primaryDecision):undefined}>{primaryDecision?decisionDetail(primaryDecision):checked?(canManageSchedule?"لا توجد أمور تتطلب قراراً في القراءة الحالية.":(blockers?.finalOnly?"لا موانع فيما اعتمده التسجيل. ما لم يُعتمد بعد لا يظهر هنا.":"لا موانع اعتماد في نطاقك.")):checking?"لحظات وتظهر النتيجة.":"تعذّر فحص موانع الاعتماد. حدّث الصفحة لإعادة الفحص."}</small>
     </div>
-    {decisions.length>1?<span className="deck-decision-count" aria-label={`${countOf(decisions.length, AR.matter)} تستحق الانتباه`}>{num(decisions.length)}</span>:null}
-    {primaryDecision&&canManageSchedule?<button type="button" aria-label={`معالجة: ${decisionTitle(primaryDecision)}`} onClick={()=>onNavigate?.("schedules")}><ArrowLeft aria-hidden="true"/></button>:null}
+    {attentionItems.length>1?<span className="deck-decision-count" dir="ltr" aria-label={`${num(attentionItems.length-1)} إضافية تستحق الانتباه`}>+{num(attentionItems.length-1)}</span>:null}
+    {primaryDecision&&decisionView?<button type="button" data-guide-ignore="سهمُ بطاقة القرار يفتح صفحة المانع فقط ولا يغيّر شيئاً" aria-label={`${canManageSchedule?"معالجة":"عرض"}: ${decisionTitle(primaryDecision)}`} onClick={()=>onNavigate?.(decisionView)}><ArrowLeft aria-hidden="true"/></button>:null}
    </section>}
 
    {termEmpty?null:<section className={`deck-today${skyShown?"":" is-empty"}`} aria-labelledby="dashboard-today-title">

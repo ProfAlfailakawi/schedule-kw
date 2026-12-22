@@ -1974,6 +1974,7 @@ export default function App() {
             canManageSchedule={hasPerm(7)}
             searchView={smartSearchView}
             reportView={smartReportView}
+            blockersView={opensChangesScreen(sessionRole) ? "scheduleChanges" : smartReportView}
             onNavigate={(view: string) => go(view as View)}
             roleId={sessionRole.id}
             openingHold={onboardingStep >= 0}
