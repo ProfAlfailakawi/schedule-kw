@@ -66,7 +66,7 @@ const FP = "0123456789abcdef0123456789abcdef";
   check(!/<script/i.test(page) && !/<img/i.test(page) && !/https?:\/\//.test(page), "لا سكربتَ ولا صورةً خارجية ولا رابطاً في الصفحة");
   check(page.includes('name="robots" content="noindex,nofollow,noarchive"') && page.includes('name="referrer" content="no-referrer"') && page.includes('lang="ar" dir="rtl"') && page.includes("viewport-fit=cover"), "لا تُفهرَس ولا تُحيل، عربيةٌ يمينيةٌ للهاتف");
   check(page.includes("للقراءة فقط · تنتهي المشاركة في 16 نوفمبر · 13:00"), "«للقراءة فقط · تنتهي المشاركة في <الوقت>» بتوقيت الكويت", kuwaitStamp(snap.expiresAt));
-  check(!/prefers-color-scheme/.test(page) && page.includes("color-scheme:light"), "نهاريةٌ دائماً");
+  check(!/prefers-color-scheme/.test(page) && page.includes("color-scheme:only light"), "نهاريةٌ دائماً");
   const sizes = [...page.matchAll(/font-size:([\d.]+)px/g)].map(x => Number(x[1]));
   check(Math.min(...sizes) >= 11 && [...page.matchAll(/font-size:11px/g)].length <= 4, "لا خطَّ دون ١٢px إلا شبكةَ الأسبوع (١١px)", sizes);
   check(page.includes("عرض الكل (12)") && page.includes("المقررات المنجزة") && page.includes("رغباته") && page.includes("جدوله المقترح") && page.includes("فصول للتخرّج"), "الأقسام: المنجَز (يُطوى بعد ثمانية) والرغبات والجدول وفصول التخرّج");

@@ -180,7 +180,7 @@ a.c b{font-size:19px;font-weight:900}a.c span{color:#475569;font-size:14px;font-
 
 const FONTS = ["500", "700", "900"].map(w => `@font-face{font-family:'Cairo';font-style:normal;font-weight:${w};font-display:swap;src:url('/plans/fonts/cairo-arabic-${w}-normal.woff2') format('woff2');unicode-range:U+0600-06FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE80-FEFC}@font-face{font-family:'Cairo';font-style:normal;font-weight:${w};font-display:swap;src:url('/plans/fonts/cairo-latin-${w}-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+2000-206F}`).join("");
 
-const shell = (title: string, body: string, script = "") => `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="robots" content="noindex,nofollow"><style>${FONTS}${PAGE_CSS}</style></head><body><div class="w">${body}</div>${script}</body></html>`;
+const shell = (title: string, body: string, script = "") => `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="color-scheme" content="only light"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="robots" content="noindex,nofollow"><style>${FONTS}${PAGE_CSS}</style></head><body><div class="w">${body}</div>${script}</body></html>`;
 
 const FILTER_SCRIPT = `<script>(function(){var q=document.getElementById('q');if(!q)return;q.addEventListener('input',function(){var t=q.value.trim();document.querySelectorAll('a.c').forEach(function(a){a.style.display=!t||a.textContent.indexOf(t)>=0?'':'none'})})})();</script>`;
 

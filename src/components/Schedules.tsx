@@ -1126,7 +1126,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
   const duoAnchor = useRef(0), duoWasWide = useRef(false), duoSelected = useRef(0);
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("screen and (orientation:landscape) and (min-width:860px) and (max-width:1000px) and (min-height:500px) and (max-height:760px)");
+    const mq = window.matchMedia("screen and (orientation:landscape) and (min-width:840px) and (max-width:1000px) and (min-height:500px) and (max-height:760px)");
     const sync = () => setDuoWide(mq.matches && document.documentElement.dataset.device === "duo");
     sync();
     /* «ما يضيع مكانك»: أولُ صفٍّ ظاهر يُحفظ مع عرض الشاشة التي قُرئ عليها؛ طيٌّ أو فتحٌ يغيّر العرض قبل

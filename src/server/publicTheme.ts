@@ -13,7 +13,7 @@
 export const PUBLIC_THEME_COLOR = "#f2f3ef";
 
 export const PUBLIC_LIGHT_VARS = [
-  "color-scheme:light",
+  "color-scheme:only light",
   "--bg:#f2f3ef", "--card:#ffffff", "--card2:#f6f7f3", "--soft:#edefe9",
   "--line:#e3e6e0", "--line-strong:#ccd2cb",
   "--ink:#131817", "--dim:#5b6660", "--muted:#5b6660",

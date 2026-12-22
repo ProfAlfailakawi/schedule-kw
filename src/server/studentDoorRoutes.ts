@@ -695,7 +695,7 @@ export function registerStudentDoorRoutes(app: Express, deps: StudentDoorDeps): 
   app.get("/api/public/me/map-page", requireDoor, async (_req: Request, res: Response) => {
     const { profile } = doorOf(res);
     res.setHeader("Cache-Control", "no-store"); res.setHeader("X-Robots-Tag", "noindex");
-    const message = (status: number, text: string) => res.status(status).type("text/html; charset=utf-8").send(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>خريطتي</title><body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100dvh;margin:0;background:#F2F3EF;color:#131817;text-align:center;padding:24px"><div><p style="font-size:18px;font-weight:700">${text}</p><p><a href="/me#plan" style="color:#1F6B5C;font-weight:700">‹ خريطتي</a></p></div></body></html>`);
+    const message = (status: number, text: string) => res.status(status).type("text/html; charset=utf-8").send(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="color-scheme" content="only light"><meta name="viewport" content="width=device-width,initial-scale=1"><title>خريطتي</title><body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100dvh;margin:0;background:#F2F3EF;color:#131817;text-align:center;padding:24px"><div><p style="font-size:18px;font-weight:700">${text}</p><p><a href="/me#plan" style="color:#1F6B5C;font-weight:700">‹ خريطتي</a></p></div></body></html>`);
     if (!deps.planSheetTemplate) { message(503, "الصفحة غير متاحة الآن."); return; }
     const planId = profile.curriculumPlanId || "";
     if (profile.AdSectionId <= 0 || !planId) { message(404, "لا صحيفةَ مرتبطة بملفّك بعد."); return; }
