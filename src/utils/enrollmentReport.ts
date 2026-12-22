@@ -1,14 +1,17 @@
 /**
  * ── كشف التسجيل المعتمد: «ميزان المقرر» ─────────────────────────────────────────
  *
- * يُرفع كشفُ المسجلين (Excel أو CSV) في «أدوات الجدول ← الملفات ← افحص جدول التسجيل»، في أي وقت
+ * يُرفع كشفُ المسجلين (PDF أو Excel أو CSV) في «أدوات الجدول ← الملفات ← افحص جدول التسجيل»، في أي وقت
  * وبلا مراحل: كلُّ رفعٍ يحلّ محلّ ما قبله، ويبقى السابقُ لسهم «منذ آخر رفع» وحده.
  * لكل مقرر ميزانٌ واحد: المقاعدُ المطروحة (الإطار)، والمسجلون (التعبئة)، ومن يحتاجه في الإحصائية
  * المحفوظة لـ«تخطيط الشعب» (المنقّط). ملفٌّ خالص بلا React ولا شبكة.
  *
- * الأعمدةُ تُعرف من الترويسة بأسمائها الشائعة عربيةً وإنجليزية (ENROLL_COLUMNS)، لا بمكانها:
- * شكلُ الكشف الرسمي لم يصل بعد، فما لا يُعرف يُقال صراحةً ولا يُخمَّن.
+ * الكشفُ الرسمي PDF (SWRSCHA) يقرؤه src/utils/enrollmentPdf.ts. وفي Excel وCSV تُعرف الأعمدةُ من الترويسة
+ * بأسمائها، وأولُها أسماءُ الكشف الرسمي («الحد الأقصى»، «مقاعد مسجلة»، «مقاعد متبقية»)، لا بمكانها:
+ * ما لا يُعرف يُقال صراحةً ولا يُخمَّن، والكشفُ الناقصُ عموداً أساسياً لا يُحسب ولا يُحفظ.
  */
+
+import { trackOf, type Track } from "./collegeTrack";
 
 export type EnrollColumn = "code" | "subject" | "number" | "crn" | "section" | "capacity" | "enrolled" | "remaining" | "waitlist" | "campus" | "title";
 export const ENROLL_COLUMNS: Record<EnrollColumn, readonly string[]> = {
@@ -18,32 +21,38 @@ export const ENROLL_COLUMNS: Record<EnrollColumn, readonly string[]> = {
   crn: ["الرقم المرجعي", "المرجعي", "رقم مرجعي", "crn", "reference"],
   section: ["الشعبة", "رقم الشعبة", "شعبة", "section", "sec", "seq"],
   capacity: ["السعة", "الحد الأقصى", "الطاقة", "الطاقة الاستيعابية", "المقاعد", "capacity", "max", "maximum", "cap", "limit", "seats"],
-  enrolled: ["المسجلين", "المسجلون", "عدد المسجلين", "المسجل", "الفعلي", "enrolled", "enrollment", "actual", "act", "enrl"],
-  remaining: ["المتبقي", "الشاغر", "المتاح", "remaining", "rem", "available", "seats available"],
+  enrolled: ["مقاعد مسجلة", "المقاعد المسجلة", "المسجلين", "المسجلون", "عدد المسجلين", "المسجل", "الفعلي", "enrolled", "enrollment", "actual", "act", "enrl"],
+  remaining: ["مقاعد متبقية", "المقاعد المتبقية", "المتبقي", "الشاغر", "المتاح", "remaining", "rem", "available", "seats available"],
   waitlist: ["الانتظار", "قائمة الانتظار", "waitlist", "wait list", "wl"],
   campus: ["الحرم", "بنين/بنات", "النوع", "campus", "gender"],
-  title: ["اسم المقرر", "عنوان المقرر", "title", "course title", "course name"],
+  title: ["مسمى المقرر", "اسم المقرر", "عنوان المقرر", "title", "course title", "course name"],
 };
+
+/** أعمدةٌ في الكشف الرسمي تشبه المقروءة وليست منها: «المقاعد في الرزم» ليست السعة. */
+const OTHER_COLUMNS = ["المقاعد في الرزم", "عدد الرزم", "مقاعد محجوزة"];
 
 const clean = (value: unknown) => String(value ?? "")
   .replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه")
   .replace(/[\u200c-\u200f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
-const digitsOf = (value: unknown) => String(value ?? "").replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "");
+const latin = (value: unknown) => String(value ?? "").replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+const digitsOf = (value: unknown) => latin(value).replace(/\.0+\s*$/, "").replace(/\D/g, "");
+/** «25.0» خمسةٌ وعشرون، و«-3» (وتُكتب «3-») سالب، و«1,200» ألفٌ ومئتان. */
 const numberOf = (value: unknown): number | null => {
-  const text = digitsOf(value);
-  return text ? Number(text) : null;
+  const text = latin(value).replace(/[\u200e\u200f\u202a-\u202e\s]/g, "").replace(/[−–]/g, "-").replace(/٫/g, ".").replace(/(\d)[,٬](?=\d{3})/g, "$1");
+  const match = text.match(/(-?)(\d+(?:\.\d+)?)(-?)/);
+  return match ? Math.round(Number(match[2])) * (match[1] || match[3] ? -1 : 1) : null;
 };
 
 export interface EnrollRow { code: string; crn: string; section: string; capacity: number | null; enrolled: number | null; waitlist: number; campus: string; title: string }
 export interface EnrollSheet { rows: EnrollRow[]; found: EnrollColumn[]; missing: Array<"code" | "capacity" | "enrolled">; headerRow: number }
 
-/** أيُّ عمودٍ هذا؟ التطابقُ التام أولاً، ثم «يبدأ بـ». */
-function columnOf(cell: unknown): EnrollColumn | null {
+/** أيُّ عمودٍ هذا؟ بالاسم التام، أو (exact = false) بما يبدأ به. */
+function columnOf(cell: unknown, exact: boolean): EnrollColumn | null {
   const text = clean(cell);
-  if (!text) return null;
+  if (!text || OTHER_COLUMNS.some(name => clean(name) === text)) return null;
   const entries = Object.entries(ENROLL_COLUMNS) as Array<[EnrollColumn, readonly string[]]>;
   for (const [key, names] of entries) if (names.some(name => clean(name) === text)) return key;
-  for (const [key, names] of entries) if (names.some(name => clean(name).length >= 3 && text.startsWith(clean(name)))) return key;
+  if (!exact) for (const [key, names] of entries) if (names.some(name => clean(name).length >= 3 && text.startsWith(clean(name)))) return key;
   return null;
 }
 
@@ -52,7 +61,8 @@ export function parseEnrollmentSheet(grid: readonly (readonly unknown[])[]): Enr
   let headerRow = -1, map = new Map<EnrollColumn, number>();
   for (let index = 0; index < Math.min(grid.length, 30); index++) {
     const found = new Map<EnrollColumn, number>();
-    (grid.at(index) || []).forEach((cell, col) => { const key = columnOf(cell); if (key && !found.has(key)) found.set(key, col); });
+    /* الاسمُ التام يسبق في الصف كله، ثم ما يبدأ به: ترتيبُ الأعمدة لا يغيّر القراءة. */
+    for (const exact of [true, false]) (grid.at(index) || []).forEach((cell, col) => { const key = columnOf(cell, exact); if (key && !found.has(key) && ![...found.values()].includes(col)) found.set(key, col); });
     if (found.size >= 3) { headerRow = index; map = found; break; }
   }
   const has = (key: EnrollColumn) => map.has(key);
@@ -68,7 +78,7 @@ export function parseEnrollmentSheet(grid: readonly (readonly unknown[])[]): Enr
       if (enrolled == null && capacity != null && remaining != null) enrolled = Math.max(0, capacity - remaining);
       rows.push({
         code, crn: digitsOf(cell(line, "crn")), section: String(cell(line, "section") ?? "").trim(),
-        capacity, enrolled, waitlist: numberOf(cell(line, "waitlist")) || 0,
+        capacity, enrolled, waitlist: Math.max(0, numberOf(cell(line, "waitlist")) || 0),
         campus: String(cell(line, "campus") ?? "").trim(), title: String(cell(line, "title") ?? "").trim(),
       });
     }
@@ -77,11 +87,29 @@ export function parseEnrollmentSheet(grid: readonly (readonly unknown[])[]): Enr
   if (!has("code") && !(has("subject") && has("number"))) missing.push("code");
   if (!has("capacity")) missing.push("capacity");
   if (!has("enrolled") && !(has("capacity") && has("remaining"))) missing.push("enrolled");
-  return { rows, found: [...map.keys()], missing, headerRow };
+  return { rows: uniqueSections(rows), found: [...map.keys()], missing, headerRow };
+}
+
+/** الشعبةُ مرةً واحدة وإن تكررت في الكشف (سطرٌ لكل موعد): بمرجعيّها، وإلا فبرقم المقرر والشعبة والحرم. */
+export function uniqueSections(rows: readonly EnrollRow[]): EnrollRow[] {
+  const out = new Map<string, EnrollRow>();
+  const most = (a: number | null, b: number | null) => (a == null ? b : b == null ? a : Math.max(a, b));
+  rows.forEach((row, index) => {
+    const section = digitsOf(row.section).replace(/^0+/, "") || row.section;
+    const key = row.crn ? `${row.code}|crn${row.crn}` : section ? `${row.code}|${section}|${row.campus}` : `#${index}`;
+    const held = out.get(key);
+    out.set(key, held ? { ...held, capacity: most(held.capacity, row.capacity), enrolled: most(held.enrolled, row.enrolled), waitlist: Math.max(held.waitlist, row.waitlist), title: held.title || row.title } : row);
+  });
+  return [...out.values()];
 }
 
 /** ما يحتاجه كل مقرر من الإحصائية: رقمُ التقرير بخاناته، والطلبةُ في كل حرم. */
-export interface DemandNeed { code: string; name: string; students: number; graduates: number; cap: number }
+export interface DemandNeed { code: string; name: string; students: number; graduates: number; cap: number; track?: Track }
+
+/** حاجةُ المسار المفتوح وحده: الإحصائيةُ سطرٌ للبنين وسطرٌ للبنات، والكشفُ لأحدهما. بلا مسارٍ (كليةٌ لا تفصل) تبقى كلُّها. */
+export const needsOfTrack = (needs: readonly DemandNeed[], track: Track): DemandNeed[] => needs.filter(need => !track || !need.track || need.track === track);
+/** صفوفُ المسار المفتوح من كشفٍ فيه عمودُ الحرم؛ وصفٌّ لا يقول مسارَه يبقى. */
+export const rowsOfTrack = (rows: readonly EnrollRow[], track: Track): EnrollRow[] => rows.filter(row => !track || !trackOf(row.campus) || trackOf(row.campus) === track);
 export type ScaleVerdict = "open" | "full" | "filling" | "weak" | "ok";
 export interface CourseScale {
   code: string; name: string;
@@ -120,7 +148,7 @@ export function courseScales(rows: readonly EnrollRow[], needs: readonly DemandN
     const share = (r: EnrollRow) => (r.capacity ? (r.enrolled || 0) / r.capacity : 0);
     const fullSections = list.filter(r => r.capacity && share(r) >= 1).length;
     const fillingSections = list.filter(r => r.capacity && share(r) >= FILLING_SHARE && share(r) < 1).length;
-    const weakSections = list.filter(r => r.capacity && share(r) < WEAK_SHARE).length;
+    const weakSections = list.filter(r => r.capacity && r.enrolled != null && share(r) < WEAK_SHARE).length;
     const demand = needFor(code, needs);
     const need = demand ? demand.students : null;
     const avgCap = list.length && seats ? seats / list.length : demand?.cap || 0;
@@ -155,7 +183,8 @@ export function readEnrollment(store: Pick<Storage, "getItem"> | null | undefine
   try {
     const raw = store?.getItem(enrollmentKey(sectionId, termId));
     const value = raw ? JSON.parse(raw) : null;
-    return value && Array.isArray(value.rows) ? value as StoredEnrollment : null;
+    /* نسخةٌ حُفظت قبلُ بلا أعمدة المقاعد (كلُّ صفوفها بلا مسجلين) لا تُعرض: حكمُها غير صحيح. */
+    return value && Array.isArray(value.rows) && value.rows.some((row: EnrollRow) => row.enrolled != null) ? value as StoredEnrollment : null;
   } catch { return null; }
 }
 export function writeEnrollment(store: Pick<Storage, "getItem" | "setItem"> | null | undefined, sectionId: number, termId: number, file: string, rows: EnrollRow[], at = new Date().toISOString()): StoredEnrollment {

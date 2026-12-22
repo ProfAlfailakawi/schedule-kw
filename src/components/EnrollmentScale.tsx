@@ -1,15 +1,17 @@
 /**
  * ── «ميزان المقرر» من كشف التسجيل المعتمد ──────────────────────────────────────
  *
- * في «أدوات الجدول ← الملفات ← افحص جدول التسجيل»، فوق فحص ملف الجدول. يُرفع الكشف (Excel أو CSV)
+ * في «أدوات الجدول ← الملفات ← افحص جدول التسجيل»، فوق فحص ملف الجدول. يُرفع الكشف (PDF الرسمي أو Excel أو CSV)
  * في أي وقت فتظهر الأرقام فوراً، ويُقارن تلقائياً بالإحصائية المحفوظة لـ«تخطيط الشعب».
  * أربعةُ أرقام في الأعلى، ثم ميزانٌ لكل مقرر مرتبٌ بالإلحاح، والسليمُ مطويٌّ بعدده.
  * يُحفظ آخرُ كشفٍ على هذا الجهاز ليقرأه «موعد»، ولا يكتب شيئاً في الجدول. الحساب في src/utils/enrollmentReport.ts.
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, ChevronDown, CircleDashed, FileSpreadsheet, Layers, Loader2, PlusCircle, Upload, UsersRound } from "lucide-react";
-import { courseScales, readEnrollment, scaleTotals, writeEnrollment, parseEnrollmentSheet, type CourseScale, type DemandNeed, type StoredEnrollment } from "../utils/enrollmentReport";
+import { courseScales, needsOfTrack, readEnrollment, rowsOfTrack, scaleTotals, writeEnrollment, parseEnrollmentSheet, type CourseScale, type DemandNeed, type EnrollRow, type StoredEnrollment } from "../utils/enrollmentReport";
 import { AR, countOf, nounFor, oblique } from "../utils/arabicCount";
+import { enrollmentScopeProblem, EnrollmentPdfError, extractEnrollmentItems, parseEnrollmentPdf } from "../utils/enrollmentPdf";
+import { trackOf } from "../utils/collegeTrack";
 import { loadPlanFacts } from "../utils/planFactsCache";
 import { takenTogetherView } from "../utils/takenTogether";
 import "./enrollment-scale.css";
@@ -49,13 +51,15 @@ function Scale({ scale, max }: { key?: string | number; scale: CourseScale; max:
   );
 }
 
-export default function EnrollmentScale({ collegeId, sectionId, termId, onOpenTogether }: { collegeId: number; sectionId: number; termId: number; onOpenTogether?: () => void }) {
+export default function EnrollmentScale({ collegeId, collegeName = "", sectionId, termId, termName = "", onOpenTogether }: { collegeId: number; collegeName?: string; sectionId: number; termId: number; termName?: string; onOpenTogether?: () => void }) {
+  const track = trackOf(collegeName);
   const [stored, setStored] = useState<StoredEnrollment | null>(() => readEnrollment(storage(), sectionId, termId));
   const [needs, setNeeds] = useState<DemandNeed[] | null>(null);
   const [clashes, setClashes] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [missing, setMissing] = useState<string[]>([]);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [department, setDepartment] = useState("");
   const [showOk, setShowOk] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
@@ -67,7 +71,8 @@ export default function EnrollmentScale({ collegeId, sectionId, termId, onOpenTo
       .then(reading => {
         if (!live) return;
         const rows: any[] = Array.isArray(reading?.plan?.rows) ? reading.plan.rows : [];
-        setNeeds(rows.map(row => ({ code: String(row.code || ""), name: String(row.name || ""), students: Number(row.students) || 0, graduates: Number(row.graduates) || 0, cap: Number(row.cap) || 0 })));
+        setNeeds(rows.map(row => ({ code: String(row.code || ""), name: String(row.name || ""), students: Number(row.students) || 0, graduates: Number(row.graduates) || 0, cap: Number(row.cap) || 0, track: row.track === "boys" || row.track === "girls" ? row.track : "" })));
+        setDepartment(String(reading?.family?.key || ""));
       })
       .catch(() => { if (live) setNeeds([]); });
     Promise.all([
@@ -76,28 +81,39 @@ export default function EnrollmentScale({ collegeId, sectionId, termId, onOpenTo
     ]).then(([facts, data]) => {
       if (!live) return;
       const rows = Array.isArray(data) ? data : Array.isArray(data?.rows) ? data.rows : [];
-      setClashes(takenTogetherView(facts.levelGroups, [], rows, () => undefined).clashCount);
+      /* بلا مجموعاتٍ من الصحيفة لا يُقال «0»: «—» تعني لم يُحسب. */
+      setClashes(facts.levelGroups.length ? takenTogetherView(facts.levelGroups, [], rows, () => undefined).clashCount : null);
     }).catch(() => { if (live) setClashes(null); });
     return () => { live = false; };
   }, [collegeId, sectionId, termId]);
 
-  const scales = useMemo(() => (stored ? courseScales(stored.rows, needs || [], stored.previous?.rows || null) : []), [stored, needs]);
+  const scales = useMemo(() => (stored ? courseScales(stored.rows, needsOfTrack(needs || [], track), stored.previous?.rows || null) : []), [stored, needs, track]);
   const totals = useMemo(() => scaleTotals(scales), [scales]);
   const max = useMemo(() => Math.max(1, ...scales.map(s => Math.max(s.seats, s.enrolled, s.need || 0))), [scales]);
   const urgent = scales.filter(s => s.verdict !== "ok"), calm = scales.filter(s => s.verdict === "ok");
 
   const read = async (file: File) => {
-    setBusy(true); setError(""); setMissing([]);
+    setBusy(true); setError(""); setWarnings([]);
+    const keep = (rows: EnrollRow[], notes: string[]) => { setWarnings(notes); setStored(writeEnrollment(storage(), sectionId, termId, file.name, rows)); };
     try {
+      if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+        const report = parseEnrollmentPdf(await extractEnrollmentItems(await file.arrayBuffer()));
+        const problem = enrollmentScopeProblem(report, { termName, department, track });
+        if (problem) { setError(problem); return; }
+        keep(report.rows, report.warnings);
+        return;
+      }
       const XLSX = await import("xlsx");
       const book = /\.csv$/i.test(file.name) ? XLSX.read((await file.text()).replace(/^\uFEFF/, ""), { type: "string" }) : XLSX.read(await file.arrayBuffer(), { type: "array" });
       const grid: unknown[][] = XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]], { header: 1, defval: "", raw: false });
       const sheet = parseEnrollmentSheet(grid);
       const labels: Record<string, string> = { code: "رقم المقرر", capacity: "السعة", enrolled: "المسجلون" };
       if (sheet.headerRow < 0 || !sheet.rows.length) { setError("لم أجد في الملف ترويسةً لكشف تسجيل (رقم المقرر، الشعبة، السعة، المسجلون)."); return; }
-      setMissing(sheet.missing.map(key => labels[key]));
-      setStored(writeEnrollment(storage(), sectionId, termId, file.name, sheet.rows));
-    } catch { setError("تعذّرت قراءة الملف. ارفع كشف Excel أو CSV."); }
+      if (sheet.missing.length) { setError(`لم أجد عمود: ${sheet.missing.map(key => labels[key]).join("، ")}. لم يُحسب الكشف ولم يُحفظ.`); return; }
+      const rows = rowsOfTrack(sheet.rows, track);
+      if (!rows.length) { setError("شعب هذا الكشف كلها للحرم الآخر. لم يُحفظ."); return; }
+      keep(rows, []);
+    } catch (problem) { setError(problem instanceof EnrollmentPdfError ? problem.message : "تعذّرت قراءة الملف. ارفع كشف التسجيل PDF أو Excel أو CSV."); }
     finally { setBusy(false); if (input.current) input.current.value = ""; }
   };
 
@@ -108,11 +124,11 @@ export default function EnrollmentScale({ collegeId, sectionId, termId, onOpenTo
         <label className={`es-upload${busy ? " is-busy" : ""}`} data-guide-ignore="يقرأ كشف المسجلين على هذا الجهاز ويعرض الميزان؛ لا يكتب في الجدول">
           {busy ? <Loader2 aria-hidden="true" className="es-spin" /> : <Upload aria-hidden="true" />}
           <span>{stored ? "ارفع كشفاً أحدث" : "ارفع الكشف"}</span>
-          <input ref={input} type="file" accept=".xlsx,.xls,.csv" onChange={event => { const file = event.target.files?.[0]; if (file) void read(file); }} />
+          <input ref={input} type="file" accept=".pdf,application/pdf,.xlsx,.xls,.csv" onChange={event => { const file = event.target.files?.[0]; if (file) void read(file); }} />
         </label>
       </header>
       {error ? <p className="es-error"><AlertTriangle aria-hidden="true" />{error}</p> : null}
-      {missing.length ? <p className="es-warn"><AlertTriangle aria-hidden="true" />لم أجد عمود: {missing.join("، ")}. الأرقام الناقصة تُعدّ صفراً.</p> : null}
+      {warnings.map(text => <p key={text} className="es-warn"><AlertTriangle aria-hidden="true" />{text}</p>)}
       {stored ? (
         <>
           <div className="es-tiles">
@@ -136,7 +152,7 @@ export default function EnrollmentScale({ collegeId, sectionId, termId, onOpenTo
           <div className="es-legend" aria-hidden="true"><span><i className="es-k-fill" />المسجلون</span><span><i className="es-k-seats" />المقاعد</span><span><i className="es-k-need" />الإحصائية</span></div>
         </>
       ) : (
-        <div className="es-empty"><FileSpreadsheet aria-hidden="true" /><small>ارفع كشف التسجيل في أي وقت، فيقارنه بالإحصائية ويظهر ميزان كل مقرر.</small></div>
+        <div className="es-empty"><FileSpreadsheet aria-hidden="true" /><small>ارفع كشف التسجيل (PDF أو Excel) في أي وقت، فيقارنه بالإحصائية ويظهر ميزان كل مقرر.</small></div>
       )}
     </section>
   );
