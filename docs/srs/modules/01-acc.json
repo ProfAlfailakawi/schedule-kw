@@ -3795,6 +3795,7 @@
         "standard"
       ],
       "acceptance": [
+        { "ar": "دعوةُ التطبيق الرسمي مفتوحة ← ينتظر عرضُ البصمة إغلاقها فلا يغطّيها.", "en": "While the official-app invitation is open, the fingerprint offer waits for it to close and does not cover it." },
         {
           "ar": "متصفحٌ بلا WebAuthn أو جهازٌ لم يُسجَّل ← لا يظهر زر الدخول بالبصمة وتبقى النماذج كما هي.",
           "en": "A browser without WebAuthn, or a device never registered, shows no fingerprint button and the form is unchanged."

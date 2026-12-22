@@ -358,9 +358,12 @@
       "acceptance": [
         { "ar": "البند حرج حين تكون الشدة critical أو danger أو error أو high أو blocker.", "en": "An item is critical when its severity is critical, danger, error, high or blocker." },
         { "ar": "حلقة الجاهزية تعرض الجودة بالنسبة المئوية وتتلوّن من 85 وما فوق بالجيد.", "en": "The readiness ring shows quality as a percentage and turns good from 85 upward." },
-        { "ar": "زر المعالجة على البند ينقل إلى شاشة الجدول.", "en": "The handle button on an item navigates to the schedule screen." }
+        { "ar": "زر المعالجة على البند ينقل إلى شاشة الجدول.", "en": "The handle button on an item navigates to the schedule screen." },
+        { "ar": "من لا يفتح ورشة الجدول يقرأ عدد موانع الاعتماد وأقسامها بقاعدة وارد الاعتماد نفسها، والبطاقة تفتح شاشةً تملكها صفته؛ والعميدان على المعتمد وحده.", "en": "A role that does not open the schedule workshop reads the number of approval blockers and their departments by the same rule as the approvals inbox, and the card opens a screen that role owns; for the two deans it covers the approved schedules only." },
+        { "ar": "العدد بجانب البند هو الأمور الإضافية وحدها بعلامة + (على العروض التي يظهر فيها)، وهو نفسه في سطر «يحتاج انتباهك».", "en": "The count beside the item is the additional matters only, with a + sign (where that width shows it), and equals the count in the needs-your-attention row." },
+        { "ar": "لا يُقال «الجدول سليم» قبل فحصٍ وصل جوابه؛ وعند تعذّره يُقال «لم يُفحص الجدول الآن».", "en": "The schedule is not called sound before a check has answered; when the check fails, the card says the schedule has not been checked." }
       ],
-      "evidence": { "code": ["src/components/Dashboard.tsx"] },
+      "evidence": { "code": ["src/components/Dashboard.tsx", "src/server/routes/dashboardRoutes.ts"], "tests": ["tests/dashboard-blockers-own-audit.ts"] },
       "inferred": true
     },
     {
@@ -660,6 +663,7 @@
         { "ar": "المدير يرى محاضرات اليوم من كل الأقسام، ورئيس القسم يرى محاضرات أقسامه فقط من القائمة نفسها.", "en": "The administrator sees today's lectures from every department, and a department head sees only his departments' lectures from the same list." },
         { "ar": "metrics.terms هو عدد الفصول كلها للجميع، وmetrics.schedules للمدير هو العدّ الكلي من الخادم ولغيره صفوف نطاقه في الفصل المعروض.", "en": "metrics.terms is the total number of terms for everyone; metrics.schedules is the server-side total for the administrator and the scope's rows in the shown term for others." },
         { "ar": "حساب غير مربوط بعضو هيئة تدريس يتلقى personalToday فارغة وlinkedInstructorName نصاً فارغاً.", "en": "An account not linked to a faculty member receives an empty personalToday and an empty linkedInstructorName." },
+        { "ar": "الحساب المربوط يتلقى في personalNext أول محاضرةٍ له بعد يومه، وتبدأ لوحته بمحاضرته هو قبل محاضرات النطاق.", "en": "A linked account receives its first lecture after today in personalNext, and its home starts with its own lecture before the scope's lectures." },
         { "ar": "يوم الخميس يكون tomorrow عطلةً بلا محاضرات (weekend صحيح وfirst فارغ)، ويوم السبت أول محاضرة الأحد، وفي سائر الأيام أبكر محاضرات الغد مما يراه القارئ في نطاقه.", "en": "On a Thursday tomorrow is a holiday with no lectures (weekend true, first null); on a Saturday it is Sunday's first lecture; on other days it is the earliest of tomorrow's lectures the reader sees in their scope." }
       ],
       "evidence": { "code": ["src/server/routes/dashboardRoutes.ts#/api/dashboard"], "tests": ["tests/dashboard-home-term-audit.ts", "tests/sky-night-audit.ts"] },
