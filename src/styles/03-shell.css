@@ -1495,6 +1495,8 @@ html[data-schedule-workspace="presentation"] .notify-bell{display:none}
 @media (prefers-reduced-motion:reduce){.notify-bell[data-fresh="true"] svg,.notify-panel{animation:none}}
 @media screen and (max-width:1119px){
   .notify-bell{top:calc((var(--topbar-h,64px) - 44px) / 2);inset-inline-end:62px;width:44px;height:44px;box-shadow:none}
+  /* الجرس هنا داخل الشريط العلوي: الرفع بـ8 كان يخرج الرقم من أعلى الشاشة في الشريط القصير. */
+  .notify-count{top:-2px}
   .notify-panel{top:calc(var(--topbar-h,64px) + 8px)}
 }
 

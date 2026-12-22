@@ -48,6 +48,7 @@
   .mobile-brand .mobile-screen-title{
     display:block;max-width:58vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
     font-family:inherit;font-size:17px;font-weight:700;letter-spacing:0;color:var(--ink);
+    padding-block:6px; /* overflow:hidden كان يقصّ نقطتي الياء: «الدراسى» */
   }
 
   /* ── الجولة: ورقةٌ تصعد من الأسفل ──────────────────────────────────── */
