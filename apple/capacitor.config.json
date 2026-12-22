@@ -6,8 +6,7 @@
     "url": "https://schedule-kw.com",
     "errorPath": "offline.html",
     "allowNavigation": [
-      "schedule-kw.com",
-      "gen-lang-client-0379571946.firebaseapp.com"
+      "schedule-kw.com"
     ]
   },
   "ios": {
