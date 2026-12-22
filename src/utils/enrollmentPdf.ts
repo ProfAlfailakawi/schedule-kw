@@ -14,6 +14,7 @@
 import { demandDepartmentMatches, demandName, demandTermMatches, linesOf, type DemandTextItem } from "./actualDemand";
 import { trackOf, TRACK_LABEL, type Track } from "./collegeTrack";
 import { AR, countOf } from "./arabicCount";
+import type { ReportMeeting } from "./openingSets";
 import { uniqueSections, type EnrollRow } from "./enrollmentReport";
 
 export const ENROLL_PDF_MAX_BYTES = 4 * 1024 * 1024;
@@ -31,9 +32,9 @@ export interface EnrollmentPdf {
 }
 
 /* الأعمدةُ المجاورة تُعرف أيضاً، كي لا يقع رقمُها في عمودٍ مقروء. */
-type Column = "code" | "crn" | "section" | "units" | "hours" | "capacity" | "enrolled" | "remaining" | "reserved" | "bundles";
+type Column = "time" | "days" | "code" | "crn" | "section" | "units" | "hours" | "capacity" | "enrolled" | "remaining" | "reserved" | "bundles";
 const LABELS: ReadonlyArray<readonly [Column, RegExp]> = [
-  ["code", /^رقم المقرر$/], ["crn", /^المرجع[ىي]$/], ["section", /^الشعب[ةه]$/], ["units", /^الوحدات$/], ["hours", /^الساعات$/],
+  ["time", /^الوقت$/], ["days", /^ال[أا]يام$/], ["code", /^رقم المقرر$/], ["crn", /^المرجع[ىي]$/], ["section", /^الشعب[ةه]$/], ["units", /^الوحدات$/], ["hours", /^الساعات$/],
   ["capacity", /^ال[أا]قص[ىي]$/], ["enrolled", /^مسجل[ةه]$/], ["remaining", /^متبقي[ةه]$/], ["reserved", /^محجوز[ةه]$/], ["bundles", /^الرزم$/],
 ];
 const NEEDED: readonly Column[] = ["code", "section", "capacity", "enrolled", "remaining"];
@@ -54,6 +55,19 @@ function columnsOf(lines: DemandTextItem[][]): PageColumns | null {
   if (!NEEDED.every(column => numbers.some(item => item.column === column))) return null;
   const voice = header.find(item => /^صوتي[ةه]$/.test(item.str)), section = header.find(item => /^الشعب[ةه]$/.test(item.str))!;
   return { numbers, nameFrom: voice ? voice.x + voice.w : numbers.find(item => item.column === "units")?.x || 0, nameTo: section.x };
+}
+
+/** «1350 - 1230» و«4 2»: وقتُ الشعبة وأيامُها من عموديهما؛ ما لا يُقرأ كاملاً لا يُذكر. */
+function meetingOf(line: readonly DemandTextItem[], columns: PageColumns): { meets?: ReportMeeting[] } {
+  const under = (column: Column, shape: RegExp, reach: number) => {
+    const at = columns.numbers.find(item => item.column === column);
+    return at ? line.filter(item => shape.test(item.str) && Math.abs(center(item) - at.x) <= reach).map(item => item.str).join(" ") : "";
+  };
+  const clock = (text: string) => Number(text.slice(0, 2)) * 60 + Number(text.slice(2));
+  const times = (under("time", /^[\d\s-]+$/, 34).match(/\d{4}/g) || []).map(clock);
+  const days = [...new Set((under("days", /^[1-5](\s*[1-5])*$/, 24).match(/[1-5]/g) || []).map(Number))].sort();
+  const from = Math.min(...times), to = Math.max(...times);
+  return times.length === 2 && days.length && to > from ? { meets: [{ days, from, to }] } : {};
 }
 
 export function parseEnrollmentPdf(pages: readonly (readonly DemandTextItem[])[]): EnrollmentPdf {
@@ -90,7 +104,7 @@ export function parseEnrollmentPdf(pages: readonly (readonly DemandTextItem[])[]
       if (cells.remaining != null && enrolled <= capacity && capacity - enrolled !== Number(cells.remaining)) uneven += 1;
       const { nameFrom, nameTo } = columns;
       const title = demandName([...line].reverse().filter(item => center(item) > nameFrom && center(item) < nameTo).map(item => item.str).join(" "));
-      out.rows.push({ code: code.str, crn: cells.crn || "", section: cells.section, capacity, enrolled, waitlist: 0, campus: "", title });
+      out.rows.push({ code: code.str, crn: cells.crn || "", section: cells.section, capacity, enrolled, waitlist: 0, campus: "", title, ...meetingOf(line, columns) });
     }
   }
   if (!out.rows.length) throw new EnrollmentPdfError("لم أجد في الملف شعباً بأعمدة الحد الأقصى والمقاعد المسجلة والمتبقية.");

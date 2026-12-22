@@ -5,6 +5,8 @@ import { AlertCircle, BookOpen, Check, CheckCircle2, ChevronDown, Clock3, Copy, 
 import { AR, countOf, oblique } from "../utils/arabicCount";
 import { formatScheduleTimeRange, scheduleClockForDisplay, scheduleDayWindowMinutes, type ScheduleDayWindow } from "../utils/scheduleTime";
 import { sameSlotGroups, sameSlotOf, sameSlotSheet, slotMinutes, SLOT_DAYS, visibleSections, type SameSlotCourseRow, type SameSlotGroup, type SameSlotGroupKind, type SameSlotItem, type SameSlotQuery, type SameSlotResult, type SameSlotView, type SlotDay, type SlotRow } from "../utils/sameSlot";
+import { openingsWithCandidate } from "../utils/openingSets";
+import { OpeningLines } from "./OpeningSets";
 import { sameLevelLookup, unlockLookup } from "../utils/planPeers";
 import { cachedPlanFacts, loadPlanFacts, NO_PLAN_FACTS, type PlanFacts } from "../utils/planFactsCache";
 import { coreqFindings, coreqFreeTime, coreqScopeRows, partnersOfCourse, type CoreqFreeTime } from "../utils/coreqSections";
@@ -120,6 +122,14 @@ export default function SameSlotHint<R extends SlotRow & { AdCourseName?: string
   const result: SameSlotResult<R> = useMemo(() => sameSlotOf<R>(rows, { ...query, softSkipIds: [...(query.softSkipIds || []), ...twinIds], twinIds, codeOf: (id) => courseOf(id)?.CourseCode, sameLevel, unlockOf }), [rows, query, twinIds, sameLevel, unlockOf]); // eslint-disable-line react-hooks/exhaustive-deps
   const groups = useMemo(() => sameSlotGroups(result.items), [result]);
   const [open, setOpen] = useState(false);
+  /* ما يفتحه مقررُ الموعد مع قرنائه، بهذا الوقت لا بالمحفوظ. يُحسب والورقةُ مفتوحة وحدها. */
+  const openings = useMemo(() => {
+    if (!open || !courseId || !unlockGroups.length) return [];
+    const flags: Partial<SlotRow> = {};
+    for (const day of SLOT_DAYS) flags[day.key] = query.days.includes(day.key);
+    const candidate: SlotRow = { id: -1, AdCourseId: courseId, AdSectionId: sectionId, SCode: scode, fstarttime: query.start, fendtime: query.end, ...flags };
+    return openingsWithCandidate(unlockGroups, coreqScopeRows(rows, { sectionId, termId }), candidate, excludeId, id => { const course = courseOf(id); return course ? { code: String(course.CourseCode || ""), name: String(course.CourseName || "") } : undefined; });
+  }, [open, unlockGroups, rows, query, courseId, sectionId, termId, scode, excludeId]); // eslint-disable-line react-hooks/exhaustive-deps
   /* رقاقةُ النوع المختارة و«+n» المفتوح: يعودان إلى «الكل» مطوياً كلما طُويت الورقة. */
   const [view, setView] = useState<SameSlotView>("all");
   const [expanded, setExpanded] = useState(false);
@@ -166,7 +176,7 @@ export default function SameSlotHint<R extends SlotRow & { AdCourseName?: string
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
     return () => { window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true); };
-  }, [open, result, twinCount, view, expanded]);
+  }, [open, result, twinCount, openings, view, expanded]);
 
   useEffect(() => {
     if (!open) return;
@@ -340,6 +350,7 @@ export default function SameSlotHint<R extends SlotRow & { AdCourseName?: string
         </div>
         </> : null}
         {twins.map(twin => <React.Fragment key={twin.partnerCourseId}><TwinNode twin={twin} own={{ name: ownName, start: query.start, end: query.end }} courseOf={courseOf} /></React.Fragment>)}
+        <OpeningLines sets={openings} courseId={Number(courseId) || 0} />
       </div>
     </div>
   );

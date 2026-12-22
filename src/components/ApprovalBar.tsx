@@ -23,6 +23,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { safeStorage } from "../utils/safeStorage";
 import { Notice, PrimaryButton, SecondaryButton } from "./ui";
+import { TogetherBadge } from "./OpeningSets";
 import { SectionGapBadge, SectionGapPanel, useSectionGap } from "./SectionGapNote";
 import type { GapItem } from "../utils/sectionGap";
 import SectionPlan, { SectionPlanningBadge, useSectionPlan } from "./SectionPlan";
@@ -110,6 +111,9 @@ interface Props {
   onStudentGaps?: (items: GapItem[]) => void;
   /** عدد الشعب المستهدف كما حدّده التخطيط الدراسي، مستقلّاً عن استبيان الطلبة. */
   onPlanningGaps?: (items: GapItem[]) => void;
+  /** «تُؤخذ معًا» بلا بديل في الجدول المفتوح؛ 0 = لا شارة. */
+  togetherAlerts?: number;
+  onOpenTogether?: () => void;
   /** زرُّ طيّ الشريط على الجوال: يُرسمه المضيف في سطر العنوان نفسه فلا يتكرر سطرٌ جديد. */
   compactToggle?: React.ReactNode;
 }
@@ -138,7 +142,7 @@ const arabicDate = (iso?: string) => {
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString("ar-KW-u-nu-latn", { year: "numeric", month: "long", day: "numeric" });
 };
 
-export default function ApprovalBar({ collegeId, sectionId, termId, signatureStage, canSign = true, powerAdmin = false, demoMode = false, refreshSignal = 0, canEditCourses = false, onOpenRow, onChanged, onSigned, onLockChange, onOpenNotes, onOpenCourses, onOpenInstructors, onStudentGaps, onPlanningGaps, compactToggle }: Props) {
+export default function ApprovalBar({ collegeId, sectionId, termId, signatureStage, canSign = true, powerAdmin = false, demoMode = false, refreshSignal = 0, canEditCourses = false, onOpenRow, onChanged, onSigned, onLockChange, onOpenNotes, onOpenCourses, onOpenInstructors, onStudentGaps, onPlanningGaps, togetherAlerts = 0, onOpenTogether, compactToggle }: Props) {
   const [state, setState] = useState<Payload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -724,6 +728,7 @@ export default function ApprovalBar({ collegeId, sectionId, termId, signatureSta
             <ChevronDown aria-hidden="true" className="apb-data-chev" />
           </button>
         ) : null}
+        <TogetherBadge count={togetherAlerts} onOpen={onOpenTogether} />
         <SectionPlanningBadge reading={plan.reading} open={planOpen} onToggle={() => setPlanOpen(open => !open)} />
         <SectionGapBadge items={gap.studentItems} kind="students" open={gapOpen} onToggle={() => setGapOpen(open => !open)} />
         {canSignNow && blockingConflicts === 0 && missingCapacity === 0 && missingRanks === 0 && !requiredCourseFieldsBlocksSign ? (
