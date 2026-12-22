@@ -175,7 +175,7 @@ export const REQUEST_V3_CSS = `:root{--ok-ink:#16523a;--on:#fff;--amber:#b07d00;
 .acts .act{min-block-size:46px}
 .hint-pro{margin:0 0 8px;padding:9px 12px;border-radius:12px;background:var(--warn2);color:var(--warn);font-size:12.5px;line-height:1.6}
 .verdict{border-radius:14px}
-:root{color-scheme:light}
+:root{color-scheme:only light}
 `;
 
 

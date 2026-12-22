@@ -136,7 +136,7 @@ export function signatureVerifyPage(code: string, hint: string, nonce: string): 
     .replace("__HINT__", () => lit(String(hint || "").slice(0, 120)));
   return `<!doctype html><html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light">
+<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="only light">
 <title>التحقّق من توقيعك — القرار الأكاديمي</title>
 <link rel="icon" href="/schedule-icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/schedule-icon-192.png">
 <style>/* SCHEDULE_PUBLIC_PLEX_ARABIC */${PUBLIC_FONT_FACES}:root{${PUBLIC_LIGHT_VARS}}${CSS}</style></head><body>
