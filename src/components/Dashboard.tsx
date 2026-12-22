@@ -488,7 +488,7 @@ export default function Dashboard({user,scopes,canManageSchedule=false,onNavigat
      <strong id="dashboard-primary-decision">{decisionTitle(primaryDecision)||(checked?(blockers?.finalOnly?"الجداول المعتمدة سليمة":"الجدول سليم"):checking?"نفحص الجدول":"لم يُفحص الجدول الآن")}</strong>
      <small title={primaryDecision?decisionDetail(primaryDecision):undefined}>{primaryDecision?decisionDetail(primaryDecision):checked?(canManageSchedule?"لا توجد أمور تتطلب قراراً في القراءة الحالية.":(blockers?.finalOnly?"لا موانع فيما اعتمده التسجيل. ما لم يُعتمد بعد لا يظهر هنا.":"لا موانع اعتماد في نطاقك.")):checking?"لحظات وتظهر النتيجة.":"تعذّر فحص موانع الاعتماد. حدّث الصفحة لإعادة الفحص."}</small>
     </div>
-    {decisions.length>1?<span className="deck-decision-count" aria-label={`${countOf(decisions.length, AR.matter)} تستحق الانتباه`}>{num(decisions.length)}</span>:null}
+    {attentionItems.length>1?<span className="deck-decision-count" dir="ltr" aria-label={`${num(attentionItems.length-1)} إضافية تستحق الانتباه`}>+{num(attentionItems.length-1)}</span>:null}
     {primaryDecision&&decisionView?<button type="button" aria-label={`${canManageSchedule?"معالجة":"عرض"}: ${decisionTitle(primaryDecision)}`} onClick={()=>onNavigate?.(decisionView)}><ArrowLeft aria-hidden="true"/></button>:null}
    </section>}
 

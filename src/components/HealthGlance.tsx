@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, HeartPulse, HelpCircle } from "
 import { HEALTH_CARD_TITLES, attentionCards, type HealthPayload, type HealthState } from "../utils/systemHealth";
 
 /**
- * ملخّصُ الصباح للحساب الرئيسي: سطرٌ واحد في أعلى الرئيسية. «كل شيء سليم» أو أسماءُ ما يحتاج انتباهاً (بالأسوأ أولاً)
+ * ملخّصُ الصباح للحساب الرئيسي: سطرٌ واحد في أعلى الرئيسية. «النظام سليم» (لا «كل شيء سليم»: الجدولُ له بطاقتُه) أو أسماءُ ما يحتاج انتباهاً (بالأسوأ أولاً)
  * وزرٌّ إلى «سلامة النظام». يقرأ المسارَ نفسه (GET /api/system-health) مرةً عند الفتح ثم كل دقيقة والتبويبُ ظاهر.
  * فشلُ القراءة لا يُظهر شيئاً ولا يمسّ الرئيسية: الملخّصُ زيادةٌ لا شرط.
  */
@@ -34,7 +34,7 @@ export default function HealthGlance({ onOpen }: { onOpen: () => void }) {
   return (
     <section className={`hg-strip s-${overall}`} aria-label="ملخّص سلامة النظام">
       <span className="hg-icon" aria-hidden="true">{overall === "ok" ? <CheckCircle2 /> : <HeartPulse />}</span>
-      {needs.length === 0 ? <strong>كل شيء سليم</strong> : (
+      {needs.length === 0 ? <strong>النظام سليم</strong> : (
         <ul className="hg-list">
           {needs.map(card => (
             <li key={card.id} className={`s-${card.state}`}><Dot state={card.state} />{HEALTH_CARD_TITLES[card.id]}</li>

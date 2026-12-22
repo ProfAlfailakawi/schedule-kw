@@ -73,11 +73,11 @@
   html:not([data-device="duo"]) .sidebar .side-nav[data-vp-lens] .side-nav-link:hover{background:transparent!important}
 }
 
-/* ══ 3 · الهاتف: شرارة التعارض على سطح مبناها، لا فوق رقمه ═══════════════════════
-   في سماءٍ قصيرة (76–84px) يصعد رقمُ أعلى مبنى إلى حافّة الشريط فتغطّيه الشرارة المثبّتة أعلى العمود.
+/* ══ 3 · شرارة التعارض على سطح مبناها، لا فوق رقمه ═══════════════════════════════
+   رقمُ أعلى مبنى يصعد إلى حافّة الشريط فتغطّيه الشرارة المثبّتة أعلى العمود، على الهاتف والمكتب والدوو معاً.
    هنا تنزل الشرارة إلى سطح المبنى نفسه، تحت الرقم، بالنسبة ذاتها التي يُرسم بها ارتفاعه (--fill × 0.74). */
-@media screen and (max-width:620px),screen and (min-width:721px) and (max-width:1000px) and (min-height:520px) and (max-height:960px) and (orientation:landscape){
-  :root:not([data-device="duo"]) .dashboard-page .sky-strip .daybar-hour>.sky-collision{
+@media screen{
+  .dashboard-page .sky-strip .daybar-hour>.sky-collision{
     top:auto;
     bottom:max(3px,calc(var(--fill,0%) * .74 - 13px));
     width:8px;height:8px;margin-left:-4px;

@@ -29,6 +29,14 @@ html:not([data-device="duo"]) .content-stack.schedule-page .filter-strip .field 
 html:not([data-device="duo"]) .content-stack.schedule-page .filter-strip .field select{min-height:40px}
 html:not([data-device="duo"]) .content-stack.schedule-page .schedule-tools{padding-top:0 !important;margin:0 !important}
 
+/* الحاسوب: أعدادُ الجدول بجانب الفلاتر، وبلا ارتفاعٍ محجوزٍ فارغ (05: 94px)، فتبدأ خريطة المواعيد أعلى. */
+@media screen and (min-width:1200px){
+  html:not([data-device="duo"]) .content-stack.schedule-page>.schedule-control{flex-flow:row wrap !important;align-items:flex-end;column-gap:20px !important}
+  html:not([data-device="duo"]) .content-stack.schedule-page .schedule-control>.schedule-status{flex:0 0 auto;width:auto;padding-block-end:6px !important}
+  html:not([data-device="duo"]) .content-stack.schedule-page .schedule-control>.filter-strip{flex:1 1 0;min-width:0;min-height:0}
+  html:not([data-device="duo"]) .content-stack.schedule-page .schedule-control>.schedule-tools{flex:1 1 100%}
+}
+
 /* 3) شريط الاعتماد: صفٌّ واحد على الحاسوب. */
 html:not([data-device="duo"]) .content-stack.schedule-page>.approval-bar{padding:6px 12px;gap:6px 12px}
 html:not([data-device="duo"]) .content-stack.schedule-page>.approval-bar .apb-headline{font-size:15px !important;line-height:1.4 !important;flex:1 1 auto;margin:0 !important}

@@ -66,6 +66,10 @@
 :root:not([data-theme="dark"]) .app-main :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){
   border-radius:12px;border-color:var(--line);background-color:#fff;
 }
+/* خانةُ البحث سطحٌ واحد: الحقلُ بداخلها شفّاف فلا يظهر مربعٌ أبيض داخل الرمادي (كما في الدوو، 115). */
+:root:not([data-theme="dark"]) .app-main :is(.query-ask,.schedule-quick-search,.list-search,.week-legend-search) input:not([type=checkbox]):not([type=radio]):not([type=range]){
+  background-color:transparent;
+}
 :root:not([data-theme="dark"]) .app-main :is(input,select,textarea):focus-visible{
   outline:none;border-color:#1f6b52!important;box-shadow:0 0 0 4px rgba(31,107,82,.12)!important;
 }
