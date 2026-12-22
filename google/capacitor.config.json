@@ -6,9 +6,7 @@
     "url": "https://schedule-kw.com",
     "errorPath": "offline.html",
     "allowNavigation": [
-      "schedule-kw.com",
-      "*.firebaseapp.com",
-      "*.googleapis.com"
+      "schedule-kw.com"
     ]
   },
   "plugins": {

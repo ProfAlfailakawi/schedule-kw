@@ -5,10 +5,7 @@
   "nameEn": "SCHEDULE",
   "displayName": "القرار الأكاديمي",
   "url": "https://schedule-kw.com",
-  "allowNavigation": [
-    "*.firebaseapp.com",
-    "*.googleapis.com"
-  ],
+  "allowNavigation": [],
   "icon": "public/schedule-icon-512.png",
   "background": "#F2F3EF",
   "backgroundDark": "#141513",
