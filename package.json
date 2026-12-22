@@ -222,6 +222,7 @@
     "test:demo-showcase": "tsx tests/demo-showcase-audit.ts",
     "test:demo-firestore-isolation": "tsx tests/demo-firestore-isolation-audit.ts",
     "test:dashboard-home-term": "tsx tests/dashboard-home-term-audit.ts",
+    "test:dashboard-blockers-own": "tsx tests/dashboard-blockers-own-audit.ts",
     "test:section-gap": "tsx tests/section-gap-audit.ts && tsx tests/visiting-need-audit.ts",
     "test:searchable-select": "tsx tests/searchable-select-audit.ts",
     "test:public-kit": "tsx tests/public-kit-audit.ts",

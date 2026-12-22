@@ -23,8 +23,9 @@ import { sortArabicNamed, sortCoursesByName, sortTermsNewestServer, verifiedRoom
 import { finalRowsOnly, readSchedulesForRequest, readsFinalSchedulesOnly, resolveHomeTerm, scopeSectionIdsFor } from "../core/scheduleReads";
 import { upcomingHomeTerm } from "../../utils/homeTerm";
 import { filterByScope, instructorsForReader, isScopeAllowed, legacyFDetail } from "../core/scope";
-import { resolveSmartContext } from "../core/smartImport";
+import { approvalBlockerOptions, resolveSmartContext } from "../core/smartImport";
 import { visitingChecker } from "../core/visiting";
+import { blockingConflicts, blockingRowIds } from "../../utils/scheduleBlockers";
 
 async function readScopedTermRows(req: AuthenticatedRequest, termId: number): Promise<FSchedule[]> {
   if (req.user?.IsAdminUser) return Repository.getSchedulesByScope({ termId });
@@ -174,6 +175,21 @@ app.get("/api/dashboard", requireAuth, async (req: AuthenticatedRequest, res: Re
   const roomLabelById = new Map(workspaceRows.map(row => [roomKey(row), roomLabel(row)] as const).filter(([key]) => Boolean(key)));
   const busiestRooms = Array.from(roomLoad.entries()).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([roomId,count])=>({ room: roomLabelById.get(roomId) || roomId, roomId, count }));
   const personalToday = personalRows.filter(row => Boolean(row[dayKey])).sort((a,b)=>String(a.fstarttime).localeCompare(String(b.fstarttime)));
+  /* أولُ محاضرةٍ لصاحب الحساب بعد يومه: من الغد حتى اليوم نفسه من الأسبوع التالي؛ وفي العطلة من الأحد. */
+  const personalNext = (() => {
+    const todayIndex = weekend ? -1 : dayDefs.findIndex(([key]) => key === dayKey);
+    for (let step = 1; step <= dayDefs.length; step++) {
+      const [key, label] = dayDefs[(todayIndex + step) % dayDefs.length];
+      const row = personalRows.filter(item => Boolean(item[key])).sort((a,b)=>String(a.fstarttime).localeCompare(String(b.fstarttime)))[0];
+      if (row) return {
+        dayName: label,
+        startTime: row.fstarttime,
+        courseCode: coursesById.get(row.AdCourseId)?.CourseCode || "",
+        courseName: coursesById.get(row.AdCourseId)?.CourseName || row.AdCourseName || ""
+      };
+    }
+    return null;
+  })();
 
   /**
    * The same headline numbers, one term earlier.
@@ -220,7 +236,23 @@ app.get("/api/dashboard", requireAuth, async (req: AuthenticatedRequest, res: Re
   const upcoming = upcomingHomeTerm(terms, latestTermId);
   const visibleCount = req.user.IsAdminUser ? latestTermSchedules.length : latestScopedSchedules.length + personalRows.length;
 
+  /* «الجدول سليم» يُقال بعد فحصٍ لا عن فراغ. من لا يفتح ورشة الجدول (رئيس القسم، العميدان، التسجيل) لا يصله نبضُ
+     مركز الذكاء، فيُعدّ له هنا مانعُ الاعتماد بقاعدته الواحدة (scheduleBlockers) وعلى الصفوف التي يراها في كل شاشة:
+     النهائيُّ وحده للعميدين. الزوجُ مرةً واحدة ولو مسّ قسمين. وما تعذّر فحصُه يبقى null فتقول الشاشة إنه لم يُفحص. */
+  let approvalBlockers: { conflicts: number; departments: string[]; finalOnly: boolean } | null = null;
+  if (!(req.permissions || []).includes(7)) {
+    try {
+      const blocking = blockingConflicts(latestScopedSchedules, latestTermSchedules, await approvalBlockerOptions());
+      const touched = new Set(blockingRowIds(blocking, latestScopedSchedules));
+      const departments = new Set(latestScopedSchedules.filter(row => touched.has(Number(row.id))).map(row => Number(row.AdSectionId)));
+      approvalBlockers = { conflicts: blocking.length, departments: [...departments].map(id => sectionsById.get(id)?.AdSectionName || "").filter(Boolean), finalOnly: readsFinalSchedulesOnly(req) };
+    } catch (error) {
+      console.error("[dashboard] تعذّر فحص موانع الاعتماد:", error instanceof Error ? error.message : error);
+    }
+  }
+
   res.json({
+    approvalBlockers,
     previous,
     history,
     metrics,
@@ -280,6 +312,7 @@ app.get("/api/dashboard", requireAuth, async (req: AuthenticatedRequest, res: Re
       busiestRooms,
       scopeCount: (req.scopes || []).length,
       linkedInstructorName: linkedInstructorId ? (instructorsById.get(linkedInstructorId)?.AdInstructorName || "") : "",
+      personalNext,
       personalToday: personalToday.map(row => ({
         id: row.id,
         courseCode: coursesById.get(row.AdCourseId)?.CourseCode || "",
