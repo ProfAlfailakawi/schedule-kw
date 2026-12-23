@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Archive, BookOpenCheck, Check, GraduationCap, Pencil, Plus, Scale, UsersRound, X } from "lucide-react";
+import { AlertTriangle, Archive, BookOpenCheck, Check, FileUp, GraduationCap, Pencil, Phone, Plus, Scale, UsersRound, X } from "lucide-react";
 import NewInstructorForm from "./NewInstructorForm";
+import RosterImportPanel from "./RosterImportPanel";
+import { numericText } from "../utils/digits";
 import type { AcademicRank, TeachingLoadAssignment } from "../types";
 import { ExceptionBadge, LoadExceptionEditor } from "./LoadException";
 import { Notice, SecondaryButton, visualConfirm } from "./ui";
@@ -13,7 +15,7 @@ import "./registration-tabs.css";
  * ── «الأساتذة» في أدوات الجدول ────────────────────────────────────────────
  * قسمُ الجدول يدير أساتذته من مكانٍ واحد: TA مفصولون، والنصابُ والدرجةُ والإضافيُّ
  * والاستثناء، والتفرّغُ والتقاعد. التقاعدُ يُخرج صاحبَه من القائمة وتبقى بياناته.
- * لا رقمَ مدنيّاً ولا هاتفاً في القائمة: الخادمُ لا يرسلهما لهذا الباب. و«أستاذ جديد» (NewInstructorForm) هو المكان الوحيد
+ * لا رقمَ مدنيّاً ولا هاتفاً في القائمة؛ والهاتفُ يُقرأ لعضوٍ واحد حين يُفتح تعديلُه. و«أستاذ جديد» (NewInstructorForm) هو المكان الوحيد
  * للإضافة مع الدرجة؛ ولوحة «موعد» تفتح النموذج نفسه (المالك 2026-11-14).
  */
 interface Person {
@@ -27,7 +29,9 @@ export default function DepartmentRoster({ collegeId, sectionId, termId }: { col
   const [group, setGroup] = useState<RosterGroup>("faculty");
   const [editing, setEditing] = useState<Person | null>(null);
   const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
+  const [phoning, setPhoning] = useState<{ id: number; mobile: string } | null>(null);
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [justAdded, setJustAdded] = useState("");
   const [picks, setPicks] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
@@ -46,8 +50,19 @@ export default function DepartmentRoster({ collegeId, sectionId, termId }: { col
       if (!response.ok) throw new Error(data.error || "تعذّر الحفظ");
       setEditing(null);
       setRenaming(null);
+      setPhoning(null);
       await read();
     } catch (e: any) { setError(e.message || "تعذّر الحفظ"); } finally { setBusy(false); }
+  };
+  const openPhone = async (person: Person) => {
+    if (phoning?.id === person.id) { setPhoning(null); return; }
+    setBusy(true); setError("");
+    try {
+      const response = await fetch(`/api/section-roster/${person.id}/contact?collegeId=${collegeId}&sectionId=${sectionId}`, { cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "تعذّرت قراءة الهاتف");
+      setPhoning({ id: person.id, mobile: String(data.mobile || "") });
+    } catch (e: any) { setError(e.message || "تعذّرت قراءة الهاتف"); } finally { setBusy(false); }
   };
   /* استكمالُ الدرجات: يُحفظ لكلٍّ ما اختير له وحده (PUT لكل عضو، فيُرفض غيرُ الصالح باسمه ولا يضيع الباقي). */
   const saveRanks = async (people: Person[]) => {
@@ -135,11 +150,19 @@ export default function DepartmentRoster({ collegeId, sectionId, termId }: { col
             setGroup(created.AdInstructorCategory === "ta" ? "ta" : "faculty");
             await read();
           }} />
+      ) : importing ? (
+        <RosterImportPanel collegeId={collegeId} sectionId={sectionId} ranks={roster.ranks} onSaved={() => void read()} onClose={() => setImporting(false)} />
       ) : (
-        <button type="button" className="dept-roster-add" onClick={() => { setJustAdded(""); setAdding(true); }}
-          data-guide-ignore="يفتح نموذج أستاذ جديد داخل القسم؛ لا يحفظ حتى «أضف»">
-          <Plus aria-hidden="true" />أستاذ جديد
-        </button>
+        <div className="dept-roster-adds">
+          <button type="button" className="dept-roster-add" onClick={() => { setJustAdded(""); setAdding(true); }}
+            data-guide-ignore="يفتح نموذج أستاذ جديد داخل القسم؛ لا يحفظ حتى «أضف»">
+            <Plus aria-hidden="true" />أستاذ جديد
+          </button>
+          <button type="button" className="dept-roster-add" onClick={() => { setJustAdded(""); setImporting(true); }}
+            data-guide-ignore="يفتح استيراد أساتذة القسم من Excel أو PDF؛ معاينةٌ أولاً ولا يحفظ حتى الاعتماد">
+            <FileUp aria-hidden="true" />استيراد من ملف
+          </button>
+        </div>
       )}
       <div className="roster-tabs" role="tablist" aria-label="مجموعات أساتذة القسم">
         {ROSTER_GROUPS.map(entry => {
@@ -172,7 +195,15 @@ export default function DepartmentRoster({ collegeId, sectionId, termId }: { col
                 <span className={person.rankName ? undefined : "is-missing-rank"}>{person.rankName || "بلا درجة"}{person.max !== null ? ` · ${person.min ?? 0}–${person.max}${person.extra ? ` +${person.extra}` : ""}` : ""}</span>
                 {person.exception ? <ExceptionBadge reason={person.exception.reason as any} /> : null}
               </div>
+              {phoning?.id === person.id ? (
+                <form className="dept-roster-rename" onSubmit={event => { event.preventDefault(); void save(person, { mobile: phoning.mobile }); }}>
+                  <input value={phoning.mobile} type="tel" inputMode="numeric" dir="ltr" autoFocus placeholder="بلا هاتف" aria-label={`هاتف ${person.name}`} onChange={event => setPhoning({ id: person.id, mobile: numericText(event.target.value).slice(0, 15) })} />
+                  <button type="submit" disabled={busy} aria-label="حفظ الهاتف" data-guide-ignore="يحفظ هاتف العضو فقط"><Check aria-hidden="true" /></button>
+                  <button type="button" disabled={busy} aria-label="إلغاء" onClick={() => setPhoning(null)} data-guide-ignore="يغلق تعديل الهاتف دون حفظ"><X aria-hidden="true" /></button>
+                </form>
+              ) : null}
               <div className="dept-roster-actions">
+                <button type="button" disabled={busy} className={phoning?.id === person.id ? "on" : ""} aria-expanded={phoning?.id === person.id} onClick={() => void openPhone(person)} data-guide-ignore="يعرض هاتف العضو لتعديله؛ لا يحفظ حتى التأكيد"><Phone aria-hidden="true" />الهاتف</button>
                 <button type="button" disabled={busy} onClick={() => { setError(""); setEditing(person); }} data-guide-ignore="يفتح محرّر الدرجة العلمية؛ لا يحفظ حتى «تطبيق»"><Scale aria-hidden="true" />الدرجة العلمية</button>
                 {person.AdInstructorCategory === "ta" ? <button type="button" disabled={busy}
                   onClick={() => void confirmed(person, "تحويله إلى أستاذ", `${person.name}: يصبح أستاذاً ولا يعود TA من هذه الشاشة.`, "حوّله", { category: null })} data-guide-ignore="يحوّل TA إلى أستاذ؛ لا يغيّر المواعيد السابقة"><GraduationCap aria-hidden="true" />حوّله أستاذاً</button> : null}

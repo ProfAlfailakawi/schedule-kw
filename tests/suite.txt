@@ -380,6 +380,7 @@ test:student-extras-live
 test:weekly-smoke
 test:whatif-in-changes
 test:roster-add-instructor
+test:roster-import
 test:print-ink
 test:system-health
 test:feature-health

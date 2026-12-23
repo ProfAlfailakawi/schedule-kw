@@ -68,6 +68,10 @@
     "src/components/VisitingConversionPanel.tsx",
     "src/components/InstructorPicker.tsx",
     "src/components/NewInstructorForm.tsx",
+    "src/components/RosterImportPanel.tsx",
+    "src/server/routes/rosterImportRoutes.ts",
+    "src/utils/rosterImport.ts",
+    "src/server/rosterPdfExtract.ts",
     "src/utils/traineeRank.ts",
     "scripts/lib/programProvision.ts",
     "scripts/provision-marine-diploma.ts",
@@ -2646,8 +2650,8 @@
         "en": "Department instructors in the schedule tools"
       },
       "text": {
-        "ar": "يجب على النظام أن يعرض عبر GET /api/section-roster لمن يملك الشاشة 7 أساتذة قسم في نطاقه مرتبين أبجدياً مع ساعاتهم في الفصل المختار ودرجتهم وحدّي نصابهم وإضافيّهم واستثنائهم، بلا رقم مدني ولا هاتف، وأن يتيح عبر PUT /api/section-roster/:id تعديل اسم الأستاذ وحالته وتصنيفه وإسناد نصابه لأعضاء القسم وحدهم، دون حذف السجل ودون المساس برقمه المدني.",
-        "en": "The system shall list through GET /api/section-roster, for holders of screen 7, the instructors of a department within their scope sorted alphabetically with their hours in the chosen term, rank, load bounds, overtime and exception, without civil ID or phone, and shall allow through PUT /api/section-roster/:id editing an instructor's name, status, category and load assignment for department members only, without deleting the record or touching its civil ID."
+        "ar": "يجب على النظام أن يعرض عبر GET /api/section-roster لمن يملك الشاشة 7 أساتذة قسم في نطاقه مرتبين أبجدياً مع ساعاتهم في الفصل المختار ودرجتهم وحدّي نصابهم وإضافيّهم واستثنائهم، بلا رقم مدني ولا هاتف، وأن يتيح عبر PUT /api/section-roster/:id تعديل اسم الأستاذ وهاتفه وحالته وتصنيفه وإسناد نصابه لأعضاء القسم وحدهم، دون حذف السجل ودون المساس برقمه المدني، وأن يتيح إضافة أساتذة القسم دفعةً واحدة من ملف Excel أو PDF بعد معاينةٍ لا تكتب شيئاً.",
+        "en": "The system shall list through GET /api/section-roster, for holders of screen 7, the instructors of a department within their scope sorted alphabetically with their hours in the chosen term, rank, load bounds, overtime and exception, without civil ID or phone, and shall allow through PUT /api/section-roster/:id editing an instructor's name, phone, status, category and load assignment for department members only, without deleting the record or touching its civil ID, and shall allow adding the department's instructors in one batch from an Excel or PDF file after a preview that writes nothing."
       },
       "priority": "should",
       "status": "implemented",
@@ -2673,8 +2677,16 @@
           "en": "«New instructor» (owner decision 2026-11-14): one form (NewInstructorForm) in the schedule tools and in the appointment panel: name and civil ID, then the academic rank (hours are computed from it) and the member is a trainee when the chosen rank is one of the «trainee …» ranks (no second checkbox; the server applies the same rule). It posts to POST /api/instructors with the department scope, which enrols the person in the department directory and writes the rank through one reader (readRosterLoad) validated before creation: an unknown rank is refused with 400 and nobody is created or their civil ID registered, and without scope the rank is not written. Ranks come from GET /api/section-roster/ranks (screen 7, no personal data). Exception, sabbatical and retirement are set from the member card after adding; a sabbatical returns by removing the status; becoming a TA happens at creation only. The academic rank is mandatory for every member without exception (owner decision 2026-11-14): no instructor can be added in a department context without a rank from the teaching-load list (400 «rank-required»), trainee or not, a rank is never cleared from the schedule tools but only changed to another one from it, and members who still have none are completed in a «complete ranks» panel (saved per member with their rank); none of this applies when no ranks are defined yet. With the civil ID of an existing instructor the person is enrolled in the department (a rank must be sent if they had none before) and given the rank if they have none (an existing rank is never replaced and «trainee» is not applied to an existing record), and the reply states what was actually applied (existing and loadApplied)."
         },
         {
-          "ar": "كل حفظ يُسجَّل في سجل التدقيق «تعديل بيانات … من أدوات الجدول» مع ما تغيّر (الاسم، الحالة والتصنيف، النصاب)، وإسناد النصاب يُكتب ذرياً لعضو واحد لا للإعداد كله.",
-          "en": "Each save is written to the audit log as an edit from the schedule tools listing what changed (name, status and category, load), and the load assignment is written atomically for one member, not the whole configuration."
+          "ar": "الهاتف من بطاقة العضو: لا هواتف في القائمة، ويُقرأ هاتفُ عضوٍ واحد عبر GET /api/section-roster/:id/contact حين يُفتح تعديله (إذن 7 وضمن النطاق ولعضو القسم وحده، ولا لصفات الاطّلاع، وno-store). ويُحفظ ما يقبله واتساب وحده (ثمانية أرقام تبدأ بـ5 أو 6 أو 9، أو رقم دولي كامل، والأرقام العربية تُقبل)، وغيره 400 بلا مساس بالمحفوظ، والفارغ يمحوه.",
+          "en": "Phone from the member card: the list carries no phones; one member's phone is read through GET /api/section-roster/:id/contact when its editor opens (screen 7, within scope, department members only, never for read-only roles, no-store). Only a number WhatsApp accepts is stored (eight digits starting with 5, 6 or 9, or a full international number; Arabic digits are accepted); anything else returns 400 and leaves the stored one untouched, and an empty value clears it."
+        },
+        {
+          "ar": "الاستيراد من ملف: POST /api/section-roster/import/preview يقرأ Excel (xlsx وxls) أو PDF نصّيّاً حتى 4 ميغابايت و300 اسم من أعمدة الاسم والرقم المدني والدرجة والهاتف بعناوينها لا بترتيبها، ولا يكتب شيئاً ولا يحفظ الملف؛ والملف الممسوح صورةً يُردّ بسببه. ولكل صفٍّ قرار: جديد، أو مسجّل في النظام فيُضمّ، أو عضو يُكمَل هاتفه الناقص، أو في القسم، أو لا يُضاف (منتدب، مكرر، رقم مدني لا يصحّ) بسببه. والدرجة تُطابق النصاب بنصّها ولا تُقرَّب، وما لم يُطابق يختاره المراجع. والاعتماد (POST …/import/apply، حتى 50 في الطلب) يعيد الحكم على كل صفٍّ على حاله ويكتب المكتمل وحده ويردّ نتيجة كلٍّ؛ ولا يستبدل اسماً ولا هاتفاً ولا درجةً مسجّلة، وإعادته لا تكرّر أحداً. والنموذج من GET …/import/template.",
+          "en": "Import from a file: POST /api/section-roster/import/preview reads Excel (xlsx and xls) or a text PDF up to 4 MB and 300 names from the name, civil ID, rank and phone columns by their headings, not their order; it writes nothing and does not keep the file, and a scanned image is refused with its reason. Every row gets a decision: new, already registered and to be enrolled, a member whose missing phone is completed, already in the department, or not added (visiting, duplicate, invalid civil ID) with the reason. The rank is matched to the teaching-load list by its text and never approximated; an unmatched one is chosen by the reviewer. Approval (POST …/import/apply, up to 50 per request) judges each row again on its current state, writes the complete ones only and returns a result for each; it never replaces a registered name, phone or rank, and repeating it duplicates nobody. The template comes from GET …/import/template."
+        },
+        {
+          "ar": "كل حفظ يُسجَّل في سجل التدقيق «تعديل بيانات … من أدوات الجدول» مع ما تغيّر (الاسم، الهاتف دون رقمه، الحالة والتصنيف، النصاب)، وإسناد النصاب يُكتب ذرياً لعضو واحد لا للإعداد كله.",
+          "en": "Each save is written to the audit log as an edit from the schedule tools listing what changed (name, phone without its number, status and category, load), and the load assignment is written atomically for one member, not the whole configuration."
         }
       ],
       "evidence": {
@@ -2682,11 +2694,16 @@
           "src/server/routes/instructorsRoutes.ts#/api/section-roster",
           "src/server/routes/instructorsRoutes.ts#/api/section-roster/:id",
           "src/server/routes/instructorsRoutes.ts#/api/section-roster/ranks",
+          "src/server/routes/instructorsRoutes.ts#/api/section-roster/:id/contact",
           "src/server/routes/instructorsRoutes.ts#readRosterLoad",
           "src/server/routes/instructorsRoutes.ts#sectionRosterIds",
           "src/utils/rosterGroups.ts#rosterMemberIds",
           "src/components/DepartmentRoster.tsx",
           "src/components/NewInstructorForm.tsx",
+          "src/components/RosterImportPanel.tsx",
+          "src/utils/rosterImport.ts",
+          "src/server/rosterPdfExtract.ts",
+          "src/server/routes/rosterImportRoutes.ts#registerRosterImportRoutes",
           "src/utils/traineeRank.ts",
           "src/components/InstructorPicker.tsx"
         ],
@@ -2694,7 +2711,8 @@
           "tests/changes-honesty-audit.ts",
           "tests/admin-screens-r4-audit.ts",
           "tests/roster-delegates-card-audit.ts",
-          "tests/roster-add-instructor-audit.ts"
+          "tests/roster-add-instructor-audit.ts",
+          "tests/roster-import-audit.ts"
         ]
       }
     },
