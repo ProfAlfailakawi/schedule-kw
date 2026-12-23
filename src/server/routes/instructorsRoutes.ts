@@ -31,6 +31,7 @@ import { rosterMemberIds } from "../../utils/rosterGroups";
 import { readInstructorLoad } from "../../utils/academicGuards";
 import { cleanText, TEXT_LIMIT } from "../core/input";
 import { deleteBlockers, refuseWithBlocker } from "../deleteImpact";
+import { registerRosterImportRoutes } from "../rosterImportRoutes";
 
 /**
  * ── الرقم المدني والهاتف لأهل القسم وحدهم ──────────────────────────────────
@@ -405,7 +406,7 @@ app.delete("/api/instructors/:id", requirePermission(3), async (req: Request, re
  */
 /* ── «الأساتذة» في أدوات الجدول: يديرهم القسم في نطاقه ───────────────────
  * المعرّف يُقرأ من أساتذة القسم وصفوف جدوله، فلا يلمس أحدٌ سجلَّ من ليس في قسمه.
- * لا رقم مدني ولا هاتف في الردّ. */
+ * لا رقم مدني ولا هاتف في ردّ القائمة؛ والهاتفُ يُطلب لعضوٍ بعينه حين يُفتح تعديلُه (…/:id/contact). */
 /* العضوية من سجلّ القسم كلّه: المتقاعدُ وTA قد لا يكون لهما موعدٌ هذا الفصل، فلا يكفي
  * الفصلُ المعروض ولا فرعٌ واحد؛ تُقرأ مواعيدُ عائلة القسم في كل الفصول.
  * والمنتدب ليس من أساتذة القسم: اختبارُ «منتدب» نفسُه (readVisitingStatus) بعائلة القسم وبلا فصل،
@@ -471,6 +472,16 @@ app.put("/api/section-roster/:id", requirePermission(7), async (req: Authenticat
   if (!person || !members.has(id) || isFacultyPlaceholder(person)) { res.status(404).json({ error: "هذا الأستاذ ليس في قسمك." }); return; }
   const body = req.body || {};
   const changes: string[] = [];
+  /* الهاتف: يُحفظ بما يصل إليه واتساب وحده، والفارغُ يمحوه صراحةً. وسجلُّ التعديل يقول «الهاتف» ولا يحمل الرقم. */
+  if ("mobile" in body) {
+    const mobile = storableMobile(body.mobile);
+    if (mobile === null) { res.status(400).json({ error: "رقم الهاتف غير صالح — ثمانية أرقام تبدأ بـ5 أو 6 أو 9، أو رقمٌ دوليّ كامل." }); return; }
+    if (mobile !== String(person.AdInstructorMobile || "")) {
+      await Repository.updateInstructor(id, person.AdInstructorCivil, person.AdInstructorName, mobile, person.AdInstructorStatus ?? null, person.AdInstructorLoad ?? null, person.AdInstructorCategory ?? null);
+      person.AdInstructorMobile = mobile;
+      changes.push("الهاتف");
+    }
+  }
   /* الاسم وحده: الرقم المدني لا يصل إلى هذا الباب ولا يتغيّر منه. */
   if ("name" in body) {
     const name = String(body.name ?? "").trim().replace(/\s+/g, " ").slice(0, 120);
@@ -503,6 +514,19 @@ app.put("/api/section-roster/:id", requirePermission(7), async (req: Authenticat
   res.locals.auditChanges = `تعديل بيانات ${person.AdInstructorName} من أدوات الجدول: ${changes.join("، ")}`;
   res.json({ success: true });
 });
+
+/* هاتفُ عضوٍ واحد عند فتح تعديله: لأهل قسمه وحدهم، لا لصفات الاطّلاع، ولا قائمةَ هواتفٍ تُسحب دفعةً. */
+app.get("/api/section-roster/:id/contact", requirePermission(7), async (req: AuthenticatedRequest, res: Response) => {
+  const id = Number(req.params.id), collegeId = Number(req.query.collegeId || 0), sectionId = Number(req.query.sectionId || 0);
+  if (!collegeId || !sectionId || !id) { res.status(400).json({ error: "طلبٌ ناقص." }); return; }
+  if (!isScopeAllowed(req, collegeId, sectionId) || isReadOnlyRole(req.user?.Role)) { res.status(403).json({ error: "هذا القسم خارج نطاقك." }); return; }
+  const [members, person] = await Promise.all([sectionRosterIds(collegeId, sectionId), Repository.getInstructorById(id)]);
+  if (!person || !members.has(id) || isFacultyPlaceholder(person)) { res.status(404).json({ error: "هذا الأستاذ ليس في قسمك." }); return; }
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ mobile: String(person.AdInstructorMobile || "") });
+});
+
+registerRosterImportRoutes(app, sectionRosterIds);
 
 app.get("/api/visiting-roster", requirePermission(7), async (req: AuthenticatedRequest, res: Response) => {
   const collegeId = Number(req.query.collegeId || 0);

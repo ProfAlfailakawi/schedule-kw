@@ -1255,7 +1255,7 @@
    "path": "/api/instructors",
    "name": "bound dispatch",
    "call": "d9db37a0bd3b09a4",
-   "site": "src/server/routes/instructorsRoutes.ts:125",
+   "site": "src/server/routes/instructorsRoutes.ts:126",
    "regexp": "/^\\/api\\/instructors\\/?$/i",
    "end": true
   },
@@ -1267,7 +1267,7 @@
    "path": "/api/instructors",
    "name": "bound dispatch",
    "call": "f6a17907724b4545",
-   "site": "src/server/routes/instructorsRoutes.ts:247",
+   "site": "src/server/routes/instructorsRoutes.ts:248",
    "regexp": "/^\\/api\\/instructors\\/?$/i",
    "end": true
   },
@@ -1279,7 +1279,7 @@
    "path": "/api/instructors/:id",
    "name": "bound dispatch",
    "call": "575ee3841901e1eb",
-   "site": "src/server/routes/instructorsRoutes.ts:340",
+   "site": "src/server/routes/instructorsRoutes.ts:341",
    "regexp": "/^\\/api\\/instructors(?:\\/([^/]+?))\\/?$/i",
    "end": true
   },
@@ -1291,7 +1291,7 @@
    "path": "/api/instructors/:id",
    "name": "bound dispatch",
    "call": "da32a0e229c2b270",
-   "site": "src/server/routes/instructorsRoutes.ts:386",
+   "site": "src/server/routes/instructorsRoutes.ts:387",
    "regexp": "/^\\/api\\/instructors(?:\\/([^/]+?))\\/?$/i",
    "end": true
   },
@@ -1303,7 +1303,7 @@
    "path": "/api/section-roster/ranks",
    "name": "bound dispatch",
    "call": "cc0e04f842b70feb",
-   "site": "src/server/routes/instructorsRoutes.ts:435",
+   "site": "src/server/routes/instructorsRoutes.ts:436",
    "regexp": "/^\\/api\\/section-roster\\/ranks\\/?$/i",
    "end": true
   },
@@ -1315,7 +1315,7 @@
    "path": "/api/section-roster",
    "name": "bound dispatch",
    "call": "f138b29387ea7cea",
-   "site": "src/server/routes/instructorsRoutes.ts:441",
+   "site": "src/server/routes/instructorsRoutes.ts:442",
    "regexp": "/^\\/api\\/section-roster\\/?$/i",
    "end": true
   },
@@ -1326,9 +1326,57 @@
    ],
    "path": "/api/section-roster/:id",
    "name": "bound dispatch",
-   "call": "d3ede05efc95c2c6",
-   "site": "src/server/routes/instructorsRoutes.ts:464",
+   "call": "3362b4dd9b668c83",
+   "site": "src/server/routes/instructorsRoutes.ts:465",
    "regexp": "/^\\/api\\/section-roster(?:\\/([^/]+?))\\/?$/i",
+   "end": true
+  },
+  {
+   "kind": "route",
+   "methods": [
+    "get"
+   ],
+   "path": "/api/section-roster/:id/contact",
+   "name": "bound dispatch",
+   "call": "2b14bc5af5ff93c3",
+   "site": "src/server/routes/instructorsRoutes.ts:519",
+   "regexp": "/^\\/api\\/section-roster(?:\\/([^/]+?))\\/contact\\/?$/i",
+   "end": true
+  },
+  {
+   "kind": "route",
+   "methods": [
+    "get"
+   ],
+   "path": "/api/section-roster/import/template",
+   "name": "bound dispatch",
+   "call": "2ac8108be027b9bd",
+   "site": "src/server/rosterImportRoutes.ts:82",
+   "regexp": "/^\\/api\\/section-roster\\/import\\/template\\/?$/i",
+   "end": true
+  },
+  {
+   "kind": "route",
+   "methods": [
+    "post"
+   ],
+   "path": "/api/section-roster/import/preview",
+   "name": "bound dispatch",
+   "call": "ae405cfa5a574810",
+   "site": "src/server/rosterImportRoutes.ts:90",
+   "regexp": "/^\\/api\\/section-roster\\/import\\/preview\\/?$/i",
+   "end": true
+  },
+  {
+   "kind": "route",
+   "methods": [
+    "post"
+   ],
+   "path": "/api/section-roster/import/apply",
+   "name": "bound dispatch",
+   "call": "87f070f29fb848df",
+   "site": "src/server/rosterImportRoutes.ts:99",
+   "regexp": "/^\\/api\\/section-roster\\/import\\/apply\\/?$/i",
    "end": true
   },
   {
@@ -1339,7 +1387,7 @@
    "path": "/api/visiting-roster",
    "name": "bound dispatch",
    "call": "5a30f3a73e6e1392",
-   "site": "src/server/routes/instructorsRoutes.ts:507",
+   "site": "src/server/routes/instructorsRoutes.ts:531",
    "regexp": "/^\\/api\\/visiting-roster\\/?$/i",
    "end": true
   },
@@ -1351,7 +1399,7 @@
    "path": "/api/visiting-lookup",
    "name": "bound dispatch",
    "call": "fcc11d2de40aaa30",
-   "site": "src/server/routes/instructorsRoutes.ts:517",
+   "site": "src/server/routes/instructorsRoutes.ts:541",
    "regexp": "/^\\/api\\/visiting-lookup\\/?$/i",
    "end": true
   },
@@ -1363,7 +1411,7 @@
    "path": "/api/instructors/:id/affiliation",
    "name": "bound dispatch",
    "call": "bc275647dfcd34fc",
-   "site": "src/server/routes/instructorsRoutes.ts:535",
+   "site": "src/server/routes/instructorsRoutes.ts:559",
    "regexp": "/^\\/api\\/instructors(?:\\/([^/]+?))\\/affiliation\\/?$/i",
    "end": true
   },
@@ -1375,7 +1423,7 @@
    "path": "/api/instructor-affiliations",
    "name": "bound dispatch",
    "call": "5469266d38ed1104",
-   "site": "src/server/routes/instructorsRoutes.ts:567",
+   "site": "src/server/routes/instructorsRoutes.ts:591",
    "regexp": "/^\\/api\\/instructor-affiliations\\/?$/i",
    "end": true
   },
@@ -1387,7 +1435,7 @@
    "path": "/api/delegates",
    "name": "bound dispatch",
    "call": "c071c9bf5316f1d1",
-   "site": "src/server/routes/instructorsRoutes.ts:604",
+   "site": "src/server/routes/instructorsRoutes.ts:628",
    "regexp": "/^\\/api\\/delegates\\/?$/i",
    "end": true
   },
@@ -1399,7 +1447,7 @@
    "path": "/api/visiting-roster",
    "name": "bound dispatch",
    "call": "82ec3a462075afa9",
-   "site": "src/server/routes/instructorsRoutes.ts:620",
+   "site": "src/server/routes/instructorsRoutes.ts:644",
    "regexp": "/^\\/api\\/visiting-roster\\/?$/i",
    "end": true
   },
@@ -1411,7 +1459,7 @@
    "path": "/api/department-delegates",
    "name": "bound dispatch",
    "call": "b2aed93e7ae52251",
-   "site": "src/server/routes/instructorsRoutes.ts:644",
+   "site": "src/server/routes/instructorsRoutes.ts:668",
    "regexp": "/^\\/api\\/department-delegates\\/?$/i",
    "end": true
   },
@@ -1423,7 +1471,7 @@
    "path": "/api/department-delegates/instructor",
    "name": "bound dispatch",
    "call": "d439413db52aed27",
-   "site": "src/server/routes/instructorsRoutes.ts:655",
+   "site": "src/server/routes/instructorsRoutes.ts:679",
    "regexp": "/^\\/api\\/department-delegates\\/instructor\\/?$/i",
    "end": true
   },
@@ -1435,7 +1483,7 @@
    "path": "/api/department-delegates/:instructorId",
    "name": "bound dispatch",
    "call": "396f15d74a098266",
-   "site": "src/server/routes/instructorsRoutes.ts:679",
+   "site": "src/server/routes/instructorsRoutes.ts:703",
    "regexp": "/^\\/api\\/department-delegates(?:\\/([^/]+?))\\/?$/i",
    "end": true
   },
@@ -1447,7 +1495,7 @@
    "path": "/api/department-delegates/:instructorId",
    "name": "bound dispatch",
    "call": "56f304165b638cab",
-   "site": "src/server/routes/instructorsRoutes.ts:706",
+   "site": "src/server/routes/instructorsRoutes.ts:730",
    "regexp": "/^\\/api\\/department-delegates(?:\\/([^/]+?))\\/?$/i",
    "end": true
   },
@@ -1459,7 +1507,7 @@
    "path": "/api/instructors/:id/visiting-state",
    "name": "bound dispatch",
    "call": "fd7ef91ad4fe3f44",
-   "site": "src/server/routes/instructorsRoutes.ts:726",
+   "site": "src/server/routes/instructorsRoutes.ts:750",
    "regexp": "/^\\/api\\/instructors(?:\\/([^/]+?))\\/visiting-state\\/?$/i",
    "end": true
   },
@@ -1471,7 +1519,7 @@
    "path": "/api/instructors/:id/visiting-conversion",
    "name": "bound dispatch",
    "call": "64d3fe792215a2be",
-   "site": "src/server/routes/instructorsRoutes.ts:751",
+   "site": "src/server/routes/instructorsRoutes.ts:775",
    "regexp": "/^\\/api\\/instructors(?:\\/([^/]+?))\\/visiting-conversion\\/?$/i",
    "end": true
   },
@@ -1483,7 +1531,7 @@
    "path": "/api/visiting-roster/instructor",
    "name": "bound dispatch",
    "call": "de8eedf66e7f72dd",
-   "site": "src/server/routes/instructorsRoutes.ts:770",
+   "site": "src/server/routes/instructorsRoutes.ts:794",
    "regexp": "/^\\/api\\/visiting-roster\\/instructor\\/?$/i",
    "end": true
   },
@@ -1495,7 +1543,7 @@
    "path": "/api/visiting-roster/copy",
    "name": "bound dispatch",
    "call": "aa897287c8196c04",
-   "site": "src/server/routes/instructorsRoutes.ts:785",
+   "site": "src/server/routes/instructorsRoutes.ts:809",
    "regexp": "/^\\/api\\/visiting-roster\\/copy\\/?$/i",
    "end": true
   },

@@ -30,3 +30,16 @@
 .dept-roster-rename input{flex:1;min-width:0;font:inherit;padding:6px 10px;border:1px solid var(--line,#d8dcd6);border-radius:10px}
 .dept-roster-rename button,.dept-roster-rename-open{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;background:none;border:0;border-radius:8px;cursor:pointer;color:inherit}
 .dept-roster-rename button svg,.dept-roster-rename-open svg{width:15px;height:15px}
+/* «استيراد من ملف»: بطاقةٌ لكل صفٍّ في المعاينة، وما ينقصه يُكمَل فيها. */
+.dept-roster-adds{display:flex;flex-wrap:wrap;gap:8px}
+.roster-imp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:8px;margin:0;padding:0;list-style:none;max-block-size:min(60vh,520px);overflow:auto}
+.roster-imp-list li{display:grid;gap:6px;align-content:start;min-inline-size:0;padding:10px 12px;border:1px solid var(--line);border-inline-start:4px solid var(--line-strong);border-radius:12px;background:var(--surface)}
+.roster-imp-list li[data-state="ok"]{border-inline-start-color:var(--success)}
+.roster-imp-list li[data-state="wait"]{border-inline-start-color:var(--warning)}
+.roster-imp-list li[data-state="bad"]{border-inline-start-color:var(--danger)}
+.roster-imp-list strong{font-size:.92rem;overflow-wrap:anywhere;color:var(--ink)}
+.roster-imp-list small{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.roster-imp-list .roster-imp-note{color:var(--ink-2);font-weight:700}
+.roster-imp-list input,.roster-imp-list select,.roster-imp-all select{inline-size:100%;min-inline-size:0;min-block-size:44px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-xs);background:var(--surface);color:var(--ink);font:inherit;font-size:.9rem}
+.roster-imp-all{display:grid;gap:6px;font-size:.86rem;font-weight:700;color:var(--ink)}
+.roster-imp-all select{max-inline-size:320px}
