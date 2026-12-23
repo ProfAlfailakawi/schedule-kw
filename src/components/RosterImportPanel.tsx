@@ -1,13 +1,13 @@
 /**
  * ── «استيراد من ملف» في «الأساتذة» بأدوات الجدول ─────────────────────────────────
- * Excel أو PDF ← معاينةٌ لا تكتب شيئاً ← إكمالُ الناقص (درجةٌ أو اسم) ← اعتمادٌ واحد.
+ * Excel أو PDF ← معاينةٌ لا تكتب شيئاً ← الخطأُ أحمرُ في مكانه وتصحيحُه بضغطة ← اعتمادٌ واحد لا يُفتح وفي الملف خطأ.
  * القراءةُ والقواعد في الخادم (rosterImportRoutes)؛ والاعتمادُ على دفعاتٍ ليُرى تقدّمُه ولا يضيع ما حُفظ.
  */
 import React, { useRef, useState } from "react";
-import { CircleCheck, Download, Loader2, Upload } from "lucide-react";
+import { CircleCheck, Download, Loader2, Undo2, Upload, WandSparkles, X } from "lucide-react";
 import type { AcademicRank } from "../types";
-import { AR, countOf } from "../utils/arabicCount";
-import { isRosterRowReady, type RosterPlanRow } from "../utils/rosterImport";
+import { AR, countOf, oblique } from "../utils/arabicCount";
+import { isRosterRowReady, isRosterRowWrong, readRosterMobile, type RosterPlanRow } from "../utils/rosterImport";
 
 const P = "/api/section-roster/import";
 const CHUNK = 20;
@@ -22,7 +22,10 @@ interface Failed { line: number; name: string; note: string }
 export default function RosterImportPanel({ collegeId, sectionId, ranks, onSaved, onClose }: {
   collegeId: number; sectionId: number; ranks: AcademicRank[]; onSaved: () => void; onClose: () => void;
 }) {
-  const [rows, setRows] = useState<RosterPlanRow[] | null>(null);
+  const [plan, setPlan] = useState<RosterPlanRow[] | null>(null);
+  /* من جاء هاتفُه خطأً تبقى خانتُه مفتوحةً وهو يكتب؛ ومن استُبعد يُعاد بضغطة. */
+  const [phoneLines, setPhoneLines] = useState<number[]>([]);
+  const [excluded, setExcluded] = useState<number[]>([]);
   const [tab, setTab] = useState<Tab>("add");
   const [busy, setBusy] = useState<"" | "read" | "save">("");
   const [progress, setProgress] = useState(0);
@@ -33,28 +36,36 @@ export default function RosterImportPanel({ collegeId, sectionId, ranks, onSaved
   const query = `collegeId=${collegeId}&sectionId=${sectionId}`;
 
   const pick = async (chosen: File) => {
-    setBusy("read"); setError(""); setOutcome(null); setRows(null);
+    setBusy("read"); setError(""); setOutcome(null); setPlan(null); setExcluded([]);
     try {
       const response = await fetch(`${P}/preview?${query}`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/octet-stream" }, body: await chosen.arrayBuffer() });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "تعذّرت قراءة الملف");
-      const next = data.rows as RosterPlanRow[];
-      setRows(next); setWarning(String(data.warning || ""));
+      const read = data.rows as RosterPlanRow[], next = [...read.filter(isRosterRowWrong), ...read.filter(row => !isRosterRowWrong(row))];
+      setPlan(next); setPhoneLines(next.filter(row => row.needsMobile).map(row => row.line)); setWarning(String(data.warning || ""));
       setTab(TABS.find(entry => next.some(row => (entry.of as readonly string[]).includes(row.decision)))?.key || "add");
     } catch (e: any) { setError(e?.message || "تعذّرت قراءة الملف"); } finally { setBusy(""); }
   };
   /* الناقصُ يُحسب مما كُتب الآن: اختيارُ الدرجة أو كتابةُ الاسم يُكمل الصفَّ فوراً. */
-  const edit = (line: number, change: Partial<RosterPlanRow>) => setRows(current => current && current.map(row => {
-    if (row.line !== line) return row;
-    const next = { ...row, ...change };
+  const edit = (change: (row: RosterPlanRow) => Partial<RosterPlanRow> | null) => setPlan(current => current && current.map(row => {
+    const part = change(row);
+    if (!part) return row;
+    const next = { ...row, ...part };
     return { ...next, needsRank: row.needsRank && !next.rankId, needsName: next.decision === "new" && next.name.trim().length < 3 };
   }));
-  const wanting = (rows || []).filter(row => row.needsRank);
+  const editRow = (line: number, change: Partial<RosterPlanRow>) => edit(row => (row.line === line ? change : null));
+  /* الكلمةُ الخطأ نفسُها في صفوفٍ أخرى تُصلَح معها: «professor» مرةً واحدة. */
+  const chooseRank = (from: RosterPlanRow, rankId: string) => edit(row => (row.line === from.line || (from.needsRank && row.needsRank && from.rankText && row.rankText === from.rankText) ? { rankId } : null));
+  const phoneOf = (text: string): Partial<RosterPlanRow> => { const read = readRosterMobile(text); return { mobileText: text, mobile: read.mobile, needsMobile: !read.ok, mobileWhy: read.why, mobileFix: read.fix }; };
+  const rows = plan && plan.map(row => (excluded.includes(row.line) ? { ...row, decision: "skip" as const, note: "استبعدته." } : row));
+  const wrong = (rows || []).filter(isRosterRowWrong), fixable = wrong.filter(row => (row.needsRank && row.rankFix) || (row.needsMobile && row.mobileFix));
+  const fixAll = () => { const lines = fixable.map(row => row.line); edit(row => (lines.includes(row.line) ? { ...(row.needsRank && row.rankFix ? { rankId: row.rankFix } : {}), ...(row.needsMobile && row.mobileFix ? phoneOf(row.mobileFix) : {}) } : null)); };
+  const rankName = (id: string) => ranks.find(rank => rank.id === id)?.name || "";
+  const wanting = wrong.filter(row => row.needsRank && !row.rankText);
   const ready = (rows || []).filter(isRosterRowReady);
-  const missing = (rows || []).filter(row => row.needsRank || row.needsName).length;
 
   const approve = async () => {
-    if (!ready.length || busy) return;
+    if (!ready.length || wrong.length || busy) return;
     setBusy("save"); setError(""); setProgress(0);
     const failed: Failed[] = [];
     let done = 0;
@@ -71,7 +82,7 @@ export default function RosterImportPanel({ collegeId, sectionId, ranks, onSaved
       } catch (e: any) { failed.push(...chunk.map(row => ({ line: row.line, name: row.name, note: e?.message || "تعذّر حفظه." }))); }
       setProgress(Math.min(at + CHUNK, ready.length));
     }
-    setOutcome({ done, failed }); setRows(null); setBusy("");
+    setOutcome({ done, failed }); setPlan(null); setBusy("");
     onSaved();
   };
 
@@ -93,11 +104,15 @@ export default function RosterImportPanel({ collegeId, sectionId, ranks, onSaved
       {warning ? <p className="cap-imp-error" role="alert">{warning}</p> : null}
       <div className="cap-gaps-chips cap-imp-tabs" role="group" aria-label="نتيجة المعاينة">
         {TABS.map(entry => ({ ...entry, count: rows.filter(row => (entry.of as readonly string[]).includes(row.decision)).length })).filter(entry => entry.count).map(entry =>
-          <button key={entry.key} type="button" aria-pressed={tab === entry.key} onClick={() => setTab(entry.key)} data-guide-ignore="تصفية معاينة الاستيراد — لا يغيّر بياناً">{entry.label}<b>{entry.count}</b></button>)}
+          <button key={entry.key} type="button" aria-pressed={tab === entry.key} data-bad={entry.key === "out" && rows.some(row => row.decision === "invalid") ? "" : undefined} onClick={() => setTab(entry.key)} data-guide-ignore="تصفية معاينة الاستيراد — لا يغيّر بياناً">{entry.label}<b>{entry.count}</b></button>)}
       </div>
+      {tab === "add" && wrong.length ? <div className="roster-imp-alert" role="alert">
+        <strong>خطأ في بيانات {countOf(wrong.length, oblique(AR.instructor))}</strong><span>صحّح الأحمر ليُفتح الاعتماد.</span>
+        {fixable.length > 1 ? <button type="button" disabled={busy !== ""} onClick={fixAll} data-guide-ignore="يطبّق التصحيح المقترح على كل صفٍّ أحمر له مقترح؛ لا يحفظ شيئاً"><WandSparkles aria-hidden="true" />صحّح المقترح ({fixable.length})</button> : null}
+      </div> : null}
       {tab === "add" && wanting.length > 1 ? <label className="roster-imp-all">
         <span>درجةٌ واحدة لمن بلا درجة ({wanting.length})</span>
-        <select value="" disabled={busy !== ""} onChange={event => { const rankId = event.target.value; wanting.forEach(row => edit(row.line, { rankId })); }}>
+        <select value="" disabled={busy !== ""} onChange={event => { const rankId = event.target.value; const lines = wanting.map(row => row.line); edit(row => (lines.includes(row.line) ? { rankId } : null)); }}>
           <option value="" disabled>اختر الدرجة</option>
           {ranks.map(rank => <option key={rank.id} value={rank.id}>{rank.name}</option>)}
         </select>
@@ -105,21 +120,30 @@ export default function RosterImportPanel({ collegeId, sectionId, ranks, onSaved
       <ul className="roster-imp-list">
         {shown.map(row => {
           const editable = row.decision === "new", picksRank = ranks.length > 0 && (row.decision === "new" || (row.decision === "join" && (row.needsRank || Boolean(row.rankId))));
-          return <li key={row.line} data-state={row.decision === "invalid" ? "bad" : row.needsRank || row.needsName ? "wait" : tab === "add" ? "ok" : undefined}>
-            {editable ? <input value={row.name} maxLength={120} disabled={busy !== ""} aria-label={`اسم صاحب الرقم ${row.civil}`} placeholder="اكتب الاسم *" onChange={event => edit(row.line, { name: event.target.value })} /> : <strong>{row.name || "بلا اسم"}</strong>}
-            <small><bdi dir="ltr">{row.civil || "—"}</bdi>{row.mobile ? <> · <bdi dir="ltr">{row.mobile}</bdi></> : null}</small>
-            {picksRank ? <select value={row.rankId} disabled={busy !== ""} aria-label={`درجة ${row.name}`} onChange={event => edit(row.line, { rankId: event.target.value })}>
-              <option value="" disabled>{row.rankText ? `«${row.rankText.slice(0, 30)}» ليست في النصاب؛ اختر *` : "اختر الدرجة *"}</option>
+          const bad = isRosterRowWrong(row), out = excluded.includes(row.line), hasPhone = tab === "add" && phoneLines.includes(row.line);
+          return <li key={row.line} data-state={bad || row.decision === "invalid" ? "bad" : tab === "add" ? "ok" : undefined}>
+            {bad || out ? <button type="button" className="roster-imp-drop" disabled={busy !== ""} aria-label={out ? `أعد ${row.name || "الصف"}` : `استبعد ${row.name || "الصف"}`} title={out ? "أعده" : "استبعده"}
+              onClick={() => setExcluded(current => (out ? current.filter(line => line !== row.line) : [...current, row.line]))} data-guide-ignore="يستبعد هذا الصفَّ من الاستيراد أو يعيده؛ لا يحفظ شيئاً">{out ? <Undo2 aria-hidden="true" /> : <X aria-hidden="true" />}</button> : null}
+            {editable ? <input value={row.name} maxLength={120} disabled={busy !== ""} aria-label={`اسم صاحب الرقم ${row.civil}`} placeholder="اكتب الاسم *" aria-invalid={row.needsName || undefined} onChange={event => editRow(row.line, { name: event.target.value })} /> : <strong>{row.name || "بلا اسم"}</strong>}
+            <small><bdi dir="ltr">{row.civil || "—"}</bdi>{row.mobile && !hasPhone ? <> · <bdi dir="ltr">{row.mobile}</bdi></> : null}</small>
+            {picksRank && row.needsRank ? <p className="roster-imp-why"><span>{row.rankText ? <>«<bdi>{row.rankText.slice(0, 30)}</bdi>» ليست من درجات النظام.</> : "بلا درجة علمية."}</span>
+              {row.rankFix ? <button type="button" disabled={busy !== ""} onClick={() => chooseRank(row, row.rankFix)} data-guide-ignore="يضع الدرجة المقترحة من درجات النظام؛ لا يحفظ شيئاً">اجعلها «{rankName(row.rankFix)}»</button> : null}</p> : null}
+            {picksRank ? <select value={row.rankId} disabled={busy !== ""} aria-label={`درجة ${row.name}`} aria-invalid={row.needsRank || undefined} onChange={event => chooseRank(row, event.target.value)}>
+              <option value="" disabled>اختر الدرجة *</option>
               {ranks.map(rank => <option key={rank.id} value={rank.id}>{rank.name}</option>)}
             </select> : null}
+            {hasPhone && row.needsMobile ? <p className="roster-imp-why"><span>{row.mobileWhy}</span>
+              {row.mobileFix ? <button type="button" disabled={busy !== ""} onClick={() => editRow(row.line, phoneOf(row.mobileFix))} data-guide-ignore="يضع الهاتف بثمانية أرقام إنجليزية كما ظهر في الملف؛ لا يحفظ شيئاً">اجعله <bdi dir="ltr">{row.mobileFix}</bdi></button> : null}</p> : null}
+            {hasPhone ? <input value={row.mobileText} dir="ltr" inputMode="numeric" maxLength={30} disabled={busy !== ""} aria-label={`هاتف ${row.name}`} aria-invalid={row.needsMobile || undefined} placeholder="99887766"
+              onChange={event => editRow(row.line, phoneOf(event.target.value))} /> : null}
             {row.note ? <small className="roster-imp-note">{row.note}</small> : null}
           </li>;
         })}
       </ul>
       <div className="cap-imp-actions">
-        {ready.length ? <button type="button" className="btn btn-primary" disabled={busy !== ""} onClick={() => void approve()} data-guide-ignore="يضيف المكتملين المعروضين إلى القسم مرةً واحدة">
-          {busy === "save" ? `يحفظ ${progress} من ${ready.length}…` : `اعتمد ${countOf(ready.length, AR.instructor)}`}</button> : null}
-        {missing ? <p className="cap-imp-none">{countOf(missing, AR.instructor)} بانتظار الدرجة أو الاسم؛ لا يُحفظ حتى يكتمل.</p> : !ready.length ? <p className="cap-imp-none">لا جديد في الملف.</p> : null}
+        {ready.length ? <button type="button" className="btn btn-primary" disabled={busy !== "" || wrong.length > 0} onClick={() => void approve()} data-guide-ignore="يضيف المكتملين المعروضين إلى القسم مرةً واحدة">
+          {busy === "save" ? `يحفظ ${progress} من ${ready.length}…` : `اعتمد ${countOf(ready.length, oblique(AR.instructor))}`}</button> : null}
+        {!ready.length && !wrong.length ? <p className="cap-imp-none">لا جديد في الملف.</p> : null}
       </div>
     </div> : null}
 

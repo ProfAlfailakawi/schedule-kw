@@ -2,14 +2,14 @@
  * ── استيراد أساتذة القسم من Excel وPDF، وتعديل الهاتف من بطاقة العضو (FR-ACD-046) ──
  *   R1 قراءة Excel: ترويسةٌ متسامحة وأرقامٌ عربية، وما ليس كشفاً يُردّ بسببه.
  *   R2 قراءة PDF بالأعمدة: الاسمُ المكسور على سطرين يُجمع، والعمودُ الغريب لا يدخل الاسم، والممسوحُ يُقال.
- *   R3 القرار: جديد وموجود وعضو ومنتدب ومكرر ورقمٌ لا يصحّ؛ والدرجةُ لا تُخمَّن.
+ *   R3 القرار: جديد وموجود وعضو ومنتدب ومكرر ورقمٌ لا يصحّ؛ والدرجةُ بنصّ النظام حرفاً والهاتفُ ثمانيةُ أرقامٍ إنجليزية، وإلا فخطأٌ يمنع الاعتماد ومعه تصحيحُه (المالك 2026-12-23).
  *   R4 على خادمٍ حيّ ببيانات التجربة: الصلاحية والنطاق، المعاينةُ لا تكتب، الاعتماد، إعادتُه لا تكرّر، والهاتف.
  *   R5 الواجهة: زرٌّ واحد للاستيراد، والهاتفُ من البطاقة.
  */
 import fs from "node:fs";
 import * as XLSX from "xlsx";
 import { generateSyntheticCivilId } from "../src/utils/civilId";
-import { isRosterRowReady, matchRank, parseRosterMatrix, parseRosterPdf, planRosterImport, ROSTER_IMPORT_MAX_ROWS } from "../src/utils/rosterImport";
+import { isRosterRowReady, isRosterRowWrong, matchRank, parseRosterMatrix, parseRosterPdf, planRosterImport, readRosterMobile, ROSTER_IMPORT_MAX_ROWS, suggestRank } from "../src/utils/rosterImport";
 import { repairArabicItems } from "../src/server/rosterPdfExtract";
 import { buildRosterTemplate, readRosterFile } from "../src/server/rosterImportRoutes";
 import { waitForDemoSeed } from "./helpers/demoSeed";
@@ -40,6 +40,10 @@ async function reading() {
   }
   const empty = await readRosterFile(buildRosterTemplate([{ name: "أستاذ" }]));
   check(!empty.ok && /لا أسماء/.test((empty as any).error), "R1 النموذجُ تُقرأ ترويستُه وهو فارغ", empty);
+  const zip = XLSX.CFB.read(buildRosterTemplate([{ name: "أستاذ" }, { name: "أستاذ مساعد" }]), { type: "buffer" });
+  const sheet = Buffer.from(XLSX.CFB.find(zip, "/xl/worksheets/sheet1.xml")!.content as any).toString("utf8");
+  check(/<dataValidations count="3">/.test(sheet) && /type="list"[^>]*sqref="C2:C301"><formula1>'الدرجات'!\$A\$2:\$A\$3</.test(sheet) && /sqref="D2:D301"><formula1>50000000<\/formula1><formula2>99999999</.test(sheet)
+    && sheet.indexOf("<dataValidations") > sheet.indexOf("sheetData") && sheet.indexOf("<dataValidations") < (sheet.indexOf("<pageMargins") + 1 || Infinity), "R1 النموذجُ نفسه يمنع الخطأ: الدرجةُ قائمة، والهاتفُ ثمانية أرقام", sheet.slice(-1400));
   check(!(await readRosterFile(Buffer.from("نصٌّ عادي"))).ok && !(await readRosterFile(Buffer.from("%PDF-1.4 broken"))).ok, "R1 ما ليس Excel ولا PDF، وPDF التالف: يُردّان");
 
   /* صفحةٌ من اليمين إلى اليسار: م · الاسم · الرقم المدني · القسم · الدرجة · الهاتف */
@@ -65,7 +69,13 @@ async function reading() {
 
 function deciding() {
   const ranks = [{ id: "p", name: "أستاذ" }, { id: "a", name: "أستاذ مساعد" }, { id: "t", name: "مدرب أ" }];
-  check(matchRank("استاذ", ranks) === "p" && matchRank("الأستاذ الدكتور", ranks) === "p" && matchRank("أستاذ  مساعد", ranks) === "a" && matchRank("أستاذ مشارك", ranks) === "" && matchRank("", ranks) === "", "R3 الدرجةُ بنصّها لا بالتقريب");
+  check(matchRank("أستاذ", ranks) === "p" && matchRank(" أستاذ  مساعد ", ranks) === "a", "R3 الدرجةُ بنصّ النظام تُقبل");
+  check(["professor", "Professor", "استاذ", "الأستاذ", "الأستاذ الدكتور", "أستاذ مشارك", "شيءٌ من عنده", ""].every(text => matchRank(text, ranks) === ""), "R3 وما عداها لا يُقبل: إنجليزيةٌ أو بلا همزةٍ أو من عنده");
+  check(suggestRank("professor", ranks) === "p" && suggestRank("Assistant Prof.", ranks) === "a" && suggestRank("استاذ", ranks) === "p" && suggestRank("Associate Professor", ranks) === "" && suggestRank("شيءٌ من عنده", ranks) === "", "R3 والمقترحُ لما يُعرف قصدُه وحده، وليس درجةً غيرَ معرّفة");
+  const phone = (text: unknown) => { const read = readRosterMobile(text); return `${read.ok}/${read.mobile}/${read.fix}`; };
+  check(phone("99887766") === "true/99887766/" && phone(66554433) === "true/66554433/" && phone("") === "true//", "R3 الهاتفُ ثمانيةُ أرقامٍ إنجليزية، أو فارغ");
+  check(phone("٩٩٨٨٧٧٦٦") === "false//99887766" && phone("+965 9988 7766") === "false//99887766" && phone("0096599887766") === "false//99887766" && phone("9988-7766") === "false//99887766", "R3 الأرقامُ العربية والمفتاحُ والرموز: خطأٌ ومعه تصحيحُه");
+  check(["9988776", "998877665", "22334455", "abc", "966512345678"].every(text => phone(text) === "false//"), "R3 والناقصُ والزائدُ وما ليس جوالاً: خطأٌ بلا تخمين");
   const people = [
     { AdInstructorId: 1, AdInstructorName: "عضوٌ بلا هاتف", AdInstructorCivil: civils[2], AdInstructorMobile: "" },
     { AdInstructorId: 2, AdInstructorName: "عضوٌ بهاتف", AdInstructorCivil: civils[3], AdInstructorMobile: "99990000" },
@@ -77,11 +87,15 @@ function deciding() {
     row("جديد مكتمل", civils[0], "أستاذ", "99991111"), row("جديد مكتمل", civils[0], "أستاذ"), row("جديد بلا درجة", civils[1], "شيءٌ آخر"),
     row("س", civils[2], "", "66660000"), row("س", civils[3], "", "66660000"), row("اسمٌ مختلف", civils[4], "أستاذ", "66660000"), row("س", civils[5]),
     row("رقمٌ قصير", "123"), row("هاتفٌ خطأ", civils[6], "أستاذ", "123"), row("", civils[7], "أستاذ"),
+    row("كتبها بالإنجليزي", civils[10], "professor", "٩٩٨٨٧٧٦٦"),
   ], { people, members: new Set([1, 2]), delegates: new Set([4]), ranks, ranked: () => false, isPlaceholder: () => false });
-  check(plan.map(r => r.decision).join() === "new,skip,new,phone,same,join,skip,invalid,new,new", "R3 قرارُ كل صف", plan.map(r => r.decision));
+  check(plan.map(r => r.decision).join() === "new,skip,new,phone,same,join,skip,invalid,new,new,new", "R3 قرارُ كل صف", plan.map(r => r.decision));
   check(isRosterRowReady(plan[0]) && plan[2].needsRank && !isRosterRowReady(plan[2]) && plan[9].needsName && !isRosterRowReady(plan[9]), "R3 بلا درجةٍ أو اسمٍ لا يُحفظ");
   check(plan[5].name === "من قسمٍ آخر" && plan[5].mobile === "" && plan[4].mobile === "", "R3 اسمُ المسجَّل وهاتفُه لا يُستبدلان", plan[5]);
-  check(plan[8].mobile === "" && /الهاتف/.test(plan[8].note) && isRosterRowReady(plan[8]), "R3 هاتفٌ لا يصحّ يُسقط وحده ويُقال");
+  check(plan[8].mobile === "" && plan[8].needsMobile && plan[8].mobileText === "123" && /8 أرقام/.test(plan[8].mobileWhy) && isRosterRowWrong(plan[8]) && !isRosterRowReady(plan[8]), "R3 هاتفٌ لا يصحّ يمنع حفظ صاحبه ويُقال سببُه", plan[8]);
+  check(plan[10].needsRank && plan[10].rankText === "professor" && plan[10].rankFix === "p" && plan[10].mobileFix === "99887766" && !isRosterRowReady(plan[10]), "R3 «professor» وأرقامٌ عربية: لا يُحفظ، والتصحيحان جاهزان", plan[10]);
+  const lacking = planRosterImport([row("س", civils[2], "", "123"), row("س", civils[3], "", "123")], { people, members: new Set([1, 2]), delegates: new Set<number>(), ranks, ranked: () => false, isPlaceholder: () => false });
+  check(lacking[0].decision === "phone" && isRosterRowWrong(lacking[0]) && lacking[1].decision === "same" && !isRosterRowWrong(lacking[1]), "R3 عضوٌ بلا هاتفٍ وهاتفُ ملفه خطأ يُصلَح، ومن له هاتفٌ لا يُسأل", lacking);
 }
 
 async function live() {
@@ -120,6 +134,9 @@ async function live() {
     check(again.json.counts?.added === 0 && again.json.results[0].done && (await people()).length === before + 2, "R4 إعادةُ الاعتماد لا تكرّر", again.json);
     check((await call("POST", `${P}/apply?${S}`, { rows: Array.from({ length: 51 }, () => ({})) })).status === 400 && (await call("POST", `${P}/apply?${S}`, { rows: [null, { civil: {}, name: [] }] })).json.counts?.added === 0, "R4 دفعةٌ زائدة تُردّ، وصفوفٌ فاسدة لا تكتب");
 
+    const forced = await call("POST", `${P}/apply?${S}`, { rows: [{ line: 1, name: "هاتفٌ خطأ", civil: civils[11], rankId: rank.id, mobile: "٩٩٨٨٧٧٦٦" }, { line: 2, name: "درجةٌ من عنده", civil: civils[10], rankId: "professor", mobile: "" }] });
+    check(forced.json.counts?.added === 0 && forced.json.results.every((r: any) => !r.done && r.note) && (await people()).length === before + 2, "R4 والخادمُ يردّ الخطأ ولو أُرسل من غير الشاشة", forced.json);
+
     const contact = () => call("GET", `/api/section-roster/${salem.id}/contact?${S}`);
     const put = (mobile: string) => call("PUT", `/api/section-roster/${salem.id}`, { collegeId: 1, sectionId: 1, termId: 1, mobile });
     check((await contact()).json.mobile === "99991111" && !JSON.stringify(after).includes("99991111"), "R4 هاتفُ الملف محفوظ، والقائمةُ بلا هواتف");
@@ -140,6 +157,7 @@ function screen() {
   const roster = fs.readFileSync("src/components/DepartmentRoster.tsx", "utf8"), panel = fs.readFileSync("src/components/RosterImportPanel.tsx", "utf8");
   check((roster.match(/<RosterImportPanel/g) || []).length === 1 && /openPhone\(person\)/.test(roster) && /mobile: phoning\.mobile/.test(roster), "R5 الاستيرادُ والهاتفُ في «الأساتذة»");
   check(/\.xlsx,\.xls,\.pdf/.test(panel) && /isRosterRowReady/.test(panel), "R5 Excel وPDF، ولا يُرسل إلا المكتمل");
+  check(/if \(!ready\.length \|\| wrong\.length \|\| busy\) return;/.test(panel) && /disabled=\{busy !== "" \|\| wrong\.length > 0\}/.test(panel) && /aria-invalid=\{row\.needsRank \|\| undefined\}/.test(panel) && /aria-invalid=\{row\.needsMobile \|\| undefined\}/.test(panel), "R5 الخطأُ أحمرُ في خانته، والاعتمادُ مقفلٌ حتى يُصلَح");
 }
 
 (async () => { await reading(); deciding(); screen(); if (!process.env.NO_LIVE) await live(); })()
