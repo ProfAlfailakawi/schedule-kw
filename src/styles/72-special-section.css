@@ -10,6 +10,23 @@
 .course-special-toggle span{display:inline-flex;align-items:center;gap:6px;font-weight:650}
 .course-special-toggle svg{width:1.1em;height:1.1em;color:var(--info)}
 
+/* ── أيقونةُ العملي بجانب المقرر: هادئةٌ للأغلب، وتتلوّن وتنطق لمن يحتاجها (LabToggle) ── */
+.lab-toggle{position:relative;display:inline-flex;flex:none;align-items:center;justify-content:center;height:34px;min-width:34px;padding:0 8px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;transition:background .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease)}
+.lab-toggle::after{content:"";position:absolute;inset:-5px}
+.lab-toggle>svg{flex:none;width:18px;height:18px;stroke-width:1.8;transition:transform .28s var(--ease)}
+.lab-toggle:hover{background:var(--info-soft);color:var(--info)}
+.lab-toggle:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.lab-toggle:disabled{opacity:.55;cursor:progress}
+.lab-toggle-word{display:inline-block;max-width:0;overflow:hidden;opacity:0;transition:max-width .28s var(--ease),opacity .2s var(--ease),margin .28s var(--ease)}
+.lab-toggle.is-on{border-color:color-mix(in srgb,var(--info) 34%,transparent);background:var(--info-soft);color:var(--info)}
+.lab-toggle.is-on>svg{transform:rotate(-10deg)}
+.lab-toggle.is-on .lab-toggle-word{max-width:9em;margin-inline-start:6px;opacity:1}
+.lab-toggle.is-locked{cursor:default}
+/* الكلمةُ تأخذ مكان الرمز: يبقى السطرُ سطراً ولا تقفز الصفحة عند الضغط (والرمزُ في «تغيير»). */
+.appt-sumrow:has(>.lab-toggle.is-on)>.appt-tag.is-muted{display:none}
+.lab-hint{color:var(--info)}
+.lab-hint svg{color:inherit}
+
 .ssb-builder{display:grid;gap:14px}
 .ssb-chip-row{display:flex}
 .ssb-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:var(--info-soft);color:var(--info);font-size:.74rem;font-weight:700;white-space:nowrap}
@@ -58,7 +75,14 @@
 .ssb-save svg{width:1.1em;height:1.1em}
 .ssb-notes{margin:0;padding:0 18px 0 0;color:var(--muted-text);font-size:.82rem}
 @media(max-width:760px){.ssb-days{grid-template-columns:repeat(2,minmax(0,1fr))}.ssb-foot{flex-direction:column;align-items:stretch}.ssb-save{justify-content:center}}
-@media(prefers-reduced-motion:reduce){.ssb-ask{animation:none}.ssb-total-bar i{transition:none}}
+/* سهمُ القوائم كبقية النماذج: كان سهمَ المتصفح لاصقاً بالحافة. */
+:root #root .schedule-editor :is(.ssb-length,.ssb-start select,.ssb-lab-teacher select){appearance:none;padding-inline-end:30px;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236d7873' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 10px center;background-size:14px 14px}
+:root[dir="ltr"] #root .schedule-editor :is(.ssb-length,.ssb-start select,.ssb-lab-teacher select){background-position:right 10px center}
+:root[data-theme="dark"] #root .schedule-editor :is(.ssb-length,.ssb-start select,.ssb-lab-teacher select){background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2393a09a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+/* القارورةُ في خانة المقرر ليست سهمَ القائمة: لا تنقلب بفتحها ولا تلتصق بالاسم. */
+#root .ss-trigger .pr-mark{margin-inline-start:6px}
+#root .ss-trigger .pr-mark svg{color:inherit;transform:none}
+@media(prefers-reduced-motion:reduce){.lab-toggle,.lab-toggle>svg,.lab-toggle-word{transition:none}.ssb-ask{animation:none}.ssb-total-bar i{transition:none}}
 /* عرضُ اللقاء العملي على الجداول: خطٌّ مائلٌ خفيف خلف البطاقة، وكلمةٌ في الطباعة */
 .week-event[data-practical="true"],.agenda-card[data-practical="true"]{background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--info) 11%,transparent) 0 6px,transparent 6px 12px)}
 .week-event[data-practical="true"] .pr-mark.is-compact{margin-inline-start:4px;vertical-align:middle}

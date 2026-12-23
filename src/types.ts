@@ -238,6 +238,8 @@ export interface AdCourse {
    * اختياريّ: كل مقرر قائم صالحٌ بدونه، وغيابُه يعني السلوك المعتاد حرفاً.
    */
   CourseSpecialNature?: boolean;
+  /** العلامةُ أعلاه جاءت من «موعد» (أول شعبةٍ نظري + عملي حفظها القسم) لا من بيانات المقرر: للقسم أن يتراجع عنها ما لم يبقَ له لقاءٌ عملي. */
+  CourseLabFromSection?: boolean;
 }
 
 /** Academic curriculum version for one scientific section. */

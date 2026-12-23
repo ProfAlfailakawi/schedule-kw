@@ -318,6 +318,11 @@ let baseDb: DBState = {
 type DemoSandboxRecord = { state: DBState; expiresAt: number };
 const readMemo = new AsyncLocalStorage<Map<string, Promise<unknown>>>();
 const demoSandboxContext = new AsyncLocalStorage<{ sessionId: string; state: DBState }>();
+/* القسمُ اختار «نظري + عملي» لمقررٍ عادي في «موعد» ولم تُحفظ الشعبةُ بعد: تُقرأ علامتُه في هذا الطلب وحده، ولا يُكتب
+   شيءٌ على المقرر قبل أن يصحّ الحفظ (createSpecialSection). */
+const assumedLabCourse = new AsyncLocalStorage<number>();
+const withAssumedLab = (course: AdCourse, courseId: number): AdCourse =>
+  Number(course.AdCourseId) === courseId && course.CourseSpecialNature !== true ? { ...course, CourseSpecialNature: true } : course;
 const demoSandboxes = new Map<string, DemoSandboxRecord>();
 function currentDb(): DBState { return demoSandboxContext.getStore()?.state || baseDb; }
 function replaceCurrentDb(next: DBState): void { const context = demoSandboxContext.getStore(); if (context) context.state = next; else baseDb = next; }
@@ -4542,7 +4547,38 @@ export const Repository = {
   },
 
   // Courses
-  getCourses: async (): Promise<AdCourse[]> => scopedCachedReference(REFERENCE_KEYS.courses, async () => {
+  /** يشغّل `work` والمقررُ مقروءٌ فيه بعلامة «نظري + عملي» — قراءةً لا كتابة. */
+  withLabCourse: <T>(courseId: number, work: () => Promise<T>): Promise<T> => assumedLabCourse.run(Number(courseId), work),
+
+  /**
+   * علامةُ «نظري + عملي» كما اختارها القسمُ من «موعد»: تُحفظ مع أول شعبةٍ له، وتُمحى بالتراجع عنها. `CourseLabFromSection`
+   * يقول إنها من القسم لا من بيانات المقرر؛ ومن يحفظ المقررَ من بياناته تصير العلامةُ له (updateCourse لا يحمل هذا الحقل).
+   */
+  setCourseLabMark: async (id: number, on: boolean): Promise<void> => {
+    if (firestoreDb && !demoSandboxContext.getStore()) {
+      await firestoreDb.collection("courses").doc(`course_${id}`).update(on
+        ? { CourseSpecialNature: true, CourseLabFromSection: true }
+        : { CourseSpecialNature: FieldValue.delete(), CourseLabFromSection: FieldValue.delete() });
+    } else {
+      db.courses = db.courses.map(course => {
+        if (Number(course.AdCourseId) !== id) return course;
+        const { CourseSpecialNature: _mark, CourseLabFromSection: _from, ...plain } = course;
+        return on ? { ...plain, CourseSpecialNature: true, CourseLabFromSection: true } : plain;
+      });
+      saveDatabase();
+    }
+    invalidateReference(REFERENCE_KEYS.courses);
+    invalidateScheduleRelationCache();
+    readMemo.getStore()?.delete(`course:${id}`);
+    await markRegistrationRunsStale();
+  },
+
+  getCourses: async (): Promise<AdCourse[]> => {
+    const lab = assumedLabCourse.getStore(), list = await Repository.getCoursesStored();
+    return lab ? list.map(course => withAssumedLab(course, lab)) : list;
+  },
+
+  getCoursesStored: async (): Promise<AdCourse[]> => scopedCachedReference(REFERENCE_KEYS.courses, async () => {
     if (firestoreDb && !demoSandboxContext.getStore()) {
       const [courseSnap, sectionSnap] = await Promise.all([
         firestoreDb.collection("courses").orderBy("AdCourseId", "asc").get(),
@@ -4557,6 +4593,11 @@ export const Repository = {
   }),
 
   getCourseById: async (id: number): Promise<AdCourse | undefined> => {
+    const lab = assumedLabCourse.getStore(), course = await Repository.getCourseByIdStored(id);
+    return lab && course ? withAssumedLab(course, lab) : course;
+  },
+
+  getCourseByIdStored: async (id: number): Promise<AdCourse | undefined> => {
     const memo = readMemo.getStore();
     if (!memo) return Repository.getCourseByIdUncached(id);
     const key = `course:${id}`;

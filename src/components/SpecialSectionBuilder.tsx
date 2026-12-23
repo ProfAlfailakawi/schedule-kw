@@ -23,6 +23,8 @@ export interface SpecialMeeting {
   /** أستاذُ هذا اللقاء إن خالف أستاذَ الشعبة: العمليُّ يدرّسه عضوُ هيئة التدريب أو منتدب (رد الدكتورة 2026-11-19). */
   AdInstructorId?: number;
 }
+/** ما اختاره المستخدم في «موعد» قبل أن يقول «فيه عملي»: يصير النظريَّ كما هو، فلا يُعاد إدخاله. */
+export interface TheorySeed { days: DayKey[]; minutes: number; start: string; place: Partial<Pick<FSchedule, "AdRoomCode" | "AdRoomHall" | "buildingId" | "roomId" | "locationStatus" | "companionRoomId" | "companionRoomLabel">> }
 export type SpecialCheck = { ok: true; notes: string[] } | { ok: false; error: string };
 
 type Place = Partial<Pick<FSchedule, "AdRoomCode" | "AdRoomHall" | "buildingId" | "roomId" | "locationStatus" | "companionRoomId" | "companionRoomLabel">>;
@@ -37,6 +39,8 @@ export const lengthLabel = (minutes: number) => {
   const periods = Math.round((minutes + 10) / 60);
   return periods * 60 - 10 === minutes && HOURS_WORD[periods] ? HOURS_WORD[periods] : countOf(minutes, AR.minute);
 };
+/** فتراتُ اللقاء التدريسية: 50 دقيقة ساعة، و80 ساعةٌ ونصف، و110 ساعتان. */
+const periodsOf = (minutes: number) => (minutes + 10) / 60;
 const flagsOf = (days: readonly DayKey[]) => Object.fromEntries(DAY_KEYS.map(day => [day, days.includes(day)])) as Pick<SpecialMeeting, DayKey>;
 const hasRoom = (place: Place | undefined) => Boolean(place && ((place.buildingId && place.roomId) || place.locationStatus === "PENDING_ROOM"));
 
@@ -69,10 +73,12 @@ function useLabPeople(collegeId: number, sectionId: number, termId: number): Lab
   return people;
 }
 
-export default function SpecialSectionBuilder({ step = 3, course, scode, busy, onCheck, onSave, collegeId, sectionId, termId, theoryInstructorId = 0 }: {
+export default function SpecialSectionBuilder({ step = 3, course, scode, busy, onCheck, onSave, collegeId, sectionId, termId, theoryInstructorId = 0, seed = null }: {
   key?: React.Key;
   /** أستاذُ النظري (أستاذُ الشعبة): يُعلَّم في قائمة مدرّب العملي، ولا يُفرض عليه. */
   theoryInstructorId?: number;
+  /** نظريٌّ اختير قبل فتح المنشئ (يُقرأ مرةً عند الفتح). */
+  seed?: TheorySeed | null;
   /** رقمُ الخطوة في «موعد»؛ null خارجه (ورقة فتح الشعبة لطلب طالب). */
   step?: number | null;
   course: AdCourse;
@@ -83,26 +89,36 @@ export default function SpecialSectionBuilder({ step = 3, course, scode, busy, o
   onSave: (meetings: SpecialMeeting[]) => Promise<void>;
 }) {
   const hours = effectiveCourseHours(course);
-  const [minutes, setMinutes] = useState<Partial<Record<DayKey, number>>>({});
+  /* النظريُّ المنقول يُقبل بمددٍ معتمدة وبساعاتٍ تترك للعملي نصيباً؛ وإلا يبدأ المنشئ فارغاً. */
+  const [kept] = useState<TheorySeed | null>(() => seed && seed.days.length && seed.days.every(day => allowedMeetingLengths(day).includes(seed.minutes))
+    && seed.days.length * periodsOf(seed.minutes) < hours ? seed : null);
+  const [minutes, setMinutes] = useState<Partial<Record<DayKey, number>>>(() => kept ? Object.fromEntries(kept.days.map(day => [day, kept.minutes])) : {});
   const [practicalDays, setPracticalDays] = useState<DayKey[]>([]);
-  const [starts, setStarts] = useState<Record<string, string>>({});
-  const [places, setPlaces] = useState<Record<string, Place>>({});
+  const [starts, setStarts] = useState<Record<string, string>>(() => kept?.start ? { t: kept.start } : {});
+  const [places, setPlaces] = useState<Record<string, Place>>(() => kept ? { t: kept.place } : {});
   const [check, setCheck] = useState<{ state: "idle" | "checking" | "ok" | "bad"; text: string; notes: string[] }>({ state: "idle", text: "", notes: [] });
   const [labTeacher, setLabTeacher] = useState(0);
   const labPeople = useLabPeople(collegeId, sectionId, termId);
   /** المدةُ التي تبدأ بها البطاقة: نصفُ ساعات المقرر لقاءً واحداً متصلاً (ساعتان لمقرر 2+2) إن اعتمدتها اللائحة لذلك اليوم. */
   const usualLength = (day: DayKey) => {
     const allowed = allowedMeetingLengths(day);
+    /* مقررٌ بساعاتٍ فردية (3) لا يُقسم نصفين: اليومُ الأول ساعتُه، واليومُ التالي يأخذ ما بقي. */
+    if (hours % 2 && Object.keys(minutes).length) {
+      const rest = (hours - Object.values(minutes).reduce((sum: number, length) => sum + periodsOf(Number(length)), 0)) * 60 - 10;
+      if (allowed.includes(rest)) return rest;
+    }
     const half = hours / 2 * 60 - 10;
     return allowed.includes(half) ? half : allowed[0] || 50;
   };
-  /** الأشكالُ المعتادة عند القسم: النظريُّ يوماً والعمليُّ يوماً آخر، ساعتان لكلٍّ (الأحد·الثلاثاء، الأحد·الخميس، الثلاثاء·الخميس). */
+  /** الأشكالُ المعتادة عند القسم: النظريُّ يوماً والعمليُّ يوماً آخر (الأحد·الثلاثاء، الأحد·الخميس، الثلاثاء·الخميس): ساعتان
+      لكلٍّ في مقرر 2+2، وللساعات الفردية يأخذ العمليُّ الأطول (ساعةٌ نظري وساعتان عملي في مقرر 3). */
+  const presetLengths = { theory: Math.floor(hours / 2) * 60 - 10, lab: Math.ceil(hours / 2) * 60 - 10 };
   const presets = useMemo(() => {
     const pairs: Array<[DayKey, DayKey]> = [["fsunday", "ftuesday"], ["fsunday", "fthursday"], ["ftuesday", "fthursday"]];
-    return pairs.filter(([a, b]) => usualLength(a) === hours / 2 * 60 - 10 && usualLength(b) === hours / 2 * 60 - 10);
+    return pairs.filter(([a, b]) => allowedMeetingLengths(a).includes(presetLengths.theory) && allowedMeetingLengths(b).includes(presetLengths.lab));
   }, [hours]);
   const applyPreset = ([theoryDay, labDay]: [DayKey, DayKey]) => {
-    setMinutes({ [theoryDay]: usualLength(theoryDay), [labDay]: usualLength(labDay) });
+    setMinutes({ [theoryDay]: presetLengths.theory, [labDay]: presetLengths.lab });
     setPracticalDays([labDay]);
   };
 
@@ -175,7 +191,11 @@ export default function SpecialSectionBuilder({ step = 3, course, scode, busy, o
     if (minutes[day]) {
       setMinutes(current => { const next = { ...current }; delete next[day]; return next; });
       setPracticalDays(list => list.filter(item => item !== day));
-    } else setMinutes(current => ({ ...current, [day]: usualLength(day) }));
+    } else {
+      setMinutes(current => ({ ...current, [day]: usualLength(day) }));
+      /* نظريُّه منقولٌ من «موعد» وقال «فيه عملي»: اليومُ الذي يضيفه بعده هو العملي (وزرُّه تحته يردّه نظرياً). */
+      if (kept && !practicalDays.length && chosen.length) setPracticalDays([day]);
+    }
   };
   const togglePractical = (day: DayKey) => setPracticalDays(list => list.includes(day) ? list.filter(item => item !== day) : [...list, day]);
   const canSave = ready && !busy && check.state !== "bad" && check.state !== "checking";
@@ -189,11 +209,12 @@ export default function SpecialSectionBuilder({ step = 3, course, scode, busy, o
           <small>اختر الأيام ومدة كل يوم، ثم حدّد اللقاء العملي ومكانه</small>
         </div>
       </header>
-      <div className="ssb-chip-row"><span className="ssb-chip" title="الطبيعة الخاصة معلَّمة على المقرر في البيانات الأكاديمية"><FlaskConical aria-hidden="true" />مقرر نظري + عملي</span></div>
+      {/* في «موعد» تقولها أيقونةُ المقرر فوقها؛ لا تُكرَّر هنا. */}
+      {step != null ? null : <div className="ssb-chip-row"><span className="ssb-chip" title="الطبيعة الخاصة معلَّمة على المقرر في البيانات الأكاديمية"><FlaskConical aria-hidden="true" />مقرر نظري + عملي</span></div>}
 
       {presets.length && !chosen.length ? (
         <div className="ssb-presets" role="group" aria-label="الأشكال المعتادة">
-          <span><Sparkles aria-hidden="true" />الشكل المعتاد: النظري يوم والعملي يوم آخر</span>
+          <span><Sparkles aria-hidden="true" />{presetLengths.theory === presetLengths.lab ? "الشكل المعتاد: النظري يوم والعملي يوم آخر" : `الشكل المعتاد: النظري ${lengthLabel(presetLengths.theory)} والعملي ${lengthLabel(presetLengths.lab)} في يومين`}</span>
           {presets.map(pair => (
             <button type="button" key={pair.join("+")} onClick={() => applyPreset(pair)} data-guide-ignore="يملأ الأيام والمدد بشكلٍ معتاد؛ يمكن تعديله ولا يحفظ شيئاً">
               {DAY_NAMES[DAY_KEYS.indexOf(pair[0])]} نظري · {DAY_NAMES[DAY_KEYS.indexOf(pair[1])]} عملي
@@ -257,7 +278,7 @@ export default function SpecialSectionBuilder({ step = 3, course, scode, busy, o
               {role.practical ? <PracticalMark /> : <span className="ssb-theory-mark">نظري</span>}
               <strong>{dayText}</strong>
             </header>
-            {role.days.length > 1 ? (
+            {role.days.length > 1 && roles.some(item => item.practical) ? (
               <p className="ssb-split-note" role="note">
                 <AlertTriangle aria-hidden="true" />
                 {name} مجزّأ على أكثر من يوم؛ المعتاد لقاءٌ واحد متصل. يُحفظ استثناءً بسببٍ تكتبه عند الحفظ.

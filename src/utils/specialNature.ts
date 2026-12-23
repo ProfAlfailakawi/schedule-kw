@@ -25,6 +25,14 @@ export const SPECIAL_MIN_HOURS = 2;
 
 export const isSpecialNature = (course: CourseLike): boolean => Boolean(course) && (course as any).CourseSpecialNature === true;
 
+/** تدريبٌ في الميدان كلُّه: بطبيعته المسجّلة، أو باسمه حين لم تُسجَّل له طبيعة. */
+const isFieldCourse = (course: any): boolean => String(course?.CourseTeachingMode || "") === "field_training"
+  || !course?.CourseTeachingMode && /ميداني|تربية\s+(ال)?عملية/.test(String(course?.CourseName || "").replace(/التربية/g, "تربية"));
+
+/** هل يصلح المقررُ أن يصير «نظري + عملي» من «موعد»: ساعتان فأكثر، وليس تدريباً ميدانياً (ليس له لقاءٌ نظري). */
+export const canBecomeLab = (course: (CourseLike & { CourseTeachingMode?: unknown; CourseName?: unknown }) | null | undefined): boolean =>
+  Boolean(course) && !isSpecialNature(course) && effectiveCourseHours(course as any) >= SPECIAL_MIN_HOURS && !isFieldCourse(course);
+
 /** ساعاتُ المقرر لأحكام الأنماط والسُّلّم: المقررُ الخاص شكلُه حرٌّ بين مدد اللائحة، فلا ساعاتَ نمطٍ له (0 = «لا يُحكم بنمط»).
  *  مجموعُ ساعات الشعبة لا يمرّ من هنا: يبقى بـ effectiveCourseHours في حكم الحفظ. */
 export const patternHoursOf = (course: CourseLike): number => isSpecialNature(course) ? 0 : effectiveCourseHours(course as any);
