@@ -17,11 +17,13 @@
 .lab-toggle:hover{background:var(--info-soft);color:var(--info)}
 .lab-toggle:focus-visible{outline:2px solid var(--info);outline-offset:2px}
 .lab-toggle:disabled{opacity:.55;cursor:progress}
-.lab-toggle-word{display:inline-block;max-width:0;overflow:hidden;opacity:0;transition:max-width .28s var(--ease),opacity .2s var(--ease),margin .28s var(--ease)}
+.lab-toggle-word{display:inline-block;padding-block:.45em;max-width:0;overflow:hidden;opacity:0;transition:max-width .28s var(--ease),opacity .2s var(--ease),margin .28s var(--ease)}
 .lab-toggle.is-on{border-color:color-mix(in srgb,var(--info) 34%,transparent);background:var(--info-soft);color:var(--info)}
 .lab-toggle.is-on>svg{transform:rotate(-10deg)}
 .lab-toggle.is-on .lab-toggle-word{max-width:9em;margin-inline-start:6px;opacity:1}
 .lab-toggle.is-locked{cursor:default}
+/* على الهاتف: الشكلُ 34px ومساحةُ اللمس 44px من الحافّة الخفيّة، فلا يطول الصفُّ عند التفعيل. */
+#root .appt-sumrow>.lab-toggle{min-height:34px;margin-block:-5px}
 /* الكلمةُ تأخذ مكان الرمز: يبقى السطرُ سطراً ولا تقفز الصفحة عند الضغط (والرمزُ في «تغيير»). */
 .appt-sumrow:has(>.lab-toggle.is-on)>.appt-tag.is-muted{display:none}
 .lab-hint{color:var(--info)}
