@@ -69,7 +69,7 @@
     "src/components/InstructorPicker.tsx",
     "src/components/NewInstructorForm.tsx",
     "src/components/RosterImportPanel.tsx",
-    "src/server/routes/rosterImportRoutes.ts",
+    "src/server/rosterImportRoutes.ts",
     "src/utils/rosterImport.ts",
     "src/server/rosterPdfExtract.ts",
     "src/utils/traineeRank.ts",
@@ -2703,7 +2703,7 @@
           "src/components/RosterImportPanel.tsx",
           "src/utils/rosterImport.ts",
           "src/server/rosterPdfExtract.ts",
-          "src/server/routes/rosterImportRoutes.ts#registerRosterImportRoutes",
+          "src/server/rosterImportRoutes.ts#registerRosterImportRoutes",
           "src/utils/traineeRank.ts",
           "src/components/InstructorPicker.tsx"
         ],

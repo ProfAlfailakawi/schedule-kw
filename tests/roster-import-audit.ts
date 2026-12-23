@@ -11,7 +11,7 @@ import * as XLSX from "xlsx";
 import { generateSyntheticCivilId } from "../src/utils/civilId";
 import { isRosterRowReady, matchRank, parseRosterMatrix, parseRosterPdf, planRosterImport, ROSTER_IMPORT_MAX_ROWS } from "../src/utils/rosterImport";
 import { repairArabicItems } from "../src/server/rosterPdfExtract";
-import { buildRosterTemplate, readRosterFile } from "../src/server/routes/rosterImportRoutes";
+import { buildRosterTemplate, readRosterFile } from "../src/server/rosterImportRoutes";
 import { waitForDemoSeed } from "./helpers/demoSeed";
 import { startDemoServer, type LiveServer } from "./helpers/liveServer";
 

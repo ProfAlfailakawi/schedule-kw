@@ -31,7 +31,7 @@ import { rosterMemberIds } from "../../utils/rosterGroups";
 import { readInstructorLoad } from "../../utils/academicGuards";
 import { cleanText, TEXT_LIMIT } from "../core/input";
 import { deleteBlockers, refuseWithBlocker } from "../deleteImpact";
-import { registerRosterImportRoutes } from "./rosterImportRoutes";
+import { registerRosterImportRoutes } from "../rosterImportRoutes";
 
 /**
  * ── الرقم المدني والهاتف لأهل القسم وحدهم ──────────────────────────────────

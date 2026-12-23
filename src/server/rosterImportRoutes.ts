@@ -9,19 +9,19 @@
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import { rateLimit } from "express-rate-limit";
 import * as XLSX from "xlsx";
-import { Repository } from "../../db/repository";
-import { AR, countOf } from "../../utils/arabicCount";
-import { isFacultyPlaceholder } from "../../utils/placeholderInstructor";
+import { Repository } from "../db/repository";
+import { AR, countOf } from "../utils/arabicCount";
+import { isFacultyPlaceholder } from "../utils/placeholderInstructor";
 import {
   isRosterRowReady, parseRosterMatrix, parseRosterPdf, planRosterImport, ROSTER_IMPORT_MAX_APPLY, ROSTER_IMPORT_MAX_BYTES, ROSTER_IMPORT_MAX_ROWS, ROSTER_TEMPLATE_HEADERS,
   type RosterParse, type RosterPlanContext,
-} from "../../utils/rosterImport";
-import { isTraineeRankName } from "../../utils/traineeRank";
-import { type AuthenticatedRequest, requirePermission } from "../core/auth";
-import { documentReadingGate } from "../core/http";
-import { isScopeAllowed } from "../core/scope";
-import { readVisitingStatus } from "../core/visiting";
-import { extractRosterItems } from "../rosterPdfExtract";
+} from "../utils/rosterImport";
+import { isTraineeRankName } from "../utils/traineeRank";
+import { type AuthenticatedRequest, requirePermission } from "./core/auth";
+import { documentReadingGate } from "./core/http";
+import { isScopeAllowed } from "./core/scope";
+import { readVisitingStatus } from "./core/visiting";
+import { extractRosterItems } from "./rosterPdfExtract";
 
 export async function readRosterFile(buffer: Buffer): Promise<RosterParse & { warning?: string }> {
   if (buffer.subarray(0, 1024).includes("%PDF-")) {
