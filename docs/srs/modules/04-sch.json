@@ -133,6 +133,7 @@
     "src/components/SchedulePhysics/*",
     "src/utils/specialNature.ts",
     "src/components/SpecialSectionBuilder.tsx",
+    "src/components/LabToggle.tsx",
     "src/components/PracticalMark.tsx",
     "src/server/core/specialSection.ts",
     "src/server/demoSpecialNatureSeed.ts",
@@ -6408,6 +6409,56 @@
           "tests/hall-pulse-audit.ts"
         ]
       }
+    },
+    {
+      "id": "FR-SCH-108",
+      "kind": "functional",
+      "title": {
+        "ar": "أيقونة العملي بجانب المقرر في «موعد»",
+        "en": "The lab icon beside the course in the appointment form"
+      },
+      "text": {
+        "ar": "يجب على النظام أن يعرض في «موعد» بجانب المقرر العادي أيقونةً واحدة بلا نص ولا سؤال (لمقرر ساعاته ساعتان فأكثر وليس تدريباً ميدانياً)، فإن ضغطها من يُدخل الموعد تلوّنت وقالت «نظري + عملي» وانقسم الموعد إلى نظري وعملي، وانتقل إلى النظري ما كان اختاره من يوم ووقت وقاعة؛ وألا يُكتب على المقرر شيء قبل أن تُحفظ الشعبة، فتُحفظ العلامة معها وتُعرض من بعدها ملوّنة للمقرر نفسه.",
+        "en": "The system shall show, in the appointment form beside an ordinary course, a single icon with no text and no question (for a course of two hours or more that is not field training); when whoever enters the appointment presses it, it shall take colour and read theory + practical, the appointment shall split into theory and practical, and the day, time and hall already chosen shall become the theory meeting; nothing shall be written on the course before the section is saved, the mark being stored with it and shown in colour for that course from then on."
+      },
+      "rationale": {
+        "ar": "نحو تسعين بالمئة من المقررات طبيعة واحدة: السؤال في كل موعد إزعاج، والقليل الذي فيه عملي كان ينتظر من يفعّله من بيانات المقررات.",
+        "en": "About nine courses in ten have a single nature: asking on every appointment is noise, while the few with a practical part had to wait for someone to switch it on in the course data."
+      },
+      "priority": "must",
+      "status": "implemented",
+      "actors": [
+        "committeeChair",
+        "departmentHead"
+      ],
+      "acceptance": [
+        {
+          "ar": "الضغط على الأيقونة والفحص الجافّ والحفظ المرفوض لا تترك علامة على المقرر؛ والحفظ الناجح يكتب اللقاءين ويعلّم المقرر.",
+          "en": "Pressing the icon, the dry check and a refused save leave no mark on the course; a successful save writes the meetings and marks the course."
+        },
+        {
+          "ar": "«تراجع» يحذف لقاءات الشعبة ثم يرفع العلامة؛ ولا تُرفع وللمقرر لقاء عملي محفوظ، ولا تُرفع من «موعد» علامة وُضعت من بيانات المقررات.",
+          "en": "Undo deletes the section's meetings and then lifts the mark; the mark is not lifted while the course has a saved practical meeting, and a mark set in the course data is not lifted from the appointment form."
+        },
+        {
+          "ar": "حين تنقص ساعات الشعبة عن ساعات المقرر يظهر في سطر النقص نفسه زر «الباقي عملي؟»، ولا يظهر لمن اكتملت ساعاته.",
+          "en": "When the section's hours fall short of the course's hours, the same line offers a «the rest is practical?» button; it does not appear once the hours are complete."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/components/LabToggle.tsx",
+          "src/components/SpecialSectionBuilder.tsx",
+          "src/utils/specialNature.ts#canBecomeLab",
+          "src/server/core/specialSection.ts#createSpecialSection",
+          "src/server/core/specialSection.ts#forgetLabCourse",
+          "src/server/routes/scheduleToolsRoutes.ts"
+        ],
+        "tests": [
+          "tests/special-nature-audit.ts"
+        ]
+      },
+      "inferred": false
     }
   ],
   "edgeCases": [

@@ -122,8 +122,9 @@ import LectureStickChips from "./LectureStickChips";
 import { isFacultyPlaceholder } from "../utils/placeholderInstructor";
 import RegulationPatternChips, { useAutofillFlash } from "./RegulationPatternChips";
 import SpecialSectionBuilder, { type SpecialCheck, type SpecialMeeting } from "./SpecialSectionBuilder";
+import { LabToggle } from "./LabToggle";
 import { PracticalMark } from "./PracticalMark";
-import { isPracticalRow, isSpecialNature, specialShapeSummary } from "../utils/specialNature";
+import { canBecomeLab, isPracticalRow, isSpecialNature, specialShapeSummary } from "../utils/specialNature";
 import { appointmentSaveGaps, appointmentVerdict, missingAppointmentFields, type VerdictCheck } from "../utils/appointmentVerdict";
 import { bestRegulationChoice, completeRegulation, completeSectionEnd, endIsDeliberate, patternLengthIssue, pickDay, sameScheduleShape, regulationChoiceFor, regulationChoicesForDay, regulationEnd, regulationFit, regulationHours, usualRegulationChoice, wheelLengths, daysOfRow, type RegulationChoice } from "../utils/appointmentRegulation";
 import { fetchAlternatives, fetchSuggestions, forgetSuggestions, suggestionBody, type SuggestionReply } from "../utils/suggestionClient";
@@ -1280,6 +1281,9 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
   const [practiceMode, setPracticeMode] = useState(false);
   /* يتجدّد بعد كل شعبةٍ خاصة تُحفظ: منشئُ الشعبة يبدأ فارغاً للتي بعدها (SpecialSectionBuilder). */
   const [specialRun, setSpecialRun] = useState(0);
+  /* مقررٌ عاديٌّ ضغط المستخدمُ أيقونةَ عمليِّه في «موعد»: اختيارٌ على الشاشة وحدها، ويُحفظ على المقرر مع شعبته. */
+  const [labPick, setLabPick] = useState(0);
+  const [labBusy, setLabBusy] = useState(false);
   /* نطاق بدء التجربة، وهل تغيّر الجدول الحقيقي أثناءها (شارة هادئة بدل محو التجربة). */
   const practiceScopeRef = useRef("");
   const [practiceRealChanged, setPracticeRealChanged] = useState(false);
@@ -2101,6 +2105,8 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
             });
             restored += 1;
             if (step.method === "DELETE") forgetMiniWeekRows([Number(step.url.split("/").pop())]);
+            const forgotten = /^\/api\/schedules\/lab-course\/(\d+)\/forget$/.exec(step.url);
+            if (forgotten) markCourseLab(Number(forgotten[1]), false);
           }
         } catch (stepError: any) {
           await loadRows();
@@ -3362,6 +3368,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
    * لم يُختر، أو اقتراحات لقاعة موعد سابق. فتح جديد / فتح تعديل / إغلاق: كلها
    * تمرّ من هنا (A5). */
   const clearEditorTransients = () => {
+    setLabPick(0);
     setError(null);
     setConflicts([]);
     setSolutions([]);
@@ -4681,10 +4688,36 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
   /* ── اللائحة في الإدخال (B1/B3) ─────────────────────────────────────────
      مصدرٌ واحد: appointmentRegulation ← patternsForHours (قرار 1913/2016) — هو
      نفسه ما يقرأ به فحص الاعتماد وحكم طلبات الأساتذة. */
-  const formCourse = courseById.get(Number(form.AdCourseId) || 0);
+  const storedFormCourse = courseById.get(Number(form.AdCourseId) || 0);
+  const labPicked = editor === "create" && !practiceMode && Boolean(storedFormCourse) && labPick === Number(storedFormCourse!.AdCourseId) && canBecomeLab(storedFormCourse);
+  const formCourse = useMemo(() => labPicked && storedFormCourse ? { ...storedFormCourse, CourseSpecialNature: true } : storedFormCourse, [storedFormCourse, labPicked]);
   /* مقررٌ بطبيعةٍ خاصة (نظري + عملي) يُنشأ موعدُه بمنشئ الشعبة: الأيامُ ومدةُ كل يوم، ثم أين العملي، وحفظٌ واحد (SpecialSectionBuilder). */
   const specialMode = editor === "create" && isSpecialNature(formCourse) && !practiceMode;
   const formDays = daysOfRow(form as any);
+  /* علامةٌ من بيانات المقرر، أو لها لقاءٌ عمليٌّ في الجدول المعروض: تُعرض ولا تُرفع من هنا (والخادمُ يفحص بقية الفصول). */
+  const labLocked = isSpecialNature(storedFormCourse) && (storedFormCourse!.CourseLabFromSection !== true
+    || rows.some(row => Number(row.AdCourseId) === Number(storedFormCourse!.AdCourseId) && isPracticalRow(row)));
+  const labOffered = editor === "create" && !practiceMode && (isSpecialNature(storedFormCourse) || canBecomeLab(storedFormCourse));
+  /* ما اختير للنظري قبل الضغط (أيامُه ووقتُه وقاعتُه) ينتقل إلى المنشئ بدل أن يُعاد. */
+  const theorySeed = labPicked && formDays.length && form.fstarttime && form.fendtime ? {
+    days: formDays as RegDayKey[], start: String(form.fstarttime), minutes: mins(String(form.fendtime)) - mins(String(form.fstarttime)),
+    place: { AdRoomCode: form.AdRoomCode, AdRoomHall: form.AdRoomHall, buildingId: form.buildingId, roomId: form.roomId, locationStatus: form.locationStatus, companionRoomId: form.companionRoomId, companionRoomLabel: form.companionRoomLabel },
+  } : null;
+  const markCourseLab = (courseId: number, on: boolean) => setCourses(current => current.map(course => {
+    if (Number(course.AdCourseId) !== courseId) return course;
+    const { CourseSpecialNature: _mark, CourseLabFromSection: _from, ...plain } = course;
+    return on ? { ...plain, CourseSpecialNature: true, CourseLabFromSection: true } : plain;
+  }));
+  const toggleLab = async () => {
+    const courseId = Number(storedFormCourse?.AdCourseId || 0);
+    if (!courseId || labBusy) return;
+    if (!isSpecialNature(storedFormCourse)) { setLabPick(current => current === courseId ? 0 : courseId); return; }
+    if (showMobileReadOnlyGate() || refuseInPractice()) return;
+    setLabBusy(true); setError(null);
+    try { await fetchJson(`/api/schedules/lab-course/${courseId}/forget`, { method: "POST" }); setLabPick(0); markCourseLab(courseId, false); }
+    catch (issue: any) { setError(friendlyError(issue)); }
+    finally { setLabBusy(false); }
+  };
   /* G5: اسمٌ له إملاءٌ آخر في مقررات القسم نفسه → اقتراح دمج (لا حذف). */
   const courseSpellingTwins = useMemo(() => spellingTwinsOf(courseName, courseNames), [courseName, courseNames]);
   /* الشريحةُ المضيئة تقول ما في النموذج فعلاً: يومٌ منفرد بطولٍ آخر ليس «اثنين · 170د» (كانت تضيء والنهاية 08:30). */
@@ -5965,7 +5998,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
      من fetchJson فتُسأل مخالفاتُ اللائحة وحجوزُ الطلبات كما في كل حفظٍ من هذه الشاشة، ثم تعود «الشعبة التالية» جاهزة. */
   const specialBody = (meetings: SpecialMeeting[], extra: Record<string, unknown> = {}) => JSON.stringify({
     AdCollegeId: form.AdCollegeId, AdSectionId: form.AdSectionId, AdTermId: form.AdTermId, AdCourseId: form.AdCourseId,
-    SCode: form.SCode, AdInstructorId: form.AdInstructorId, meetings, ...extra,
+    SCode: form.SCode, AdInstructorId: form.AdInstructorId, meetings, ...(labPicked ? { markLab: true } : {}), ...extra,
   });
   const checkSpecialSection = async (meetings: SpecialMeeting[]): Promise<SpecialCheck> => {
     try {
@@ -5983,6 +6016,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
       const created: FSchedule[] = Array.isArray(saved?.rows) ? saved.rows : [];
       if (!created.length) throw new Error("لم يُحفظ شيء.");
       const name = courseById.get(Number(form.AdCourseId))?.CourseName || "شعبة";
+      if (saved?.labMarked) { markCourseLab(Number(form.AdCourseId), true); setLabPick(0); }
       offerUndo(`إضافة ${name} · شعبة ${form.SCode} (نظري + عملي)`, Array.isArray(saved?.undo) ? saved.undo : created.map(row => ({ method: "DELETE" as const, url: `/api/schedules/${row.id}` })));
       clearDraft();
       markChanged(created.find(row => isPracticalRow(row))?.id || created[0].id);
@@ -6111,6 +6145,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
       companionRoomLabel: draft.companionRoomLabel || prev.companionRoomLabel,
     }));
     if (draft.courseId) setCourseName(courseById.get(draft.courseId)?.CourseName || "");
+    if (draft.lab && draft.courseId) setLabPick(draft.courseId);
     /* مدةٌ اختارها المنسّق بالعجلة في البطاقة السريعة تبقى تجاوزاً متعمَّداً في المحرر الكامل. */
     if (regulationFit(courseById.get(Number(draft.courseId || 0)), draft.days?.length ? draft.days as RegDayKey[] : [seedDay as RegDayKey], start, end) === "off") setTimingOverride(true);
   };
@@ -10704,7 +10739,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
                       setCourseName(String(name));
                       setForm((p) => ({ ...p, AdCourseId: 0, companionRoomId:"", companionRoomLabel:"" }));
                     }}
-                    options={courseNames.map((name) => { const ids = formCourses.filter((c) => c.CourseName === name).map((c) => Number(c.AdCourseId)); return { value: name, label: name, badge: courseOptionBadge(ids, planBadges, { reachLocked: ids.some(id => reachLocked(formReach.data?.courses?.[id])) }), hint: shortCourseCode(formCourses.find((c) => c.CourseName === name)?.CourseCode) || undefined, keywords: formCourses.filter((c) => c.CourseName === name).map((c) => String(c.CourseCode || "")).join(" ") }; })}
+                    options={courseNames.map((name) => { const ids = formCourses.filter((c) => c.CourseName === name).map((c) => Number(c.AdCourseId)); return { value: name, label: name, badge: courseOptionBadge(ids, planBadges, { reachLocked: ids.some(id => reachLocked(formReach.data?.courses?.[id])) }), chips: formCourses.some(c => c.CourseName === name && isSpecialNature(c)) ? <PracticalMark compact label="نظري + عملي" /> : undefined, hint: shortCourseCode(formCourses.find((c) => c.CourseName === name)?.CourseCode) || undefined, keywords: formCourses.filter((c) => c.CourseName === name).map((c) => String(c.CourseCode || "")).join(" ") }; })}
                     searchPlaceholder="اكتب اسم المقرر"
                     required
                   />
@@ -10766,6 +10801,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
                 <div className={`appt-sumrow${studioChanged?.course ? " is-changed" : ""}`} aria-label={studioChanged?.course ? "المقرر — تغيّر" : "المقرر"} title={studioChanged?.course && studioOriginal ? `كان: شعبة ${String(studioOriginal.SCode || "")}` : undefined}>
                   <span className="appt-num is-done"><Check aria-hidden="true" /></span>
                   <span className="appt-kv"><span className="k">المقرر</span><span className="v">{courseName}<CourseTags courseId={form.AdCourseId} reach={formReachVerdict} /></span></span>
+                  {labOffered ? <LabToggle on={isSpecialNature(formCourse)} locked={labLocked} busy={labBusy || saving} onToggle={() => void toggleLab()} /> : null}
                   {formCourse?.CourseCode ? <span className="appt-tag is-muted" dir="ltr">{String(formCourse.CourseCode)}</span> : null}
                   {courseSpellingTwins.length ? <span className="appt-tag is-warn" title={`إملاء آخر: «${courseSpellingTwins[0]}» — الدمج من «فحص المقررات المكررة» في مراجعة الصحيفة`}><AlertTriangle aria-hidden="true" />إملاء آخر</span> : null}
                   <span className="appt-sumrow-end">
@@ -10873,6 +10909,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
                     busy={saving}
                     collegeId={Number(form.AdCollegeId || 0)} sectionId={Number(form.AdSectionId || 0)} termId={Number(form.AdTermId || 0)}
                     theoryInstructorId={Number(form.AdInstructorId || 0)}
+                    seed={theorySeed}
                     onCheck={checkSpecialSection}
                     onSave={saveSpecialSection}
                   />
@@ -11047,11 +11084,13 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
                     <div className={`appt-inline-actions${!editorUnderHours && !editorOverHours && chainShown && editorVerdict.blockers.length === 1 ? " is-pair" : ""}`}>
                     {editorVerdict.blockers.length > 1 ? <button type="button" className="appt-inline-more" onClick={() => setStudioChecksOpen(true)}
                       data-guide-ignore="يفتح لوحة الفحص على بقية الموانع؛ لا يحفظ شيئاً"><bdi dir="ltr">+{editorVerdict.blockers.length - 1}</bdi></button> : null}
+                    {editorUnderHours && labOffered && !specialMode ? <button type="button" className="appt-inline-alt lab-hint" onClick={() => void toggleLab()}
+                      data-guide-ignore="يجعل ما اخترته نظرياً ويفتح إدخال العملي لبقية الساعات؛ لا يحفظ شيئاً"><FlaskConical aria-hidden="true" />الباقي عملي؟</button> : null}
                     {editorFreshSection ? <button type="button" className="appt-inline-alt is-fix" onClick={useFreshSection}
                       data-guide-ignore="يغيّر رقم الشعبة إلى الرقم الحرّ التالي لهذا المقرر فيزول مانع الساعات؛ لا يحفظ شيئاً"><Plus aria-hidden="true" />شعبة جديدة <bdi dir="ltr">{editorFreshSection}</bdi></button> : null}
                     {editorFitStart ? <button type="button" className="appt-inline-alt is-fix" onClick={() => { setForm(previous => ({ ...previous, fstarttime: editorFitStart, fendtime: endForStart(previous, editorFitStart) })); flashAutofill(); }}
                       data-guide-ignore="يقدّم بداية الموعد إلى آخر بدايةٍ من سُلّم اللائحة تنتهي ضمن الدوام الشامل؛ لا يحفظ شيئاً"><Clock3 aria-hidden="true" />ابدأ <bdi dir="ltr">{editorFitStart}</bdi></button> : null}
-                    {editorRegulationBlocked ? <button type="button" className="appt-inline-alt is-fix" onClick={applyApprovedPattern}
+                    {editorRegulationBlocked && !patternOverridden ? <button type="button" className="appt-inline-alt is-fix" onClick={applyApprovedPattern}
                       data-guide-ignore="يعيد الأيام والنهاية إلى النمط المعتمد لساعات المقرر؛ لا يحفظ شيئاً"><Ruler aria-hidden="true" />طبّق النمط</button> : null}
                     {editorUnderHours ? <button type="button" className="appt-inline-alt is-fix" onClick={() => {
                       const end = completeSectionEnd(formCourse, formDays, String(form.fstarttime || ""));

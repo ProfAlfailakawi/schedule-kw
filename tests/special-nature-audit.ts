@@ -8,10 +8,11 @@
  *        - صفٌّ واحد من مقررٍ خاص لا يُحفظ ناقصاً من النموذج المعتاد؛ والعلامةُ على مقررٍ عاديٍّ مرفوضة.
  *        - تبديلُ العلامة: لا تبقى شعبةٌ مكتملةٌ بلا عملي؛ والنقلُ بلا علامةٍ في الطلب يُبقيها.
  *        - مقررٌ عاديٌّ بساعاته نفسها لم يتغيّر فيه شيء.
+ *   K  أيقونةُ العملي في «موعد»: لا يُكتب على المقرر شيءٌ قبل أن تُحفظ شعبتُه، والتراجعُ يعيده، وعلامةُ بيانات المقرر لا تُرفع منها.
  */
 import { startDemoServer, type LiveServer } from "./helpers/liveServer";
 import { waitForDemoSeed } from "./helpers/demoSeed";
-import { allowedLengthsForDays, allowedMeetingLengths, meetingLengthIssue, meetingRole, meetingTeachingHours, patternHoursOf, practicalRequiredIssue, PRACTICAL_REQUIRED_TEXT, sameRole, specialSameDayIssue, specialSplitIssue, SPECIAL_MIN_HOURS } from "../src/utils/specialNature";
+import { allowedLengthsForDays, allowedMeetingLengths, meetingLengthIssue, meetingRole, meetingTeachingHours, patternHoursOf, practicalRequiredIssue, canBecomeLab, PRACTICAL_REQUIRED_TEXT, sameRole, specialSameDayIssue, specialSplitIssue, SPECIAL_MIN_HOURS } from "../src/utils/specialNature";
 import { regulationExceptionAccepted, regulationExceptionAudit } from "../src/utils/regulationException";
 import { teachingHoursByInstructor } from "../src/utils/teachingLoad";
 
@@ -40,6 +41,8 @@ const check = (ok: boolean, label: string, extra?: unknown) => {
   check(practicalRequiredIssue(theory, [labless], plain) === "", "P10 مقررٌ عادي: لا يُطلب شيء أبداً");
   check(meetingRole(lab, course) === "practical" && meetingRole(theory, course) === "theory" && meetingRole(lab, plain) === "", "P11 الدور للعرض: عملي ونظري، وما ليس خاصاً بلا دور");
   check(patternHoursOf(course) === 0 && patternHoursOf(plain) === 4, "P13 ساعاتُ الأنماط: المقررُ الخاص بلا نمط (0)، والعاديُّ بساعاته");
+  check(canBecomeLab(plain) && canBecomeLab({ CourseHours: 3 }) && !canBecomeLab(course) && !canBecomeLab({ CourseHours: 1 }) && !canBecomeLab({ CourseHours: 4, CourseTeachingMode: "field_training" }) && !canBecomeLab({ CourseHours: 12, CourseName: "التدريب الميداني (2)" }) && !canBecomeLab({ CourseHours: 6, CourseName: "التربية العملية" }) && !canBecomeLab(undefined),
+    "P22 الأيقونة لمقررٍ عاديٍّ بساعتين فأكثر، لا للخاص ولا للساعة الواحدة ولا للتدريب الميداني");
   check(sameRole(theory, labless) && !sameRole(theory, lab), "P12 الدورُ نفسه نظريٌّ مع نظري، وعمليٌّ مع عملي");
 
   /* رد الدكتورة 2026-11-19: كلُّ جزءٍ لقاءٌ واحدٌ متصل في يومٍ غير يوم الآخر، والنصابُ بساعات كلِّ عضو. */
@@ -157,6 +160,40 @@ try {
   check(onBoard.length === 2 && onBoard.find(row => row.ftuesday)?.practical === true, "L11 الجدولُ يعيد العلامة", onBoard);
   const again = await batch({ meetings: [theoryMeeting, labMeeting] });
   check(again.status === 409 && again.body?.code === "section-exists" && /\d{3}/.test(again.body?.freshSection || ""), "L12 الشعبةُ المكرّرة: 409 برقمٍ حرٍّ تالٍ", again);
+
+  /* ── K: أيقونةُ العملي بجانب مقررٍ عادي (markLab) ── */
+  {
+    const picked = await mkCourse("K");
+    const oneHour = await mkCourse("K1", { CourseCredit: 1, CourseHours: 1 });
+    const flagOf = async (id: number) => ((await call("GET", "/api/courses?collegeId=1&sectionId=1")).body as any[]).find(course => course.AdCourseId === id)?.CourseSpecialNature === true;
+    const rowsOf = async () => (await board()).filter(row => row.AdCourseId === picked.AdCourseId).length;
+    /* لقاءاتُ L9 المحفوظة تشغل الصباح: هذه بعد الظهر. */
+    const noonTheory = { ...theoryDays, fstarttime: "14:00", fendtime: "15:50" }, noonLab = { ...labDays, fstarttime: "14:00", fendtime: "15:50" };
+    const roomT = (await slotRooms(theoryDays, noonTheory, picked.AdCourseId))[0], roomL = (await slotRooms(labDays, noonLab, picked.AdCourseId))[0];
+    const meetings = [{ ...noonTheory, ...place(roomT) }, { ...noonLab, practical: true, AdInstructorId: trainer.AdInstructorId, ...place(roomL) }];
+    const send = (extra: Record<string, unknown>, course = picked) => call("POST", "/api/schedules/special-section", { ...scope, AdCourseId: course.AdCourseId, SCode: "981", AdInstructorId: teacher.AdInstructorId, meetings, markLab: true, ...extra });
+    const dry = await send({ dryRun: true });
+    check(dry.status === 200 && !await flagOf(picked.AdCourseId) && await rowsOf() === 0, "K1 الفحصُ الجافّ يمرّ والمقررُ يبقى عادياً", dry);
+    const refused = await send({ meetings: [meetings[0], { ...meetings[1], fendtime: "14:50" }] });
+    check(refused.status === 400 && !await flagOf(picked.AdCourseId) && await rowsOf() === 0, "K2 حفظٌ مرفوض (ساعاتٌ ناقصة) لا يترك علامةً على المقرر", refused);
+    const tiny = await send({}, oneHour);
+    check(tiny.status === 400 && !await flagOf(oneHour.AdCourseId), "K3 مقررٌ بساعةٍ واحدة لا يصير نظرياً وعملياً", tiny);
+    const kept = await send({});
+    const undo = (kept.body?.undo || []) as Array<{ method: string; url: string }>;
+    check(kept.status === 201 && kept.body?.labMarked === true && kept.body?.rows?.length === 2 && await flagOf(picked.AdCourseId), "K4 الحفظُ يكتب اللقاءين ويتذكّر المقرر", kept);
+    check(undo.length === 3 && /\/lab-course\/\d+\/forget$/.test(undo[2].url), "K5 التراجعُ يحذف اللقاءين ثم يرفع العلامة", undo);
+    const early = await call("POST", `/api/schedules/lab-course/${picked.AdCourseId}/forget`);
+    check(early.status === 409 && early.body?.code === "special-nature-in-use" && await flagOf(picked.AdCourseId), "K6 لا تُرفع العلامةُ وله لقاءٌ عمليٌّ محفوظ", early);
+    const steps = [];
+    for (const step of undo) steps.push((await call(step.method, step.url)).status);
+    check(steps.every(status => status < 300) && !await flagOf(picked.AdCourseId) && await rowsOf() === 0, "K7 بعد التراجع: المقررُ عاديٌّ كما كان ولا لقاءَ له", steps);
+    const admins = await mkCourse("K2", { CourseSpecialNature: true });
+    const catalog = await call("POST", `/api/schedules/lab-course/${admins.AdCourseId}/forget`);
+    check(catalog.status === 409 && catalog.body?.code === "lab-from-catalog" && await flagOf(admins.AdCourseId), "K8 علامةُ بيانات المقرر لا تُرفع من «موعد»", catalog);
+    const anonymous = await fetch(`${BASE}/api/schedules/lab-course/${admins.AdCourseId}/forget`, { method: "POST", headers: { origin: BASE } });
+    check(anonymous.status === 401 || anonymous.status === 403, "K9 بلا دخولٍ: مرفوض", anonymous.status);
+    check(!await flagOf(plain.AdCourseId), "K10 المقررُ العاديُّ المجاور لم يتغيّر");
+  }
 
   /* النموذج المعتاد */
   const lone = await call("POST", "/api/schedules", { ...scope, AdCourseId: special.AdCourseId, SCode: "992", AdInstructorId: teacher.AdInstructorId, ...theoryDays, ...theoryTime, ...place(theoryRooms[0]) });

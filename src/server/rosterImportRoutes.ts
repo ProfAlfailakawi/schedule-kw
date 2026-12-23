@@ -44,6 +44,30 @@ export async function readRosterFile(buffer: Buffer): Promise<RosterParse & { wa
   } catch { return { ok: false, error: "تعذّرت قراءة الملف. تأكد أنه غير تالف ولا محمي بكلمة مرور." }; }
 }
 
+const xml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/**
+ * الخطأُ يُمنع في Excel نفسه: الدرجةُ قائمةٌ من درجات النظام، والهاتفُ والرقمُ المدني بعدد أرقامهما.
+ * مكتبةُ xlsx لا تكتب «التحقق من البيانات»، فيُضاف إلى ورقة النموذج بعد بنائها. واللصقُ يتجاوزه في Excel، فالخادمُ هو الحَكم.
+ */
+function withTemplateRules(book: Buffer, ranks: number): Buffer {
+  const last = ROSTER_IMPORT_MAX_ROWS + 1;
+  const rule = (kind: string, column: string, body: string, title: string, message: string) =>
+    `<dataValidation ${kind} errorStyle="stop" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorTitle="${xml(title)}" error="${xml(message)}" promptTitle="${xml(title)}" prompt="${xml(message)}" sqref="${column}2:${column}${last}">${body}</dataValidation>`;
+  const between = (low: string, high: string) => `<formula1>${low}</formula1><formula2>${high}</formula2>`;
+  const rules = [
+    rule('type="whole" operator="between"', "B", between("200000000000", "399999999999"), "الرقم المدني", "12 رقمًا."),
+    ...(ranks ? [rule('type="list"', "C", `<formula1>'الدرجات'!$A$2:$A$${ranks + 1}</formula1>`, "الدرجة العلمية", "اختر من القائمة.")] : []),
+    rule('type="whole" operator="between"', "D", between("50000000", "99999999"), "الهاتف", "8 أرقام بالإنجليزية، مثل 99887766."),
+  ];
+  const zip = XLSX.CFB.read(book, { type: "buffer" }), sheet = XLSX.CFB.find(zip, "/xl/worksheets/sheet1.xml");
+  if (!sheet) return book;
+  const text = Buffer.from(sheet.content as any).toString("utf8"), end = text.includes("</sheetData>") ? "</sheetData>" : "<sheetData/>";
+  const next = Buffer.from(text.replace(end, `${end}<dataValidations count="${rules.length}">${rules.join("")}</dataValidations>`), "utf8");
+  sheet.content = next as any;
+  sheet.size = next.length;
+  return Buffer.from(XLSX.CFB.write(zip, { type: "buffer", fileType: "zip", compression: true } as any) as any);
+}
+
 export function buildRosterTemplate(ranks: ReadonlyArray<{ name: string }>): Buffer {
   const sheet = XLSX.utils.aoa_to_sheet([[...ROSTER_TEMPLATE_HEADERS]]);
   sheet["!cols"] = [{ wch: 34 }, { wch: 18 }, { wch: 20 }, { wch: 18 }];
@@ -53,7 +77,7 @@ export function buildRosterTemplate(ranks: ReadonlyArray<{ name: string }>): Buf
   XLSX.utils.book_append_sheet(book, sheet, "الأساتذة");
   XLSX.utils.book_append_sheet(book, help, "الدرجات");
   book.Workbook = { Views: [{ RTL: true }] };
-  return XLSX.write(book, { type: "buffer", bookType: "xlsx" }) as Buffer;
+  return withTemplateRules(XLSX.write(book, { type: "buffer", bookType: "xlsx" }) as Buffer, ranks.length);
 }
 
 export function registerRosterImportRoutes(app: Express, membersOf: (collegeId: number, sectionId: number) => Promise<Set<number>>): void {
@@ -108,7 +132,7 @@ export function registerRosterImportRoutes(app: Express, membersOf: (collegeId: 
     let added = 0, joined = 0, phones = 0;
     for (const row of plan) {
       if (!isRosterRowReady(row)) {
-        results.push({ line: row.line, name: row.name, done: row.decision === "same", note: row.needsRank ? "بلا درجة علمية." : row.needsName ? "بلا اسم." : row.note });
+        results.push({ line: row.line, name: row.name, done: row.decision === "same", note: row.needsRank ? "بلا درجة علمية." : row.needsName ? "بلا اسم." : row.needsMobile ? row.mobileWhy : row.note });
         continue;
       }
       try {

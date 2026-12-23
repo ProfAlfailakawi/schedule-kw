@@ -181,6 +181,8 @@ const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "
     "POST /api/csp-report": "تقريرُ المتصفح عن مخالفة سياسة المحتوى: لا يقرأ بياناتٍ ولا يكتبها، يترك سطراً موجزاً في السجل بحدّ معدّل وبلا جلسة",
     "DELETE /api/reports/saved/:id": "يحذف استعلاماً محفوظاً: صاحبُه أو مدير النظام وحدهما (فحص المالك في المعالج نفسه)، ولا صفوف جدولٍ فيه.",
     "POST /api/schedules/apply-proposal": "يمرّ من معالجَي الحفظ نفسيهما (createScheduleHandler/updateScheduleHandler: isScopeAllowed + قفل + تعارض)، وللنقل يسأل applyProposalCore النطاقَ صراحةً",
+    "POST /api/schedules/special-section": "شعبةٌ نظري وعملي: النموذج 7، وحارسُ النطاق (isScopeAllowed) في createSpecialSection بـcore/specialSection قبل أي حفظ",
+    "POST /api/schedules/lab-course/:courseId/forget": "رفعُ علامة العملي عن المقرر: النموذج 7، وحارسُ النطاق (isScopeAllowed) على كلية المقرر وقسمه في forgetLabCourse قبل أي حفظ",
     "GET /api/version": "رقم الإصدار — لا بيانات",
     "GET /api/university-day": "الدوام الشامل للبرنامج كله — لا بيانات",
     "GET /api/campus-travel-policy": "سياسة عامة لكل الكليات: للمسجّل العام ومدير النظام (canSetTravelPolicy)",

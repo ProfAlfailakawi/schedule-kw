@@ -105,6 +105,8 @@
 .appt-tag.is-ok{background:var(--success-soft);color:var(--success)}
 .appt-secchip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);font-size:13px;font-weight:700;cursor:text}
 .schedule-editor.is-studio .appt-secchip input{width:5ch;min-width:0;height:auto;min-height:0;padding:0;border:0;background:none;box-shadow:none;font:inherit;font-weight:700;direction:ltr;text-align:center}
+/* على الهاتف الخانةُ 44px للّمس داخل إطارٍ 36px: بيضاءَ كانت تقطع الإطارَ فوق الرقم وتحته. */
+#root .schedule-editor.is-studio .appt-secchip input{background-color:transparent}
 .schedule-editor.is-studio .appt-secchip input:focus{outline:none;box-shadow:none}
 .appt-secchip:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-softer)}
 .appt-secchip svg{width:14px;height:14px;color:var(--muted)}

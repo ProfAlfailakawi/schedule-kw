@@ -39,7 +39,7 @@ import { type AuthenticatedRequest, requirePermission, signInRequiredMessage } f
 import { canonicalizeHistoricalLocationForRuntime, canonicalizeLocationForWrite, confirmedDepartmentRoomIds, readLocationRegistry } from "../core/locations";
 import { applyRequestHoldOverride, noteDepartmentAddition, noteRequestHoldOverride, requestHoldRefusal, scheduleConflicts } from "../core/scheduleConflicts";
 import { meetingExcludedIds, reassignmentExceptions, roomOwnership, SCHEDULE_DAY_KEYS, scheduleLengthIssue, sectionScheduleWindow, sectionShapeIssue, travelMinutesFor } from "../core/scheduleRules";
-import { createSpecialSection } from "../core/specialSection";
+import { createSpecialSection, forgetLabCourse } from "../core/specialSection";
 import { noteTrail } from "../activityTrail";
 import { fitScoresFor, type FitScore } from "../actualDemand";
 import { rankByFitBand } from "../../utils/studentFit";
@@ -775,11 +775,18 @@ app.post("/api/schedules/special-section", requirePermission(7), async (req: Aut
   const outcome = await createSpecialSection(req, {
     collegeId: Number(req.body?.AdCollegeId || 0), sectionId: Number(req.body?.AdSectionId || 0), termId: Number(req.body?.AdTermId || 0),
     courseId: Number(req.body?.AdCourseId || 0), code: String(req.body?.SCode ?? "").trim(), instructorId: Number(req.body?.AdInstructorId || 0),
-    meetings: Array.isArray(req.body?.meetings) ? req.body.meetings : [], dryRun: req.body?.dryRun === true,
+    meetings: Array.isArray(req.body?.meetings) ? req.body.meetings : [], dryRun: req.body?.dryRun === true, markLab: req.body?.markLab === true,
   });
   if (outcome.audit) res.locals.auditChanges = outcome.audit;
   if (outcome.rows) res.locals.auditRowIds = outcome.rows.map(row => Number(row.id));
   if (outcome.trail) noteTrail(res, outcome.trail);
+  res.status(outcome.status).json(outcome.json);
+});
+
+/* رفعُ علامة «نظري + عملي» التي جاءت من «موعد»: خطوةٌ في «تراجع» عن الشعبة، وضغطةٌ ثانية على أيقونة المقرر. */
+app.post("/api/schedules/lab-course/:courseId/forget", requirePermission(7), async (req: AuthenticatedRequest, res: Response) => {
+  const outcome = await forgetLabCourse(req, Number(req.params.courseId || 0));
+  if (outcome.audit) res.locals.auditChanges = outcome.audit;
   res.status(outcome.status).json(outcome.json);
 });
 

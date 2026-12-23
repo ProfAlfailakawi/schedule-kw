@@ -4,7 +4,7 @@ import type { StudentFit } from "../utils/studentFit";
 import { parseHoursIssue } from "../utils/hoursIssue";
 import SearchableSelect from "./SearchableSelect";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Building2, CalendarClock, Check, Clock3, DoorOpen, Loader2, Lock, Maximize2, Minus, MonitorPlay, Puzzle, ShieldAlert, SlidersHorizontal, Sparkles, UserRound, X } from "lucide-react";
+import { AlertTriangle, Building2, CalendarClock, Check, Clock3, DoorOpen, FlaskConical, Loader2, Lock, Maximize2, Minus, MonitorPlay, Puzzle, ShieldAlert, SlidersHorizontal, Sparkles, UserRound, X } from "lucide-react";
 import type { AdCourse, AdInstructor, FSchedule } from "../types";
 import ColleagueHoldNotice, { ColleaguePresenceChip } from "./ColleagueHoldNotice";
 import { holdDraftFromForm, useScheduleHolds } from "../utils/scheduleHolds";
@@ -23,6 +23,7 @@ import { toEnglishDigits } from "../utils/digits";
 import { isAssignableInstructor } from "../utils/instructorStatus";
 import { isBlockingConflict } from "../utils/scheduleIntelligence";
 import { courseOptionBadge, usePlanBadges } from "../utils/planBadges";
+import { canBecomeLab, isSpecialNature } from "../utils/specialNature";
 import { useTrainees } from "../utils/trainees";
 import { useVisitingLookup } from "../hooks/useVisitingLookup";
 import RoomSuggestionCards, { SuggestionEmpty, type ReplaceableSection } from "./RoomSuggestionCards";
@@ -84,6 +85,8 @@ const CHECK_ICONS: Record<CheckKind, typeof UserRound> = {
 };
 
 export type QuickDraft = {
+  /** «الباقي عملي؟» في البطاقة: يفتح المحرر الكامل على «نظري + عملي» بما اختير هنا نظرياً. */
+  lab?: boolean;
   companionRoomId?: string;
   companionRoomLabel?: string;
   courseId: number;
@@ -423,6 +426,8 @@ export default function QuickCreatePopover({
   const previewCurrent = liveCheck.key === checkKey;
   const companionRequired = Boolean(String(selectedCourse?.CourseCompanionRoomType || "").trim());
   const fit = regulationFit(selectedCourse, chosenDays, draft.start, draft.end);
+  const draftCourse = courses.find(item => Number(item.AdCourseId) === Number(draft.courseId));
+  const labCourse = isSpecialNature(draftCourse) || canBecomeLab(draftCourse);
   /* الحكم الواحد نفسه الذي يقرؤه المحرر الكامل. */
   const verdict = appointmentVerdict({
     form: payload as any,
@@ -866,7 +871,9 @@ export default function QuickCreatePopover({
         </ul>
       ) : null}
       {blockerMessage ? (
-        underHours ? <p className="qc-warn qc-warn-hard qc-warn-hours"><Clock3 aria-hidden="true" /><span>ساعات الشعبة ناقصة</span><bdi dir="ltr">{underHours[1]}/{underHours[2]} د</bdi></p>
+        underHours ? <p className="qc-warn qc-warn-hard qc-warn-hours"><Clock3 aria-hidden="true" /><span>ساعات الشعبة ناقصة</span><bdi dir="ltr">{underHours[1]}/{underHours[2]} د</bdi>
+          {labCourse && !seed.instructorRequestId && !hasDifferentTimes ? <button type="button" className="qc-expand lab-hint" onClick={() => onExpand({ ...draft, days: chosenDays, lab: true })}
+            data-guide-ignore="ينقل ما اخترته نظرياً إلى المحرر الكامل ويفتح إدخال العملي لبقية الساعات؛ لا يحفظ شيئاً"><FlaskConical aria-hidden="true" />الباقي عملي؟</button> : null}</p>
           : <p className="qc-warn qc-warn-hard"><AlertTriangle aria-hidden="true" />{blockerMessage}</p>
       ) : !digitsOk ? (
         <p className="qc-warn"><AlertTriangle aria-hidden="true" />الرجاء كتابة رقم الشعبة بالأرقام الإنجليزية.</p>

@@ -39,8 +39,10 @@
 .appt-fold-sum,.appt-fold-body{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .4s ease,opacity .4s ease,visibility 0s .4s}
 .appt-fold-sum.is-open,.appt-fold-body.is-open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .4s ease,opacity .4s ease,visibility 0s}
 /* ابنُ كلٍّ منهما (الملخّص أو القسم) هو خليّة الشبكة نفسها: بلا عنصر وسيط */
-.appt-fold-sum>*,.appt-fold-body>*{min-height:0;overflow:hidden;transition:overflow 0s allow-discrete}
-.appt-fold-body.is-open>*{overflow:visible;transition:overflow 0s .4s allow-discrete}
+.appt-fold-sum>*,.appt-fold-body>*{min-height:0;overflow:hidden;transition:overflow 0s allow-discrete,padding .4s ease}
+.appt-fold-body.is-open>*{overflow:visible;transition:overflow 0s .4s allow-discrete,padding .4s ease}
+/* المطويُّ لا يترك حشوتَه وحدَّه فراغاً بين الخطوات (كان 42+26px بين المقرر والأستاذ). */
+#root .schedule-editor.is-studio :is(.appt-fold-sum,.appt-fold-body):not(.is-open)>*{min-height:0;padding-block:0;border-block-width:0}
 /* الشقيق المطويّ يلغي فجوةَ الأب (12px) بهامشٍ سالب يتحرّك مع الانزلاق: فجوةٌ واحدة بين الخطوات دائماً */
 .appt-fold-sum:not(.is-open),.appt-fold-body:not(.is-open){margin-block-end:-12px}
 .appt-fold-sum{transition:grid-template-rows .4s ease,opacity .4s ease,visibility 0s .4s,margin .4s ease}

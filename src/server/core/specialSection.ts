@@ -15,7 +15,7 @@ import { RequestHoldConflict, RequestReservationConflict } from "../../utils/ins
 import { nextCourseSectionCode } from "../../utils/nextCourseSectionCode";
 import { readSectionNumberLedger } from "./sectionNumbers";
 import { sectionCodeKey } from "../../utils/sameSlot";
-import { isSpecialNature, meetingLengthIssue, specialShapeSummary } from "../../utils/specialNature";
+import { canBecomeLab, isPracticalRow, isSpecialNature, meetingLengthIssue, specialShapeSummary } from "../../utils/specialNature";
 import { noteScheduleMutation } from "./approvals";
 import type { AuthenticatedRequest } from "./auth";
 import { canonicalizeHistoricalLocationForRuntime, readLocationRegistry } from "./locations";
@@ -37,6 +37,8 @@ export interface SpecialSectionInput {
   meetings: any[];
   /** فحصٌ جافّ: يمرّ كلُّ ما سبق، وتُعاد مخالفاتُ اللائحة التي ستُسأل، ولا يُكتب شيء. */
   dryRun?: boolean;
+  /** القسمُ اختار «نظري + عملي» لمقررٍ عادي من أيقونته في «موعد»: تُحفظ العلامةُ على المقرر مع هذه الشعبة، لا قبلها. */
+  markLab?: boolean;
   /** مصدرُ الشعبة حين لا تأتي من يدٍ في الورشة (حالة طالب). يُكتب على كل لقاء. */
   origin?: ScheduleOrigin;
 }
@@ -51,7 +53,33 @@ export interface SpecialSectionOutcome {
 
 const PLACE_KEYS = ["AdRoomCode", "AdRoomHall", "buildingId", "roomId", "locationStatus", "sourceBuildingText", "sourceRoomText", "companionRoomId", "companionRoomLabel"] as const;
 
+/** لا لقاءَ عمليّاً باقياً لهذا المقرر في أي فصل: علامتُه بلا أثرٍ على جدولٍ محفوظ. */
+const hasPracticalMeeting = async (courseId: number) =>
+  (await Repository.getSchedules()).some(row => Number(row.AdCourseId) === courseId && isPracticalRow(row));
+
+/**
+ * التراجعُ عن علامة «نظري + عملي» التي جاءت من «موعد». علامةُ بيانات المقرر لا تُرفع من هنا، ولا علامةٌ لها لقاءٌ عملي محفوظ.
+ */
+export async function forgetLabCourse(req: AuthenticatedRequest, courseId: number): Promise<{ status: number; json: any; audit?: string }> {
+  const course = courseId > 0 ? await Repository.getCourseById(courseId) : undefined;
+  if (!course) return { status: 404, json: { error: "المقرر الدراسي غير موجود" } };
+  if (!isScopeAllowed(req, Number(course.AdCollegeId), Number(course.AdSectionId)) && !req.user?.IsAdminUser) return { status: 403, json: { error: "خارج صلاحيات الأقسام المسموحة لك" } };
+  if (!isSpecialNature(course)) return { status: 200, json: { ok: true, lab: false } };
+  if (course.CourseLabFromSection !== true) return { status: 409, json: { error: "هذا المقرر محدد «نظري + عملي» من بيانات المقررات؛ يُغيَّر من هناك.", code: "lab-from-catalog" } };
+  if (await hasPracticalMeeting(courseId)) return { status: 409, json: { error: "لهذا المقرر لقاء عملي محفوظ؛ احذف شعبته أولاً.", code: "special-nature-in-use" } };
+  await Repository.setCourseLabMark(courseId, false);
+  return { status: 200, json: { ok: true, lab: false }, audit: `إلغاء «نظري + عملي» عن «${String(course.CourseName || "مقرر")}»` };
+}
+
 export async function createSpecialSection(req: AuthenticatedRequest, input: SpecialSectionInput): Promise<SpecialSectionOutcome> {
+  if (!input.markLab) return buildSpecialSection(req, input, false);
+  const course = await Repository.getCourseById(input.courseId);
+  if (!course || isSpecialNature(course)) return buildSpecialSection(req, input, false);
+  if (!canBecomeLab(course)) return { status: 400, json: { error: "نظري + عملي لمقرر ساعاته 2 فأكثر، وليس تدريباً ميدانياً.", applied: false } };
+  return Repository.withLabCourse(input.courseId, () => buildSpecialSection(req, input, true));
+}
+
+async function buildSpecialSection(req: AuthenticatedRequest, input: SpecialSectionInput, marksCourse: boolean): Promise<SpecialSectionOutcome> {
   const { collegeId, sectionId, termId, courseId, instructorId } = input;
   const meetings = Array.isArray(input.meetings) ? input.meetings : [];
   const fail = (status: number, json: any): SpecialSectionOutcome => ({ status, json: { ...json, applied: false } });
@@ -116,12 +144,15 @@ export async function createSpecialSection(req: AuthenticatedRequest, input: Spe
   const registry = await readLocationRegistry();
   const instructors = await Repository.getInstructors();
   let committed: { rows: FSchedule[]; deletedIds: number[] };
+  /* العلامةُ قبل اللقاءات: لا يُكتب لقاءٌ عمليٌّ على مقررٍ بلا علامة. وإن لم تُحفظ الشعبةُ عادت العلامةُ كما كانت. */
+  if (marksCourse) await Repository.setCourseLabMark(courseId, true);
   try {
     committed = await Repository.commitScheduleChangeSet(termId, planned.map(body => ({ kind: "create" as const, body })),
       row => canonicalizeHistoricalLocationForRuntime(row, registry), placeholderInstructorIds(instructors as any), async (rows, week) => {
         for (const row of rows) { const issue = await sectionShapeIssue(row, week, { skipPattern: true }); if (issue) throw new RequestReservationConflict(issue); }
       }, owners);
   } catch (error: any) {
+    if (marksCourse && !await hasPracticalMeeting(courseId).catch(() => true)) await Repository.setCourseLabMark(courseId, false).catch(() => undefined);
     if (error instanceof RequestHoldConflict) return fail(409, await requestHoldRefusal([error.holdRequestId], [error.holdItemId]));
     return fail(error instanceof ScheduleRevisionConflict || error instanceof RequestReservationConflict ? 409 : 503, { error: error?.message || "تعذّر التنفيذ. لم يُحفظ أي تغيير." });
   }
@@ -136,8 +167,11 @@ export async function createSpecialSection(req: AuthenticatedRequest, input: Spe
   return {
     status: 201,
     rows: committed.rows,
-    audit: `إضافة شعبة ${code} لـ«${name}» بطبيعةٍ خاصة: ${shape}${gate.auditSuffix()}`,
+    audit: `إضافة شعبة ${code} لـ«${name}» بطبيعةٍ خاصة: ${shape}${marksCourse ? " · صار المقرر «نظري + عملي»" : ""}${gate.auditSuffix()}`,
     trail: { target: `${name} · ش${code}`, after: shape, scope: { collegeId, sectionId, termId }, row: Number(committed.rows[0]?.id || 0) },
-    json: { ok: true, rows: committed.rows, undo: committed.rows.map(row => ({ method: "DELETE" as const, url: `/api/schedules/${row.id}` })), warnings },
+    json: { ok: true, rows: committed.rows, warnings, ...(marksCourse ? { labMarked: true } : {}), undo: [
+      ...committed.rows.map(row => ({ method: "DELETE" as const, url: `/api/schedules/${row.id}` })),
+      ...(marksCourse ? [{ method: "POST" as const, url: `/api/schedules/lab-course/${courseId}/forget` }] : []),
+    ] },
   };
 }

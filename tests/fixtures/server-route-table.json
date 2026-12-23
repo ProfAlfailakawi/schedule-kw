@@ -1351,7 +1351,7 @@
    "path": "/api/section-roster/import/template",
    "name": "bound dispatch",
    "call": "2ac8108be027b9bd",
-   "site": "src/server/rosterImportRoutes.ts:82",
+   "site": "src/server/rosterImportRoutes.ts:106",
    "regexp": "/^\\/api\\/section-roster\\/import\\/template\\/?$/i",
    "end": true
   },
@@ -1363,7 +1363,7 @@
    "path": "/api/section-roster/import/preview",
    "name": "bound dispatch",
    "call": "ae405cfa5a574810",
-   "site": "src/server/rosterImportRoutes.ts:90",
+   "site": "src/server/rosterImportRoutes.ts:114",
    "regexp": "/^\\/api\\/section-roster\\/import\\/preview\\/?$/i",
    "end": true
   },
@@ -1374,8 +1374,8 @@
    ],
    "path": "/api/section-roster/import/apply",
    "name": "bound dispatch",
-   "call": "87f070f29fb848df",
-   "site": "src/server/rosterImportRoutes.ts:99",
+   "call": "df6d2e54812b277c",
+   "site": "src/server/rosterImportRoutes.ts:123",
    "regexp": "/^\\/api\\/section-roster\\/import\\/apply\\/?$/i",
    "end": true
   },
@@ -3275,9 +3275,21 @@
    ],
    "path": "/api/schedules/special-section",
    "name": "bound dispatch",
-   "call": "92cef38bbfbdded9",
+   "call": "589bf0ef6be2c39b",
    "site": "src/server/routes/scheduleToolsRoutes.ts:772",
    "regexp": "/^\\/api\\/schedules\\/special-section\\/?$/i",
+   "end": true
+  },
+  {
+   "kind": "route",
+   "methods": [
+    "post"
+   ],
+   "path": "/api/schedules/lab-course/:courseId/forget",
+   "name": "bound dispatch",
+   "call": "babe7569859d5f12",
+   "site": "src/server/routes/scheduleToolsRoutes.ts:787",
+   "regexp": "/^\\/api\\/schedules\\/lab-course(?:\\/([^/]+?))\\/forget\\/?$/i",
    "end": true
   },
   {
@@ -3288,7 +3300,7 @@
    "path": "/api/schedules/meeting-participants",
    "name": "bound dispatch",
    "call": "ad7491a8e23ae7b2",
-   "site": "src/server/routes/scheduleToolsRoutes.ts:786",
+   "site": "src/server/routes/scheduleToolsRoutes.ts:793",
    "regexp": "/^\\/api\\/schedules\\/meeting-participants\\/?$/i",
    "end": true
   },
@@ -3300,7 +3312,7 @@
    "path": "/api/schedules/meeting-slots",
    "name": "bound dispatch",
    "call": "b4f01033c69826b6",
-   "site": "src/server/routes/scheduleToolsRoutes.ts:803",
+   "site": "src/server/routes/scheduleToolsRoutes.ts:810",
    "regexp": "/^\\/api\\/schedules\\/meeting-slots\\/?$/i",
    "end": true
   },
