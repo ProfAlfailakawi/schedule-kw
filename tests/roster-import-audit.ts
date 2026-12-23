@@ -39,7 +39,7 @@ async function reading() {
     check(read.ok && read.rows[0].civil === civils[0], `R1 ملف ${type}`, read);
   }
   const empty = await readRosterFile(buildRosterTemplate([{ name: "أستاذ" }]));
-  check(!empty.ok && /لا أسماء/.test(empty.error), "R1 النموذجُ تُقرأ ترويستُه وهو فارغ", empty);
+  check(!empty.ok && /لا أسماء/.test((empty as any).error), "R1 النموذجُ تُقرأ ترويستُه وهو فارغ", empty);
   check(!(await readRosterFile(Buffer.from("نصٌّ عادي"))).ok && !(await readRosterFile(Buffer.from("%PDF-1.4 broken"))).ok, "R1 ما ليس Excel ولا PDF، وPDF التالف: يُردّان");
 
   /* صفحةٌ من اليمين إلى اليسار: م · الاسم · الرقم المدني · القسم · الدرجة · الهاتف */
@@ -60,7 +60,7 @@ async function reading() {
   const printed = await readRosterFile(fs.readFileSync("tests/fixtures/roster-print.pdf"));
   check(printed.ok && !printed.warning && printed.rows.length === 4 && printed.rows[0].name === "د. صلاح فهد التجريبي" && printed.rows[1].name === "د. صالح عبدالرحمن عبداللطيف التجريبي الطويل الاسم" && printed.rows[1].rank === "أستاذ مساعد" && printed.rows[3].mobile === "", "R2 ملفٌ مطبوعٌ من المتصفح يُقرأ بأسمائه", printed);
   const scan = parseRosterPdf([[]]);
-  check(!scan.ok && /ممسوحة/.test(scan.error), "R2 الصورةُ الممسوحة تُقال");
+  check(!scan.ok && /ممسوحة/.test((scan as any).error), "R2 الصورةُ الممسوحة تُقال");
 }
 
 function deciding() {
@@ -85,7 +85,7 @@ function deciding() {
 }
 
 async function live() {
-  const server: LiveServer = await startDemoServer();
+  const server: LiveServer = await startDemoServer("roster-import");
   try {
     const login = await fetch(`${server.base}/api/auth/demo`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     const cookie = String(login.headers.get("set-cookie") || "").split(";")[0];
