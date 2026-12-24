@@ -1,5 +1,6 @@
 import { cleanRoomTypeScopes } from "../utils/roomTypeForSection";
 import { departmentFamily } from "../utils/sectionLabel";
+import { clearVersionLists, readVersionList } from "./versionListCache";
 import { VERSION_META_FIELDS, newestVersions, normalizeVersionMeta } from "../utils/scheduleVersionList";
 import type { TmScenarioRecord } from "../utils/timeMachine";
 import type { ReportStampRecord } from "../utils/reportStamp";
@@ -418,6 +419,15 @@ async function firestoreDepartmentInstructorIdsAllTime(sectionId: number): Promi
 
 let firestoreDb: Firestore | null = null;
 
+
+/**
+ * الترتيبُ هنا لا في قاعدة البيانات. `orderBy` على حقلٍ مفهرس يجلب وثائقَ المجموعة واحدةً
+ * واحدة، وأقلُّ ما تُحاسَب به الواحدةُ وحدةٌ كاملة: كتالوجُ المقررات (4,854) كلّف 4,963 وحدة
+ * بالترتيب و305 بلا ترتيب (قيس 2026-12-24). ووثيقةٌ بلا الحقل تُترك كما كان `orderBy` يتركها.
+ */
+export function inIdOrder<T>(rows: T[], field: keyof T): T[] {
+  return rows.filter(row => row[field] !== undefined).sort((a, b) => Number(a[field]) - Number(b[field]));
+}
 
 function hydrateCourses(rows: AdCourse[], sections: AdSection[]): AdCourse[] {
   const sectionById = new Map(sections.map(section => [section.AdSectionId, section]));
@@ -2976,6 +2986,7 @@ function refreshSystemCachesAfterMutation(): Promise<void> {
   invalidateReference();
   invalidateSchedules();
   invalidateScheduleRelationCache();
+  clearVersionLists();
   /* ذاكرةُ كتل المعرّفات في هذه النسخة قد تخالف عدّاداتٍ ضُبطت في الإتمام: تُعاد قراءتها. */
   idBlocks.clear();
   return announceIdentityChange();
@@ -4291,8 +4302,8 @@ export const Repository = {
   // Sections
   getSections: async (): Promise<AdSection[]> => scopedCachedReference(REFERENCE_KEYS.sections, async () => {
     if (firestoreDb && !demoSandboxContext.getStore()) {
-      const snap = await firestoreDb.collection("sections").orderBy("AdSectionId", "asc").get();
-      return snap.docs.map(doc => doc.data() as AdSection);
+      const snap = await firestoreDb.collection("sections").get();
+      return inIdOrder(snap.docs.map(doc => doc.data() as AdSection), "AdSectionId");
     }
     return db.sections;
   }),
@@ -4581,11 +4592,11 @@ export const Repository = {
   getCoursesStored: async (): Promise<AdCourse[]> => scopedCachedReference(REFERENCE_KEYS.courses, async () => {
     if (firestoreDb && !demoSandboxContext.getStore()) {
       const [courseSnap, sectionSnap] = await Promise.all([
-        firestoreDb.collection("courses").orderBy("AdCourseId", "asc").get(),
+        firestoreDb.collection("courses").get(),
         firestoreDb.collection("sections").get()
       ]);
       return sortByName(hydrateCourses(
-        courseSnap.docs.map(doc => doc.data() as AdCourse),
+        inIdOrder(courseSnap.docs.map(doc => doc.data() as AdCourse), "AdCourseId"),
         sectionSnap.docs.map(doc => doc.data() as AdSection)
       ), course => course.CourseName);
     }
@@ -5812,12 +5823,19 @@ export const Repository = {
        * there is no orderBy, so nothing is sorted in Firestore's memory and no
        * composite index has to exist. Ordering and the limit happen in Node on
        * a few hundred one-line records (see utils/scheduleVersionList).
+       *
+       * `select` trims what travels, not what is billed: Enterprise charges the
+       * whole document. So the light records are remembered and each call asks
+       * only for what is new, checked against the live count (versionListCache).
        */
-      const snap = await firestoreDb.collection("scheduleVersions")
-        .where("scopeKey", "==", scopeKey)
-        .select(...VERSION_META_FIELDS)
-        .get();
-      return newestVersions(snap.docs.map(doc => normalizeVersionMeta(doc.data(), doc.id)), safeLimit);
+      const scope = firestoreDb.collection("scheduleVersions").where("scopeKey", "==", scopeKey);
+      const light = async (query: typeof scope) =>
+        (await query.select(...VERSION_META_FIELDS).get()).docs.map(doc => normalizeVersionMeta(doc.data(), doc.id));
+      return newestVersions(await readVersionList(scopeKey, {
+        all: () => light(scope),
+        since: createdAt => light(scope.where("createdAt", ">", createdAt)),
+        count: async () => Number((await scope.count().get()).data().count || 0),
+      }), safeLimit);
     }
     return newestVersions((db.scheduleVersions || []).filter(row => row?.scopeKey === scopeKey).map(row => normalizeVersionMeta(row)), safeLimit);
   },
