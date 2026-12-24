@@ -2,8 +2,30 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import { defineConfig } from 'vite';
 
+/* الافتتاحية أول ما يُرسم: ملفات التنسيق في <head> توقف أول رسم حتى تصل، فتبقى الشاشة بيضاء على الاتصال البطيء.
+   تُنقل هنا إلى ما بعد العلامة <!-- /splash --> في index.html: المتصفح يرسم الافتتاحية من الصفحة نفسها فورًا،
+   والتطبيق (وحدة مؤجّلة) ينتظر التنسيق كما كان، فلا يظهر شيء بلا تنسيق. */
+function splashFirst() {
+  const mark = '<!-- /splash -->';
+  return {
+    name: 'splash-first',
+    transformIndexHtml: {
+      order: 'post' as const,
+      handler(html: string) {
+        if (html.split(mark).length !== 2) throw new Error(`index.html must hold ${mark} exactly once`);
+        const links: string[] = [];
+        const rest = html.replace(/[ \t]*<link rel="stylesheet"[^>]* href="\/(?:assets|fonts)\/[^>]*>\n?/g, tag => {
+          links.push(tag.trim());
+          return '';
+        });
+        return rest.replace(mark, () => [mark, ...links].join('\n    '));
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), splashFirst()],
   resolve: { alias: { '@': path.resolve(__dirname, '.') } },
   server: { hmr: process.env.DISABLE_HMR !== 'true' },
   build: {

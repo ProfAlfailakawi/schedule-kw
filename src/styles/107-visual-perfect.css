@@ -79,6 +79,29 @@
   /* الطيّ: عمود أيقوناتٍ عائم، ويتّسع اللوح كاملاً عند الاقتراب كما كان. */
   html:not([data-device="duo"])[data-rail="closed"] .sidebar{width:56px}
   html:not([data-device="duo"])[data-rail="closed"] .sidebar:is(:hover,:focus-within){width:calc(var(--sidebar-w) - 20px)}
+  /* محورٌ واحد: العمود 56 وحاشيتاه 7، فلكلّ عنصرٍ فيه مربّعٌ 40×40 في وسطه بالضبط (الشعار، والبحث، والوجهات، والحساب).
+     كانت الحواشي الداخلية بقياس الشريط العريض (72)، فضاقت عدسة الوجهة وحبّة البحث وانزاحت صورة الحساب عن الوسط. */
+  html:not([data-device="duo"])[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .sidebar-brand{min-height:56px;justify-content:center;gap:0;padding:14px 7px 10px}
+  html:not([data-device="duo"])[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .command-search{width:40px;min-height:40px;margin:0 7px 10px;padding:0;border-radius:14px}
+  html:not([data-device="duo"])[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .command-search>svg{width:18px;height:18px}
+  html:not([data-device="duo"])[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .side-nav{padding-inline:7px}
+  html:not([data-device="duo"])[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .side-nav-link{width:40px;padding:0}
+  html:not([data-device="duo"])[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .registration-nav .nav-section-title{width:40px;height:40px;gap:0}
+  html:not([data-device="duo"])[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .registration-nav .nav-section-icon{flex:0 0 40px!important;width:40px;height:40px;margin:0}
+  html:not([data-device="duo"])[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .demo-rail-chip{width:40px;min-height:40px;margin-inline:7px;border-radius:14px}
+  html:not([data-device="duo"])[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .sidebar-footer{padding:8px 7px 10px}
+  html:not([data-device="duo"])[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .rail-identity{display:none}
+  html:not([data-device="duo"])[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .user-card{grid-template-columns:36px;justify-content:center;align-items:center;gap:0;min-height:40px;padding:2px 0;border:0;background:transparent;box-shadow:none}
+  html:not([data-device="duo"])[data-rail="closed"] .sidebar:not(:hover):not(:focus-within) .user-avatar{border-radius:12px}
+  /* شريط التمرير كان يأكل 6 من عرض الوجهات فتنزاح عن المحور؛ التلاشي في أسفل القائمة يكفي دليلاً على البقية. */
+  html:not([data-device="duo"]) .sidebar .side-nav{scrollbar-width:none}
+  html:not([data-device="duo"]) .sidebar .side-nav::-webkit-scrollbar{width:0;height:0}
+  /* الشريط المفتوح: البحث والوجهات والحساب بعرضٍ واحد، وأيقوناتها على خطٍّ عموديٍّ واحد تحت الشعار. */
+  html:not([data-device="duo"]) .sidebar:is(:hover,:focus-within,html[data-rail="open"] *) .command-search{margin-inline:12px;padding-inline:16px 12px}
+  html:not([data-device="duo"]) .sidebar:is(:hover,:focus-within,html[data-rail="open"] *) .side-nav-link{padding-inline:16px 12px}
+  html:not([data-device="duo"]) .sidebar:is(:hover,:focus-within,html[data-rail="open"] *) .demo-rail-chip{margin-inline:12px;width:auto;max-width:none}
+  html:not([data-device="duo"]) .sidebar:is(:hover,:focus-within,html[data-rail="open"] *) .sidebar-footer{padding-inline:12px}
+  html:not([data-device="duo"]) .sidebar:is(:hover,:focus-within,html[data-rail="open"] *) .user-card{padding-inline:6px}
   /* ما داخل اللوح شفّافٌ ليظهر الزجاج. */
   html:not([data-device="duo"]) .sidebar :is(.sidebar-brand,.side-nav){background:transparent!important;border-inline-start:0!important}
   /* الوجهة الحالية: عدسةٌ خضراء بحافّةٍ مضيئة. */
