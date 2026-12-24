@@ -359,10 +359,9 @@ requestAnimationFrame(announceBoot);
  * unfixed and the same ground got tested twice.
  *
  * The worker itself already claims its clients; what was missing was telling
- * the person. A new worker taking over means the code on screen is stale, so
- * the page reloads once - guarded against the reload loop that a claim on first
- * install would otherwise cause, and never mid-drag or mid-edit, where a reload
- * would throw away work in progress.
+ * the person. A new worker taking over may mean the code on screen is stale, so
+ * the page asks which build is out and reloads once if it is behind - never
+ * mid-drag or mid-edit, where a reload would throw away work in progress.
  */
 /*
  * The version beacon: the page asks the server which build it is running.
@@ -375,6 +374,7 @@ requestAnimationFrame(announceBoot);
  * and the slow interval is the net under both. A mismatch reloads once, never
  * mid-drag and never over an open dialog.
  */
+let askVersion = () => {};
 if (import.meta.env.PROD) {
   let versionReloading = false;
   const versionBusy = () =>
@@ -429,6 +429,7 @@ if (import.meta.env.PROD) {
       reload();
     } catch { /* offline — the next check will see */ }
   };
+  askVersion = () => { void checkVersion(); };
   window.addEventListener("pageshow", event => { if ((event as PageTransitionEvent).persisted) void checkVersion(); });
   /* The server came back from a deploy: this tab may now be the old build. */
   window.addEventListener(SERVER_BACK_EVENT, () => { void checkVersion(); });
@@ -445,17 +446,10 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
       window.setInterval(() => { if (!document.hidden) void registration.update().catch(() => undefined); }, 300_000);
     }).catch(() => undefined);
   });
-  let refreshing = false;
-  const busy = () =>
-    document.documentElement.classList.contains("schedule-physics-active")
-    || Boolean(document.querySelector("dialog[open],[role='dialog'],[aria-busy='true']"));
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    /* The very first install also fires this, and there is nothing stale to
-       replace on a page that just loaded the current build. */
-    if (refreshing || !navigator.serviceWorker.controller) return;
-    if (performance.now() < 5000) return;
-    refreshing = true;
-    const reload = () => { if (busy()) { window.setTimeout(reload, 4000); return; } window.location.reload(); };
-    reload();
-  });
+  /* The very first install also fires this, with nothing stale on screen. Telling the two apart by the clock (five
+     seconds) reloaded a page that had only just opened on a slow connection, and inside the iPhone app that second
+     load showed the outage page. So: a page that had no worker is left alone, and one that had is asked which build
+     it is running — it reloads only when a newer one is really out. */
+  const hadWorker = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadWorker) askVersion(); });
 }

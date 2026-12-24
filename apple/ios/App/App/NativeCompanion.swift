@@ -835,10 +835,11 @@ private struct MiniGauge: View {
 /// one that is already there: no re-drawn mark, nothing animated, nothing that can move with Reduce Motion on.
 /// The picture sits INSIDE a layout-neutral frame, so the curtain never makes the ZStack wider than the window.
 struct LaunchCurtain: View {
+    // The same frame the OS already shows from LaunchScreen.storyboard (the mark, 160pt, in the middle of its ground),
+    // so nothing moves or grows between the two. The picture keeps its own size: stretched, it became a giant logo.
     var body: some View {
-        Color("ShellBackground")
-            .overlay { Image("Splash").resizable().scaledToFill() }
-            .clipped()
+        Color("SplashBackground")
+            .overlay { Image("Splash") }
             .ignoresSafeArea()
             .accessibilityHidden(true)
     }

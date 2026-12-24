@@ -42,10 +42,18 @@
   .vr-week-head em{margin-inline-start:auto;font-style:normal;font-size:11px;padding:4px 10px;border-radius:999px;background:var(--accent-softer);color:var(--vr-accent);font-weight:600}
   .vr-week-grid{display:grid;grid-template-columns:28px repeat(5,1fr);grid-template-rows:22px;grid-auto-rows:46px;gap:5px;margin-top:12px;font-size:11px}
   .vr-week-grid .d{height:20px;text-align:center;color:var(--vr-muted);font-weight:600}
-  .vr-week-grid .t{color:#97a09a;text-align:center;padding-top:4px;font-variant-numeric:tabular-nums}
+  .vr-week-grid .t{color:#66706a;text-align:center;padding-top:4px;font-variant-numeric:tabular-nums}
   .vr-week-grid .e{border-radius:11px;background:rgba(255,255,255,.55);border:1px dashed #dfe3dc}
   .vr-week-grid .ev{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;border-radius:11px;padding:5px 8px;font-weight:600;line-height:1.35;background:#e3efe9;color:var(--vr-accent);border-inline-start:3px solid var(--vr-accent)}
   .vr-week-grid .ev.soft{background:#eef3f0;color:#3f6b5d;border-inline-start-color:#8fb3a5}
+  /* ليلاً: كانت البطاقة رماديةً باهتة بخانات بيضاء وكلامٍ لا يُقرأ؛ صارت لوحاً داكناً كبقية الصفحة وحبرها فاتح. */
+  html[data-theme="dark"] .vr-week{background:rgb(255 255 255 / .045);border-color:rgb(255 255 255 / .1);box-shadow:none}
+  html[data-theme="dark"] .vr-week-head,  html[data-theme="dark"] .vr-week-grid .d{color:#b9c3bd}
+  html[data-theme="dark"] .vr-week-head b{color:#f1efe8}
+  html[data-theme="dark"] .vr-week-grid .t{color:#9fb0a8}
+  html[data-theme="dark"] .vr-week-grid .e{background:rgb(255 255 255 / .03);border-color:rgb(255 255 255 / .12)}
+  html[data-theme="dark"] .vr-week-grid .ev{background:#1d4a3d;color:#d8f3e8;border-inline-start-color:#7cccb2}
+  html[data-theme="dark"] .vr-week-grid .ev.soft{background:#1b2f2a;color:#bfe0d4;border-inline-start-color:#4f8f7c}
   .vr-week-bars{display:flex;gap:6px;margin-top:14px}
   .vr-week-bars i{flex:1;height:3px;border-radius:3px;background:#e3e6df;overflow:hidden;position:relative}
   .vr-week-bars i::after{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:var(--w);background:var(--vr-accent);border-radius:3px}

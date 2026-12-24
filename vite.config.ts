@@ -1,9 +1,11 @@
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { defineConfig } from 'vite';
+// @ts-ignore -- إضافة بلا أنواع: الافتتاحية تُرسم قبل ملفات التنسيق
+import { splashFirst } from './scripts/splash-first.mjs';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), splashFirst()],
   resolve: { alias: { '@': path.resolve(__dirname, '.') } },
   server: { hmr: process.env.DISABLE_HMR !== 'true' },
   build: {

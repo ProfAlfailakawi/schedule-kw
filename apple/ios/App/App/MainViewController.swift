@@ -19,6 +19,8 @@ final class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         guard let webView = webView else { return }
+        // First, so that a replaced load is never mistaken for an outage (see LaunchGuard).
+        LaunchGuard.install(on: webView) { [weak self] in self?.network.isOnline ?? true }
         NativePrint.install(on: webView, host: self)
         NativeBridge.install(on: webView, host: self)
         ShellScript.install(on: webView)
@@ -54,13 +56,16 @@ final class MainViewController: CAPBridgeViewController {
         network.start()
         registerAppHandoff(on: webView)
         AppLinkRouter.open = { [weak self] url in self?.openUniversalLink(url) }
+        if AppLinkRouter.pending == nil { restoreLastPage() }
+        NotificationCenter.default.addObserver(self, selector: #selector(focusWebView), name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad() // Capacitor starts the home page here, so a link that opened the app goes after it.
         if let url = AppLinkRouter.pending {
             AppLinkRouter.pending = nil
             openUniversalLink(url)
-        } else {
-            restoreLastPage()
         }
-        NotificationCenter.default.addObserver(self, selector: #selector(focusWebView), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
 
     override func viewDidAppear(_ animated: Bool) {
