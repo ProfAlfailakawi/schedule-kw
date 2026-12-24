@@ -86,6 +86,7 @@
     "test:teacher-ladder-rooms": "tsx tests/teacher-ladder-rooms-audit.ts",
     "test:final-audit-gaps": "tsx tests/final-audit-gaps-audit.ts",
     "test:version-gated-cache": "tsx tests/version-gated-cache-audit.ts",
+    "test:version-list-cache": "tsx tests/version-list-cache-audit.ts",
     "test:new-appointment-pattern-end": "tsx tests/new-appointment-pattern-end-audit.ts",
     "test:pin-regulation": "tsx tests/pin-regulation-audit.ts",
     "test:pin-violations-note": "tsx tests/pin-violations-note-http-audit.ts",
