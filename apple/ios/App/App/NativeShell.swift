@@ -608,11 +608,10 @@ struct WebTabRail<Buttons: View>: ViewModifier {
             NavigationStack {
                 content
                     .toolbar {
-                        if show {
-                            // Keep the rail controls in one toolbar item so UIKit does not move them
-                            // into its automatic ellipsis menu beside the tab bar’s own More.
-                            ToolbarItem(placement: .primaryAction) { VStack(spacing: 8) { buttons() }.buttonStyle(.borderless) }
-                        }
+                        // One toolbar item per button, never a stack inside a single item: on iPhone Duo closed the system
+                        // carries only plain items to the rail's top capsule. A stack stayed behind as an ordinary bar
+                        // item and spilled over the page's top left corner (owner's screenshot, Dec 24 2026).
+                        if show { ToolbarItemGroup(placement: .primaryAction) { buttons() } }
                     }
                     .toolbar(show ? .visible : .hidden, for: .navigationBar)
                     .toolbarBackground(.hidden, for: .navigationBar)
@@ -809,7 +808,7 @@ struct MoreView: View {
                 if id == LockScreenPlace.id, #available(iOS 16.2, *) {
                     LockScreenSettingsView()
                         // The same top capsule as every page opened from here (Duo closed).
-                        .toolbar { ToolbarItem(placement: .primaryAction) { HStack(spacing: 8) { ScheduleRailButtons(model: model) } } }
+                        .toolbar { ToolbarItemGroup(placement: .primaryAction) { ScheduleRailButtons(model: model) } }
                         .onAppear { model.lockPageOpen = true }
                 } else if let kind = NativeScreenKind.kind(for: id) {
                     NativeHost(placement: .stack, stopsAtBottomBar: true) { openWeb in
@@ -824,9 +823,7 @@ struct MoreView: View {
                     .navigationTitle(model.label(for: id))
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
-                        ToolbarItem(placement: .primaryAction) {
-                            HStack(spacing: 8) { ScheduleRailButtons(model: model) }
-                        }
+                        ToolbarItemGroup(placement: .primaryAction) { ScheduleRailButtons(model: model) }
                     }
                     .onAppear {
                         selectionHaptic()
