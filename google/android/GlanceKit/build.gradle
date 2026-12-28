@@ -16,5 +16,5 @@ dependencies {
     implementation 'com.google.firebase:firebase-messaging'
     testImplementation "junit:junit:$junitVersion"
     // The platform's org.json is a stub in local unit tests.
-    testImplementation "org.json:json:20240303"
+    testImplementation "org.json:json:20261213"
 }
