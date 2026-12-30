@@ -80,13 +80,15 @@ interface Props {
   canCheckRegistrarPdf?: boolean;
   /** يفتح موعداً وجده الفحص في جدول القسم. */
   onOpenAppointment?: (scheduleId: number) => void;
+  /** «افتح شعبة»: موعدٌ جديد معبّأ بالمقرر والوقت المقترح. */
+  onNewSection?: (seed: { courseId: number; days: string[]; start: string; end: string }) => void;
 }
 
 /* «محاكي الشعب» و«فرصة للتحسين» انتقلا إلى مركز الذكاء وحده («جرّب ← ماذا لو» وبطاقة «فرصة لتحسين الجدول»):
    أداةُ القرار لها بابٌ واحد، وأدواتُ البيانات للبيانات. */
 type Tab = "export" | "import" | "check" | "whatChanged" | "publish" | "retire" | "visiting" | "roster" | "planning" | "courses" | "together" | "ta";
 type ToolGroup = "planning" | "people" | "files";
-/** مجموعةُ كل أداة: التخطيط (تخطيط الشعب، كل المقررات، تُؤخذ معًا، واستيرادُ مراجعة التخطيط)، الأساتذة، الملفات. */
+/** مجموعةُ كل أداة: التخطيط (تخطيط الشعب، كل المقررات، تُؤخذ معاً، واستيرادُ مراجعة التخطيط)، الأساتذة، الملفات. */
 const toolGroupOf = (tab: Tab, planningImport: boolean): ToolGroup =>
   tab === "planning" || tab === "courses" || tab === "together" || (tab === "import" && planningImport) ? "planning"
     : tab === "roster" || tab === "visiting" || tab === "retire" || tab === "ta" ? "people" : "files";
@@ -94,7 +96,7 @@ export type ScheduleToolTab = Tab;
 const DepartmentRoster = lazy(() => import("./DepartmentRoster"));
 /* 📚 «كل المقررات» بجانب التخطيط: كل مقررات الصحيفتين، و«− شعبة / + شعبة» بأثرٍ فوري (src/components/AllCourses.tsx). */
 const AllCourses = lazy(() => import("./AllCourses"));
-/* «تُؤخذ معًا» بجانب «كل المقررات»: مجموعاتُ المستوى في الصحائف وتداخلُ شعبها (src/components/TakenTogether.tsx). */
+/* «تُؤخذ معاً» بجانب «كل المقررات»: مجموعاتُ المستوى في الصحائف وتداخلُ شعبها (src/components/TakenTogether.tsx). */
 const TakenTogether = lazy(() => import("./TakenTogether"));
 /* «ميزان المقرر» من كشف التسجيل المعتمد، فوق فحص ملف الجدول (src/components/EnrollmentScale.tsx). */
 const EnrollmentScale = lazy(() => import("./EnrollmentScale"));
@@ -103,7 +105,7 @@ import { importDiff } from "../utils/importDiff";
 import ImportCatalogueGaps, { type GapDecisions } from "./ImportCatalogueGaps";
 import { gapKeyOf, withoutLinkedRowIssues } from "../utils/importCatalogueGaps";
 
-export default function ScheduleTransfer({ collegeId, collegeName, sectionId, termId, instructors, departmentIds, terms, onChanged, onSectionChange, onClose, initialTab, canPublishSheets = false, isAdmin = false, visitingIds, visitingRosterIds, canCheckRegistrarPdf = false, onOpenAppointment }: Props) {
+export default function ScheduleTransfer({ collegeId, collegeName, sectionId, termId, instructors, departmentIds, terms, onChanged, onSectionChange, onClose, initialTab, canPublishSheets = false, isAdmin = false, visitingIds, visitingRosterIds, canCheckRegistrarPdf = false, onOpenAppointment, onNewSection }: Props) {
   useDialogDismiss(true, onClose);
   /* فصلٌ منتهٍ: لا استيراد ولا تخطيط شعب ولا استبدال ولا منتدبون — يُقرأ ويُصدَّر فقط، كي لا يُكتب في أرشيف. */
   const termEnded = termIsArchive(terms.find(term => Number(term.AdTermId) === Number(termId)) as any, terms as any);
@@ -1403,7 +1405,7 @@ export default function ScheduleTransfer({ collegeId, collegeName, sectionId, te
             <div className="transfer-tab-row is-planning" role="tabpanel" id="transfer-group-planning" aria-labelledby="transfer-group-tab-planning" hidden={openToolGroup !== "planning"}>
                 <button type="button" data-guide-feature-id="schedule.tool.data" className={tab === "planning" || (tab === "import" && fromPlanning) ? "active is-planning" : ""} onClick={() => goTab("planning")} title="تخطيط الشعب"><UsersRound />تخطيط الشعب</button>
                 <button type="button" data-guide-feature-id="schedule.tool.data" className={tab === "courses" ? "active" : ""} onClick={() => goTab("courses")} title="كل المقررات"><Library />كل المقررات</button>
-                <button type="button" data-guide-feature-id="schedule.tool.data" className={tab === "together" ? "active" : ""} onClick={() => goTab("together")} title="تُؤخذ معًا: مقررات المستوى الواحد وتداخل شعبها"><Layers />تُؤخذ معًا</button>
+                <button type="button" data-guide-feature-id="schedule.tool.data" className={tab === "together" ? "active" : ""} onClick={() => goTab("together")} title="تُؤخذ معاً: مقررات المستوى الواحد وتداخل شعبها"><Layers />تُؤخذ معاً</button>
             </div>
           )}
           {termEnded ? null : (
@@ -1941,7 +1943,7 @@ export default function ScheduleTransfer({ collegeId, collegeName, sectionId, te
 
           {tab === "together" ? (
             collegeId && sectionId && termId
-              ? <Suspense fallback={<p>⏳</p>}><TakenTogether collegeId={collegeId} sectionId={sectionId} termId={termId} onOpenAppointment={onOpenAppointment ? (id) => { onClose(); onOpenAppointment(id); } : undefined} /></Suspense>
+              ? <Suspense fallback={<p>⏳</p>}><TakenTogether collegeId={collegeId} onUploadReport={canCheckRegistrarPdf ? () => goTab("check") : undefined} onNewSection={onNewSection && canCheckRegistrarPdf ? (seed) => { onClose(); onNewSection(seed); } : undefined} sectionId={sectionId} termId={termId} onOpenAppointment={onOpenAppointment ? (id) => { onClose(); onOpenAppointment(id); } : undefined} /></Suspense>
               : <p>اختر القسم والفصل أولاً.</p>
           ) : null}
 

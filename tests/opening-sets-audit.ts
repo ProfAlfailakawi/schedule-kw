@@ -1,5 +1,5 @@
 /**
- * ── «يُفتح بها»: ما يُؤخذ معًا فيفتح مقرراً تالياً ──────────────────────────────
+ * ── «يُفتح بها»: ما يُؤخذ معاً فيفتح مقرراً تالياً ──────────────────────────────
  *
  *   O1 مثال المالك بمواعيد كشف البنات: الشفافيات (2) × اللوحات (5) ← المجسمات: 9 من 10، وتداخلٌ واحد 501/503.
  *   O2 التركيبةُ شعبةٌ من كل مقرر: ثلاثةٌ لا يتداخل كلُّ اثنين منها دائماً، ومع ذلك لا طريق إليها كلها.
@@ -57,7 +57,7 @@ const clashing = rows.find(item => item.AdCourseId === 258 && item.SCode === "50
 check(saved(clashing.id)?.text === "«اللوحات» 503 تتداخل مع «الشفافيات» 501، ومعاً تفتحان «المجسمات» · 9 من 10 بلا تداخل" && saved(clashing.id)?.tone === "some", "O4 السطر بأسمائه", saved(clashing.id));
 check(saved(clashing.id, tight)?.tone === "stuck", "O4 وبلا بديل يشتدّ لونه");
 check(saved(calm.id) === null && saved(999) === null, "O4 شعبةٌ لا تداخل لها: صمت");
-check(/وتُؤخذان معًا/.test(togetherSaveNote(clashing.id, { unlockGroups: [], levelGroups: level }, rows, info)?.text || ""), "O4 ومقررا المستوى الواحد كذلك");
+check(/وتُؤخذان معاً/.test(togetherSaveNote(clashing.id, { unlockGroups: [], levelGroups: level }, rows, info)?.text || ""), "O4 ومقررا المستوى الواحد كذلك");
 
 const memory = new Map<string, string>();
 const store = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => void memory.set(key, value) };

@@ -34,7 +34,7 @@ async function read(sectionId: number): Promise<SectionPlanFacts> {
       }
     }
   }
-  /* اسمُ الصحيفة يرافق قواعدها لشاشة «تُؤخذ معًا»؛ والمساعدات تقرأ القواعد وحدها. */
+  /* اسمُ الصحيفة يرافق قواعدها لشاشة «تُؤخذ معاً»؛ والمساعدات تقرأ القواعد وحدها. */
   const ruleSets = sets.flatMap(({ plan, set }) => (set ? [{ ...set, label: String(plan.name || "") }] : []));
   const courses = await Repository.getCoursesBySection(sectionId).catch(() => []);
   const names = new Map<number, string>(courses.map(course => [Number(course.AdCourseId), String(course.CourseName || "")] as [number, string]));

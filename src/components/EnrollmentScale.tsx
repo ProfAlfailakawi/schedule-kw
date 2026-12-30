@@ -150,8 +150,8 @@ export default function EnrollmentScale({ collegeId, collegeName = "", sectionId
             <span className={totals.full ? "is-full" : ""}><AlertTriangle aria-hidden="true" /><b>{totals.full}</b><small>{nounFor(totals.full, AR.section)} ممتلئة</small></span>
             <span className={totals.filling ? "is-filling" : ""}><UsersRound aria-hidden="true" /><b>{totals.filling}</b><small>تمتلئ</small></span>
             <span className={totals.open ? "is-open" : ""}><PlusCircle aria-hidden="true" /><b>{totals.open}</b><small>افتح</small></span>
-            <button type="button" className={clashes ? "is-clash" : ""} onClick={onOpenTogether} disabled={!onOpenTogether} data-guide-ignore="ينتقل إلى «تُؤخذ معًا» في التخطيط؛ لا يغيّر شيئاً">
-              <Layers aria-hidden="true" /><b>{clashes ?? "—"}</b><small>تُؤخذ معًا متداخلة</small>
+            <button type="button" className={clashes ? "is-clash" : ""} onClick={onOpenTogether} disabled={!onOpenTogether} data-guide-ignore="ينتقل إلى «تُؤخذ معاً» في التخطيط؛ لا يغيّر شيئاً">
+              <Layers aria-hidden="true" /><b>{clashes ?? "—"}</b><small>تُؤخذ معاً متداخلة</small>
             </button>
           </div>
           {needs && !needs.length ? <p className="es-warn"><CircleDashed aria-hidden="true" />لا إحصائية محفوظة لهذا الفصل: ارفعها في «تخطيط الشعب» لتظهر المقارنة.</p> : null}

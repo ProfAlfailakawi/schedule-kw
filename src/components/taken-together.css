@@ -1,4 +1,5 @@
-/* «تُؤخذ معًا» (src/components/TakenTogether.tsx): بطاقةٌ لكل مستوى، رقائقُ مقررات وشريطُ أسبوع، والأحمر للتداخل وحده. */
+/* «تُؤخذ معاً» (src/components/TakenTogether.tsx): بطاقةٌ لكل مستوى، رقائقُ مقررات وشريطُ أسبوع، والأحمر للتداخل وحده. */
+.tt,.tt-none,.tt-loading{justify-self:stretch;inline-size:100%;box-sizing:border-box}
 .tt{display:grid;gap:var(--s4,16px);min-inline-size:0}
 .tt-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2,8px)}
 .tt-summary>span{display:grid;justify-items:center;gap:2px;padding:12px 8px;border:1px solid var(--line,#e6e9e4);border-radius:var(--r-md,14px);background:var(--surface,#fff);min-inline-size:0}

@@ -1,0 +1,60 @@
+/* «افتح شعبة» (src/components/SectionAdvice.tsx): رقمٌ واحد، ثم بطاقةٌ لكل مقرر. الأحمر للامتلاء، والنحاسي للتعارض. */
+.sa{display:grid;gap:var(--s3,12px);min-inline-size:0}
+.sa-hero{display:flex;align-items:center;gap:var(--s4,16px);padding:18px 20px;border-radius:var(--r-lg,20px);background:var(--accent-soft,#e3f1ea);color:var(--accent-ink,#0f4239);min-inline-size:0}
+.sa-hero>strong{flex:none;min-inline-size:1.2ch;font-size:3.4rem;font-weight:800;line-height:1;text-align:center;font-variant-numeric:tabular-nums;color:var(--accent-ink,#0f4239)}
+.sa-ok{flex:none;inline-size:40px;block-size:40px;color:var(--accent-ink,#0f4239)}
+.sa-lead{display:grid;gap:8px;min-inline-size:0}
+.sa-lead h4{margin:0;font-size:1.15rem;font-weight:800;line-height:1.3;color:var(--accent-ink,#0f4239)}
+.sa-lead>small{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;color:var(--accent-ink,#0f4239)}
+.sa-lead>small svg{inline-size:14px;block-size:14px;flex:none}
+.sa-tally{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.sa-tally li{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:var(--r-full,999px);background:var(--surface,#fff);color:var(--sa-tone);font-size:.8rem;font-weight:600}
+.sa-tally svg{inline-size:15px;block-size:15px}
+.sa-tally b{font-variant-numeric:tabular-nums}
+.sa .is-full{--sa-tone:var(--danger,#973c38)}
+.sa .is-clash{--sa-tone:var(--brass,#86601f)}
+.sa .is-opens{--sa-tone:var(--muted,#5b6660)}
+.sa-grid{display:grid;gap:var(--s3,12px);grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.sa-card{display:flex;flex-direction:column;gap:12px;min-inline-size:0;padding:16px;border:1px solid var(--line,#e6e9e4);border-radius:var(--r-lg,20px);background:var(--surface,#fff)}
+.sa-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-inline-size:0}
+.sa-card header>div{display:grid;gap:2px;min-inline-size:0}
+.sa-card h5{margin:0;font-size:1rem;font-weight:700;line-height:1.4;overflow-wrap:anywhere;color:var(--ink,#131817)}
+.sa-card header p{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0}
+.sa-card header small{font-family:var(--font-mono,monospace);font-size:.74rem;color:var(--muted,#5b6660)}
+.sa-open{display:inline-flex;align-items:center;gap:5px;flex:none;padding:5px 11px;border-radius:var(--r-full,999px);background:var(--accent-soft,#e3f1ea);color:var(--accent-ink,#0f4239);font-size:.84rem;font-weight:700;white-space:nowrap}
+.sa-open svg{inline-size:16px;block-size:16px}
+.sa-fills{display:flex;align-items:center;gap:10px;min-inline-size:0}
+.sa-fills>b{flex:none;font-size:.84rem;font-variant-numeric:tabular-nums;color:var(--ink-2,#3b4441)}
+.sa-tanks{display:flex;flex:1;gap:4px;min-inline-size:0}
+.sa-tanks i{flex:1;min-inline-size:6px;block-size:12px;overflow:hidden;border-radius:4px;background:var(--surface-3,#edefe9)}
+.sa-tanks em{display:block;block-size:100%;background:var(--accent,#1f6b52)}
+.sa-tanks .is-full em{background:var(--danger,#973c38)}
+.sa-why{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+.sa-why li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:8px;font-size:.86rem;line-height:1.55;color:var(--ink-2,#3b4441)}
+.sa-why svg{inline-size:17px;block-size:17px;margin-block-start:.18em;color:var(--sa-tone)}
+.sa-why b{font-weight:700;color:var(--ink,#131817)}
+.sa-slots{display:grid;gap:6px;margin-block-start:auto}
+.sa-slots>*{display:flex;align-items:center;gap:10px;inline-size:100%;min-block-size:52px;margin:0;padding:8px 12px;border:1px solid var(--line,#e6e9e4);border-radius:var(--r-md,14px);background:var(--surface-2,#f6f7f3);color:var(--ink,#131817);font:inherit;text-align:start}
+.sa-slots button{cursor:pointer;transition:border-color var(--mo-base,180ms) var(--ease,ease)}
+.sa-slots button:hover{border-color:var(--accent,#1f6b52)}
+.sa-slots svg{flex:none;inline-size:20px;block-size:20px;color:var(--accent,#1f6b52)}
+.sa-slots span{display:grid;flex:1;min-inline-size:0}
+.sa-slots small{font-size:.76rem;color:var(--muted,#5b6660)}
+.sa-slots b{justify-self:start;font-size:.92rem;font-variant-numeric:tabular-nums}
+.sa-slots em{flex:none;font-style:normal;font-size:.84rem;font-weight:700;color:var(--accent,#1f6b52)}
+.sa-upload{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:14px 16px;border:1px dashed var(--line-strong,#ccd2cb);border-radius:var(--r-lg,20px)}
+.sa-upload p{display:grid;gap:2px;margin:0;color:var(--ink,#131817);font-size:.9rem}
+.sa-upload small{font-size:.76rem;color:var(--muted,#5b6660)}
+.sa-upload button{display:inline-flex;align-items:center;gap:6px;min-block-size:44px;padding:6px 18px;border:0;border-radius:var(--r-full,999px);background:var(--accent,#1f6b52);color:var(--accent-contrast,#fff);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
+.sa-upload svg{inline-size:17px;block-size:17px}
+.sa-settled{display:flex;align-items:flex-start;gap:7px;margin:0;font-size:.82rem;color:var(--success,#25684a)}
+.sa-settled svg{flex:none;inline-size:17px;block-size:17px}
+.sa-watch{display:grid;gap:8px}
+.sa-watch>button,.tt-more{display:inline-flex;align-items:center;justify-self:start;gap:7px;min-block-size:44px;padding:6px 14px;border:1px solid var(--line,#e6e9e4);border-radius:var(--r-full,999px);background:var(--surface,#fff);color:var(--ink-2,#3b4441);font:inherit;font-size:.84rem;font-weight:600;cursor:pointer}
+.sa-watch svg,.tt-more svg{inline-size:16px;block-size:16px;color:var(--muted,#5b6660)}
+.sa-watch .is-open,.tt-more .is-open{transform:rotate(180deg)}
+.sa-watch ul{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));margin:0;padding:0;list-style:none}
+.sa-watch li{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:var(--r-sm,11px);background:var(--surface-2,#f6f7f3);font-size:.84rem;color:var(--ink,#131817)}
+.sa-watch li b{flex:none;color:var(--brass,#86601f)}
+.sa button:focus-visible,.tt-more:focus-visible{outline:none;box-shadow:var(--ring,0 0 0 2px #1f6b52)}
+@media (prefers-reduced-motion:reduce){.sa-slots button{transition:none}}
