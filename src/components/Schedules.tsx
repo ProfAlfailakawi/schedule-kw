@@ -13840,7 +13840,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
           onOpenInstructors={() => { if (!showMobileReadOnlyGate() && !refuseInPractice()) { setTransferTab("roster"); setTransferOpen(true); } }}
           onStudentGaps={setStudentGaps}
           onPlanningGaps={setPlanningGaps}
-          togetherAlerts={together.count}
+          togetherAlerts={together.alerts}
           onOpenTogether={openTogether}
         />
       ) : null}

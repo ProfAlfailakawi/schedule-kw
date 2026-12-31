@@ -7,11 +7,13 @@
 import React, { useId, useState } from "react";
 import { ArrowLeftRight, BellOff, BellRing, CheckCircle2, ChevronDown, FileSpreadsheet, Hourglass, Layers, LockOpen, Plus, Target, Upload, UsersRound } from "lucide-react";
 import { AR, countOf, nounFor } from "../utils/arabicCount";
+import type { ForgottenCourse } from "../utils/forgottenPairs";
 import type { ClashLine } from "../utils/openingSets";
 import { SLOT_DAYS, type SlotDay } from "../utils/sameSlot";
 import type { AdviceReading, AdviceSlot, SectionAdvice as Advice } from "../utils/sectionAdvice";
 import { clockOf } from "../utils/takenTogether";
 import CourseTags from "./CourseTags";
+import ForgottenPairs from "./ForgottenPairs";
 import { SeatDots, SeatRing } from "./SeatRoom";
 import "./section-advice.css";
 
@@ -26,7 +28,7 @@ const LENS: Record<Lens, { Icon: typeof Layers; word: string }> = {
 const CLASHES_SHOWN = 4;
 const ROOMS_SHOWN = 4;
 const daysLine = (days: readonly string[], name: "label" | "short" = "label") => SLOT_DAYS.filter(day => days.includes(day.key)).map(day => day[name]).join(" · ");
-const names = (list: readonly string[]) => (list.length > 2 ? `${list.slice(0, 2).join(" و")} و${list.length - 2} غيرهما` : list.join(" و"));
+export const namesLine = (list: readonly string[]) => (list.length > 2 ? `${list.slice(0, 2).join(" و")} و${list.length - 2} غيرهما` : list.join(" و"));
 
 /** السببُ بأقل الكلمات. */
 function reasonOf(item: Advice) {
@@ -35,7 +37,7 @@ function reasonOf(item: Advice) {
     if (item.need !== null) return item.open > 1 ? `${countOf(item.left, AR.student)} بلا مقعد، ويحتاج ${item.open === 2 ? "شعبتين" : countOf(item.open, AR.section)}` : `${base}، و${countOf(item.left, AR.student)} بلا مقعد`;
     return item.open > 1 ? `${base}، ويحتاج ${item.open === 2 ? "شعبتين" : countOf(item.open, AR.section)}` : base;
   }
-  return `يتعارض مع ${names(item.peers.map(peer => peer.name))}${item.move ? `، انقل الشعبة ${item.move.section}` : ""}`;
+  return `يتعارض مع ${namesLine(item.peers.map(peer => peer.name))}${item.move ? `، انقل الشعبة ${item.move.section}` : ""}`;
 }
 /** مقاعدُ كل شعبةٍ جديدة ومن يملؤها؛ بلا رقمٍ معروف تبقى فارغة. */
 function roomsOf(item: Advice): Array<{ filled: number; seats: number }> {
@@ -43,7 +45,7 @@ function roomsOf(item: Advice): Array<{ filled: number; seats: number }> {
   return Array.from({ length: item.open }, (_, index) => ({ seats, filled: Math.max(0, Math.min(seats, item.left - index * seats)) }));
 }
 
-function SlotChip({ item, slot, onNew }: { key?: string; item: Advice; slot: AdviceSlot | null; onNew: (seed: NewSectionSeed) => void }) {
+export function SlotChip({ item, slot, onNew }: { key?: string; item: Pick<Advice, "courseId" | "name">; slot: AdviceSlot | null; onNew: (seed: NewSectionSeed) => void }) {
   return (
     <button type="button" className="sa-slot" onClick={() => onNew({ courseId: item.courseId, days: slot?.days || [], start: slot ? clockOf(slot.from) : "", end: slot ? clockOf(slot.to) : "" })}
       title={slot ? "أنزلها في هذا الوقت" : "لا وقت من أوقات القسم يناسب"}
@@ -101,10 +103,10 @@ function Proof({ item, onNew, onOpen, onIgnore }: { item: Advice; onNew?: (seed:
       {item.need !== null && item.seats ? <p className="sa-fact"><Target aria-hidden="true" /><span>يحتاجه {countOf(item.need, AR.student)}، وله {countOf(item.seats, AR.seat)}</span></p> : null}
       {item.move ? <p className="sa-fact"><ArrowLeftRight aria-hidden="true" /><span>المقاعد تكفي من يحتاجه، فيكفي نقل الشعبة <bdi dir="ltr">{item.move.section}</bdi>{item.move.enrolled ? `، وفيها ${countOf(item.move.enrolled, AR.student)}` : ""}</span></p> : null}
       {item.waitlist ? <p className="sa-fact"><Hourglass aria-hidden="true" /><span>في الانتظار {countOf(item.waitlist, AR.student)}</span></p> : null}
-      {item.reasons.includes("full") && item.peers.length ? <p className="sa-fact"><Layers aria-hidden="true" /><span>ويتعارض مع {names(item.peers.map(peer => peer.name))}</span></p> : null}
+      {item.reasons.includes("full") && item.peers.length ? <p className="sa-fact"><Layers aria-hidden="true" /><span>ويتعارض مع {namesLine(item.peers.map(peer => peer.name))}</span></p> : null}
       {item.reasons.includes("clash") && !item.allTimes ? <p className="sa-fact"><UsersRound aria-hidden="true" /><span>له شعبةٌ بلا تعارض، لكنها ممتلئة</span></p> : null}
       {clashes.length ? <div className="sa-clashes">{clashes.map(line => <Clash key={`${line.b}-${line.aSection}-${line.bSection}`} line={line} item={item} onOpen={onOpen} />)}</div> : null}
-      {opens.length ? <p className="sa-fact"><LockOpen aria-hidden="true" /><span>وبسببه يتأخر {names(opens)}</span></p> : null}
+      {opens.length ? <p className="sa-fact"><LockOpen aria-hidden="true" /><span>وبسببه يتأخر {namesLine(opens)}</span></p> : null}
       {onNew && !item.move && item.slots.length > 1 ? <div className="sa-more-slots">{item.slots.slice(1).map(slot => <SlotChip key={`${slot.days.join()}${slot.from}`} item={item} slot={slot} onNew={onNew} />)}</div> : null}
       {item.clashes.length > CLASHES_SHOWN || (onIgnore && item.alerts.length) ? (
         <div className="sa-tail">
@@ -137,8 +139,9 @@ function Row({ item, onNew, onOpen, onIgnore }: { key?: string; item: Advice; on
 }
 
 export interface QuietItem { key: string; name: string }
+const NO_SLOTS: ReadonlyMap<number, AdviceSlot> = new Map();
 
-export default function SectionAdvice({ reading, reportAt, withDemand = false, onUpload, onNew, onOpen, onIgnore, ignored = [], onRestore, unleveled = [] }: {
+export default function SectionAdvice({ reading, reportAt, withDemand = false, onUpload, onNew, onOpen, onIgnore, ignored = [], onRestore, unleveled = [], forgotten = [], forgottenSlots = NO_SLOTS, unchecked = false }: {
   reading: AdviceReading;
   /** متى رُفع الكشف؛ فارغٌ حين لا كشف على هذا الجهاز. */
   reportAt: string;
@@ -152,9 +155,14 @@ export default function SectionAdvice({ reading, reportAt, withDemand = false, o
   onRestore?: (key: string) => void;
   /** إجباريٌّ بلا مستوى في الصحيفة: لا يدخل حكم التعارض حتى يُكمَل. */
   unleveled?: readonly QuietItem[];
+  /** لم يُنزَّل وما يُؤخذ معه في الجدول (src/utils/forgottenPairs.ts). */
+  forgotten?: readonly ForgottenCourse[];
+  forgottenSlots?: ReadonlyMap<number, AdviceSlot>;
+  /** تعذّرت قراءة حالة الطرح: لم يُفحص المنسيّ. */
+  unchecked?: boolean;
 }) {
   const [lens, setLens] = useState<Lens | null>(null);
-  const [quiet, setQuiet] = useState<"unleveled" | "ignored" | null>(null);
+  const [quiet, setQuiet] = useState<"level" | "unleveled" | "ignored" | null>(null);
   const { advice, total, watch, spare } = reading;
   const date = reportAt ? new Date(reportAt) : null;
   const stamp = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("ar-KW-u-nu-latn", { day: "numeric", month: "long" }) : "";
@@ -164,10 +172,12 @@ export default function SectionAdvice({ reading, reportAt, withDemand = false, o
   const active = lens && counts[lens] ? lens : null;
   const shown = active === "watch" || active === "spare" ? [] : active ? advice.filter(item => item.reasons.includes(active)) : advice;
   const quietItems = quiet === "unleveled" ? unleveled : quiet === "ignored" ? ignored : [];
+  const pairs = forgotten.filter(item => item.kind === "opens"), sameLevel = forgotten.filter(item => item.kind === "level");
   const rooms = advice.flatMap(roomsOf);
   const Face = reportAt ? CheckCircle2 : FileSpreadsheet;
   return (
     <section className="sa" aria-label="تُؤخذ معاً: الشعب التي تحتاج فتحاً">
+      <ForgottenPairs items={pairs} slots={forgottenSlots} onNew={onNew} onIgnore={onIgnore ? key => onIgnore([key]) : undefined} />
       <header className="sa-hero">
         {total ? <strong>{total}</strong> : <Face aria-hidden="true" className="sa-face" />}
         <div>
@@ -188,16 +198,27 @@ export default function SectionAdvice({ reading, reportAt, withDemand = false, o
       {shown.length ? <ul className="sa-list">{shown.map(item => <Row key={item.key} item={item} onNew={onNew} onOpen={onOpen} onIgnore={onIgnore} />)}</ul> : null}
       {active === "watch" ? <ul className="sa-list is-plain">{watch.map(course => <li key={course.code}><span>{course.name}</span><b>{course.left ? `باقٍ ${countOf(course.left, AR.seat)}` : "ممتلئ"}</b></li>)}</ul> : null}
       {active === "spare" ? <ul className="sa-list is-plain">{spare.map(course => <li key={course.code}><span>{course.name}<small>{course.left ? `باقٍ ${countOf(course.left, AR.student)}، زد مقاعد شعبة موجودة` : "امتلأت شعبه، ولا يحتاجه غير من فيها"}</small></span>{course.left ? <b dir="ltr">+{course.left}</b> : null}</li>)}</ul> : null}
-      {unleveled.length || ignored.length ? (
+      {unleveled.length || ignored.length || sameLevel.length || unchecked ? (
         <footer className="sa-quiet">
+          {unchecked ? <p>تعذّر فحص ما لم يُنزَّل. أغلق الأدوات وافتحها من جديد.</p> : null}
           <div>
+            {sameLevel.length ? <button type="button" aria-expanded={quiet === "level"} onClick={() => setQuiet(quiet === "level" ? null : "level")} data-guide-ignore="يُظهر ما لم يُنزَّل من مقررات المستوى أو يطويه؛ لا يغيّر شيئاً">{countOf(sameLevel.length, AR.course)} من المستوى نفسه بلا شعبة<ChevronDown aria-hidden="true" /></button> : null}
             {unleveled.length ? <button type="button" aria-expanded={quiet === "unleveled"} onClick={() => setQuiet(quiet === "unleveled" ? null : "unleveled")} data-guide-ignore="يُظهر المقررات التي لا مستوى لها أو يطويها؛ لا يغيّر شيئاً">{countOf(unleveled.length, AR.course)} بلا مستوى<ChevronDown aria-hidden="true" /></button> : null}
             {ignored.length ? <button type="button" aria-expanded={quiet === "ignored"} onClick={() => setQuiet(quiet === "ignored" ? null : "ignored")} data-guide-ignore="يُظهر ما تُجوهل على هذا الجهاز أو يطويه؛ لا يغيّر شيئاً">تجاهلت {ignored.length}<ChevronDown aria-hidden="true" /></button> : null}
           </div>
+          {quiet === "level" && sameLevel.length ? (
+            <ul className="sa-level">{sameLevel.map(item => (
+              <li key={item.key}>
+                <span>{item.name}<small>{item.level ? `المستوى ${item.level}` : ""}</small></span>
+                {onIgnore ? <button type="button" onClick={() => onIgnore([item.key])} title="تجاهل" aria-label={`تجاهل: ${item.name}`} data-guide-ignore="يخفي هذا المقرر من القائمة على هذا الجهاز؛ لا يغيّر الجدول"><BellOff aria-hidden="true" /></button> : null}
+                {onNew ? <SlotChip item={item} slot={forgottenSlots.get(item.courseId) || null} onNew={onNew} /> : null}
+              </li>
+            ))}</ul>
+          ) : null}
           {quietItems.length ? (
             <>
               {quiet === "unleveled" ? <p>لا يُفحص تعارضها حتى يُكمَل مستواها في «مراجعة الصحيفة».</p> : null}
-              <ul>{quietItems.map(row => <li key={row.key}><span>{row.name}</span>{quiet === "ignored" && onRestore ? <button type="button" onClick={() => onRestore(row.key)} aria-label={`أعد التنبيه: ${row.name}`} title="أعد التنبيه" data-guide-ignore="يعيد هذا التعارض إلى الشاشة والشارة على هذا الجهاز"><BellRing aria-hidden="true" /></button> : null}</li>)}</ul>
+              <ul>{quietItems.map(row => <li key={row.key}><span>{row.name}</span>{quiet === "ignored" && onRestore ? <button type="button" onClick={() => onRestore(row.key)} aria-label={`أعد التنبيه: ${row.name}`} title="أعد التنبيه" data-guide-ignore="يعيد هذا التنبيه إلى الشاشة والشارة على هذا الجهاز"><BellRing aria-hidden="true" /></button> : null}</li>)}</ul>
             </>
           ) : null}
         </footer>

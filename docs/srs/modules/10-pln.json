@@ -3505,6 +3505,50 @@
         ]
       },
       "inferred": false
+    },
+    {
+      "id": "FR-PLN-060",
+      "kind": "functional",
+      "title": {
+        "ar": "التنبيه إلى مقررٍ نزل قرينُه ولم يُنزَّل",
+        "en": "Reminder of a course whose companion is scheduled"
+      },
+      "text": {
+        "ar": "يجب أن ينبّه «تُؤخذ معاً» وشارةُ الشريط إلى مقررٍ بلا شعبة في الفصل حين يكون في الجدول مقررٌ يُؤخذ معه ويفتحان معاً مقرراً تالياً. وتعرض الشاشة المقررين متجاورين وما يُفتح بهما، ووقتاً من أوقات القسم لا يتعارض مع القرين يفتح «موعداً» جديداً معبّأً دون حفظ، وزرَّ «تجاهل» على الجهاز. وما يجمعه المستوى وحده يُذكر في سطرٍ مطويّ ولا يُعدّ في الشارة. ولا ينبّه إلى ما أغلق القسم طرحه أو أجّله، ولا إلى ما لم يصل إليه الطلبة، ولا قبل قراءة حالة الطرح. ولا يمنع التنبيهُ حفظاً ولا توقيعاً.",
+        "en": "Taken together and the toolbar badge shall point out a course with no section in the term when a course taken with it is on the schedule and the two together open a later course. The screen shows both side by side with what they open, a time from the department's own times that does not overlap the companion and opens a new prefilled appointment without saving, and an Ignore button kept on the device. Courses linked only by level appear in a folded line and are not counted in the badge. It stays silent about courses the department closed or postponed, courses students have not reached, and until the offering state has been read. The reminder never blocks saving or signing."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "departmentHead",
+        "committeeChair"
+      ],
+      "acceptance": [
+        {
+          "ar": "نزل أحد مقررين يفتحان ثالثاً: يُذكر الآخر وتزيد الشارة واحداً؛ ونزلا معاً: لا تنبيه.",
+          "en": "One of two courses that open a third is scheduled: the other is named and the badge grows by one; with both scheduled there is no reminder."
+        },
+        {
+          "ar": "المقرر المنسيّ مغلقُ الطرح أو لم يصل إليه الطلبة: لا تنبيه.",
+          "en": "The missing course is closed or not yet reached: no reminder."
+        },
+        {
+          "ar": "السجلّان بالرقم القصير نفسه مقررٌ واحد: نزولُ أحدهما يكفي.",
+          "en": "Two records with the same short number are one course: scheduling either is enough."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/utils/forgottenPairs.ts",
+          "src/components/ForgottenPairs.tsx",
+          "src/components/OpeningSets.tsx",
+          "src/components/TakenTogether.tsx"
+        ],
+        "tests": [
+          "tests/forgotten-pairs-audit.ts"
+        ]
+      },
+      "inferred": false
     }
   ],
   "edgeCases": [

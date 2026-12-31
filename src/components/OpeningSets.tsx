@@ -8,6 +8,8 @@ import { createPortal } from "react-dom";
 import { getToastHost } from "./ui";
 import { AlertTriangle, CheckCircle2, ChevronDown, CircleDashed, ExternalLink, LockOpen, UsersRound, X, XCircle } from "lucide-react";
 import { AR, countOf } from "../utils/arabicCount";
+import { forgottenCourses } from "../utils/forgottenPairs";
+import { offeringScopeKey, onOfferingChange, readOffering, type OfferingSnapshot } from "../utils/prepublishReach";
 import { loadPlanFacts, NO_PLAN_FACTS, type PlanFacts } from "../utils/planFactsCache";
 import { clashLines, openingLine, openingSetsOf, readIgnored, stuckItems, TOGETHER_IGNORED_EVENT, writeIgnored, type OpeningSet, type OpeningState, type SaveNote, type StuckItem } from "../utils/openingSets";
 import { SLOT_DAYS, type SlotRow } from "../utils/sameSlot";
@@ -35,7 +37,25 @@ export function useIgnored(sectionId: number, termId: number) {
   return { ignored, toggle };
 }
 
-/** ما بلا طريقٍ في صفوف الشاشة المفتوحة، بلا ما تُجوهل: عددُ شارة الشريط. */
+/** حالةُ الطرح للنطاق، وتتجدد مع لوحتها. null: لم تُقرأ بعد. وفشلُها لا يُبنى عليه حكم. */
+export function useOffering(collegeId: number, sectionId: number, termId: number, on: boolean) {
+  const [held, setHeld] = useState<{ key: string; snapshot: OfferingSnapshot | null } | null>(null);
+  const scope = offeringScopeKey(collegeId, sectionId, termId);
+  useEffect(() => {
+    if (!on || !collegeId || !sectionId || !termId) return;
+    let live = true;
+    const off = onOfferingChange((key, snapshot) => { if (live && key === scope) setHeld({ key, snapshot }); });
+    readOffering(collegeId, sectionId, termId)
+      .then(snapshot => { if (live) setHeld({ key: scope, snapshot }); })
+      .catch(() => { if (live) setHeld({ key: scope, snapshot: null }); });
+    return () => { live = false; off(); };
+  }, [collegeId, sectionId, termId, scope, on]);
+  const mine = held?.key === scope ? held : null;
+  return { offering: mine?.snapshot || null, failed: Boolean(mine && !mine.snapshot) };
+}
+
+export interface TogetherAlerts { clashes: number; forgotten: number }
+/** ما بلا طريقٍ وما نُسي قرينُه في صفوف الشاشة المفتوحة، بلا ما تُجوهل: عددُ شارة الشريط. */
 export function useTogetherAlerts(collegeId: number, sectionId: number, termId: number, rows: readonly SlotRow[], info: (id: number) => TogetherCourseInfo | undefined, on: boolean) {
   const [facts, setFacts] = useState<PlanFacts>(NO_PLAN_FACTS);
   const { ignored } = useIgnored(sectionId, termId);
@@ -47,14 +67,23 @@ export function useTogetherAlerts(collegeId: number, sectionId: number, termId: 
     return () => { live = false; };
   }, [collegeId, sectionId, on]);
   const items = useMemo<StuckItem[]>(() => (on ? stuckItems(openingSetsOf(facts.unlockGroups, rows, info), facts.levelGroups, rows, info) : []), [facts, rows, info, on]);
-  const count = useMemo(() => items.filter(item => !ignored.has(item.key)).length, [items, ignored]);
-  return { facts, count };
+  /* حالةُ الطرح لا تُطلب إلا وعندنا مرشّح. */
+  const seek = useMemo(() => ({ unlockGroups: facts.unlockGroups, levelGroups: [], rows, info }), [facts, rows, info]);
+  const suspect = useMemo(() => on && forgottenCourses({ ...seek, offering: null }).length > 0, [seek, on]);
+  const { offering } = useOffering(collegeId, sectionId, termId, suspect);
+  const alerts = useMemo<TogetherAlerts>(() => ({
+    clashes: items.filter(item => !ignored.has(item.key)).length,
+    forgotten: suspect && offering ? forgottenCourses({ ...seek, offering }).filter(item => !ignored.has(item.key)).length : 0,
+  }), [items, ignored, seek, suspect, offering]);
+  return { facts, alerts };
 }
 
 /** شارةُ الشريط: لا تظهر إلا وعندها خبر. */
-export function TogetherBadge({ count, onOpen }: { count: number; onOpen?: () => void }) {
+export function TogetherBadge({ alerts, onOpen }: { alerts?: TogetherAlerts; onOpen?: () => void }) {
+  const clashes = alerts?.clashes || 0, forgotten = alerts?.forgotten || 0, count = clashes + forgotten;
   if (!count || !onOpen) return null;
-  const label = `تُؤخذ معاً: ${countOf(count, AR.clash)} بلا بديل. لا يمنع الحفظ ولا التوقيع`;
+  const said = [clashes ? `${countOf(clashes, AR.clash)} بلا بديل` : "", forgotten ? `${countOf(forgotten, AR.course)} بلا شعبة وقد نزل القرين` : ""].filter(Boolean).join("، و");
+  const label = `تُؤخذ معاً: ${said}. لا يمنع الحفظ ولا التوقيع`;
   return (
     <button type="button" className="apb-badge apb-data-btn" data-tone="warning" onClick={onOpen} title={label} aria-label={label}
       data-guide-ignore="يفتح «تُؤخذ معاً» في أدوات الجدول؛ لا يغيّر شيئاً">
