@@ -90,7 +90,7 @@ check(seatHintOf(set, report)?.name === "الشفافيات" && seatHintOf(set, 
 const read = (file: string) => fs.readFileSync(file, "utf8");
 const screen = read("src/components/OpeningSets.tsx"), schedules = read("src/components/Schedules.tsx");
 check(!/fetch\(/.test(screen) && /if \(!count \|\| !onOpen\) return null/.test(screen), "O8 لا تكتب شيئاً، والشارة تختفي بلا خبر");
-check(/<TogetherBadge /.test(read("src/components/ApprovalBar.tsx")) && /<OpeningLines /.test(read("src/components/SameSlotHint.tsx")) && /<OpeningSets /.test(read("src/components/TakenTogether.tsx")) && /<OpeningSets /.test(read("src/components/EnrollmentScale.tsx")) && (schedules.match(/<TogetherSaveNote /g) || []).length === 2, "O8 في الشريط و«موعد» والشاشة والكشف وبعد الحفظ");
+check(/<TogetherBadge /.test(read("src/components/ApprovalBar.tsx")) && /<OpeningLines /.test(read("src/components/SameSlotHint.tsx")) && /onIgnore=/.test(read("src/components/TakenTogether.tsx")) && /<OpeningSets /.test(read("src/components/EnrollmentScale.tsx")) && (schedules.match(/<TogetherSaveNote /g) || []).length === 2, "O8 في الشريط و«موعد» والشاشة والكشف وبعد الحفظ");
 check(!/#[0-9a-f]{3,6}\b/i.test(read("src/styles/opening-sets.css").replace(/var\([^)]*\)/g, "")), "O8 الألوان من رموز البرنامج وحدها");
 
 console.log(`\n${passed} passed, ${failed} failed`);

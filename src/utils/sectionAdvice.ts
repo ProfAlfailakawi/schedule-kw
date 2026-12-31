@@ -13,10 +13,11 @@
  * ملفٌّ خالص بلا React ولا شبكة؛ يُختبر في tests/section-advice-audit.ts.
  */
 import { courseScales, sectionInReport, FILLING_SHARE, type EnrollRow } from "./enrollmentReport";
+import { clashLines, type ClashLine, type StuckItem } from "./openingSets";
 import { shortCourseName, type LevelGroup, type UnlockGroup } from "./planPeers";
 import { reportIds } from "./reportCourses";
 import { isPracticeRow, sectionCodeKey, type SlotDay, type SlotRow } from "./sameSlot";
-import { blockedTest, courseOf, overlap, type TogetherCourse, type TogetherCourseInfo, type TogetherMeeting, type TogetherSection } from "./takenTogether";
+import { blockedTest, courseOf, overlap, pairOf, type TogetherCourse, type TogetherCourseInfo, type TogetherMeeting, type TogetherSection } from "./takenTogether";
 
 export type AdviceReason = "full" | "clash";
 export interface AdviceSlot { days: SlotDay[]; from: number; to: number }
@@ -36,6 +37,10 @@ export interface SectionAdvice {
   peers: AdvicePeer[];
   /** صحيح: التداخلُ في كل الأوقات؛ خطأ: له بديلٌ لكنه ممتلئ. */
   allTimes: boolean;
+  /** شعبُه المتداخلة مع قرنائه في الجدول، بأوقاتها. */
+  clashes: ClashLine[];
+  /** مفاتيحُ تنبيهات الشارة التي يجيب عنها هذا السطر، لزرّ «تجاهل». */
+  alerts: string[];
   slots: AdviceSlot[];
 }
 export interface AdviceWatch { code: string; name: string; left: number }
@@ -58,6 +63,8 @@ interface Input {
   report: readonly EnrollRow[];
   /** مجموعاتٌ تُجوهل تنبيهها على هذا الجهاز، بمعرّفاتها مرتبةً: «12,45». */
   skip?: ReadonlySet<string>;
+  /** ما تعدّه شارةُ الشريط ولم يُتجاهل: لكلٍّ منها سطرٌ هنا. */
+  stuck?: readonly StuckItem[];
 }
 interface Group { ids: number[]; blocked: (a: number, b: number) => boolean; opens: string }
 
@@ -104,7 +111,7 @@ const patternOf = (section: TogetherSection): AdviceSlot | null => {
 const slotKey = (slot: AdviceSlot) => `${[...slot.days].sort().join("+")}@${slot.from}-${slot.to}`;
 const slotSection = (slot: AdviceSlot): TogetherSection => ({ key: "+", code: "+", meetings: slot.days.map(day => ({ rowId: 0, day, from: slot.from, to: slot.to })) });
 
-export function sectionAdvice({ levelGroups, unlockGroups, unleveled = [], rows, courses, report, skip = new Set() }: Input): AdviceReading {
+export function sectionAdvice({ levelGroups, unlockGroups, unleveled = [], rows, courses, report, skip = new Set(), stuck: alerts = [] }: Input): AdviceReading {
   const byId = new Map(courses.map(course => [course.id, course]));
   const info = (id: number): TogetherCourseInfo | undefined => byId.get(id);
   const nameOf = (id: number) => shortCourseName(byId.get(id)?.name || byId.get(id)?.code || `مقرر ${id}`);
@@ -132,7 +139,7 @@ export function sectionAdvice({ levelGroups, unlockGroups, unleveled = [], rows,
     return {
       key: `c${id}`, courseId: id, code: known?.code || scale?.code || "", name: nameOf(id), open: 0, reasons: [],
       sections: scale?.sections || 0, fullSections: scale?.fullSections || 0, enrolled: scale?.enrolled || 0, seats: scale?.seats || 0,
-      waitlist: scale?.waitlist || 0, fills: scale ? fillsOf(scale.code) : [], peers: [], allTimes: false, slots: [],
+      waitlist: scale?.waitlist || 0, fills: scale ? fillsOf(scale.code) : [], peers: [], allTimes: false, clashes: [], alerts: [], slots: [],
     };
   };
   /* امتلاءُ الشعب كلها يكفي وحده لشعبة، ولو لم يُذكر انتظار. وحاجةُ الإحصائية شأنُ «تخطيط الشعب» لا هذا التقرير. */
@@ -194,6 +201,23 @@ export function sectionAdvice({ levelGroups, unlockGroups, unleveled = [], rows,
     seated.set(id, [...sectionsOf(id), ANY_TIME]);
     stuck = stuck.filter(group => !hasPath(group, group.ids, sectionsOf));
   }
+
+  /* ── كلُّ تنبيهٍ في الشارة يجد سطرَه: في مقررٍ مذكورٍ منه، وإلا فبسطرٍ جديد ── */
+  for (const alert of alerts) {
+    const homes = [...found.values()].filter(item => alert.courseIds.includes(item.courseId));
+    let home = homes.find(item => item.peers.some(peer => alert.courseIds.includes(peer.id))) || homes[0];
+    if (!home) {
+      home = { ...blank(alert.courseIds[0]), open: 1, reasons: ["clash"] };
+      found.set(home.key, home);
+    }
+    home.alerts.push(alert.key);
+    if (home.reasons.includes("clash") && home.peers.length) continue;
+    const own = home, others = alert.courseIds.filter(id => id !== own.courseId);
+    const shut = others.filter(id => !pairOf(offer(own.courseId), offer(id)).free);
+    for (const id of shut.length ? shut : others) if (!own.peers.some(peer => peer.id === id)) own.peers.push({ id, name: nameOf(id), opens: alert.kind === "opening" ? alert.title : "" });
+    own.allTimes = true;
+  }
+  for (const item of found.values()) item.clashes = clashLines(item.peers.flatMap(peer => pairOf(offer(item.courseId), offer(peer.id)).clashes));
 
   const rank = (item: SectionAdvice) => (item.reasons.includes("full") ? 0 : 1);
   const advice = [...found.values()].sort((a, b) => rank(a) - rank(b) || b.open - a.open || b.enrolled - a.enrolled || a.name.localeCompare(b.name, "ar"));
