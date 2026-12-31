@@ -181,11 +181,11 @@ export default function SectionAdvice({ reading, reportAt, withDemand = false, o
       <header className="sa-hero">
         {total ? <strong>{total}</strong> : <Face aria-hidden="true" className="sa-face" />}
         <div>
-          <h4>{total ? `${nounFor(total, AR.section)} ${total === 2 ? "جديدتان تُفتحان" : "جديدة تُفتح"}` : advice.length ? "لا شعبة جديدة، يكفي نقل موعد" : reportAt ? "لا تحتاج شعبة جديدة" : "أي شعبة تُفتح؟"}</h4>
-          <small>{stamp ? withDemand ? `من كشف التسجيل ${stamp} والإحصائية` : `من كشف التسجيل ${stamp} وحده، بلا إحصائية` : "ارفع كشف التسجيل لتظهر الشعب الممتلئة. يُحفظ على هذا الجهاز وحده"}</small>
+          <h4>{total ? `${nounFor(total, AR.section)} ${total === 2 ? "إضافيتان" : "إضافية"} ${reportAt ? "بعد التسجيل" : "لفكّ التعارض"}` : advice.length ? "لا شعبة إضافية، يكفي نقل موعد" : reportAt ? "لا تحتاج شعبة إضافية" : "ما الشعب الممتلئة؟"}</h4>
+          <small>{stamp ? withDemand ? `كشف ${stamp} والإحصائية` : `كشف ${stamp}، بلا إحصائية` : advice.length ? "والممتلئة تظهر من كشف التسجيل" : "تظهر من كشف التسجيل"}</small>
         </div>
         {rooms.length ? <span className="sa-new" aria-hidden="true">{rooms.slice(0, 6).map((room, index) => <i key={index} style={{ "--sa-turn": index } as React.CSSProperties}><SeatDots filled={(room.filled / room.seats) * 25} seats={25} /></i>)}</span> : null}
-        {!reportAt && onUpload ? <button type="button" className="sa-upload" onClick={onUpload} data-guide-ignore="ينتقل إلى رفع كشف التسجيل في «افحص جدول التسجيل»؛ لا يغيّر شيئاً"><Upload aria-hidden="true" />ارفعه</button> : null}
+        {!reportAt && onUpload ? <button type="button" className="sa-upload" onClick={onUpload} title="يُحفظ على هذا الجهاز وحده" aria-label="ارفع كشف التسجيل" data-guide-ignore="ينتقل إلى رفع كشف التسجيل في «افحص جدول التسجيل»؛ لا يغيّر شيئاً"><Upload aria-hidden="true" />ارفعه</button> : null}
       </header>
       {lenses.length > 1 || (lenses.length && !advice.length) ? (
         <div className="sa-lenses" role="group" aria-label="صفِّ القائمة">

@@ -44,7 +44,7 @@ check(!group.courses.find(c => c.id === 2)!.sections.some(s => s.code === "5"), 
 check(view.unleveled.map(c => c.id).join() === "4" && view.courseCount === 3 && view.clashCount === group.clashCount, "T5 بطاقة «بلا مستوى» والعدّادات", view);
 check(clockOf(605) === "10:05", "الساعة تُكتب بخانتين");
 const transfer = fs.readFileSync("src/components/ScheduleTransfer.tsx", "utf8");
-check(transfer.indexOf('goTab("courses")') < transfer.indexOf('goTab("together")') && transfer.indexOf('goTab("together")') < transfer.indexOf('id="transfer-group-people"') && /tab === "together" \|\|/.test(transfer), "T5 اللسان في «التخطيط» بعد «كل المقررات»");
+check(transfer.indexOf('goTab("planning")}') < transfer.indexOf('goTab("together")}') && transfer.indexOf('goTab("together")}') < transfer.indexOf('goTab("courses")}') && transfer.indexOf('goTab("courses")}') < transfer.indexOf('id="transfer-group-people"') && /tab === "together" \|\|/.test(transfer), "T5 اللسان في «التخطيط» بين «تخطيط الشعب» و«كل المقررات»");
 const css = fs.readFileSync("src/components/taken-together.css", "utf8");
 check(!/#[0-9a-f]{3,6}\b(?![^(]*\))/i.test(css.replace(/var\([^)]*\)/g, "")), "الألوان من رموز البرنامج وحدها");
 

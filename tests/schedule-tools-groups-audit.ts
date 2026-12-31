@@ -30,11 +30,13 @@ check(/<ArrowLeftRight \/> أدوات الجدول/.test(schedules) && !/أدو�
 
 const nav = transfer.slice(transfer.indexOf('className={`transfer-tabs transfer-tabs--grouped'), transfer.indexOf("</nav>"));
 const at = (needle: string) => nav.indexOf(needle);
-const order = ['id="transfer-group-planning"', 'goTab("planning")', 'goTab("courses")',
+const order = ['id="transfer-group-planning"', 'goTab("planning")', 'goTab("together")', 'goTab("courses")',
   'id="transfer-group-people"', 'goTab("roster")', 'goTab("visiting")', 'goTab("retire")', 'goTab("ta")',
   'id="transfer-group-files"', 'goTab("import")', 'goTab("export")', 'goTab("publish")'];
 check(order.every(needle => at(needle) >= 0) && order.every((needle, index) => index === 0 || at(order[index - 1]) < at(needle)),
   "G2 المجموعات وألسنتُها بالترتيب: التخطيط ← الأساتذة ← الملفات");
+check([["تخطيط الشعب", "كم شعبة نحتاج؟"], ["تُؤخذ معاً", "ما الذي نُسي؟"], ["كل المقررات", "وضع كل مقرر"]].every(([name, asks]) => nav.includes(`<span>${name}</span><small>${asks}</small>`)),
+  "G2 تحت كل أداةٍ من «التخطيط» سؤالُها، فلا تختلط الثلاث");
 /* مطويّةً (المالك 2026-11-14): ثلاثةُ أزرار مجموعات (tab) وثلاثةُ صفوفٍ فرعية (tabpanel) تُفتح واحدةٌ منها؛ و«التخطيط» أبرزها. */
 check(/<span>\{label\}<\/span>/.test(nav) && ['label: "التخطيط"', 'label: "الأساتذة"', 'label: "الملفات"'].every(label => nav.includes(label)) && /transfer-group-chip is-\$\{id\}/.test(nav) && /is-planning" role="tabpanel"/.test(nav),
   "G2 عناوينُ المجموعات الثلاث، و«التخطيط» أبرزها");

@@ -1371,7 +1371,6 @@ export default function ScheduleTransfer({ collegeId, collegeName, sectionId, te
       <section className={`transfer-sheet visual-minimal${importFullPage ? " is-page-wide is-full-page" : ""}`} role="dialog" aria-modal="true" aria-label="نقل الجدول">
         <header>
           <div>
-            <span className="surface-kicker">الجدول كوحدة واحدة</span>
             <h2>{termEnded ? "تصدير · نشر" : "أدوات الجدول"}</h2>
           </div>
           <button type="button" className="drawer-close" onClick={onClose} aria-label="إغلاق"><X /></button>
@@ -1403,9 +1402,10 @@ export default function ScheduleTransfer({ collegeId, collegeName, sectionId, te
           )}
           {termEnded ? null : (
             <div className="transfer-tab-row is-planning" role="tabpanel" id="transfer-group-planning" aria-labelledby="transfer-group-tab-planning" hidden={openToolGroup !== "planning"}>
-                <button type="button" data-guide-feature-id="schedule.tool.data" className={tab === "planning" || (tab === "import" && fromPlanning) ? "active is-planning" : ""} onClick={() => goTab("planning")} title="تخطيط الشعب"><UsersRound />تخطيط الشعب</button>
-                <button type="button" data-guide-feature-id="schedule.tool.data" className={tab === "courses" ? "active" : ""} onClick={() => goTab("courses")} title="كل المقررات"><Library />كل المقررات</button>
-                <button type="button" data-guide-feature-id="schedule.tool.data" className={tab === "together" ? "active" : ""} onClick={() => goTab("together")} title="تُؤخذ معاً: مقررات المستوى الواحد وتداخل شعبها"><Layers />تُؤخذ معاً</button>
+                {/* بترتيب العمل، وتحت كل اسمٍ سؤالُه: قبل بناء الجدول، ثم بعده، ثم المرجع. */}
+                <button type="button" data-guide-feature-id="schedule.tool.data" className={tab === "planning" || (tab === "import" && fromPlanning) ? "active is-planning" : ""} onClick={() => goTab("planning")} title="تخطيط الشعب: كم شعبةً نحتاج، من الإحصائية وتاريخ القسم"><UsersRound /><span>تخطيط الشعب</span><small>كم شعبة نحتاج؟</small></button>
+                <button type="button" data-guide-feature-id="schedule.tool.data" className={tab === "together" ? "active" : ""} onClick={() => goTab("together")} title="تُؤخذ معاً: ما نُسي، وما تعارض، وما امتلأ بعد التسجيل"><Layers /><span>تُؤخذ معاً</span><small>ما الذي نُسي؟</small></button>
+                <button type="button" data-guide-feature-id="schedule.tool.data" className={tab === "courses" ? "active" : ""} onClick={() => goTab("courses")} title="كل المقررات: شعب كل مقرر ومقاعده ومن يحتاجه"><Library /><span>كل المقررات</span><small>وضع كل مقرر</small></button>
             </div>
           )}
           {termEnded ? null : (
@@ -1943,7 +1943,7 @@ export default function ScheduleTransfer({ collegeId, collegeName, sectionId, te
 
           {tab === "together" ? (
             collegeId && sectionId && termId
-              ? <Suspense fallback={<p>⏳</p>}><TakenTogether collegeId={collegeId} collegeName={String(collegeName || "")} onUploadReport={canCheckRegistrarPdf ? () => goTab("check") : undefined} onNewSection={onNewSection && canCheckRegistrarPdf ? (seed) => { onClose(); onNewSection(seed); } : undefined} sectionId={sectionId} termId={termId} onOpenAppointment={onOpenAppointment ? (id) => { onClose(); onOpenAppointment(id); } : undefined} /></Suspense>
+              ? <Suspense fallback={<div aria-busy="true" style={{ minBlockSize: 260 }} />}><TakenTogether collegeId={collegeId} collegeName={String(collegeName || "")} onUploadReport={canCheckRegistrarPdf ? () => goTab("check") : undefined} onNewSection={onNewSection && canCheckRegistrarPdf ? (seed) => { onClose(); onNewSection(seed); } : undefined} sectionId={sectionId} termId={termId} onOpenAppointment={onOpenAppointment ? (id) => { onClose(); onOpenAppointment(id); } : undefined} /></Suspense>
               : <p>اختر القسم والفصل أولاً.</p>
           ) : null}
 
