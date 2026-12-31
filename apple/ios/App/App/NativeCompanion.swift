@@ -831,15 +831,12 @@ private struct MiniGauge: View {
 
 // MARK: - Launch curtain: the OS launch frame, held until the page has drawn
 
-/// The same flat frame the OS already shows from LaunchScreen.storyboard, so the only splash the person sees is the
-/// one that is already there: no re-drawn mark, nothing animated, nothing that can move with Reduce Motion on.
-/// The picture sits INSIDE a layout-neutral frame, so the curtain never makes the ZStack wider than the window.
+/// Holds the OS launch frame (a flat ground) until the page has drawn, then lifts away.
 struct LaunchCurtain: View {
-    // The same frame the OS already shows from LaunchScreen.storyboard (the mark, 160pt, in the middle of its ground),
-    // so nothing moves or grows between the two. The picture keeps its own size: stretched, it became a giant logo.
+    // The same flat ground the OS shows from LaunchScreen.storyboard: no mark, no name. The only opening the
+    // person sees is the page's own, so there is never a second splash in front of it.
     var body: some View {
         Color("SplashBackground")
-            .overlay { Image("Splash") }
             .ignoresSafeArea()
             .accessibilityHidden(true)
     }

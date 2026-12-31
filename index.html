@@ -119,6 +119,19 @@
       }
       @keyframes bm-trace{0%,52%{opacity:0}100%{opacity:1}}
 
+      /* أسبوعٌ يمتلئ: محاضراتٌ تنزل في أعمدتها فوق العلامة وتحتها، ثم يبقى الجدول ساكناً. */
+      #boot-week{position:absolute;left:50%;top:50%;width:300px;height:468px;margin:-234px 0 0 -150px;pointer-events:none;
+        background:repeating-linear-gradient(90deg,rgb(47 133 116 / .10) 0 1px,transparent 1px 60px);
+        -webkit-mask:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+      #boot-week i{position:absolute;left:calc(var(--c)*60px + 6px);top:calc(var(--r)*46px + 8px);width:48px;height:calc(var(--h)*46px - 8px);border-radius:10px;
+        background:rgb(47 133 116 / .16);box-shadow:inset 0 3px 0 rgb(47 133 116 / .55);animation:boot-drop .6s var(--d) cubic-bezier(.16,1,.3,1) both}
+      #boot-week i.g{background:rgb(199 155 95 / .20);box-shadow:inset 0 3px 0 rgb(199 155 95 / .75)}
+      @keyframes boot-drop{from{opacity:0;transform:translateY(-22px)}}
+      @media(max-height:520px){#boot-week{display:none}}
+      #boot.updating #boot-week,#boot.failed #boot-week{display:none}
+      #boot-splash{position:relative}
+      #boot-words b{display:block;direction:rtl;font-size:22px;font-weight:700;line-height:1.5;color:#17231f;animation:bm-rise .5s .35s cubic-bezier(.16,1,.3,1) both}
+      :root[data-theme="dark"] #boot-words b{color:#eef4f0}
       #boot-line{width:118px;height:2px;border-radius:99px;background:rgb(19 24 23 / .10);overflow:hidden}
       :root[data-theme="dark"] #boot-line{background:rgb(255 255 255 / .08)}
       #boot-line i{display:block;width:34%;height:100%;border-radius:inherit;
@@ -141,7 +154,7 @@
 
       /* بلا حركة: الحالة النهائية كاملةً، حاضرة دفعةً واحدة. */
       @media (prefers-reduced-motion:reduce){
-        #boot,#boot-line i,
+        #boot,#boot-line i,#boot-words b,#boot-week i,
         #boot-mark .bm-bar,#boot-mark .bm-decided,#boot-mark .bm-trace{animation:none;transition:none}
         #boot-mark .bm-bar,#boot-mark .bm-decided{opacity:1}
         #boot-mark .bm-trace{opacity:1}
@@ -180,6 +193,7 @@
   <body>
     <div id="root"></div>
     <div id="boot" role="status" aria-live="polite">
+      <div id="boot-week" aria-hidden="true"><i class="t" style="--c:0;--r:1;--h:2;--d:120ms"></i><i class="t" style="--c:4;--r:0;--h:2;--d:205ms"></i><i class="g" style="--c:1;--r:0;--h:1;--d:290ms"></i><i class="t" style="--c:3;--r:7;--h:2;--d:375ms"></i><i class="g" style="--c:0;--r:7;--h:1;--d:460ms"></i><i class="t" style="--c:2;--r:8;--h:1;--d:545ms"></i><i class="t" style="--c:4;--r:6;--h:3;--d:630ms"></i><i class="t" style="--c:1;--r:7;--h:3;--d:715ms"></i><i class="t" style="--c:3;--r:0;--h:1;--d:800ms"></i><i class="g" style="--c:2;--r:1;--h:1;--d:885ms"></i></div>
       <div id="boot-splash" aria-label="جارٍ تشغيل نظام القرار الأكاديمي">
         <!-- الهندسة نفسها المكتوبة في src/components/BrandMark.tsx. مكرّرة هنا
              بالضرورة: هذه الشاشة تُرسم قبل أن تُحمَّل أي حزمة، فلا تستطيع
@@ -195,6 +209,7 @@
           <rect class="bm-decided"               x="20.6" y="32.5" width="5.6" height="14" rx="2.8" fill="#C79B5F"/>
           <rect class="bm-bar" style="--d:165ms" x="12"   y="23.5" width="5.6" height="16" rx="2.8" fill="#5FBFA6"/>
         </svg>
+        <div id="boot-words"><b>القرار الأكاديمي</b></div>
         <div id="boot-line" aria-hidden="true"><i></i></div>
         <p id="boot-updating">نُحدّث البرنامج الآن ✨<br><span>لحظاتٍ ونعود</span></p>
       </div>
