@@ -7,7 +7,7 @@
  * الحساب في src/utils/sectionAdvice.ts وsrc/utils/openingSets.ts.
  */
 import React, { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Layers, Loader2 } from "lucide-react";
+import { AlertTriangle, Layers } from "lucide-react";
 import { loadPlanFacts, NO_PLAN_FACTS, type PlanFacts } from "../utils/planFactsCache";
 import { shortCourseName } from "../utils/planPeers";
 import type { SlotRow } from "../utils/sameSlot";
@@ -20,6 +20,9 @@ import { sectionAdvice, slotsForMissing } from "../utils/sectionAdvice";
 import SectionAdvice, { type NewSectionSeed } from "./SectionAdvice";
 import { useIgnored, useOffering } from "./OpeningSets";
 import "./taken-together.css";
+
+/** لحظةُ الفتح: قطعتان تلتقيان. */
+const Opening = () => <div className="tt-loading" role="status"><span className="tt-pieces" aria-hidden="true"><i /><i /></span>نجهّز «تُؤخذ معاً»…</div>;
 
 export default function TakenTogether({ collegeId, collegeName = "", sectionId, termId, onOpenAppointment, onNewSection, onUploadReport }: { collegeId: number; collegeName?: string; sectionId: number; termId: number; onOpenAppointment?: (scheduleId: number) => void; onNewSection?: (seed: NewSectionSeed) => void; onUploadReport?: () => void }) {
   const sheets = useCourseSheets(sectionId);
@@ -65,11 +68,12 @@ export default function TakenTogether({ collegeId, collegeName = "", sectionId, 
   const forgottenSlots = useMemo(() => (facts && rows ? slotsForMissing(forgotten.map(item => item.courseId), { levelGroups: facts.levelGroups, unlockGroups: facts.unlockGroups, rows, info, proposed: advice?.advice }) : new Map()), [facts, rows, info, forgotten, advice]);
   const nameOf = (id: number) => shortCourseName(info(id)?.name || info(id)?.code || `مقرر ${id}`);
 
-  if (!facts || !advice) return <div className="tt-loading" role="status"><Loader2 aria-hidden="true" className="tt-spin" />نجهّز «تُؤخذ معاً»…</div>;
   if (failed) return <div className="tt-none" role="alert"><AlertTriangle aria-hidden="true" /><p>تعذّرت قراءة جدول الفصل.</p><small>أغلق الأدوات وافتحها من جديد.</small></div>;
-  if (!facts.levelGroups.length && !facts.unlockGroups.length && !facts.unleveled?.length) {
+  if (facts && !facts.levelGroups.length && !facts.unlockGroups.length && !facts.unleveled?.length) {
     return <div className="tt-none"><Layers aria-hidden="true" /><p>لا توجد صحيفة معتمدة بمستويات لهذا القسم.</p><small>«تُؤخذ معاً» يُقرأ من مستويات المقررات الإجبارية في «مراجعة الصحيفة».</small></div>;
   }
+  /* تُفتح مكتملةً: لا يصل المنسيُّ متأخراً فيدفع ما تحته. */
+  if (!facts || !advice || (!offering && !unchecked)) return <Opening />;
   /* حالةُ طرحٍ لم تُقرأ لا تمحو ما تُجوهل من المنسيّ. */
   const alive = [...stuck.map(item => item.key), ...(offering ? missing.map(item => item.key) : [...ignored].filter(key => key.startsWith(FORGOTTEN_PREFIX)))];
   return (

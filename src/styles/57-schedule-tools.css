@@ -37,6 +37,13 @@
 .transfer-tab-row[hidden]{display:none!important}
 .transfer-tab-row.is-planning{background:color-mix(in srgb,var(--brass-soft,#f5ead3) 60%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brass,#9a6b1f) 22%,transparent)}
 .transfer-sheet .transfer-tabs.transfer-tabs--grouped .transfer-tab-row button{inline-size:100%;min-inline-size:0;white-space:normal;text-align:center}
+/* سؤالُ كل أداةٍ تحت اسمها، فلا تختلط الثلاث. */
+.transfer-sheet .transfer-tabs.transfer-tabs--grouped .transfer-tab-row button{border-block-end-color:transparent}
+.transfer-sheet .transfer-tabs.transfer-tabs--grouped .transfer-tab-row.is-planning button{padding:11px 4px 9px;gap:3px;color:var(--ink,#131817)}
+.transfer-sheet .transfer-tabs.transfer-tabs--grouped .transfer-tab-row.is-planning button.active{color:var(--accent,#1f6b52)}
+.transfer-tab-row.is-planning button svg{margin-block-end:2px}
+.transfer-tab-row.is-planning span{font-size:.84rem;font-weight:700;line-height:1.4}
+.transfer-tab-row.is-planning small{font-size:.72rem;font-weight:500;line-height:1.4;color:var(--muted,#5b6660)}
 @keyframes transfer-row-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.transfer-tab-row{animation:none}.transfer-sheet .transfer-tabs--grouped .transfer-group-chip{transition:none}}
 @media (max-width:560px){
@@ -44,6 +51,9 @@
   .transfer-sheet .transfer-tabs--grouped .transfer-group-chip b{display:none}
   .transfer-tab-row{grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
   .transfer-sheet .transfer-tabs.transfer-tabs--grouped .transfer-tab-row button{min-block-size:52px;font-size:11px}
+  .transfer-tab-row.is-planning{gap:4px;padding:6px}
+  .transfer-tab-row.is-planning span{font-size:.78rem}
+  .transfer-tab-row.is-planning small{font-size:.68rem}
 }
 
 /* «تحويل هيئة التدريب» لوحةً داخل «الأساتذة» لا نافذةً فوقها. */
