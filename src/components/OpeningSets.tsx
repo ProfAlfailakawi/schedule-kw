@@ -1,15 +1,15 @@
 /**
  * «يُفتح بها»: بطاقةٌ لكل مقررٍ تالٍ وما يُؤخذ معاً ليُفتح، ومقياسٌ يقول كم تركيبةً بلا تداخل.
- * تُعرض في «تُؤخذ معاً» كاملةً، وفي «افحص جدول التسجيل» وورقة «موعد» مختصرة. قراءةٌ وحدها؛ و«تجاهل» على هذا الجهاز.
+ * تُعرض في «افحص جدول التسجيل»، ومختصرةً في ورقة «موعد». قراءةٌ وحدها؛ و«تجاهل» على هذا الجهاز.
  * الحساب في src/utils/openingSets.ts.
  */
 import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { getToastHost } from "./ui";
-import { AlertTriangle, BellOff, BellRing, CheckCircle2, ChevronDown, CircleDashed, ExternalLink, GraduationCap, LockOpen, UsersRound, X, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, CircleDashed, ExternalLink, LockOpen, UsersRound, X, XCircle } from "lucide-react";
 import { AR, countOf } from "../utils/arabicCount";
 import { loadPlanFacts, NO_PLAN_FACTS, type PlanFacts } from "../utils/planFactsCache";
-import { clashLines, openingKey, openingLine, openingSetsOf, readIgnored, stuckItems, TOGETHER_IGNORED_EVENT, writeIgnored, type OpeningSet, type OpeningState, type SaveNote, type StuckItem } from "../utils/openingSets";
+import { clashLines, openingLine, openingSetsOf, readIgnored, stuckItems, TOGETHER_IGNORED_EVENT, writeIgnored, type OpeningSet, type OpeningState, type SaveNote, type StuckItem } from "../utils/openingSets";
 import { SLOT_DAYS, type SlotRow } from "../utils/sameSlot";
 import { shortCourseName } from "../utils/planPeers";
 import { clockOf, type TogetherCourseInfo } from "../utils/takenTogether";
@@ -108,34 +108,28 @@ export function OpeningLines({ sets: all, courseId }: { sets: readonly OpeningSe
 
 export interface SeatHint { name: string; seats: number }
 
-function Card({ set, seat, ignored, onIgnore, onOpen, children }: { key?: string | number; set: OpeningSet; seat?: SeatHint | null; ignored?: boolean; onIgnore?: () => void; onOpen?: (rowId: number) => void; children?: React.ReactNode }) {
+function Card({ set, seat }: { key?: string | number; set: OpeningSet; seat?: SeatHint | null }) {
   const [all, setAll] = useState(false);
   const nameOf = (id: number) => { const course = set.courses.find(item => item.id === id); return shortCourseName(course?.name || course?.code || ""); };
   const lines = useMemo(() => clashLines(set.clashes), [set.clashes]);
   const clashes = all ? lines : lines.slice(0, SHOWN);
   return (
-    <article className={`os-card is-${set.state}${ignored ? " is-ignored" : ""}`}>
+    <article className={`os-card is-${set.state}`}>
       <header>
         <span className="os-lock" aria-hidden="true"><LockOpen /></span>
         <b>{set.nextName}</b>
-        {onIgnore && set.state === "stuck" ? (
-          <button type="button" className="os-ignore" aria-pressed={Boolean(ignored)} onClick={onIgnore} title={ignored ? "أعد التنبيه" : "تجاهل على هذا الجهاز"} aria-label={`${ignored ? "أعد التنبيه" : "تجاهل على هذا الجهاز"}: ${set.nextName}`}
-            data-guide-ignore="يخفي هذا التنبيه من الشارة على هذا الجهاز؛ لا يغيّر الجدول">{ignored ? <BellRing aria-hidden="true" /> : <BellOff aria-hidden="true" />}</button>
-        ) : null}
       </header>
       <ul className="os-from" aria-label="يُفتح بها معاً">
         {set.courses.map(course => <li key={course.id} className={course.sections.length ? "" : "is-off"} title={course.name}><span>{shortCourseName(course.name || course.code)}</span><b>{course.sections.length || "—"}</b></li>)}
       </ul>
       <Meter set={set} />
       {seat ? <p className="os-seat" title="أقلُّ مقررٍ مقاعدَ في كشف التسجيل"><UsersRound aria-hidden="true" />{seat.name} <b>{countOf(seat.seats, AR.seat)}</b></p> : null}
-      {children}
       {clashes.length ? (
         <ul className="os-clashes">
           {clashes.map((clash, index) => (
             <li key={`${clash.a}-${clash.aSection}-${clash.b}-${clash.bSection}-${index}`}>
               <span><b>{nameOf(clash.a)}</b> <bdi dir="ltr">{clash.aSection}</bdi><em aria-hidden="true">↔</em><b>{nameOf(clash.b)}</b> <bdi dir="ltr">{clash.bSection}</bdi></span>
               {clash.when.map(at => <small key={`${at.days[0]}-${at.from}`}>{at.days.map(dayLabel).join(" و")} <bdi dir="ltr">{clockOf(at.from)}–{clockOf(at.to)}</bdi></small>)}
-              {onOpen && clash.aRowId ? <button type="button" className="tt-open" onClick={() => onOpen(clash.aRowId)} aria-label={`افتح موعد ${nameOf(clash.a)}`} data-guide-ignore="يفتح الموعد المتداخل في محرّره؛ لا يحفظ شيئاً"><ExternalLink aria-hidden="true" /></button> : null}
             </li>
           ))}
         </ul>
@@ -145,45 +139,25 @@ function Card({ set, seat, ignored, onIgnore, onOpen, children }: { key?: string
   );
 }
 
-export default function OpeningSets({ sets, stuckLevels = [], nameOf, title, seatOf, ignored, onIgnore, onOpen, stripOf }: {
+export default function OpeningSets({ sets, title, seatOf }: {
   sets: readonly OpeningSet[];
-  /** أزواجُ المستوى الواحد بلا طريق: سطرٌ لكل زوج. */
-  stuckLevels?: readonly StuckItem[];
-  nameOf?: (id: number) => string;
   title: string;
   seatOf?: (set: OpeningSet) => SeatHint | null;
-  ignored?: ReadonlySet<string>;
-  onIgnore?: (key: string) => void;
-  onOpen?: (rowId: number) => void;
-  stripOf?: (set: OpeningSet) => React.ReactNode;
 }) {
   const [showCalm, setShowCalm] = useState(false);
-  if (!sets.length && !stuckLevels.length) return null;
+  if (!sets.length) return null;
   /* ما فيه خبرٌ يُعرض، والسليمُ وغيرُ المطروح مطويٌّ بعدده. */
   const loud = sets.filter(set => set.state === "stuck" || set.state === "some"), calm = sets.filter(set => !loud.includes(set));
   return (
     <section className="os" aria-label={title}>
-      {sets.length ? <h4><LockOpen aria-hidden="true" />{title}</h4> : null}
+      <h4><LockOpen aria-hidden="true" />{title}</h4>
       <div className="os-grid">
-        {(showCalm ? [...loud, ...calm] : loud).map(set => { const key = openingKey(set); return <Card key={set.key} set={set} seat={seatOf?.(set)} ignored={ignored?.has(key)} onIgnore={onIgnore ? () => onIgnore(key) : undefined} onOpen={onOpen}>{stripOf?.(set)}</Card>; })}
+        {(showCalm ? [...loud, ...calm] : loud).map(set => <Card key={set.key} set={set} seat={seatOf?.(set)} />)}
       </div>
       {calm.length ? (
         <button type="button" className="os-more is-calm" aria-expanded={showCalm} onClick={() => setShowCalm(!showCalm)} data-guide-ignore="يُظهر ما بلا تداخل وما لم يُطرح أو يطويه؛ لا يغيّر شيئاً">
           <CheckCircle2 aria-hidden="true" />{loud.length ? "البقية" : "بلا تداخل أو غير مطروح"} <b>{calm.length}</b><ChevronDown aria-hidden="true" className={showCalm ? "is-open" : ""} />
         </button>
-      ) : null}
-      {stuckLevels.length && nameOf ? (
-        <>
-        <h4 className="is-stuck"><XCircle aria-hidden="true" />مستوى واحد، وكل الشعب متداخلة</h4>
-        <ul className="os-levels" aria-label="مقررات المستوى الواحد بلا بديل">
-          {stuckLevels.map(item => (
-            <li key={item.key} className={ignored?.has(item.key) ? "is-ignored" : ""}>
-              <GraduationCap aria-hidden="true" /><span><small>{item.title}</small><b>{item.courseIds.map(nameOf).map(shortCourseName).join(" ↔ ")}</b></span>
-              {onIgnore ? <button type="button" className="os-ignore" aria-pressed={Boolean(ignored?.has(item.key))} onClick={() => onIgnore(item.key)} title={ignored?.has(item.key) ? "أعد التنبيه" : "تجاهل على هذا الجهاز"} aria-label={`${ignored?.has(item.key) ? "أعد التنبيه" : "تجاهل على هذا الجهاز"}: ${item.courseIds.map(nameOf).join(" و")}`} data-guide-ignore="يخفي هذا التنبيه من الشارة على هذا الجهاز؛ لا يغيّر الجدول">{ignored?.has(item.key) ? <BellRing aria-hidden="true" /> : <BellOff aria-hidden="true" />}</button> : null}
-            </li>
-          ))}
-        </ul>
-        </>
       ) : null}
     </section>
   );

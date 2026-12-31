@@ -33,7 +33,6 @@ const SHEET = "محرّرُ الصحيفة نفسها: نوعُ المتطلب �
 const NOT_COURSE = "ليس اسمَ مقرر (صحيفة/قسم/حملة/فئة طلبة)";
 const STUDENT = "شاشةُ الطالب/الإعلان — خارج نطاق الإدارة والأستاذ";
 const COURSE_EXCEPTIONS: Exception[] = [
-  { file: "src/components/TakenTogether.tsx", text: `course.name`, reason: PILL },
   { file: "src/components/SectionAdvice.tsx", text: `course.name`, reason: PILL },
   { file: "src/components/OpeningSets.tsx", text: `shortCourseName(course.name || course.code)`, reason: PILL },
   { file: "src/components/hallPulse/HallPulse.tsx", text: `s.courseName`, reason: SENTENCE },
