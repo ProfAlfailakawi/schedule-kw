@@ -470,7 +470,7 @@
   "dependencies": {
     "@google-cloud/firestore": "^8.7.1",
     "@napi-rs/canvas": "^1.2.1",
-    "@simplewebauthn/server": "^13.3.3",
+    "@simplewebauthn/server": "^14.2.1",
     "@types/compression": "^1.8.1",
     "@vitejs/plugin-react": "^5.0.4",
     "compression": "^1.8.1",
