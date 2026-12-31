@@ -1,6 +1,7 @@
 /**
  * ── «تُؤخذ معاً»: أيُّ شعبةٍ تُفتح، ولماذا، ومتى ─────────────────────────────────
  *
+ * وقبله ما نُسي: مقررٌ نزل قرينُه ولم يُنزَّل (src/utils/forgottenPairs.ts وForgottenPairs.tsx).
  * في «أدوات الجدول ← التخطيط» بجانب «كل المقررات». يجمع مجموعات الصحيفة وجدولَ الفصل وكشفَ التسجيل
  * المحفوظ على الجهاز والإحصائيةَ العامة، ويعرض الجواب وحده (src/components/SectionAdvice.tsx). قراءةٌ وحدها: لا يكتب شيئاً.
  * الحساب في src/utils/sectionAdvice.ts وsrc/utils/openingSets.ts.
@@ -14,9 +15,10 @@ import { useCourseSheets } from "./useCourseSheets";
 import { openingSetsOf, stuckItems } from "../utils/openingSets";
 import { needsOfReading, needsOfTrack, readEnrollment, type DemandNeed } from "../utils/enrollmentReport";
 import { trackOf } from "../utils/collegeTrack";
-import { sectionAdvice } from "../utils/sectionAdvice";
+import { FORGOTTEN_PREFIX, forgottenCourses } from "../utils/forgottenPairs";
+import { sectionAdvice, slotsForMissing } from "../utils/sectionAdvice";
 import SectionAdvice, { type NewSectionSeed } from "./SectionAdvice";
-import { useIgnored } from "./OpeningSets";
+import { useIgnored, useOffering } from "./OpeningSets";
 import "./taken-together.css";
 
 export default function TakenTogether({ collegeId, collegeName = "", sectionId, termId, onOpenAppointment, onNewSection, onUploadReport }: { collegeId: number; collegeName?: string; sectionId: number; termId: number; onOpenAppointment?: (scheduleId: number) => void; onNewSection?: (seed: NewSectionSeed) => void; onUploadReport?: () => void }) {
@@ -57,6 +59,10 @@ export default function TakenTogether({ collegeId, collegeName = "", sectionId, 
     skip: new Set(stuck.filter(item => ignored.has(item.key)).map(item => [...item.courseIds].sort((a, b) => a - b).join(","))),
     stuck: stuck.filter(item => !ignored.has(item.key)),
   }) : null), [facts, rows, sheets.courses, report, needs, stuck, ignored]);
+  const { offering, failed: unchecked } = useOffering(collegeId, sectionId, termId, true);
+  const missing = useMemo(() => (facts && rows && offering ? forgottenCourses({ unlockGroups: facts.unlockGroups, levelGroups: facts.levelGroups, rows, info, offering }) : []), [facts, rows, info, offering]);
+  const forgotten = useMemo(() => missing.filter(item => !ignored.has(item.key)), [missing, ignored]);
+  const forgottenSlots = useMemo(() => (facts && rows ? slotsForMissing(forgotten.map(item => item.courseId), { levelGroups: facts.levelGroups, unlockGroups: facts.unlockGroups, rows, info, proposed: advice?.advice }) : new Map()), [facts, rows, info, forgotten, advice]);
   const nameOf = (id: number) => shortCourseName(info(id)?.name || info(id)?.code || `مقرر ${id}`);
 
   if (!facts || !advice) return <div className="tt-loading" role="status"><Loader2 aria-hidden="true" className="tt-spin" />نجهّز «تُؤخذ معاً»…</div>;
@@ -64,11 +70,13 @@ export default function TakenTogether({ collegeId, collegeName = "", sectionId, 
   if (!facts.levelGroups.length && !facts.unlockGroups.length && !facts.unleveled?.length) {
     return <div className="tt-none"><Layers aria-hidden="true" /><p>لا توجد صحيفة معتمدة بمستويات لهذا القسم.</p><small>«تُؤخذ معاً» يُقرأ من مستويات المقررات الإجبارية في «مراجعة الصحيفة».</small></div>;
   }
-  const alive = stuck.map(item => item.key);
+  /* حالةُ طرحٍ لم تُقرأ لا تمحو ما تُجوهل من المنسيّ. */
+  const alive = [...stuck.map(item => item.key), ...(offering ? missing.map(item => item.key) : [...ignored].filter(key => key.startsWith(FORGOTTEN_PREFIX)))];
   return (
     <SectionAdvice reading={advice} reportAt={stored?.at || ""} withDemand={Boolean(needs?.length)} onUpload={onUploadReport} onNew={onNewSection} onOpen={onOpenAppointment}
       onIgnore={keys => keys.forEach(key => toggle(key, alive))}
-      ignored={stuck.filter(item => ignored.has(item.key)).map(item => ({ key: item.key, name: item.courseIds.map(nameOf).join(" ↔ ") }))} onRestore={key => toggle(key, alive)}
+      forgotten={forgotten} forgottenSlots={forgottenSlots} unchecked={unchecked}
+      ignored={[...stuck.filter(item => ignored.has(item.key)).map(item => ({ key: item.key, name: item.courseIds.map(nameOf).join(" ↔ ") })), ...missing.filter(item => ignored.has(item.key)).map(item => ({ key: item.key, name: `${item.name} بلا شعبة` }))]} onRestore={key => toggle(key, alive)}
       unleveled={(facts.unleveled || []).map(id => ({ key: String(id), name: nameOf(id) }))} />
   );
 }

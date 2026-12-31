@@ -125,6 +125,7 @@
     "test:taken-together": "tsx tests/taken-together-audit.ts",
     "test:opening-sets": "tsx tests/opening-sets-audit.ts",
     "test:section-advice": "tsx tests/section-advice-audit.ts",
+    "test:forgotten-pairs": "tsx tests/forgotten-pairs-audit.ts",
     "test:enrollment-scale": "tsx tests/enrollment-scale-audit.ts",
     "test:teacher-card-peers": "tsx tests/teacher-card-peers-audit.ts",
     "test:coreq-sections": "tsx tests/coreq-sections-audit.ts",

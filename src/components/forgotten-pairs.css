@@ -1,0 +1,26 @@
+/* «نزل أحدهما وبقي الآخر» (src/components/ForgottenPairs.tsx): قطعتان متلاصقتان؛ بروزُ النازلة يحفر مكانه في إطار المنسية. */
+.fp{display:grid;gap:12px;min-inline-size:0}
+.fp h4{display:flex;align-items:center;gap:8px;margin:0;font-size:1.05rem;font-weight:800;line-height:1.4;color:var(--ink,#131817)}
+.fp h4 b{display:grid;place-items:center;min-inline-size:26px;block-size:26px;padding-inline:6px;box-sizing:border-box;border-radius:var(--r-full,999px);background:var(--brass-soft,#f3ead9);font-size:.84rem;font-variant-numeric:tabular-nums}
+.fp ul{display:grid;align-items:stretch;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));margin:0;padding:0;list-style:none}
+.fp li{display:grid;grid-template-rows:1fr auto;gap:8px;min-inline-size:0;padding:12px;border-radius:var(--r-lg,20px);background:var(--fp-bed);--fp-bed:var(--surface-2,#f6f7f3)}
+.fp-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;min-inline-size:0}
+.fp-piece{position:relative;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;gap:8px;min-inline-size:0;min-block-size:128px;padding:14px 22px;box-sizing:border-box;border:2px solid transparent;border-radius:var(--r-md,14px);text-align:center}
+.fp-piece b{font-size:.94rem;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+.fp-piece small{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;line-height:1.4}
+.fp-piece small svg{inline-size:14px;block-size:14px}
+.fp-piece.is-in{background:var(--accent-soft,#e3f1ea);color:var(--accent-ink,#0f4239)}
+.fp-piece.is-out{border:2px dashed var(--brass,#86601f);background:var(--surface,#fff);color:var(--ink,#131817);animation:fp-join 520ms calc(80ms + var(--fp-turn,0)*90ms) var(--ease,ease) backwards}
+.fp-piece.is-out small{font-weight:700;color:var(--brass,#86601f)}
+.fp-piece.is-out .sa-dots{--sa-tone:var(--brass,#86601f)}
+.fp-knob{position:absolute;z-index:1;inset-block-start:50%;inset-inline-end:-24px;display:grid;place-items:center;inline-size:36px;block-size:36px;margin-block-start:-18px;border-radius:50%;background:var(--accent,#1f6b52);color:var(--accent-contrast,#fff);box-shadow:0 0 0 5px var(--fp-bed)}
+.fp-knob svg{inline-size:17px;block-size:17px}
+@keyframes fp-join{from{opacity:0;transform:translateX(-14px)}}
+.fp-foot{display:flex;align-items:center;gap:4px;min-inline-size:0}
+.fp-foot p{display:flex;flex:1;align-items:center;gap:8px;min-inline-size:0;margin:0;font-size:.84rem;line-height:1.5;color:var(--ink-2,#3b4441)}
+.fp-foot p span{min-inline-size:0;overflow-wrap:anywhere}
+.fp-foot p svg{inline-size:17px;block-size:17px;color:var(--accent,#1f6b52)}
+.fp-mute{display:grid;place-items:center;flex:none;inline-size:44px;block-size:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted,#5b6660)}
+.fp-mute svg{inline-size:17px;block-size:17px}
+@media (max-width:430px){.fp-piece{padding-inline:12px 18px}.fp-piece.is-out{padding-inline:22px 10px}.fp-piece b{font-size:.88rem}}
+@media (hover:hover){.fp-mute:hover{background:var(--surface-3,#edefe9)}}
