@@ -472,7 +472,7 @@
     "@napi-rs/canvas": "^1.2.1",
     "@simplewebauthn/server": "^13.3.3",
     "@types/compression": "^1.8.1",
-    "@vitejs/plugin-react": "^5.0.4",
+    "@vitejs/plugin-react": "^6.4.0",
     "compression": "^1.8.1",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
