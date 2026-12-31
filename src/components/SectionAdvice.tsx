@@ -27,13 +27,13 @@ const names = (list: readonly string[]) => (list.length > 2 ? `${list.slice(0, 2
 /** السببُ بأقل الكلمات. */
 function reasonOf(item: Advice) {
   if (item.reasons.includes("full")) {
-    const base = item.sections === 1 ? "شعبته الوحيدة ممتلئة" : `شعبه الـ${item.sections} ممتلئة`;
-    return item.open > 1 ? `${base}، ويحتاج ${countOf(item.open, AR.section)}` : base;
+    const base = item.sections === 1 ? "شعبته الوحيدة ممتلئة" : item.sections === 2 ? "شعبتاه ممتلئتان" : `شعبه الـ${item.sections} ممتلئة`;
+    return item.open > 1 ? `${base}، ويحتاج ${item.open === 2 ? "شعبتين" : countOf(item.open, AR.section)}` : base;
   }
   return `يتعارض مع ${names(item.peers.map(peer => peer.name))}`;
 }
 
-function SlotButton({ item, slot, onNew }: { key?: string; item: Advice; slot: AdviceSlot | null; onNew: (seed: NewSectionSeed) => void }) {
+function SlotChip({ item, slot, onNew }: { key?: string; item: Advice; slot: AdviceSlot | null; onNew: (seed: NewSectionSeed) => void }) {
   return (
     <button type="button" className="sa-slot" onClick={() => onNew({ courseId: item.courseId, days: slot?.days || [], start: slot ? clockOf(slot.from) : "", end: slot ? clockOf(slot.to) : "" })}
       title={slot ? "أنزلها في هذا الوقت" : "لا وقت من أوقات القسم يناسب"}
@@ -54,7 +54,7 @@ function Clash({ line, item, onOpen }: { key?: string; line: ClashLine; item: Ad
     </>
   );
   return onOpen && line.aRowId
-    ? <button type="button" onClick={() => onOpen(line.aRowId)} title="افتح هذا الموعد" aria-label={`افتح موعد ${item.name} شعبة ${line.aSection}، يتداخل مع ${peer} شعبة ${line.bSection}`} data-guide-ignore="يفتح الموعد المتداخل في محرّره؛ لا يحفظ شيئاً">{body}</button>
+    ? <button type="button" onClick={() => onOpen(line.aRowId)} title="افتح هذا الموعد" aria-label={`افتح موعد ${item.name}، الشعبة ${line.aSection}: يتداخل مع ${peer}، الشعبة ${line.bSection}`} data-guide-ignore="يفتح الموعد المتداخل في محرّره؛ لا يحفظ شيئاً">{body}</button>
     : <p>{body}</p>;
 }
 
@@ -79,7 +79,7 @@ function Proof({ item, onNew, onOpen, onIgnore }: { item: Advice; onNew?: (seed:
       {item.reasons.includes("clash") && !item.allTimes ? <p className="sa-fact"><UsersRound aria-hidden="true" /><span>له شعبةٌ بلا تعارض، لكنها ممتلئة</span></p> : null}
       {clashes.length ? <div className="sa-clashes">{clashes.map(line => <Clash key={`${line.b}-${line.aSection}-${line.bSection}`} line={line} item={item} onOpen={onOpen} />)}</div> : null}
       {opens.length ? <p className="sa-fact"><LockOpen aria-hidden="true" /><span>وبسببه يتأخر {names(opens)}</span></p> : null}
-      {onNew && item.slots.length > 1 ? <div className="sa-more-slots">{item.slots.slice(1).map(slot => <SlotButton key={`${slot.days.join()}${slot.from}`} item={item} slot={slot} onNew={onNew} />)}</div> : null}
+      {onNew && item.slots.length > 1 ? <div className="sa-more-slots">{item.slots.slice(1).map(slot => <SlotChip key={`${slot.days.join()}${slot.from}`} item={item} slot={slot} onNew={onNew} />)}</div> : null}
       {item.clashes.length > CLASHES_SHOWN || (onIgnore && item.alerts.length) ? (
         <div className="sa-tail">
           {item.clashes.length > CLASHES_SHOWN ? <button type="button" aria-expanded={all} onClick={() => setAll(!all)} data-guide-ignore="يُظهر بقية الشعب المتداخلة أو يطويها؛ لا يغيّر شيئاً">{all ? "أقل" : <>البقية <bdi dir="ltr">{item.clashes.length - CLASHES_SHOWN}</bdi></>}</button> : null}
@@ -103,7 +103,7 @@ function Row({ item, onNew, onOpen, onIgnore }: { key?: string; item: Advice; on
           <span><b>{item.name}</b><small>{reasonOf(item)}</small></span>
           <ChevronDown aria-hidden="true" className="sa-turn" />
         </button>
-        {onNew ? <SlotButton item={item} slot={item.slots[0] || null} onNew={onNew} /> : null}
+        {onNew ? <SlotChip item={item} slot={item.slots[0] || null} onNew={onNew} /> : null}
       </div>
       <div id={id} hidden={!open}>{open ? <Proof item={item} onNew={onNew} onOpen={onOpen} onIgnore={onIgnore} /> : null}</div>
     </li>
