@@ -90,6 +90,7 @@
     "src/utils/enrollmentPdf.ts",
     "src/components/TakenTogether.tsx",
     "src/components/SectionAdvice.tsx",
+    "src/components/SeatRoom.tsx",
     "src/components/section-advice.css",
     "src/utils/sectionAdvice.ts",
     "src/components/EnrollmentScale.tsx",
@@ -3342,8 +3343,8 @@
         "en": "Taken-together view"
       },
       "text": {
-        "ar": "يجب أن تعرض «أدوات الجدول ← التخطيط ← تُؤخذ معاً» الشعب المطلوب فتحها وحدها، سطراً لكل مقرر. وبالضغط على السطر تظهر شعبُه المتداخلة مع ما يُؤخذ معه بأوقاتها، وما يتأخر بسببها، وزرُّ «تجاهل التعارض» على هذا الجهاز، ويُعاد ما تُجوهل من أسفل الشاشة. وكلُّ تعارضٍ تعدّه شارةُ الشريط له سطر. ويُذكر الإجباري الذي لا مستوى له في سطرٍ صغير حين يوجد. ولا تكتب الشاشة شيئاً.",
-        "en": "Schedule tools > Planning > Taken together shall show only the sections to open, one line per course. Tapping a line shows its sections that overlap the courses taken with it and their times, what they delay, and an Ignore clash button for this device; ignored clashes can be restored at the bottom of the screen. Every clash counted by the bar badge has a line. Compulsory courses with no level are mentioned in one small line when there are any. The screen writes nothing."
+        "ar": "يجب أن تعرض «أدوات الجدول ← التخطيط ← تُؤخذ معاً» الشعب المطلوب فتحها وحدها، سطراً لكل مقرر. وبالضغط على السطر تظهر شعبُه مرسومةً بمقاعدها والجديدةُ بمن يملؤها، وشعبُه المتداخلة مع ما يُؤخذ معه بأوقاتها، وما يتأخر بسببها، وزرُّ «تجاهل التعارض» على هذا الجهاز، ويُعاد ما تُجوهل من أسفل الشاشة. وكلُّ تعارضٍ تعدّه شارةُ الشريط له سطر. ويُذكر الإجباري الذي لا مستوى له في سطرٍ صغير حين يوجد. ولا تكتب الشاشة شيئاً.",
+        "en": "Schedule tools > Planning > Taken together shall show only the sections to open, one line per course. Tapping a line draws its sections seat by seat, the new one filled with the students it would serve, and shows its sections that overlap the courses taken with it and their times, what they delay, and an Ignore clash button for this device; ignored clashes can be restored at the bottom of the screen. Every clash counted by the bar badge has a line. Compulsory courses with no level are mentioned in one small line when there are any. The screen writes nothing."
       },
       "priority": "should",
       "status": "implemented",
@@ -3469,8 +3470,8 @@
         "en": "New sections needed in Taken together"
       },
       "text": {
-        "ar": "يجب أن يبدأ «تُؤخذ معاً» بجواب: كم شعبةً جديدة تُفتح، ثم سطرٌ لكل مقرر من مقررات التقرير امتلأت شعبُه كلُّها في آخر كشف تسجيل على الجهاز، أو تداخلت كلُّ شعبه التي فيها مقعد مع مقررٍ يُؤخذ معه. والشعبةُ الممتلئة لا تُعدّ بديلاً، والتعارضُ تُقترح له شعبةٌ من المقرر الذي يفكّ أكثر من غيره. ويعرض السطرُ السببَ ووقتاً من أوقات القسم لا يتداخل مع ما يُؤخذ معه، ويظهر امتلاءُ كل شعبة بالضغط عليه، ويفتح الوقتُ «موعداً» جديداً معبّأً دون حفظ. ويُطرح من العدد ما أُضيف إلى الجدول بعد الكشف.",
-        "en": "Taken together shall open with an answer: how many new sections to open, then one line per course in the report whose sections are all full in the latest registration report on the device, or whose sections with a free seat all overlap a course taken with it. A full section is not an alternative, and a clash is answered with a section of the course that frees the most. The line shows the reason and a time from the department's own times that does not overlap the courses taken with it, and tapping it shows how full each section is; choosing the time opens a new prefilled appointment without saving. Sections added to the schedule after the report are deducted."
+        "ar": "يجب أن يبدأ «تُؤخذ معاً» بجواب: كم شعبةً جديدة تُفتح، ثم سطرٌ لكل مقرر من مقررات التقرير امتلأت شعبُه كلُّها في آخر كشف تسجيل على الجهاز، أو تداخلت كلُّ شعبه التي فيها مقعد مع مقررٍ يُؤخذ معه. والشعبةُ الممتلئة لا تُعدّ بديلاً، والتعارضُ تُقترح له شعبةٌ من المقرر الذي يفكّ أكثر من غيره. ويعرض السطرُ السببَ ووقتاً من أوقات القسم لا يتداخل مع ما يُؤخذ معه، ويظهر امتلاءُ كل شعبة بالضغط عليه، ويفتح الوقتُ «موعداً» جديداً معبّأً دون حفظ. ويُطرح من العدد ما أُضيف إلى الجدول بعد الكشف. وحين تُرفع الإحصائية العامة تكون سقفاً يُنقص العدد ولا يزيده: إن لم يملأ من بقي بلا مقعد نصفَ شعبة فلا شعبة، ويُذكر كم مقعداً يُزاد في الموجودة؛ وإن كفت المقاعد من يحتاج المقرر وتعارضت شعبُه اقتُرح نقلُ موعد أقلِّها طلبةً بدل شعبة جديدة. والمنتظرون يُحسبون دائماً. وبلا إحصائية تقول الشاشة إن العدد من الكشف وحده.",
+        "en": "Taken together shall open with an answer: how many new sections to open, then one line per course in the report whose sections are all full in the latest registration report on the device, or whose sections with a free seat all overlap a course taken with it. A full section is not an alternative, and a clash is answered with a section of the course that frees the most. The line shows the reason and a time from the department's own times that does not overlap the courses taken with it, and tapping it shows how full each section is; choosing the time opens a new prefilled appointment without saving. Sections added to the schedule after the report are deducted. When the general demand statistics are uploaded they act as a ceiling that lowers the number and never raises it: if the students left without a seat would not fill half a section, none is opened and the screen says how many seats to add to an existing one; if the seats cover everyone who needs the course and its sections clash, it proposes moving the least-filled section instead of opening one. Students on the waitlist always count. Without statistics the screen says the number comes from the registration report alone."
       },
       "priority": "should",
       "status": "implemented",
@@ -3496,6 +3497,7 @@
         "code": [
           "src/utils/sectionAdvice.ts",
           "src/components/SectionAdvice.tsx",
+          "src/components/SeatRoom.tsx",
           "src/components/TakenTogether.tsx"
         ],
         "tests": [

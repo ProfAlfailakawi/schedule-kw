@@ -9,10 +9,13 @@
  * الشعبةُ الممتلئة ليست بديلاً: تُستبعد قبل البحث عن طريق. والمجموعةُ المسدودة تُفتح لها شعبةٌ من
  * المقرر الذي يفكّ أكثرَ من غيره، لا من كل أطرافها. وما أُضيف إلى الجدول بعد الكشف يُطرح من العدد.
  * الوقتُ المقترح من أوقات القسم نفسه، ولا يتداخل مع ما يُؤخذ مع المقرر؛ والقاعةُ والأستاذ يفحصهما «موعد».
+ * والإحصائيةُ سقفٌ لا سبب: تعدّ كلَّ من يحتاج المقرر لا من سيسجّله، فتمنع الزيادة ولا تفتح شعبةً وحدها.
+ *   • من بقي بلا مقعد أقلُّ من نصف شعبة: لا شعبة، بل مقاعدُ في الموجودة (spare).
+ *   • تعارضٌ ومقاعدُ المقرر تكفي من يحتاجه: يُنقل موعدُ أقلِّ شعبه طلبةً (move) ولا تُفتح شعبة.
  * الكشفُ يقول الأعداد لا الأسماء: لا يُحسب منه كم طالباً تعارض جدوله، ولا يُدّعى.
  * ملفٌّ خالص بلا React ولا شبكة؛ يُختبر في tests/section-advice-audit.ts.
  */
-import { courseScales, sectionInReport, FILLING_SHARE, type EnrollRow } from "./enrollmentReport";
+import { courseScales, digitsOf, needFor, sectionInReport, FILLING_SHARE, type DemandNeed, type EnrollRow } from "./enrollmentReport";
 import { clashLines, type ClashLine, type StuckItem } from "./openingSets";
 import { shortCourseName, type LevelGroup, type UnlockGroup } from "./planPeers";
 import { reportIds } from "./reportCourses";
@@ -42,10 +45,22 @@ export interface SectionAdvice {
   /** مفاتيحُ تنبيهات الشارة التي يجيب عنها هذا السطر، لزرّ «تجاهل». */
   alerts: string[];
   slots: AdviceSlot[];
+  /** من يحتاجه في الإحصائية؛ null بلا إحصائية له. */
+  need: number | null;
+  /** من لا مقعد له منهم، أو المنتظرون إن كانوا أكثر. */
+  left: number;
+  /** حين يكفي نقلُ موعد: لا شعبةَ جديدة (open = 0). */
+  move: AdviceMove | null;
 }
+/** شعبةٌ قائمة يكفي نقلُ موعدها. */
+export interface AdviceMove { section: string; rowId: number; /** من فيها؛ null حين لا يذكرها الكشف. */ enrolled: number | null }
+/** امتلأ، ومن بقي لا يملأ نصف شعبة. */
+export interface AdviceSpare { code: string; name: string; /** بلا مقعد؛ صفرٌ حين تكفي المقاعد. */ left: number }
 export interface AdviceWatch { code: string; name: string; left: number }
 export interface AdviceReading {
   advice: SectionAdvice[];
+  /** ممتلئةٌ لا تستحق شعبة. */
+  spare: AdviceSpare[];
   /** مجموعُ الشعب المطلوبة. */
   total: number;
   /** لم تمتلئ بعد وقاربت. */
@@ -61,6 +76,8 @@ interface Input {
   rows: readonly SlotRow[];
   courses: ReadonlyArray<{ id: number; code: string; name: string }>;
   report: readonly EnrollRow[];
+  /** الإحصائيةُ العامة للمسار المفتوح؛ فارغةٌ حين لم تُرفع. */
+  needs?: readonly DemandNeed[];
   /** مجموعاتٌ تُجوهل تنبيهها على هذا الجهاز، بمعرّفاتها مرتبةً: «12,45». */
   skip?: ReadonlySet<string>;
   /** ما تعدّه شارةُ الشريط ولم يُتجاهل: لكلٍّ منها سطرٌ هنا. */
@@ -69,6 +86,10 @@ interface Input {
 interface Group { ids: number[]; blocked: (a: number, b: number) => boolean; opens: string }
 
 const SLOTS_SHOWN = 3;
+/** الشعبةُ تستحق الفتح حين يملأ الباقون نصفها فأكثر. */
+export const WORTH_SHARE = 0.5;
+/** كم شعبةً يملؤها هؤلاء، والكسرُ شعبةٌ إن بلغ النصف. */
+export const sectionsWorth = (students: number, size: number) => (students > 0 && size > 0 ? Math.floor(students / size) + ((students % size) / size >= WORTH_SHARE ? 1 : 0) : 0);
 /** شعبةٌ جديدة لم يُحدَّد وقتُها: لا تتداخل مع شيء. */
 const ANY_TIME: TogetherSection = { key: "+", code: "+", meetings: [] };
 const collide = (a: readonly TogetherMeeting[], b: readonly TogetherMeeting[]) => a.some(x => b.some(y => overlap(x, y)));
@@ -111,7 +132,7 @@ const patternOf = (section: TogetherSection): AdviceSlot | null => {
 const slotKey = (slot: AdviceSlot) => `${[...slot.days].sort().join("+")}@${slot.from}-${slot.to}`;
 const slotSection = (slot: AdviceSlot): TogetherSection => ({ key: "+", code: "+", meetings: slot.days.map(day => ({ rowId: 0, day, from: slot.from, to: slot.to })) });
 
-export function sectionAdvice({ levelGroups, unlockGroups, unleveled = [], rows, courses, report, skip = new Set(), stuck: alerts = [] }: Input): AdviceReading {
+export function sectionAdvice({ levelGroups, unlockGroups, unleveled = [], rows, courses, report, needs = [], skip = new Set(), stuck: alerts = [] }: Input): AdviceReading {
   const byId = new Map(courses.map(course => [course.id, course]));
   const info = (id: number): TogetherCourseInfo | undefined => byId.get(id);
   const nameOf = (id: number) => shortCourseName(byId.get(id)?.name || byId.get(id)?.code || `مقرر ${id}`);
@@ -132,17 +153,20 @@ export function sectionAdvice({ levelGroups, unlockGroups, unleveled = [], rows,
     return Boolean(row?.capacity && (row.enrolled || 0) >= row.capacity);
   };
 
+  const demandOf = (id: number) => needFor(digitsOf(byId.get(id)?.code), needs);
+
   const found = new Map<string, SectionAdvice>();
+  const spare = new Map<number, AdviceSpare>();
   const watch: AdviceWatch[] = [], settled: string[] = [];
   const blank = (id: number): SectionAdvice => {
     const known = byId.get(id), scale = scales.find(item => ids.get(item.code) === id);
     return {
       key: `c${id}`, courseId: id, code: known?.code || scale?.code || "", name: nameOf(id), open: 0, reasons: [],
       sections: scale?.sections || 0, fullSections: scale?.fullSections || 0, enrolled: scale?.enrolled || 0, seats: scale?.seats || 0,
-      waitlist: scale?.waitlist || 0, fills: scale ? fillsOf(scale.code) : [], peers: [], allTimes: false, clashes: [], alerts: [], slots: [],
+      waitlist: scale?.waitlist || 0, fills: scale ? fillsOf(scale.code) : [], peers: [], allTimes: false, clashes: [], alerts: [], slots: [], need: demandOf(id)?.students ?? null, left: 0, move: null,
     };
   };
-  /* امتلاءُ الشعب كلها يكفي وحده لشعبة، ولو لم يُذكر انتظار. وحاجةُ الإحصائية شأنُ «تخطيط الشعب» لا هذا التقرير. */
+  /* امتلاءُ الشعب كلها يكفي وحده لشعبة، ولو لم يُذكر انتظار. والإحصائيةُ تُنقص هذا العدد ولا تزيده. */
   const mine = new Set([...levelGroups, ...unlockGroups].flatMap(group => group.courseIds.map(Number)).concat(unleveled.map(Number)));
   const scales = courseScales(report, []).filter(scale => mine.has(ids.get(scale.code) || 0))
     .map(scale => (scale.sections && scale.fullSections === scale.sections ? { ...scale, open: Math.max(1, scale.open) } : scale));
@@ -156,8 +180,11 @@ export function sectionAdvice({ levelGroups, unlockGroups, unleveled = [], rows,
     }
     const added = Math.max(0, (planned.get(id)?.size || 0) - scale.sections);
     if (scale.open <= added) { settled.push(name); continue; }
-    const base = blank(id);
-    found.set(base.key, { ...base, open: scale.open - added, reasons: ["full"] });
+    const base = blank(id), size = scale.seats / Math.max(1, scale.sections);
+    const left = base.need === null ? scale.waitlist : Math.max(0, base.need - Math.max(scale.seats, scale.enrolled) - Math.round(added * size), scale.waitlist - Math.round(added * size));
+    const open = base.need === null ? scale.open - added : Math.min(scale.open - added, sectionsWorth(left, size));
+    if (!open) { spare.set(id, { code: base.code, name, left }); continue; }
+    found.set(base.key, { ...base, open, left, reasons: ["full"] });
   }
 
   /* ── 2) الطريق بين ما يُؤخذ معاً، بالشعب التي فيها مقعد ── */
@@ -202,6 +229,23 @@ export function sectionAdvice({ levelGroups, unlockGroups, unleveled = [], rows,
     stuck = stuck.filter(group => !hasPath(group, group.ids, sectionsOf));
   }
 
+  /** مقاعدُ المقرر تكفي من يحتاجه: من الكشف، وإلا فشعبُ الجدول بسعة المقرر. بلا إحصائيةٍ لا حكم. */
+  const seatedAll = (id: number) => {
+    const demand = demandOf(id);
+    if (!demand) return false;
+    const scale = scales.find(item => ids.get(item.code) === id);
+    const size = scale?.seats ? scale.seats / scale.sections : demand.cap;
+    const seats = Math.max(scale?.seats || 0, (planned.get(id)?.size || 0) * size);
+    return size > 0 && seats > 0 && !sectionsWorth(Math.max(demand.students - seats, scale?.waitlist || 0), size);
+  };
+  const fillOf = (id: number, code: string) => sectionInReport(stored, byId.get(id)?.code || "", code)?.row?.enrolled ?? null;
+  const moveOf = (id: number): AdviceMove | null => {
+    const [pick] = offer(id).sections.filter(section => section.meetings.some(at => at.rowId))
+      .map(section => ({ section: section.code, rowId: section.meetings.find(at => at.rowId)!.rowId, enrolled: fillOf(id, section.code) }))
+      .sort((a, b) => (a.enrolled || 0) - (b.enrolled || 0) || a.section.localeCompare(b.section, "en", { numeric: true }));
+    return pick || null;
+  };
+
   /* ── كلُّ تنبيهٍ في الشارة يجد سطرَه: في مقررٍ مذكورٍ منه، وإلا فبسطرٍ جديد ── */
   for (const alert of alerts) {
     const homes = [...found.values()].filter(item => alert.courseIds.includes(item.courseId));
@@ -218,6 +262,12 @@ export function sectionAdvice({ levelGroups, unlockGroups, unleveled = [], rows,
     own.allTimes = true;
   }
   for (const item of found.values()) item.clashes = clashLines(item.peers.flatMap(peer => pairOf(offer(item.courseId), offer(peer.id)).clashes));
+
+  /* مقررٌ له سطرٌ لا يُقال عنه «لا يحتاج». */
+  for (const item of found.values()) {
+    spare.delete(item.courseId);
+    if (!item.reasons.includes("full") && seatedAll(item.courseId)) { item.move = moveOf(item.courseId); if (item.move) item.open = 0; }
+  }
 
   const rank = (item: SectionAdvice) => (item.reasons.includes("full") ? 0 : 1);
   const advice = [...found.values()].sort((a, b) => rank(a) - rank(b) || b.open - a.open || b.enrolled - a.enrolled || a.name.localeCompare(b.name, "ar"));
@@ -249,12 +299,12 @@ export function sectionAdvice({ levelGroups, unlockGroups, unleveled = [], rows,
     }).sort((a, b) => a.hits - b.hits || a.own - b.own || b.uses - a.uses || a.slot.from - b.slot.from || slotKey(a.slot).localeCompare(slotKey(b.slot)));
     const taken: TogetherSection[] = [];
     for (const option of options) {
-      if (taken.length >= Math.min(item.open, SLOTS_SHOWN)) break;
+      if (taken.length >= Math.min(item.move ? 1 : item.open, SLOTS_SHOWN)) break;
       if (taken.some(held => collide(held.meetings, option.section.meetings))) continue;
       taken.push(option.section); item.slots.push(option.slot);
     }
     /* ما اقتُرح لهذا المقرر يُحسب لمن بعده: لا يتداخل اقتراحان يُؤخذان معاً. */
     if (taken.length) seated.set(id, [...sectionsOf(id).filter(section => section !== ANY_TIME), ...taken]);
   }
-  return { advice, total: advice.reduce((sum, item) => sum + item.open, 0), watch: watch.sort((a, b) => a.left - b.left), settled };
+  return { advice, spare: [...spare.values()].sort((a, b) => b.left - a.left || a.name.localeCompare(b.name, "ar")), total: advice.reduce((sum, item) => sum + item.open, 0), watch: watch.sort((a, b) => a.left - b.left), settled };
 }
