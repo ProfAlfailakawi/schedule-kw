@@ -8,7 +8,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, ChevronDown, CircleDashed, FileSpreadsheet, Layers, Loader2, PlusCircle, Upload, UsersRound } from "lucide-react";
-import { courseScales, needsOfTrack, readEnrollment, rowsOfTrack, scaleTotals, writeEnrollment, parseEnrollmentSheet, type CourseScale, type DemandNeed, type EnrollRow, type StoredEnrollment } from "../utils/enrollmentReport";
+import { courseScales, needsOfReading, needsOfTrack, readEnrollment, rowsOfTrack, scaleTotals, writeEnrollment, parseEnrollmentSheet, type CourseScale, type DemandNeed, type EnrollRow, type StoredEnrollment } from "../utils/enrollmentReport";
 import { AR, countOf, nounFor, oblique } from "../utils/arabicCount";
 import { enrollmentScopeProblem, EnrollmentPdfError, extractEnrollmentItems, parseEnrollmentPdf } from "../utils/enrollmentPdf";
 import { trackOf } from "../utils/collegeTrack";
@@ -76,8 +76,7 @@ export default function EnrollmentScale({ collegeId, collegeName = "", sectionId
       .then(response => (response.ok ? response.json() : null))
       .then(reading => {
         if (!live) return;
-        const rows: any[] = Array.isArray(reading?.plan?.rows) ? reading.plan.rows : [];
-        setNeeds(rows.map(row => ({ code: String(row.code || ""), name: String(row.name || ""), students: Number(row.students) || 0, graduates: Number(row.graduates) || 0, cap: Number(row.cap) || 0, track: row.track === "boys" || row.track === "girls" ? row.track : "" })));
+        setNeeds(needsOfReading(reading));
         setDepartment(String(reading?.family?.key || ""));
       })
       .catch(() => { if (live) setNeeds([]); });

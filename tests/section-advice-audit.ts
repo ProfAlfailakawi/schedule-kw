@@ -5,12 +5,13 @@
  *   A3 مقررٌ يسدّ على اثنين تُفتح منه واحدةٌ تفكّهما، والممتلئُ المفتوحُ له يفكّ مجموعته.
  *   A4 الوقتُ من أوقات القسم وبمجموع ساعاته، ولا يتداخل مع ما يُؤخذ معه ولا مع اقتراحٍ قبله.
  *   A6 كلُّ تنبيهٍ في شارة الشريط له سطرٌ هنا، ومعه شعبُه المتداخلة وأوقاتها.
+ *   A7 الإحصائيةُ سقف: تمنع الشعبة حين لا يملأ الباقون نصفها، ولا تزيد العددَ أبداً، وتنقل موعداً بدل الفتح.
  *   A5 ما أُضيف إلى الجدول بعد الكشف يُطرح؛ وبلا كشفٍ يبقى التعارض وحده؛ وما تُجوهل يُترك.
  */
 import fs from "node:fs";
 import { sectionAdvice } from "../src/utils/sectionAdvice";
 import { openingSetsOf, stuckItems } from "../src/utils/openingSets";
-import type { EnrollRow } from "../src/utils/enrollmentReport";
+import type { DemandNeed, EnrollRow } from "../src/utils/enrollmentReport";
 
 let passed = 0, failed = 0;
 const check = (ok: unknown, label: string, extra?: unknown) => {
@@ -77,9 +78,26 @@ for (const [label, report] of [["بلا كشف", []], ["والأول ممتلئ"
 }
 check(one.advice[0].clashes.length === 2 && one.advice[0].clashes[0].when[0].days.length === 2 && one.advice[0].clashes[0].when[0].from === 480, "A6 الشعبتان بأيامهما ووقتهما في سطرٍ واحد", one.advice[0].clashes);
 
+const need = (code: string, students: number): DemandNeed => ({ code, name: "", students, graduates: 0, cap: 25 });
+const packed = [seat("0109212", "501", 25), seat("0109212", "502", 25)];
+const asked = (students: number, report: EnrollRow[] = packed) => sectionAdvice({ ...base, rows: [], report, needs: [need("0109212", students)] });
+check(asked(53).total === 0 && asked(53).spare[0]?.left === 3, "A7 بقي ثلاثة: لا شعبة، بل ثلاثة مقاعد", asked(53));
+check(asked(62).total === 0 && asked(63).total === 1, "A7 الحدُّ نصفُ الشعبة: 12 لا، و13 نعم");
+check(asked(50).total === 0 && asked(50).spare[0]?.left === 0 && asked(30).spare[0]?.left === 0, "A7 المقاعد تكفي من يحتاجه: لا شعبة");
+check(asked(200).total === 1 && asked(200).advice[0].left === 150 && asked(200).advice[0].need === 200, "A7 الإحصائيةُ لا تزيد العدد: من يحتاجه ليس من سيسجّله", asked(200));
+check(asked(50, [seat("0109212", "501", 25, 25, 30)]).total === 1 && asked(20, [seat("0109212", "501", 25, 25, 30)]).total === 1, "A7 المنتظرون حاجةٌ ثابتة وإن قلّت الإحصائية");
+check(sectionAdvice({ ...base, rows: [], report: packed, needs: [need("0109999", 1)] }).total === 1, "A7 مقررٌ ليس في الإحصائية: الحكمُ من الكشف وحده");
+const shift = sectionAdvice({ ...base, levelGroups: pair(1, 2), rows, report: blockedByFull, needs: [need("0109212", 40), need("0109224", 20)] });
+check(shift.total === 0 && shift.advice.length === 1 && shift.advice[0].move && shift.advice[0].move.enrolled === 5 && shift.advice[0].move.rowId > 0 && shift.advice[0].slots.length === 1, "A7 تعارضٌ والمقاعد تكفي: انقل أقلَّ الشعب طلبة", shift);
+const grow = sectionAdvice({ ...base, levelGroups: pair(1, 2), rows, report: blockedByFull, needs: [need("0109212", 90), need("0109224", 90)] });
+check(grow.total === 1 && !grow.advice[0].move, "A7 تعارضٌ والمقاعد لا تكفي: شعبةٌ جديدة", grow);
+const early = sectionAdvice({ ...base, levelGroups: pair(1, 2), rows: [rows[0], rows[2], rows[3]], report: [], needs: [need("0109212", 20), need("0109224", 20)] });
+check(early.total === 0 && early.advice[0].move?.enrolled === null, "A7 وبلا كشف: السعةُ من المقرر", early);
+
 const screen = fs.readFileSync("src/components/TakenTogether.tsx", "utf8"), face = fs.readFileSync("src/components/SectionAdvice.tsx", "utf8");
 check(/<SectionAdvice /.test(screen) && !/<OpeningSets |tt-summary|tt-strip/.test(screen), "الجوابُ وحده: لا مستوياتَ ولا شريطَ أسبوعٍ ولا عددَ كل التداخلات");
 check(/\{open \? <Proof /.test(face) && /onIgnore\(item\.alerts\)/.test(face) && /onRestore\(row\.key\)/.test(face), "الدليلُ بضغطة، و«تجاهل» في سطره ويُعاد");
+check(/plan\?\.hasGeneral/.test(screen) && /needsOfTrack\(/.test(screen), "الإحصائيةُ العامة لمسار الكلية وحدها، لا إحصائيةُ الخريجين");
 const css = fs.readFileSync("src/components/section-advice.css", "utf8");
 check(!/#[0-9a-f]{3,6}\b(?![^(]*\))/i.test(css.replace(/var\([^)]*\)/g, "")), "الألوان من رموز البرنامج وحدها");
 

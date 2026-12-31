@@ -1943,7 +1943,7 @@ export default function ScheduleTransfer({ collegeId, collegeName, sectionId, te
 
           {tab === "together" ? (
             collegeId && sectionId && termId
-              ? <Suspense fallback={<p>⏳</p>}><TakenTogether collegeId={collegeId} onUploadReport={canCheckRegistrarPdf ? () => goTab("check") : undefined} onNewSection={onNewSection && canCheckRegistrarPdf ? (seed) => { onClose(); onNewSection(seed); } : undefined} sectionId={sectionId} termId={termId} onOpenAppointment={onOpenAppointment ? (id) => { onClose(); onOpenAppointment(id); } : undefined} /></Suspense>
+              ? <Suspense fallback={<p>⏳</p>}><TakenTogether collegeId={collegeId} collegeName={String(collegeName || "")} onUploadReport={canCheckRegistrarPdf ? () => goTab("check") : undefined} onNewSection={onNewSection && canCheckRegistrarPdf ? (seed) => { onClose(); onNewSection(seed); } : undefined} sectionId={sectionId} termId={termId} onOpenAppointment={onOpenAppointment ? (id) => { onClose(); onOpenAppointment(id); } : undefined} /></Suspense>
               : <p>اختر القسم والفصل أولاً.</p>
           ) : null}
 

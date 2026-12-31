@@ -36,7 +36,7 @@ const clean = (value: unknown) => String(value ?? "")
   .replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه")
   .replace(/[\u200c-\u200f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 const latin = (value: unknown) => String(value ?? "").replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-const digitsOf = (value: unknown) => latin(value).replace(/\.0+\s*$/, "").replace(/\D/g, "");
+export const digitsOf = (value: unknown) => latin(value).replace(/\.0+\s*$/, "").replace(/\D/g, "");
 /** «25.0» خمسةٌ وعشرون، و«-3» (وتُكتب «3-») سالب، و«1,200» ألفٌ ومئتان. */
 const numberOf = (value: unknown): number | null => {
   const text = latin(value).replace(/[\u200e\u200f\u202a-\u202e\s]/g, "").replace(/[−–]/g, "-").replace(/٫/g, ".").replace(/(\d)[,٬](?=\d{3})/g, "$1");
@@ -111,6 +111,9 @@ export function uniqueSections(rows: readonly EnrollRow[]): EnrollRow[] {
 
 /** ما يحتاجه كل مقرر من الإحصائية: رقمُ التقرير بخاناته، والطلبةُ في كل حرم. */
 export interface DemandNeed { code: string; name: string; students: number; graduates: number; cap: number; track?: Track }
+
+/** سطورُ الحاجة من جواب /api/actual-demand. */
+export const needsOfReading = (reading: any): DemandNeed[] => (Array.isArray(reading?.plan?.rows) ? reading.plan.rows : []).map((row: any) => ({ code: String(row.code || ""), name: String(row.name || ""), students: Number(row.students) || 0, graduates: Number(row.graduates) || 0, cap: Number(row.cap) || 0, track: row.track === "boys" || row.track === "girls" ? row.track : "" }));
 
 /** حاجةُ المسار المفتوح وحده: الإحصائيةُ سطرٌ للبنين وسطرٌ للبنات، والكشفُ لأحدهما. بلا مسارٍ (كليةٌ لا تفصل) تبقى كلُّها. */
 export const needsOfTrack = (needs: readonly DemandNeed[], track: Track): DemandNeed[] => needs.filter(need => !track || !need.track || need.track === track);
