@@ -84,7 +84,7 @@
 .sa-quiet li button:not(.sa-slot){display:grid;place-items:center;flex:none;inline-size:44px;block-size:44px;border:0;background:transparent;color:var(--accent,#1f6b52)}
 .sa-quiet .sa-level li{justify-content:flex-start;gap:4px;padding-block:6px}
 .sa-level li>span{flex:1;min-inline-size:0;overflow-wrap:anywhere}
-.sa-level small{display:block;font-size:.78rem;color:var(--muted,#5b6660)}
+.sa-level li>span small{display:block;font-size:.78rem;color:var(--muted,#5b6660)}
 .sa-quiet .sa-slot svg{inline-size:18px;block-size:18px}
 .sa button:focus-visible{outline:2px solid var(--accent,#1f6b52);outline-offset:2px}
 .sa-more-slots .sa-slot{flex:none}
