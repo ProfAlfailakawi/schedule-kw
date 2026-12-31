@@ -4370,7 +4370,7 @@
         "en": "The «at the same time» sheet in the appointment form"
       },
       "text": {
-        "ar": "يجب على المحرّر الكامل والبطاقة السريعة أن يعرضا بجانب الوقت شارةً هادئة لا تمنع الحفظ ولا تُفتح وحدها، حين يوجد في أيام الموعد موعدٌ آخر بالبداية والنهاية نفسيهما تماماً، أو قرينٌ لمقرر الموعد من صحيفته يتداخل وقته جزئياً، أو شعبةٌ أخرى من المقرر نفسه متداخلة أو قريبة؛ وبلمسها تُفتح ورقةٌ بالمقررات في مجموعات «المقرر نفسه» ثم «تفتح» ثم «تُؤخذ معًا» ثم «في الوقت نفسه»، من الصفوف المحمّلة نفسها وبلا قاعة أبداً.",
+        "ar": "يجب على المحرّر الكامل والبطاقة السريعة أن يعرضا بجانب الوقت شارةً هادئة لا تمنع الحفظ ولا تُفتح وحدها، حين يوجد في أيام الموعد موعدٌ آخر بالبداية والنهاية نفسيهما تماماً، أو قرينٌ لمقرر الموعد من صحيفته يتداخل وقته جزئياً، أو شعبةٌ أخرى من المقرر نفسه متداخلة أو قريبة؛ وبلمسها تُفتح ورقةٌ بالمقررات في مجموعات «المقرر نفسه» ثم «تفتح» ثم «تُؤخذ معاً» ثم «في الوقت نفسه»، من الصفوف المحمّلة نفسها وبلا قاعة أبداً.",
         "en": "The full editor and the quick card shall show beside the time a quiet badge that never blocks the save and never opens by itself, when on the appointment's days another appointment has exactly the same start and end, or a plan peer of the appointment's course partially overlaps it, or another section of the same course overlaps or is near; touching it opens a sheet listing the courses in the groups «same course», then «unlocks», then «taken together», then «at the same time», from the rows already loaded and never showing a hall."
       },
       "rationale": {
@@ -4385,7 +4385,7 @@
       ],
       "acceptance": [
         {
-          "ar": "الأقران من صحيفة واحدة بلا تخمين من رقم المقرر: «تفتح» مقرران من 2 إلى 5 مسبقات إلزامية (prereq.all) لمقرر تالٍ، كلٌّ منهما إجباري أو اختياري له قاعدة في الصحيفة (لا متطلب جامعة ولا كلية، ولا بدائل)؛ و«تُؤخذ معًا» إجباريان بالمستوى نفسه في الصحيفة (والمستوى القديم 2 يساوي 200)؛ ومقررٌ مسبقٌ للآخر في تلك الصحيفة مباشرةً أو عبر سلسلة ليس قريناً له؛ ونقص البيانات صمت.",
+          "ar": "الأقران من صحيفة واحدة بلا تخمين من رقم المقرر: «تفتح» مقرران من 2 إلى 5 مسبقات إلزامية (prereq.all) لمقرر تالٍ، كلٌّ منهما إجباري أو اختياري له قاعدة في الصحيفة (لا متطلب جامعة ولا كلية، ولا بدائل)؛ و«تُؤخذ معاً» إجباريان بالمستوى نفسه في الصحيفة (والمستوى القديم 2 يساوي 200)؛ ومقررٌ مسبقٌ للآخر في تلك الصحيفة مباشرةً أو عبر سلسلة ليس قريناً له؛ ونقص البيانات صمت.",
           "en": "Peers come from one plan sheet with no guess from the course number: «unlocks» is two courses among 2 to 5 required prerequisites (prereq.all) of a next course, each compulsory or elective with a rule in that sheet (no university or college requirement, no alternatives); «taken together» is two compulsory courses of the same level in the sheet (a legacy level 2 equals 200); a course that is a prerequisite of the other in that sheet, directly or through a chain, is not its peer; missing data is silence."
         },
         {

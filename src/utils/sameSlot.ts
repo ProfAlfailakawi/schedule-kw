@@ -64,9 +64,9 @@ export interface SameSlotQuery {
   excludeId?: number | string | null;
   /** صفوفٌ سمّاها فحصُ التعارض الصريح (قاعة/أستاذ/تكرار): لا تُكرَّر هنا. */
   skipIds?: Iterable<number | string>;
-  /** صفوفٌ سمّتها ملاحظةٌ لينة: لا تُكرَّر، إلا قرينَ «تفتح» وقرينَ «تُؤخذ معًا»، فالملاحظةُ لا تقول ما يجمعهما. */
+  /** صفوفٌ سمّتها ملاحظةٌ لينة: لا تُكرَّر، إلا قرينَ «تفتح» وقرينَ «تُؤخذ معاً»، فالملاحظةُ لا تقول ما يجمعهما. */
   softSkipIds?: Iterable<number | string>;
-  /** صفوفُ المقرن التي ترويها بطاقتُه: تبقى خارج «تُؤخذ معًا» كي لا تُروى مرتين. */
+  /** صفوفُ المقرن التي ترويها بطاقتُه: تبقى خارج «تُؤخذ معاً» كي لا تُروى مرتين. */
   twinIds?: Iterable<number | string>;
   /** المقررُ الذي يُنشأ له الموعد — لمعرفة أقرانه وشعبه. */
   courseId?: number;
@@ -184,7 +184,7 @@ export function sameSlotOf<R extends SlotRow>(rows: readonly R[], query: SameSlo
   };
   const found = rows.flatMap(row => {
     if (skip.has(String(row.id)) || isPracticeRow(row)) return [];
-    /* ملاحظةٌ لينة عن صفٍّ (تعارضٌ قائم، قاعةٌ مستعارة…) لا تُسقطه من «تفتح» ولا من «تُؤخذ معًا»: كانت تُخفي قرينَ المستوى. */
+    /* ملاحظةٌ لينة عن صفٍّ (تعارضٌ قائم، قاعةٌ مستعارة…) لا تُسقطه من «تفتح» ولا من «تُؤخذ معاً»: كانت تُخفي قرينَ المستوى. */
     if (softSkip.has(String(row.id)) && !unlockAs(row) && !(sameLevelAs(row) && !twins.has(String(row.id)))) return [];
     if (query.termId && Number(row.AdTermId) !== Number(query.termId)) return [];
     if (query.sectionId && row.AdSectionId && Number(row.AdSectionId) !== Number(query.sectionId)) return [];
@@ -238,7 +238,7 @@ export function sameSlotOf<R extends SlotRow>(rows: readonly R[], query: SameSlo
 /** أشرطةُ الشعب في صفٍّ مدموج قبل «+n». */
 export const SAME_SLOT_SECTION_BARS = 3;
 
-/** مجموعاتُ الورقة بترتيبها: المقرر نفسه (أسهلُ ما يُنسى) ثم «تفتح» ثم «تُؤخذ معًا» ثم الوقتُ نفسه. */
+/** مجموعاتُ الورقة بترتيبها: المقرر نفسه (أسهلُ ما يُنسى) ثم «تفتح» ثم «تُؤخذ معاً» ثم الوقتُ نفسه. */
 export type SameSlotGroupKind = "course" | "unlock" | "level" | "time";
 export const SAME_SLOT_GROUP_ORDER: readonly SameSlotGroupKind[] = ["course", "unlock", "level", "time"];
 

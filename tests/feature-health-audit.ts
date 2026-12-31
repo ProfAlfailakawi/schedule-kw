@@ -168,6 +168,8 @@ const pushProfile = (extra: Partial<FeatureProfile["push"]> & { subs?: any[] } =
   const FP_A = hex("a"), FP_B = hex("b"), FP_C = hex("c"), FP_D = hex("d");
   const nowIso = (offsetMs = 0) => new Date(Date.now() + offsetMs).toISOString();
   const dayNow = new Date().toISOString().slice(0, 10);
+  /* فصلٌ جارٍ اليوم: بتاريخٍ ثابت كان الاختبار يرسب حين ينقضي الفصل. */
+  await Repository.updateTerm(1, "الفصل الأول 2026/2027", { start: new Date(Date.now() - 21 * 86_400_000).toISOString().slice(0, 10), weeks: 15 });
   await put(mkProfile(FP_A, SECTION_A, {
     push: { subs: [sub], sent: { "1:wishes-close": nowIso(-3_600_000) }, removedDays: { [dayNow]: 2 } }, pushOn: true,
     share: { hash: "HASH-DO-NOT-LEAK", createdAt: nowIso(), expiresAt: nowIso(3_600_000) }, shareStats: { made: { [dayNow]: 1 }, opens: { [dayNow]: 4 } },

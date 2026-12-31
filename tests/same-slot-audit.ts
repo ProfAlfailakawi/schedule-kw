@@ -211,7 +211,7 @@ check(!/AdRoomCode|AdRoomHall|roomId/.test(hint), "الورقة لا تعرض ق
 check(hint.includes('<strong dir="ltr">{time}</strong>') && hint.includes("formatScheduleTimeRange(row.fstarttime, row.fendtime)"), "صفُّ التداخل يعرض وقته هو معزولاً LTR");
 check(/countOf\(partialCount, oblique\(AR\.course\)\)/.test(hint) && /countOf\(sectionCount, AR\.section\)/.test(hint), "الوصف المقروء يعدّ بـcountOf");
 const css = read("src/styles/51-same-slot.css");
-check(/const TAKEN_TOGETHER = "تُؤخذ معًا";/.test(hint) && (hint.match(/تُؤخذ معًا/g) || []).length === 1 && !hint.includes("نفس المستوى") && !hint.includes("طلبة مشتركون"), "وسم المجموعة ثابتٌ واحد بلا جملة");
+check(/const TAKEN_TOGETHER = "تُؤخذ معاً";/.test(hint) && (hint.match(/تُؤخذ معاً/g) || []).length === 1 && !hint.includes("نفس المستوى") && !hint.includes("طلبة مشتركون"), "وسم المجموعة ثابتٌ واحد بلا جملة");
 check(/\.same-slot-time\{white-space:nowrap\}/.test(css), "وقت العنوان لا ينكسر");
 check(hint.includes("تفتح: <b>") && hint.includes("LockOpen"), "سطر «تفتح» بقفلٍ مفتوح واسم المقرر التالي");
 check(hint.includes("SHEET_CEILING") && hint.includes("maxHeight: pos.maxHeight"), "الورقة لا تغطي الترويسة وتُمرَّر من داخلها");
@@ -219,7 +219,7 @@ check(hint.includes("<em>قريبة</em>") && hint.includes("near ? null"), "ا�
 check(/role="dialog"/.test(hint) && /aria-labelledby/.test(hint) && /aria-label=\{label\}/.test(hint), "حوارٌ معنوَن وزرٌّ بوصفٍ مقروء");
 check(!/fetch\(/.test(hint) && hint.includes("loadPlanFacts(collegeId, sectionId)") && read("src/utils/planFactsCache.ts").includes("/api/schedules/coreq-pairs"), "طلبٌ واحد مخبَّأ لكل قسم (المقرنات) وما سواه من الصفوف المحمّلة");
 check(hint.includes("key={group.key}") && hint.includes("key={courseRow.key}"), "مفاتيحُ المجموعات والصفوف من مفاتيحها الفريدة (تُختبر أدناه)");
-check(!hint.includes("مما يُؤخذ معه") && hint.includes("من أقرانه في الصحيفة"), "الوصف المقروء يصدق على «تفتح» و«تُؤخذ معًا» معاً");
+check(!hint.includes("مما يُؤخذ معه") && hint.includes("من أقرانه في الصحيفة"), "الوصف المقروء يصدق على «تفتح» و«تُؤخذ معاً» معاً");
 const app = read("src/App.tsx");
 check(/forgetTrailStamps\(\);\s*forgetWarmStarts\(\);\s*forgetPlanFacts\(\);/.test(app) && !/from "\.\/components\/SameSlotHint"/.test(app), "الخروج يمحو حقائق الصحيفة، بلا سحب الشارة إلى الحزمة الأولى");
 
@@ -244,7 +244,7 @@ check(sheetSource.includes('near: kind === "near"') && sheetSource.includes("nea
 /* ── صفوفُ المقررات: شعبُ المقرر الواحد صفٌّ واحد، ومجموعاتٌ مرئية كلُّها ── */
 {
   /* حالة المالك: «الشفافيات» (200) الاثنين 11:00–14:50. اللوحات (201) بثلاث شعب، والصوت (202) يفتحان معه X؛
-     والأفلام (203) تفتح معه Y؛ ومبادئ الحاسوب (204) «تُؤخذ معًا». */
+     والأفلام (203) تفتح معه Y؛ ومبادئ الحاسوب (204) «تُؤخذ معاً». */
   const m = (id: number, course: number, scode: string, start: string, end: string) => row(id, course, ["m"], start, end, { SCode: scode });
   const unlockOf = unlockLookup([
     { nextCourseId: 300, nextCourseName: "المجسمات", courseIds: [200, 201, 202], blocked: [] },
@@ -264,7 +264,7 @@ check(sheetSource.includes('near: kind === "near"') && sheetSource.includes("nea
   check(boards.sections.map(s => `${s.row.SCode}=${s.row.fstarttime}-${s.row.fendtime}`).sort().join() === "501=12:00-15:50,502=08:00-11:50,504=14:00-17:50", "كلُّ شعبةٍ مدموجة تبقى بوقتها", boards.sections.map(s => s.row.SCode));
   check(visibleSections(boards).sections.map(s => s.row.SCode).join() === "501,502,504" && visibleSections(boards).hidden === 0, "الشعبُ المرسومة برقمها");
   const capped = capCourseRows(groups);
-  check(capped.hidden === 0 && capped.groups.length === 3 && capped.groups.flatMap(g => g.rows).length === 4, "السقف يعدّ صفوف المقررات: الأربعة ظاهرة ومنها «تُؤخذ معًا»", capped);
+  check(capped.hidden === 0 && capped.groups.length === 3 && capped.groups.flatMap(g => g.rows).length === 4, "السقف يعدّ صفوف المقررات: الأربعة ظاهرة ومنها «تُؤخذ معاً»", capped);
   const single = groups[2].rows[0];
   check(single.sections.length === 1 && single.sections[0].row.id === 6 && single.sections[0].sameLevel, "صفٌّ بشعبةٍ واحدة كما كان");
   check(capCourseRows(groups, 3).groups.map(g => g.rows.length).join() === "1,1,1", "سقفٌ أضيق: صفٌّ من كل مجموعة قبل ملء الأولى", capCourseRows(groups, 3).groups.map(g => g.rows.length));
@@ -272,7 +272,7 @@ check(sheetSource.includes('near: kind === "near"') && sheetSource.includes("nea
   /* ومعها شعبتان من المقرر نفسه: بالوقت نفسه، وقريبة بعده. */
   const withOwn = [...example, m(7, 200, "2", "11:00", "14:50"), m(8, 200, "3", "15:30", "17:30")];
   groups = sameSlotGroups(sameSlotOf(withOwn, q).items);
-  check(groups.map(g => g.kind).join() === "course,unlock,unlock,level", "المقرر نفسه أولاً ثم «تفتح» ثم «تُؤخذ معًا»", groups.map(g => g.kind));
+  check(groups.map(g => g.kind).join() === "course,unlock,unlock,level", "المقرر نفسه أولاً ثم «تفتح» ثم «تُؤخذ معاً»", groups.map(g => g.kind));
   const own = groups[0].rows;
   check(own.length === 1 && own[0].sections.length === 2 && !own[0].exact && !own[0].near && own[0].sections.map(s => s.kind).sort().join() === "exact,near", "شعبتا المقرر نفسه صفٌّ واحد، كلٌّ بنوعه", own[0]?.sections.map(s => s.kind));
   let sheet = sameSlotSheet(groups);
@@ -324,11 +324,11 @@ check(sheetSource.includes('near: kind === "near"') && sheetSource.includes("nea
   let seen = sameSlotOf([peer, plain], { ...q, softSkipIds: [96, 97] });
   check(seen.items.map(i => i.row.id).join() === "96" && seen.items[0].unlock, "الملاحظةُ اللينة لا تُخفي قرين «تفتح»، وتُخفي غيرَه كما كانت", seen.items.map(i => i.row.id));
   {
-    /* قرينُ «تُؤخذ معًا» لا تُسقطه ملاحظةٌ لينة، إلا صفَّ المقرن الذي ترويه بطاقتُه. */
+    /* قرينُ «تُؤخذ معاً» لا تُسقطه ملاحظةٌ لينة، إلا صفَّ المقرن الذي ترويه بطاقتُه. */
     const level = sameLevelLookup([{ courseIds: [1, 3], blocked: [] }]);
     const lq = { ...q, unlockOf: undefined, sameLevel: level };
     const levelSeen = sameSlotOf([peer, plain], { ...lq, softSkipIds: [97] });
-    check(levelSeen.items.some(i => i.row.id === 97 && i.sameLevel), "الملاحظةُ اللينة لا تُخفي قرين «تُؤخذ معًا»", levelSeen.items.map(i => i.row.id));
+    check(levelSeen.items.some(i => i.row.id === 97 && i.sameLevel), "الملاحظةُ اللينة لا تُخفي قرين «تُؤخذ معاً»", levelSeen.items.map(i => i.row.id));
     const twinSeen = sameSlotOf([peer, plain], { ...lq, softSkipIds: [97], twinIds: [97] });
     check(!twinSeen.items.some(i => i.row.id === 97), "وصفُّ المقرن تبقى روايتُه لبطاقته", twinSeen.items.map(i => i.row.id));
   }

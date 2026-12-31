@@ -100,7 +100,7 @@ await Repository.withDemoSandbox(sandboxId, async () => {
   const top = termRows.find(r => codeOfId(r.AdCourseId) === DEMO_SHOWCASE_TOP_CODE)!;
   const q = { days: ["fthursday"] as any, start: top.fstarttime, end: top.fendtime, excludeId: top.id, courseId: top.AdCourseId, sectionId: 1, termId: 1, codeOf: codeOfId, sameLevel, unlockOf };
   const exact = sameSlotOf(termRows, q).items.filter((item: any) => item.kind === "exact");
-  check(exact.length === 2 && exact[0].sameLevel && !exact[1].sameLevel && codeOfId(exact[0].row.AdCourseId) === "0109102" && codeOfId(exact[1].row.AdCourseId) === "0109201", "D2b «تُؤخذ معًا» أولاً ثم مقررٌ غير قرين", exact.map((i: any) => [codeOfId(i.row.AdCourseId), i.sameLevel]));
+  check(exact.length === 2 && exact[0].sameLevel && !exact[1].sameLevel && codeOfId(exact[0].row.AdCourseId) === "0109102" && codeOfId(exact[1].row.AdCourseId) === "0109201", "D2b «تُؤخذ معاً» أولاً ثم مقررٌ غير قرين", exact.map((i: any) => [codeOfId(i.row.AdCourseId), i.sameLevel]));
   const [paper, boards, sound, workshop] = ["0109237", "0109258", "0109247", "0109215"].map(idOfCode);
   check(sameLevel(paper, boards) && sameLevel(paper, sound), "D2b الشفافيات واللوحات والصوت من مستوى واحد في صحيفة واحدة");
   check(unlockOf(paper, boards)?.names[0] === "المجسمات والعرائس", "D2b الشفافيات واللوحات تفتحان المجسمات والعرائس", unlockOf(paper, boards));

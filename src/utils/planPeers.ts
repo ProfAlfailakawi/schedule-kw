@@ -2,7 +2,7 @@
  * ── أقرانُ المقرر من الصحيفة: من يأخذهما الطالبُ معاً؟ ─────────────────────────
  *
  * علاقتان تُقرآن من قواعد صحيفةٍ واحدة، ولا تُقارَن صحيفتان أبداً.
- *   • نفسُ المستوى («تُؤخذ معًا»): إجباريان بالمستوى نفسه في الصحيفة نفسها، والمستوى كما تقرؤه «مراجعة الصحيفة»
+ *   • نفسُ المستوى («تُؤخذ معاً»): إجباريان بالمستوى نفسه في الصحيفة نفسها، والمستوى كما تقرؤه «مراجعة الصحيفة»
  *     (رقمُ المقرر المؤسسي، ثم المستوى المحفوظ في قاعدته؛ ruleLevel).
  *   • «تفتح»: مسبقان معاً لمقررٍ تالٍ (`prereq.all`)، فمن يأخذهما معاً يفتحه.
  *     البدائلُ (`anyOf`) ليست أقراناً، والبوّاباتُ الجماعية (مشروع التخرج والتدريب الميداني) تُهمل.
@@ -29,7 +29,7 @@ export interface PlanRulesLite { rules?: readonly PlanRuleLite[]; label?: string
 /**
  * مستوى المقرر كما تقرؤه «مراجعة الصحيفة» (byLevel في src/utils/curriculumRules.ts): رقمُ المقرر المؤسسي
  * أولاً (فئة المئات في خاناته الثلاث الأخيرة)، والمستوى المحفوظ في القاعدة احتياطاً لرقمٍ قديم لا يحمله.
- * كان «تُؤخذ معًا» يقرأ المحفوظ وحده، فيسقط منه كلُّ مقررٍ لم يُحفظ مستواه وإن ظهر في مستواه في الصحيفة.
+ * كان «تُؤخذ معاً» يقرأ المحفوظ وحده، فيسقط منه كلُّ مقررٍ لم يُحفظ مستواه وإن ظهر في مستواه في الصحيفة.
  */
 export function ruleLevel(rule: PlanRuleLite, codeOf?: (courseId: number) => string | undefined): number | undefined {
   return courseLevelFromCode(codeOf?.(idOf(rule.courseId))) || normalizeLevel(rule.level);
@@ -40,7 +40,7 @@ export interface LevelGroup {
   courseIds: number[];
   /** المستوى (100، 200، 300، 400). يغيب في استجابةٍ أقدم من هذا الشكل. */
   level?: number;
-  /** اسمُ الصحيفة كما يعرضه القسم، لشاشة «تُؤخذ معًا». */
+  /** اسمُ الصحيفة كما يعرضه القسم، لشاشة «تُؤخذ معاً». */
   planLabel?: string;
   /** أزواجٌ من أعضائها بينهما سلسلةُ مسبقات في صحيفتها (prereqChainPairs). */
   blocked: number[][];
@@ -115,7 +115,7 @@ export function levelGroupsOfPlans(plans: readonly PlanRulesLite[], codeOf?: (co
   return groups;
 }
 
-/** إجباريٌّ في الصحيفة بلا مستوى يُقرأ (لا من رقمه ولا من قاعدته): لا يدخل «تُؤخذ معًا»، فيُعرض ليُصلَح. */
+/** إجباريٌّ في الصحيفة بلا مستوى يُقرأ (لا من رقمه ولا من قاعدته): لا يدخل «تُؤخذ معاً»، فيُعرض ليُصلَح. */
 export function unleveledCompulsory(plans: readonly PlanRulesLite[], codeOf?: (courseId: number) => string | undefined): number[] {
   const out = new Set<number>();
   for (const plan of plans) {

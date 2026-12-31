@@ -1,5 +1,5 @@
 /**
- * ── «يُفتح بها»: مقرراتٌ تُؤخذ معًا فتفتح مقرراً تالياً، وهل يجد الطالب طريقه إليها كلها؟ ─────
+ * ── «يُفتح بها»: مقرراتٌ تُؤخذ معاً فتفتح مقرراً تالياً، وهل يجد الطالب طريقه إليها كلها؟ ─────
  *
  * مثال المالك: «الشفافيات» و«اللوحات» معاً تفتحان «المجسمات والعرائس». المجموعاتُ من صحيفة القسم
  * (unlockGroupsOfPlans)، والصفوفُ من جدول الفصل أو من مواعيد كشف التسجيل نفسه.
@@ -153,7 +153,7 @@ export function togetherSaveNote(savedId: number, facts: { unlockGroups: readonl
     for (const pair of group.pairs) {
       const clash = pair.clashes.find(mine);
       if (!clash) continue;
-      const note: SaveNote = { tone: pair.free ? "some" : "stuck", text: `${line(clash)}، وتُؤخذان معًا · ${pair.free ? "لهما بديل" : "كل الشعب متداخلة"}` };
+      const note: SaveNote = { tone: pair.free ? "some" : "stuck", text: `${line(clash)}، وتُؤخذان معاً · ${pair.free ? "لهما بديل" : "كل الشعب متداخلة"}` };
       if (note.tone === "stuck") return note;
       first = first || note;
     }

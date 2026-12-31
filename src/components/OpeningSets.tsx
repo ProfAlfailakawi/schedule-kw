@@ -1,6 +1,6 @@
 /**
- * «يُفتح بها»: بطاقةٌ لكل مقررٍ تالٍ وما يُؤخذ معًا ليُفتح، ومقياسٌ يقول كم تركيبةً بلا تداخل.
- * تُعرض في «تُؤخذ معًا» كاملةً، وفي «افحص جدول التسجيل» وورقة «موعد» مختصرة. قراءةٌ وحدها؛ و«تجاهل» على هذا الجهاز.
+ * «يُفتح بها»: بطاقةٌ لكل مقررٍ تالٍ وما يُؤخذ معاً ليُفتح، ومقياسٌ يقول كم تركيبةً بلا تداخل.
+ * تُعرض في «تُؤخذ معاً» كاملةً، وفي «افحص جدول التسجيل» وورقة «موعد» مختصرة. قراءةٌ وحدها؛ و«تجاهل» على هذا الجهاز.
  * الحساب في src/utils/openingSets.ts.
  */
 import React, { useEffect, useMemo, useState } from "react";
@@ -54,11 +54,11 @@ export function useTogetherAlerts(collegeId: number, sectionId: number, termId: 
 /** شارةُ الشريط: لا تظهر إلا وعندها خبر. */
 export function TogetherBadge({ count, onOpen }: { count: number; onOpen?: () => void }) {
   if (!count || !onOpen) return null;
-  const label = `تُؤخذ معًا: ${countOf(count, AR.clash)} بلا بديل. لا يمنع الحفظ ولا التوقيع`;
+  const label = `تُؤخذ معاً: ${countOf(count, AR.clash)} بلا بديل. لا يمنع الحفظ ولا التوقيع`;
   return (
     <button type="button" className="apb-badge apb-data-btn" data-tone="warning" onClick={onOpen} title={label} aria-label={label}
-      data-guide-ignore="يفتح «تُؤخذ معًا» في أدوات الجدول؛ لا يغيّر شيئاً">
-      <LockOpen aria-hidden="true" /><span>تُؤخذ معًا</span><b>{count}</b>
+      data-guide-ignore="يفتح «تُؤخذ معاً» في أدوات الجدول؛ لا يغيّر شيئاً">
+      <LockOpen aria-hidden="true" /><span>تُؤخذ معاً</span><b>{count}</b>
     </button>
   );
 }
@@ -68,7 +68,7 @@ export function TogetherSaveNote({ note, onOpen, onClose }: { note: SaveNote; on
   return createPortal(
     <div className={`os-save is-${note.tone}`} role="status">
       <LockOpen aria-hidden="true" /><span>{note.text}</span>
-      {onOpen ? <button type="button" onClick={onOpen} title="افتح «تُؤخذ معًا»" aria-label="افتح «تُؤخذ معًا»" data-guide-ignore="يفتح «تُؤخذ معًا»؛ لا يغيّر شيئاً"><ExternalLink aria-hidden="true" /></button> : null}
+      {onOpen ? <button type="button" onClick={onOpen} title="افتح «تُؤخذ معاً»" aria-label="افتح «تُؤخذ معاً»" data-guide-ignore="يفتح «تُؤخذ معاً»؛ لا يغيّر شيئاً"><ExternalLink aria-hidden="true" /></button> : null}
       <button type="button" onClick={onClose} title="إغلاق" aria-label="إغلاق الملاحظة" data-guide-ignore="يغلق الملاحظة؛ لا يغيّر شيئاً"><X aria-hidden="true" /></button>
     </div>, getToastHost());
 }
@@ -123,7 +123,7 @@ function Card({ set, seat, ignored, onIgnore, onOpen, children }: { key?: string
             data-guide-ignore="يخفي هذا التنبيه من الشارة على هذا الجهاز؛ لا يغيّر الجدول">{ignored ? <BellRing aria-hidden="true" /> : <BellOff aria-hidden="true" />}</button>
         ) : null}
       </header>
-      <ul className="os-from" aria-label="يُفتح بها معًا">
+      <ul className="os-from" aria-label="يُفتح بها معاً">
         {set.courses.map(course => <li key={course.id} className={course.sections.length ? "" : "is-off"} title={course.name}><span>{shortCourseName(course.name || course.code)}</span><b>{course.sections.length || "—"}</b></li>)}
       </ul>
       <Meter set={set} />

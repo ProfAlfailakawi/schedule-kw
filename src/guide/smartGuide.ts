@@ -135,7 +135,7 @@ export const GUIDE_FEATURES: GuideFeature[] = [
   { id:"page.searchInstructor", title:"استعلام أستاذ", summary:"البحث في جدول عضو هيئة تدريس ضمن نطاقك.", view:"searchInstructor", group:"الاستعلامات", keywords:["استعلام","أستاذ","فاضي","متاح","فراغ","متى فاضي"], permission:8, version:1 },
   { id:"page.searchRoom", title:"استعلام قاعة", summary:"البحث في استخدام القاعات ومواعيدها.", view:"searchRoom", group:"الاستعلامات", keywords:["استعلام","قاعة"], permission:9, version:1 },
   { id:"page.searchTime", title:"استعلام وقت", summary:"البحث عن المواعيد حسب الوقت.", view:"searchTime", group:"الاستعلامات", keywords:["استعلام","وقت"], permission:10, version:1 },
-  { id:"page.searchRoomTime", title:"قاعة ووقت", summary:"البحث المركب عن القاعة والوقت معًا.", view:"searchRoomTime", group:"الاستعلامات", keywords:["قاعة","وقت","فارغة"], permission:16, version:1 },
+  { id:"page.searchRoomTime", title:"قاعة ووقت", summary:"البحث المركب عن القاعة والوقت معاً.", view:"searchRoomTime", group:"الاستعلامات", keywords:["قاعة","وقت","فارغة"], permission:16, version:1 },
   { id:"page.searchAdvanced", title:"الاستعلام المتقدم", summary:"بحث مركب في عناصر الجدول بعدة شروط.", view:"searchAdvanced", group:"الاستعلامات", keywords:["متقدم","بحث","استعلام"], permission:17, version:1 },
   { id:"page.reportDepartment", title:"تقرير القسم", summary:"تقرير جدول القسم ضمن نطاق الصلاحية.", view:"reportDepartment", group:"التقارير", keywords:["تقرير","قسم"], permission:14, version:1 },
   { id:"page.termFilm", title:"فيلم الفصل", summary:"قصة جدول الفصل في أقل من دقيقة بأرقامه الحقيقية: للجنة الجدول ورئيس القسم، وللعميد نسخة الكلية.", view:"termFilm", group:"العمل اليومي", keywords:["فيلم الفصل","قصة الجدول","مجلس القسم","انسخ الرابط"], permission:14, version:1 },

@@ -89,6 +89,9 @@
     "src/utils/enrollmentReport.ts",
     "src/utils/enrollmentPdf.ts",
     "src/components/TakenTogether.tsx",
+    "src/components/SectionAdvice.tsx",
+    "src/components/section-advice.css",
+    "src/utils/sectionAdvice.ts",
     "src/components/EnrollmentScale.tsx",
     "src/components/EnrollmentLine.tsx",
     "src/components/taken-together.css",
@@ -3295,11 +3298,11 @@
       "id": "FR-PLN-055",
       "kind": "functional",
       "title": {
-        "ar": "«تُؤخذ معًا» يقرأ المستوى كما تقرؤه الصحيفة",
+        "ar": "«تُؤخذ معاً» يقرأ المستوى كما تقرؤه الصحيفة",
         "en": "Taken-together reads the level the way the plan does"
       },
       "text": {
-        "ar": "يجب أن تُحسب مجموعات «تُؤخذ معًا» (المقررات الإجبارية في المستوى نفسه من الصحيفة نفسها، وليس أحدها مسبقاً للآخر) بمستوى المقرر كما تعرضه «مراجعة الصحيفة»: رقم المقرر المؤسسي أولاً ثم المستوى المحفوظ في قاعدته، وألا تُخفي ملاحظةٌ لينة أخرى قرينَ المستوى في شارة «في الوقت نفسه» داخل «موعد».",
+        "ar": "يجب أن تُحسب مجموعات «تُؤخذ معاً» (المقررات الإجبارية في المستوى نفسه من الصحيفة نفسها، وليس أحدها مسبقاً للآخر) بمستوى المقرر كما تعرضه «مراجعة الصحيفة»: رقم المقرر المؤسسي أولاً ثم المستوى المحفوظ في قاعدته، وألا تُخفي ملاحظةٌ لينة أخرى قرينَ المستوى في شارة «في الوقت نفسه» داخل «موعد».",
         "en": "Taken-together groups (compulsory courses at the same level of the same plan, neither a prerequisite of the other) shall use the course level the plan review shows: the institutional course code first, then the saved rule level; and no other soft note shall hide a same-level peer from the «at the same time» badge in the appointment editor."
       },
       "priority": "must",
@@ -3314,7 +3317,7 @@
           "en": "A compulsory course with no saved level and a 200-band code appears with the level-200 compulsory courses in the badge."
         },
         {
-          "ar": "صفٌّ عليه ملاحظة لينة يبقى في «تُؤخذ معًا»، إلا صفَّ المقرن الذي ترويه بطاقتُه.",
+          "ar": "صفٌّ عليه ملاحظة لينة يبقى في «تُؤخذ معاً»، إلا صفَّ المقرن الذي ترويه بطاقتُه.",
           "en": "A row named by a soft note stays under taken-together, except a co-requisite row its own card already shows."
         }
       ],
@@ -3335,12 +3338,12 @@
       "id": "FR-PLN-056",
       "kind": "functional",
       "title": {
-        "ar": "شاشة «تُؤخذ معًا»",
+        "ar": "شاشة «تُؤخذ معاً»",
         "en": "Taken-together view"
       },
       "text": {
-        "ar": "يجب أن تعرض «أدوات الجدول ← التخطيط ← تُؤخذ معًا» بطاقةً لكل مستوى في كل صحيفة: رقائق مقرراتها، وشريط أسبوع لأوقات شعبها في الفصل المفتوح، وسطراً لكل تداخل بين شعبتين من مقررين في المجموعة مع علامة بقاء توزيعٍ بلا تداخل، وبطاقةً للإجباري الذي لا مستوى له، دون أن تكتب شيئاً.",
-        "en": "Schedule tools > Planning > Taken together shall show one card per level in each plan: course chips, a week strip of their section times in the open term, one line per overlap between two sections of courses in the group with whether a clash-free combination remains, and a card for compulsory courses with no level, writing nothing."
+        "ar": "يجب أن تعرض «أدوات الجدول ← التخطيط ← تُؤخذ معاً» بطاقةً لكل مستوى في كل صحيفة: رقائق مقرراتها، وشريط أسبوع لأوقات شعبها في الفصل المفتوح، وسطراً لكل تداخل بين شعبتين من مقررين في المجموعة مع علامة بقاء توزيعٍ بلا تداخل، وبطاقةً للإجباري الذي لا مستوى له، مطويّةً تحت جواب «افتح شعبة»، دون أن تكتب شيئاً.",
+        "en": "Schedule tools > Planning > Taken together shall show one card per level in each plan: course chips, a week strip of their section times in the open term, one line per overlap between two sections of courses in the group with whether a clash-free combination remains, and a card for compulsory courses with no level, folded under the sections-to-open answer, writing nothing."
       },
       "priority": "should",
       "status": "implemented",
@@ -3422,11 +3425,11 @@
       "id": "FR-PLN-058",
       "kind": "functional",
       "title": {
-        "ar": "ما يُؤخذ معًا فيفتح مقرراً تالياً",
+        "ar": "ما يُؤخذ معاً فيفتح مقرراً تالياً",
         "en": "Courses taken together that open a next course"
       },
       "text": {
-        "ar": "يجب أن يحسب النظام، لكل مقررٍ له من متطلبين إلى خمسة في الصحيفة، كم تركيبةً (شعبةٌ من كل متطلب) بلا تداخل، ويعرضها بعلامة قفلٍ مفتوح في ورقة «موعد» بالوقت المكتوب، وفي «تُؤخذ معًا» بطاقةً لكل مقرر بشعبه المتداخلة وأقل متطلباته مقاعدَ في كشف التسجيل، وفي «افحص جدول التسجيل» بمواعيد الكشف الرسمي نفسه. وبعد الحفظ سطرٌ واحد يسمّي الشعبتين المتداخلتين وما تفتحان. وتظهر شارةٌ في شريط الاعتماد بعدد ما لا بديل له، وتختفي حين يُحلّ أو يُتجاهل على الجهاز. ولا يمنع شيءٌ من ذلك حفظاً ولا توقيعاً.",
+        "ar": "يجب أن يحسب النظام، لكل مقررٍ له من متطلبين إلى خمسة في الصحيفة، كم تركيبةً (شعبةٌ من كل متطلب) بلا تداخل، ويعرضها بعلامة قفلٍ مفتوح في ورقة «موعد» بالوقت المكتوب، وفي «تُؤخذ معاً» بطاقةً لكل مقرر بشعبه المتداخلة وأقل متطلباته مقاعدَ في كشف التسجيل، وفي «افحص جدول التسجيل» بمواعيد الكشف الرسمي نفسه. وبعد الحفظ سطرٌ واحد يسمّي الشعبتين المتداخلتين وما تفتحان. وتظهر شارةٌ في شريط الاعتماد بعدد ما لا بديل له، وتختفي حين يُحلّ أو يُتجاهل على الجهاز. ولا يمنع شيءٌ من ذلك حفظاً ولا توقيعاً.",
         "en": "For every course with two to five prerequisites in the plan, the system shall count the combinations (one section of each prerequisite) without a clash and show them with an open-lock mark: in the appointment sheet using the typed time, in Taken together as one card per course with its clashing sections and the prerequisite with the fewest seats in the registration report, and in the registration check using the official report's own times. After saving, one line shall name the two clashing sections and what they open. A badge in the approval bar shall count those with no alternative and disappear once solved or ignored on the device. None of this shall block saving or signing."
       },
       "priority": "should",
@@ -3454,6 +3457,49 @@
         ],
         "tests": [
           "tests/opening-sets-audit.ts"
+        ]
+      },
+      "inferred": false
+    },
+    {
+      "id": "FR-PLN-059",
+      "kind": "functional",
+      "title": {
+        "ar": "الشعب الجديدة المطلوبة في «تُؤخذ معاً»",
+        "en": "New sections needed in Taken together"
+      },
+      "text": {
+        "ar": "يجب أن يبدأ «تُؤخذ معاً» بجواب: كم شعبةً جديدة تُفتح، ثم بطاقةٌ لكل مقرر من مقررات التقرير امتلأت شعبُه كلُّها في آخر كشف تسجيل على الجهاز، أو تداخلت كلُّ شعبه التي فيها مقعد مع مقررٍ يُؤخذ معه. والشعبةُ الممتلئة لا تُعدّ بديلاً، والتعارضُ تُقترح له شعبةٌ من المقرر الذي يفكّ أكثر من غيره. وتعرض البطاقةُ امتلاءَ كل شعبة والسببَ ووقتاً من أوقات القسم لا يتداخل مع ما يُؤخذ معه، ويفتح الوقتُ «موعداً» جديداً معبّأً دون حفظ. ويُطرح من العدد ما أُضيف إلى الجدول بعد الكشف.",
+        "en": "Taken together shall open with an answer: how many new sections to open, then one card per course in the report whose sections are all full in the latest registration report on the device, or whose sections with a free seat all overlap a course taken with it. A full section is not an alternative, and a clash is answered with a section of the course that frees the most. The card shows how full each section is, the reason, and a time from the department's own times that does not overlap the courses taken with it; choosing the time opens a new prefilled appointment without saving. Sections added to the schedule after the report are deducted."
+      },
+      "priority": "should",
+      "status": "implemented",
+      "actors": [
+        "departmentHead",
+        "committeeChair"
+      ],
+      "acceptance": [
+        {
+          "ar": "شعبتان ممتلئتان: «افتح شعبة»؛ وبقي مقعدٌ في إحداهما: لا تُذكر إلا في «قاربت الامتلاء».",
+          "en": "Two full sections ask for one new section; one seat left keeps the course out except under nearly full."
+        },
+        {
+          "ar": "شعبتان إحداهما ممتلئة والأخرى تتداخل مع القرين: شعبةٌ واحدة من أحد المقررين.",
+          "en": "Two sections, one full and the other overlapping the peer: one section of one of the two courses."
+        },
+        {
+          "ar": "بلا كشف على الجهاز: يُطلب رفعه، ويبقى حكم التعارض وحده.",
+          "en": "With no report on the device, the upload is asked for and only the clash verdict remains."
+        }
+      ],
+      "evidence": {
+        "code": [
+          "src/utils/sectionAdvice.ts",
+          "src/components/SectionAdvice.tsx",
+          "src/components/TakenTogether.tsx"
+        ],
+        "tests": [
+          "tests/section-advice-audit.ts"
         ]
       },
       "inferred": false

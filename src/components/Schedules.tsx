@@ -5620,7 +5620,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
   // The last successful save becomes the starting point for the next one: same
   // term, same scope, same instructor, same room, same days. Only the identity
   // of the appointment itself starts blank.
-  /* «تُؤخذ معًا» بعد الحفظ: يُقرأ من صفوف الشاشة، فيزول وحده إن حُلّ التداخل قبل انقضائه. */
+  /* «تُؤخذ معاً» بعد الحفظ: يُقرأ من صفوف الشاشة، فيزول وحده إن حُلّ التداخل قبل انقضائه. */
   const togetherInfo = useCallback((id: number) => { const course = courseById.get(id); return course ? { code: String(course.CourseCode || ""), name: String(course.CourseName || "") } : undefined; }, [courseById]);
   const together = useTogetherAlerts(Number(filterCollege) || 0, Number(filterSection) || 0, Number(filterTerm) || 0, rows, togetherInfo, mode === "schedule" && !practiceMode && !rowsForeign);
   const [togetherSavedId, setTogetherSavedId] = useState<number | null>(null);
@@ -12858,7 +12858,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
                           >
                             <strong>{d.label}</strong>
                             <span><b>{dayCounts[d.key] || 0}</b> {nounFor(dayCounts[d.key] || 0, AR.appointment)}</span>
-                            <small>ذروة {layout.busiest} معًا</small>
+                            <small>ذروة {layout.busiest} معاً</small>
                           </div>
                           <div
                             className="week-strip-track"
@@ -14953,6 +14953,7 @@ export default function Schedules({ mode, user, scopes = [], permissions = [], s
           canPublishSheets={isPowerAdmin || roleDefinition((user as any)?.Role).id === "committeeChair"}
           canCheckRegistrarPdf={canEditSchedule}
           onOpenAppointment={(id) => revealAppointment(Number(id))}
+          onNewSection={(seed) => openCreate({ courseId: seed.courseId, days: seed.days as DayKey[], start: seed.start, end: seed.end, sectionCode: nextSectionCode(seed.courseId, filterTerm, null) })}
           isAdmin={isPowerAdmin}
           visitingIds={visitingIds}
           visitingRosterIds={pickerVisitingRosterIds}

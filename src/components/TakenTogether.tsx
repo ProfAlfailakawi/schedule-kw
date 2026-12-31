@@ -1,13 +1,14 @@
 /**
- * ── «تُؤخذ معًا»: كل مجموعات المستوى في صحائف القسم على شاشةٍ واحدة ─────────────────
+ * ── «تُؤخذ معاً»: كل مجموعات المستوى في صحائف القسم على شاشةٍ واحدة ─────────────────
  *
  * في «أدوات الجدول ← التخطيط» بجانب «كل المقررات». بطاقةٌ لكل مستوى في كل صحيفة: المقرراتُ رقائق،
  * وتحتها شريطُ الأسبوع يرسم أوقات شعبها، والتداخلُ أحمر. وتحت الشريط كلُّ تداخلٍ بسطرٍ واحد
  * وعلامةٌ تقول هل بقي للطالب توزيعٌ بلا تداخل. وبطاقةٌ رمادية أخيرة لإجباريٍّ بلا مستوى في صحيفته.
+ * وفوق ذلك كلِّه الجواب: أيُّ شعبةٍ تُفتح ولماذا (src/components/SectionAdvice.tsx)، والتفاصيلُ مطويّة تحته.
  * قراءةٌ وحدها: لا يكتب شيئاً، وزرُّ السطر يفتح الموعد في محرّره. الحساب في src/utils/takenTogether.ts.
  */
 import React, { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, BookOpen, CheckCircle2, CircleDashed, ExternalLink, Layers, Loader2, XCircle } from "lucide-react";
+import { AlertTriangle, BookOpen, CheckCircle2, ChevronDown, CircleDashed, ExternalLink, Layers, Loader2, XCircle } from "lucide-react";
 import { AR, countOf, nounFor } from "../utils/arabicCount";
 import { loadPlanFacts, NO_PLAN_FACTS, type PlanFacts } from "../utils/planFactsCache";
 import { SLOT_DAYS, type SlotRow } from "../utils/sameSlot";
@@ -15,6 +16,8 @@ import { clockOf, takenTogetherView, type TogetherCourse, type TogetherGroup } f
 import { useCourseSheets } from "./useCourseSheets";
 import { openingSetsOf, stuckItems, type OpeningSet } from "../utils/openingSets";
 import { readEnrollment } from "../utils/enrollmentReport";
+import { sectionAdvice } from "../utils/sectionAdvice";
+import SectionAdvice, { type NewSectionSeed } from "./SectionAdvice";
 import OpeningSets, { useIgnored } from "./OpeningSets";
 import { seatHintOf } from "../utils/reportCourses";
 import "./taken-together.css";
@@ -105,11 +108,12 @@ function GroupCard({ group, nameOf, onOpen }: { key?: string | number; group: To
 /** شريطُ الأسبوع نفسُه لمجموعةٍ تفتح مقرراً. */
 const stripGroup = (set: OpeningSet): TogetherGroup => ({ key: set.key, level: 0, planLabel: "", courses: set.courses, pairs: set.pairs, clashCount: set.clashes.length });
 
-export default function TakenTogether({ collegeId, sectionId, termId, onOpenAppointment }: { collegeId: number; sectionId: number; termId: number; onOpenAppointment?: (scheduleId: number) => void }) {
+export default function TakenTogether({ collegeId, sectionId, termId, onOpenAppointment, onNewSection, onUploadReport }: { collegeId: number; sectionId: number; termId: number; onOpenAppointment?: (scheduleId: number) => void; onNewSection?: (seed: NewSectionSeed) => void; onUploadReport?: () => void }) {
   const sheets = useCourseSheets(sectionId);
   const [facts, setFacts] = useState<PlanFacts | null>(null);
   const [rows, setRows] = useState<SlotRow[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [details, setDetails] = useState(false);
   useEffect(() => {
     let live = true;
     setFacts(null); setRows(null); setFailed(false);
@@ -128,22 +132,35 @@ export default function TakenTogether({ collegeId, sectionId, termId, onOpenAppo
   const view = useMemo(() => (facts && rows ? takenTogetherView(facts.levelGroups, facts.unleveled || [], rows, info) : null), [facts, rows, info]);
   const openings = useMemo(() => (facts && rows ? openingSetsOf(facts.unlockGroups, rows, info) : []), [facts, rows, info]);
   const stuck = useMemo(() => (facts && rows ? stuckItems(openings, facts.levelGroups, rows, info) : []), [facts, rows, info, openings]);
-  const report = useMemo(() => { try { return readEnrollment(window.localStorage, sectionId, termId)?.rows || []; } catch { return []; } }, [sectionId, termId]);
+  const stored = useMemo(() => { try { return readEnrollment(window.localStorage, sectionId, termId); } catch { return null; } }, [sectionId, termId]);
+  const report = useMemo(() => stored?.rows || [], [stored]);
   const { ignored, toggle } = useIgnored(sectionId, termId);
+  const advice = useMemo(() => (facts && rows && sheets.courses ? sectionAdvice({
+    levelGroups: facts.levelGroups, unlockGroups: facts.unlockGroups, unleveled: facts.unleveled, rows, report,
+    courses: sheets.courses.map(course => ({ id: Number(course.AdCourseId), code: String(course.CourseCode || ""), name: String(course.CourseName || "") })),
+    skip: new Set(stuck.filter(item => ignored.has(item.key)).map(item => [...item.courseIds].sort((a, b) => a - b).join(","))),
+  }) : null), [facts, rows, sheets.courses, report, stuck, ignored]);
   const nameOf = (id: number) => info(id)?.name || info(id)?.code || `مقرر ${id}`;
 
-  if (!view) return <div className="tt-loading" role="status"><Loader2 aria-hidden="true" className="tt-spin" />نجهّز «تُؤخذ معًا»…</div>;
-  if (!view.groups.length && !view.unleveled.length && !openings.length) {
-    return <div className="tt-none"><Layers aria-hidden="true" /><p>لا توجد صحيفة معتمدة بمستويات لهذا القسم.</p><small>«تُؤخذ معًا» يُقرأ من مستويات المقررات الإجبارية في «مراجعة الصحيفة».</small></div>;
+  if (!view || !advice) return <div className="tt-loading" role="status"><Loader2 aria-hidden="true" className="tt-spin" />نجهّز «تُؤخذ معاً»…</div>;
+  if (!view.groups.length && !view.unleveled.length && !openings.length && !advice.advice.length && !report.length) {
+    return <div className="tt-none"><Layers aria-hidden="true" /><p>لا توجد صحيفة معتمدة بمستويات لهذا القسم.</p><small>«تُؤخذ معاً» يُقرأ من مستويات المقررات الإجبارية في «مراجعة الصحيفة».</small></div>;
   }
   return (
-    <section className="tt" aria-label="تُؤخذ معًا">
+    <section className="tt" aria-label="تُؤخذ معاً">
+      {failed ? <p className="tt-note"><AlertTriangle aria-hidden="true" />تعذّرت قراءة جدول الفصل، فالأوقات غير معروضة.</p> : null}
+      {failed ? null : <SectionAdvice reading={advice} reportAt={stored?.at || ""} onUpload={onUploadReport} onNew={onNewSection} />}
+      {view.groups.length || view.unleveled.length || openings.length ? (
+        <button type="button" className="tt-more" aria-expanded={details} onClick={() => setDetails(!details)} data-guide-ignore="يُظهر المستويات وكل تداخلاتها أو يطويها؛ لا يغيّر شيئاً">
+          <Layers aria-hidden="true" />المستويات وكل التداخلات<ChevronDown aria-hidden="true" className={details ? "is-open" : ""} />
+        </button>
+      ) : null}
+      {details ? <>
       <div className="tt-summary">
         <span><Layers aria-hidden="true" /><b>{view.groups.length}</b><small>{nounFor(view.groups.length, AR.collection)}</small></span>
         <span><BookOpen aria-hidden="true" /><b>{view.courseCount}</b><small>{nounFor(view.courseCount, AR.course)}</small></span>
         <span className={view.clashCount ? "is-clash" : "is-ok"}>{view.clashCount ? <AlertTriangle aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}<b>{view.clashCount}</b><small>{nounFor(view.clashCount, AR.clash)}</small></span>
       </div>
-      {failed ? <p className="tt-note"><AlertTriangle aria-hidden="true" />تعذّرت قراءة جدول الفصل، فالأوقات غير معروضة.</p> : null}
       <OpeningSets title="تفتح مقرراً تالياً" sets={openings} stuckLevels={stuck.filter(item => item.kind === "level")} nameOf={nameOf} seatOf={set => seatHintOf(set, report)}
         ignored={ignored} onIgnore={key => toggle(key, stuck.map(item => item.key))} onOpen={onOpenAppointment}
         stripOf={set => (set.clashes.length ? <Strip group={stripGroup(set)} focus={null} /> : null)} />
@@ -156,10 +173,11 @@ export default function TakenTogether({ collegeId, sectionId, termId, onOpenAppo
               <div className="tt-head-meta"><span className="tt-stat"><BookOpen aria-hidden="true" />{view.unleveled.length}</span></div>
             </header>
             <div className="tt-chips">{view.unleveled.map((course, lane) => <Chip key={course.id} course={course} lane={lane} on={false} onPick={() => undefined} />)}</div>
-            <p className="tt-hint"><CircleDashed aria-hidden="true" />بلا مستوى في الصحيفة، فلا تدخل «تُؤخذ معًا». تُكمَل في «مراجعة الصحيفة».</p>
+            <p className="tt-hint"><CircleDashed aria-hidden="true" />بلا مستوى في الصحيفة، فلا تدخل «تُؤخذ معاً». تُكمَل في «مراجعة الصحيفة».</p>
           </article>
         ) : null}
       </div>
+      </> : null}
     </section>
   );
 }
