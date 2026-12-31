@@ -3342,8 +3342,8 @@
         "en": "Taken-together view"
       },
       "text": {
-        "ar": "يجب أن تعرض «أدوات الجدول ← التخطيط ← تُؤخذ معاً» بطاقةً لكل مستوى في كل صحيفة: رقائق مقرراتها، وشريط أسبوع لأوقات شعبها في الفصل المفتوح، وسطراً لكل تداخل بين شعبتين من مقررين في المجموعة مع علامة بقاء توزيعٍ بلا تداخل، وبطاقةً للإجباري الذي لا مستوى له، مطويّةً تحت جواب «افتح شعبة»، دون أن تكتب شيئاً.",
-        "en": "Schedule tools > Planning > Taken together shall show one card per level in each plan: course chips, a week strip of their section times in the open term, one line per overlap between two sections of courses in the group with whether a clash-free combination remains, and a card for compulsory courses with no level, folded under the sections-to-open answer, writing nothing."
+        "ar": "يجب أن تعرض «أدوات الجدول ← التخطيط ← تُؤخذ معاً» الشعب المطلوب فتحها وحدها، سطراً لكل مقرر. وبالضغط على السطر تظهر شعبُه المتداخلة مع ما يُؤخذ معه بأوقاتها، وما يتأخر بسببها، وزرُّ «تجاهل التعارض» على هذا الجهاز، ويُعاد ما تُجوهل من أسفل الشاشة. وكلُّ تعارضٍ تعدّه شارةُ الشريط له سطر. ويُذكر الإجباري الذي لا مستوى له في سطرٍ صغير حين يوجد. ولا تكتب الشاشة شيئاً.",
+        "en": "Schedule tools > Planning > Taken together shall show only the sections to open, one line per course. Tapping a line shows its sections that overlap the courses taken with it and their times, what they delay, and an Ignore clash button for this device; ignored clashes can be restored at the bottom of the screen. Every clash counted by the bar badge has a line. Compulsory courses with no level are mentioned in one small line when there are any. The screen writes nothing."
       },
       "priority": "should",
       "status": "implemented",
@@ -3469,8 +3469,8 @@
         "en": "New sections needed in Taken together"
       },
       "text": {
-        "ar": "يجب أن يبدأ «تُؤخذ معاً» بجواب: كم شعبةً جديدة تُفتح، ثم بطاقةٌ لكل مقرر من مقررات التقرير امتلأت شعبُه كلُّها في آخر كشف تسجيل على الجهاز، أو تداخلت كلُّ شعبه التي فيها مقعد مع مقررٍ يُؤخذ معه. والشعبةُ الممتلئة لا تُعدّ بديلاً، والتعارضُ تُقترح له شعبةٌ من المقرر الذي يفكّ أكثر من غيره. وتعرض البطاقةُ امتلاءَ كل شعبة والسببَ ووقتاً من أوقات القسم لا يتداخل مع ما يُؤخذ معه، ويفتح الوقتُ «موعداً» جديداً معبّأً دون حفظ. ويُطرح من العدد ما أُضيف إلى الجدول بعد الكشف.",
-        "en": "Taken together shall open with an answer: how many new sections to open, then one card per course in the report whose sections are all full in the latest registration report on the device, or whose sections with a free seat all overlap a course taken with it. A full section is not an alternative, and a clash is answered with a section of the course that frees the most. The card shows how full each section is, the reason, and a time from the department's own times that does not overlap the courses taken with it; choosing the time opens a new prefilled appointment without saving. Sections added to the schedule after the report are deducted."
+        "ar": "يجب أن يبدأ «تُؤخذ معاً» بجواب: كم شعبةً جديدة تُفتح، ثم سطرٌ لكل مقرر من مقررات التقرير امتلأت شعبُه كلُّها في آخر كشف تسجيل على الجهاز، أو تداخلت كلُّ شعبه التي فيها مقعد مع مقررٍ يُؤخذ معه. والشعبةُ الممتلئة لا تُعدّ بديلاً، والتعارضُ تُقترح له شعبةٌ من المقرر الذي يفكّ أكثر من غيره. ويعرض السطرُ السببَ ووقتاً من أوقات القسم لا يتداخل مع ما يُؤخذ معه، ويظهر امتلاءُ كل شعبة بالضغط عليه، ويفتح الوقتُ «موعداً» جديداً معبّأً دون حفظ. ويُطرح من العدد ما أُضيف إلى الجدول بعد الكشف.",
+        "en": "Taken together shall open with an answer: how many new sections to open, then one line per course in the report whose sections are all full in the latest registration report on the device, or whose sections with a free seat all overlap a course taken with it. A full section is not an alternative, and a clash is answered with a section of the course that frees the most. The line shows the reason and a time from the department's own times that does not overlap the courses taken with it, and tapping it shows how full each section is; choosing the time opens a new prefilled appointment without saving. Sections added to the schedule after the report are deducted."
       },
       "priority": "should",
       "status": "implemented",

@@ -4,10 +4,12 @@
  *   A2 البديلُ الممتلئ ليس بديلاً: ما بقي فيه مقعد يتداخل كلُّه مع قرينه، فشعبةٌ من أحدهما لا كليهما.
  *   A3 مقررٌ يسدّ على اثنين تُفتح منه واحدةٌ تفكّهما، والممتلئُ المفتوحُ له يفكّ مجموعته.
  *   A4 الوقتُ من أوقات القسم وبمجموع ساعاته، ولا يتداخل مع ما يُؤخذ معه ولا مع اقتراحٍ قبله.
+ *   A6 كلُّ تنبيهٍ في شارة الشريط له سطرٌ هنا، ومعه شعبُه المتداخلة وأوقاتها.
  *   A5 ما أُضيف إلى الجدول بعد الكشف يُطرح؛ وبلا كشفٍ يبقى التعارض وحده؛ وما تُجوهل يُترك.
  */
 import fs from "node:fs";
 import { sectionAdvice } from "../src/utils/sectionAdvice";
+import { openingSetsOf, stuckItems } from "../src/utils/openingSets";
 import type { EnrollRow } from "../src/utils/enrollmentReport";
 
 let passed = 0, failed = 0;
@@ -66,8 +68,18 @@ check(sectionAdvice({ ...base, levelGroups: pair(1, 2), rows: hub, report: [], s
 check(sectionAdvice({ ...base, levelGroups: pair(1, 2), rows: [hub[0]], report: [] }).total === 0, "A5 قرينٌ غير مطروح: لا حكم");
 check(sectionAdvice({ ...base, unleveled: [], rows: [], report: [seat("0109212", "501", 25)] }).total === 0, "A5 مقررٌ ليس في «تُؤخذ معاً» لا يُذكر");
 
-const screen = fs.readFileSync("src/components/TakenTogether.tsx", "utf8");
-check(screen.indexOf("<SectionAdvice") > 0 && screen.indexOf("<SectionAdvice") < screen.indexOf("{details ?") && screen.indexOf("{details ?") < screen.indexOf('className="tt-summary"'), "الجواب أولاً، والأعداد في التفاصيل");
+const lookup = (id: number) => courses.find(course => course.id === id);
+const unlock = [{ nextCourseId: 4, nextCourseName: "المجسمات", courseIds: [1, 2], blocked: [] }];
+for (const [label, report] of [["بلا كشف", []], ["والأول ممتلئ", [seat("0109212", "501", 25), seat("0109224", "501", 3)]], ["وكل الجدول ممتلئ وفي الكشف شعبةٌ غيرها", [seat("0109212", "501", 25), seat("0109212", "509", 1), seat("0109224", "501", 25), seat("0109224", "509", 1)]]] as Array<[string, EnrollRow[]]>) {
+  const levels = [...pair(1, 2), ...pair(1, 3)], alerts = stuckItems(openingSetsOf(unlock, hub, lookup), levels, hub, lookup);
+  const told = sectionAdvice({ ...base, levelGroups: levels, unlockGroups: unlock, rows: hub, report, stuck: alerts });
+  check(alerts.length === 2 && alerts.every(alert => told.advice.some(item => item.alerts.includes(alert.key) && item.peers.length && item.clashes.length)), `A6 كل تنبيه له سطرٌ وشعبٌ متداخلة: ${label}`, told);
+}
+check(one.advice[0].clashes.length === 2 && one.advice[0].clashes[0].when[0].days.length === 2 && one.advice[0].clashes[0].when[0].from === 480, "A6 الشعبتان بأيامهما ووقتهما في سطرٍ واحد", one.advice[0].clashes);
+
+const screen = fs.readFileSync("src/components/TakenTogether.tsx", "utf8"), face = fs.readFileSync("src/components/SectionAdvice.tsx", "utf8");
+check(/<SectionAdvice /.test(screen) && !/<OpeningSets |tt-summary|tt-strip/.test(screen), "الجوابُ وحده: لا مستوياتَ ولا شريطَ أسبوعٍ ولا عددَ كل التداخلات");
+check(/\{open \? <Proof /.test(face) && /onIgnore\(item\.alerts\)/.test(face) && /onRestore\(row\.key\)/.test(face), "الدليلُ بضغطة، و«تجاهل» في سطره ويُعاد");
 const css = fs.readFileSync("src/components/section-advice.css", "utf8");
 check(!/#[0-9a-f]{3,6}\b(?![^(]*\))/i.test(css.replace(/var\([^)]*\)/g, "")), "الألوان من رموز البرنامج وحدها");
 
