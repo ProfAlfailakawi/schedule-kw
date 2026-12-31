@@ -140,7 +140,6 @@ export function slotsForMissing(missing: readonly number[], { levelGroups, unloc
   const out = new Map<number, AdviceSlot>(), held = new Map<number, TogetherSection[]>();
   if (!missing.length) return out;
   const sectionsOf = (id: number) => { const known = held.get(id) || courseOf(id, rows, info).sections; held.set(id, known); return known; };
-  for (const item of proposed) if (item.slots.length) held.set(item.courseId, [...sectionsOf(item.courseId), ...item.slots.map(slotSection)]);
   const orAny = (id: number) => { const list = sectionsOf(id); return list.length ? list : [ANY_TIME]; };
   const weekly = (slot: AdviceSlot) => slot.days.length * (slot.to - slot.from);
   const patterns = new Map<string, { slot: AdviceSlot; uses: number }>();
@@ -150,6 +149,9 @@ export function slotsForMissing(missing: readonly number[], { levelGroups, unloc
     const known = patterns.get(slotKey(slot)) || { slot, uses: 0 };
     known.uses += 1; patterns.set(slotKey(slot), known);
   }
+  /* بعد عدّ الأوقات: الشعبةُ المقترحة ليست من أوقات القسم، وفيها المقاعدُ الخالية فتجنّبُها أولى. */
+  const fresh = new Map(proposed.map(item => [item.courseId, item.slots.map(slotSection)] as const));
+  for (const [id, sections] of fresh) if (sections.length) held.set(id, [...sectionsOf(id), ...sections]);
   const groups = groupsOf(levelGroups, unlockGroups);
   for (const id of missing) {
     const mine = groups.filter(group => group.ids.includes(id));
@@ -161,8 +163,9 @@ export function slotsForMissing(missing: readonly number[], { levelGroups, unloc
     const [best] = [...patterns.values()].filter(({ slot }) => weekly(slot) === weekly(near)).flatMap(({ slot, uses }) => {
       const section = slotSection(slot);
       if (!mine.every(group => hasPath(group, group.ids, other => (other === id ? [section] : orAny(other))))) return [];
-      return [{ slot, uses, section, hits: peers.reduce((sum, other) => sum + sectionsOf(other).filter(at => collide(at.meetings, section.meetings)).length, 0) }];
-    }).sort((a, b) => a.hits - b.hits || b.uses - a.uses || a.slot.from - b.slot.from || slotKey(a.slot).localeCompare(slotKey(b.slot)));
+      const met = (list: readonly TogetherSection[]) => list.filter(at => collide(at.meetings, section.meetings)).length;
+      return [{ slot, uses, section, fresh: peers.reduce((sum, other) => sum + met(fresh.get(other) || []), 0), hits: peers.reduce((sum, other) => sum + met(sectionsOf(other)), 0) }];
+    }).sort((a, b) => a.fresh - b.fresh || a.hits - b.hits || b.uses - a.uses || a.slot.from - b.slot.from || slotKey(a.slot).localeCompare(slotKey(b.slot)));
     if (!best) continue;
     out.set(id, best.slot); held.set(id, [best.section]);
   }

@@ -67,6 +67,10 @@ check(twoLeft.size === 2 && twoLeft.get(2)!.from !== twoLeft.get(3)!.from, "F5 �
 const apart = slotsForMissing([2], { levelGroups: [], unlockGroups: opens, rows: [...one, row(3, "mw", "11:00", "12:20"), row(3, "mw", "12:30", "13:50")], info, proposed: [{ courseId: 1, slots: [{ days: ["fmonday", "fwednesday"], from: 660, to: 740 }] }] }).get(2);
 check(apart?.from === 750, "F5 لا يُقترح له وقتُ شعبةٍ جديدة من قرينه", apart);
 
+const crowded = [...one, row(1, "mw", "09:30", "10:50"), row(3, "mw", "12:30", "13:50")];
+const steered = slotsForMissing([2], { levelGroups: [], unlockGroups: opens, rows: crowded, info, proposed: [{ courseId: 1, slots: [{ days: ["fmonday", "fwednesday"], from: 750, to: 830 }] }] }).get(2);
+check(steered && steered.from !== 750, "F5 ولو كان كلُّ وقتٍ آخر يتعارض مع شعبةٍ قائمة منه", steered);
+
 const memory = new Map<string, string>(), store = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => void memory.set(key, value) };
 writeIgnored(store, 1, 1, hit.key, true, [hit.key]);
 check(readIgnored(store, 1, 1).has(hit.key), "F6 «تجاهل» يُحفظ على الجهاز");
